@@ -1,0 +1,2719 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>La Structure Interne de la Terre — Studio 3D Géologie &amp; SVT Mobile</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #eef2f6;
+      --bg-card: #ffffff;
+      --primary: #1e3a8a;
+      --primary-dark: #0f172a;
+      --primary-soft: #dbeafe;
+      --teal: #0f766e;
+      --amber: #b45309;
+      --green: #15803d;
+      --green-soft: #dcfce7;
+      --blue: #1d4ed8;
+      --blue-soft: #dbeafe;
+      --text-main: #0f172a;
+      --text-muted: #334155;
+      --border: #cbd5e1;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      font-size: 16px;
+      line-height: 1.5;
+      overflow-x: hidden;
+      max-width: 100vw;
+    }
+
+    body {
+      padding-bottom: 84px;
+    }
+
+    /* EN-TÊTE COMPACT MOBILE */
+    header.app-header {
+      background: linear-gradient(135deg, #020617 0%, #1e3a8a 42%, #9a3412 78%, #b45309 100%);
+      color: #ffffff;
+      padding: 10px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+    }
+
+    .app-title {
+      font-size: 0.96rem;
+      font-weight: 900;
+      line-height: 1.25;
+      letter-spacing: 0.01em;
+    }
+
+    .app-sub {
+      font-size: 0.78rem;
+      color: #fde68a;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .hdr-btns {
+      display: flex;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .btn-mini {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1.5px solid rgba(255, 255, 255, 0.38);
+      color: #ffffff;
+      border-radius: 10px;
+      min-width: 48px;
+      min-height: 48px;
+      padding: 8px 11px;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-mini:active {
+      transform: scale(0.97);
+    }
+
+    /* RUBAN DES 11 SÉQUENCES */
+    .steps-bar {
+      background: #ffffff;
+      border-bottom: 1.5px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      max-width: 100vw;
+    }
+
+    .steps-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .step-tab {
+      flex-shrink: 0;
+      min-height: 48px;
+      padding: 8px 13px;
+      border-radius: 22px;
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .step-tab.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .step-tab.done {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: #86efac;
+    }
+
+    /* CONTENEUR PRINCIPAL PORTRAIT */
+    .container {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 10px 12px;
+      overflow-x: hidden;
+    }
+
+    .view-screen {
+      display: none;
+    }
+
+    .view-screen.active {
+      display: block;
+    }
+
+    .card-box {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      margin-bottom: 12px;
+      overflow-x: hidden;
+    }
+
+    .stage-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1.5px solid #f1f5f9;
+    }
+
+    .stage-title {
+      font-size: 1rem;
+      font-weight: 900;
+      color: var(--primary);
+      line-height: 1.3;
+    }
+
+    .nav-arrows {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .nav-arrow {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      min-width: 48px;
+      min-height: 48px;
+      padding: 8px 12px;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-arrow:disabled {
+      background: #cbd5e1;
+      color: #64748b;
+    }
+
+    /* LÉGENDE DES ENVELOPPES TERRESTRES */
+    .nutrient-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 9px 12px;
+      border-radius: 10px 10px 0 0;
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+
+    .nutrient-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nutrient-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* SCÈNE 3D & OVERLAYS */
+    .stage-wrapper {
+      position: relative;
+      width: 100%;
+      min-height: 360px;
+      height: 58vh;
+      max-height: 480px;
+      background: radial-gradient(circle at 50% 45%, #0f172a 0%, #020617 100%);
+      border-radius: 0 0 12px 12px;
+      border: 1.5px solid #1e293b;
+      overflow: hidden;
+    }
+
+    #webgl-canvas-host {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    #webgl-canvas-host:active {
+      cursor: grabbing;
+    }
+
+    #webgl-canvas-host canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    #overlay-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    #overlay-layer.interactive {
+      pointer-events: auto;
+      background: rgba(248, 250, 252, 0.98);
+      overflow-y: auto;
+      padding: 12px;
+    }
+
+    .floating-scene-title {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 12;
+      background: rgba(9, 13, 22, 0.92);
+      color: #ffffff;
+      border: 1.5px solid rgba(59, 130, 246, 0.85);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      font-weight: 900;
+      max-width: 55%;
+      line-height: 1.25;
+      pointer-events: none;
+    }
+
+    .live-gauge-hud {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 13;
+      background: rgba(9, 13, 22, 0.92);
+      color: #ffffff;
+      border: 1.5px solid #f97316;
+      border-radius: 10px;
+      padding: 7px 10px;
+      max-width: 43%;
+      pointer-events: none;
+      line-height: 1.25;
+    }
+
+    .tag-3d {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px solid #3b82f6;
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      max-width: 46vw;
+      white-space: normal;
+      text-align: center;
+      line-height: 1.25;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+
+    .tag-3d.blue { border-color: #3b82f6; color: #dbeafe; background: rgba(23, 37, 84, 0.92); }
+    .tag-3d.red { border-color: #ef4444; color: #fecaca; background: rgba(69, 10, 10, 0.92); }
+    .tag-3d.orange { border-color: #f97316; color: #ffedd5; background: rgba(67, 20, 7, 0.92); }
+    .tag-3d.yellow { border-color: #eab308; color: #fef08a; background: rgba(66, 32, 6, 0.92); }
+    .tag-3d.green { border-color: #22c55e; color: #bbf7d0; background: rgba(20, 83, 45, 0.92); }
+
+    .camera-badge {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 14;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px solid #475569;
+      color: #f8fafc;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .zoom-controls {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .zoom-btn {
+      background: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      min-width: 48px;
+      min-height: 48px;
+      font-size: 1.2rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .scene-action-bar {
+      background: #eff6ff;
+      border: 1.5px solid #93c5fd;
+      border-radius: 11px;
+      padding: 11px 12px;
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .phase-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .phase-badge {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 900;
+    }
+
+    .short-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .pills-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .info-pill {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #1e293b;
+    }
+
+    .key-statement-box {
+      background: #eff6ff;
+      border-left: 5px solid #2563eb;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #1e3a8a;
+      line-height: 1.52;
+      margin-bottom: 10px;
+    }
+
+    .question-box {
+      background: #fffbeb;
+      border-left: 5px solid #f59e0b;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 1rem;
+      font-weight: 900;
+      color: #78350f;
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+
+    .option-btn {
+      width: 100%;
+      min-height: 50px;
+      text-align: left;
+      background: #f8fafc;
+      border: 2px solid #94a3b8;
+      color: #0f172a;
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      margin-bottom: 8px;
+      line-height: 1.45;
+    }
+
+    .option-btn.ok {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #14532d;
+    }
+
+    .option-btn.ko {
+      background: #fee2e2;
+      border-color: #dc2626;
+      color: #7f1d1d;
+    }
+
+    .feedback-ok {
+      background: #f0fdf4;
+      border: 2px solid #22c55e;
+      color: #14532d;
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1.5;
+      margin-top: 8px;
+    }
+
+    .feedback-ko {
+      background: #fef2f2;
+      border: 2px solid #ef4444;
+      color: #991b1b;
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1.5;
+      margin-top: 8px;
+    }
+
+    .btn-action {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 11px;
+      min-height: 50px;
+      padding: 11px 15px;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--primary);
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      min-height: 48px;
+      padding: 9px 13px;
+      font-size: 0.95rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .pill-selector {
+      min-height: 46px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 900;
+      cursor: pointer;
+      border: 2px solid #94a3b8;
+      background: #ffffff;
+      color: #0f172a;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .pill-selector.active-blue { background: #2563eb; color: #ffffff; border-color: #1e40af; }
+    .pill-selector.active-orange { background: #ea580c; color: #ffffff; border-color: #9a3412; }
+    .pill-selector.active-red { background: #dc2626; color: #ffffff; border-color: #991b1b; }
+    .pill-selector.active-yellow { background: #eab308; color: #0f172a; border-color: #a16207; }
+
+    .nav-footer-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1.5px solid #e2e8f0;
+    }
+
+    /* TABLEAU COMPARATIF, COUPE INTERACTIVE & CARTE MENTALE DANS OVERLAY */
+    .layers-table-wrap {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      overflow-x: auto;
+      margin-bottom: 8px;
+    }
+
+    .layers-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      text-align: left;
+    }
+
+    .layers-table th {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 8px 9px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .layers-table td {
+      padding: 8px 9px;
+      border-bottom: 1px solid #e2e8f0;
+      font-weight: 700;
+      color: #0f172a;
+      vertical-align: top;
+    }
+
+    .layer-badge-pill {
+      display: inline-block;
+      padding: 3px 7px;
+      border-radius: 6px;
+      border: 1.5px solid;
+      font-weight: 900;
+      font-size: 0.78rem;
+    }
+
+    .badge-crust { background: #dbeafe; color: #1e3a8a; border-color: #60a5fa; }
+    .badge-umantle { background: #ffedd5; color: #7c2d12; border-color: #fb923c; }
+    .badge-lmantle { background: #fef3c7; color: #78350f; border-color: #f59e0b; }
+    .badge-ocore { background: #fee2e2; color: #7f1d1d; border-color: #ef4444; }
+    .badge-icore { background: #fef9c3; color: #713f12; border-color: #eab308; }
+
+    .mind-node {
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 2px solid #cbd5e1;
+      font-size: 0.9rem;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+
+    .mind-node.active {
+      background: #ecfdf5;
+      border-color: #16a34a;
+      color: #14532d;
+    }
+
+    .mind-node.dim {
+      background: #f1f5f9;
+      color: #64748b;
+      opacity: 0.55;
+    }
+
+    /* FICHES COLORÉES DE TRACE ÉCRITE */
+    .fiche-card {
+      border-radius: 13px;
+      padding: 14px 15px;
+      margin-bottom: 12px;
+      border: 2px solid;
+      background: #ffffff;
+    }
+
+    .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+    .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+    .fiche-amber { border-color: #d97706; background: #fffbeb; }
+
+    .fiche-title {
+      font-size: 1.05rem;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+
+    .fiche-blue .fiche-title { color: #0369a1; }
+    .fiche-green .fiche-title { color: #14532d; }
+    .fiche-amber .fiche-title { color: #92400e; }
+
+    .fiche-body {
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1.55;
+      color: #0f172a;
+    }
+
+    .fiche-body ul {
+      padding-left: 20px;
+      margin-top: 6px;
+    }
+
+    .fiche-body li + li {
+      margin-top: 5px;
+    }
+
+    /* BARRE FIXE INFÉRIEURE À 4 ONGLETS */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: #ffffff;
+      border-top: 2px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 5px 4px;
+      box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.12);
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-radius: 10px;
+      min-height: 54px;
+      padding: 6px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      color: #334155;
+      font-size: 0.72rem;
+      font-weight: 900;
+      line-height: 1.15;
+      text-align: center;
+    }
+
+    .tab-btn .ico {
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+
+    .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+    .tab-btn[data-tab="quiz"].active { background: #dbeafe; color: #1e3a8a; }
+    .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+    .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+    .toast {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      background: #0f172a;
+      color: #ffffff;
+      border: 2px solid #f59e0b;
+      border-radius: 10px;
+      padding: 9px 15px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      display: none;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    @media print {
+      header.app-header,
+      .steps-bar,
+      .bottom-nav,
+      .notes-actions {
+        display: none !important;
+      }
+      body {
+        padding-bottom: 0;
+        background: #ffffff;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- En-tête mobile compact -->
+  <header class="app-header" id="appHeader">
+    <div>
+      <div class="app-title">🌍 STRUCTURE INTERNE DE LA TERRE — 3D SVT</div>
+      <div class="app-sub">Croûte • Manteau • Noyau externe &amp; interne</div>
+    </div>
+    <div class="hdr-btns">
+      <button type="button" class="btn-mini" id="btnFullscreen" title="Plein écran">⛶</button>
+      <button type="button" class="btn-mini" id="btnReset" title="Réinitialiser">↺</button>
+    </div>
+  </header>
+
+  <!-- Ruban horizontal des 11 séquences -->
+  <nav class="steps-bar" id="stepsBar" aria-label="Séquences de l'animation 3D">
+    <button type="button" class="step-tab active" data-step="0">1. Intro</button>
+    <button type="button" class="step-tab" data-step="1">2. Hypothèses</button>
+    <button type="button" class="step-tab" data-step="2">3. Ondes P &amp; S</button>
+    <button type="button" class="step-tab" data-step="3">4. Croûte</button>
+    <button type="button" class="step-tab" data-step="4">5. Manteau</button>
+    <button type="button" class="step-tab" data-step="5">6. Noyau ext.</button>
+    <button type="button" class="step-tab" data-step="6">7. Noyau int.</button>
+    <button type="button" class="step-tab" data-step="7">8. Schéma 3D</button>
+    <button type="button" class="step-tab" data-step="8">9. Tableau</button>
+    <button type="button" class="step-tab" data-step="9">10. Activité</button>
+    <button type="button" class="step-tab" data-step="10">11. Synthèse</button>
+  </nav>
+
+  <main class="container">
+
+    <!-- ONGLET 1 : APPRENDRE (SANS QUESTIONS) -->
+    <section class="view-screen active" id="view-learn">
+      <div class="card-box">
+        <div class="stage-top-bar">
+          <span class="stage-title" id="banner-title">SÉQUENCE 1 : INTRODUCTION IMMERSIVE — QUE TROUVE-T-ON À L'INTÉRIEUR DE LA TERRE ?</span>
+          <div class="nav-arrows">
+            <button type="button" class="nav-arrow" id="btnNavPrev" aria-label="Séquence précédente">⬅</button>
+            <button type="button" class="nav-arrow" id="btnNavNext" aria-label="Séquence suivante">➔</button>
+          </div>
+        </div>
+
+        <!-- Légende des enveloppes terrestres -->
+        <div class="nutrient-legend" aria-label="Code couleur des enveloppes terrestres">
+          <span class="nutrient-item"><i class="nutrient-dot" style="background:#2563eb;"></i>Surface / Croûte</span>
+          <span class="nutrient-item"><i class="nutrient-dot" style="background:#ea580c;"></i>Manteau</span>
+          <span class="nutrient-item"><i class="nutrient-dot" style="background:#dc2626;"></i>Noyau externe</span>
+          <span class="nutrient-item"><i class="nutrient-dot" style="background:#eab308;"></i>Noyau interne</span>
+        </div>
+
+        <!-- Scène 3D WebGL & Overlays -->
+        <div id="stage-wrapper" class="stage-wrapper">
+          <div id="webgl-canvas-host"></div>
+          <div id="overlay-layer"></div>
+          <div id="floating-scene-title" class="floating-scene-title">SÉQUENCE 1 : LA TERRE VUE DEPUIS L'ESPACE</div>
+          <div id="camera-badge" class="camera-badge">
+            <span>👆 Pivoter • Zoom</span>
+            <div class="zoom-controls">
+              <button type="button" class="zoom-btn" title="Zoomer (+)" onclick="zoomCamera(-0.8)">+</button>
+              <button type="button" class="zoom-btn" title="Dézoomer (−)" onclick="zoomCamera(0.8)">−</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Commandes contextuelles de la séquence courante -->
+        <div id="scene-action-bar" class="scene-action-bar"></div>
+      </div>
+
+      <!-- Bloc explicatif scientifique de la séquence (sans question) -->
+      <div class="card-box" id="learn-pedagogy-card">
+        <div class="phase-row">
+          <span id="phase-badge" class="phase-badge">OBSERVATION SPATIALE</span>
+          <span id="short-title" class="short-title">Globe terrestre en rotation • Continents, océans et atmosphère</span>
+        </div>
+        <div id="scene-pills" class="pills-wrap"></div>
+        <div id="panel-content"></div>
+
+        <div class="nav-footer-row">
+          <button type="button" class="btn-outline" onclick="prevScene()">⬅ Précédent</button>
+          <button type="button" class="btn-action" onclick="nextScene()">Suivant ➔</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ONGLET 2 : QUESTIONS INTERACTIVES -->
+    <section class="view-screen" id="view-quiz">
+      <div class="card-box">
+        <div class="stage-top-bar">
+          <span class="stage-title" id="quiz-active-scene-header">Questions Interactives — Séquence 1</span>
+          <button type="button" class="btn-outline" onclick="switchTab('learn')">⬅ Apprendre</button>
+        </div>
+
+        <div id="interactive-quiz-container"></div>
+
+        <button type="button" class="btn-action" style="margin-top:12px;" onclick="switchTab('learn')">
+          ⬅ Retour à APPRENDRE
+        </button>
+      </div>
+    </section>
+
+    <!-- ONGLET 3 : EXERCICES-JEUX -->
+    <section class="view-screen" id="view-game">
+      <div class="card-box">
+        <div class="stage-top-bar">
+          <span class="stage-title">Jeu Évaluation (6 Missions SVT)</span>
+          <button type="button" class="btn-outline" onclick="switchTab('learn')">⬅ Apprendre</button>
+        </div>
+        <div id="game-evaluation-container"></div>
+      </div>
+
+      <div class="card-box">
+        <div class="stage-top-bar">
+          <span class="stage-title">Accès rapide aux 11 séquences 3D</span>
+        </div>
+        <div id="sequence-launchers-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </section>
+
+    <!-- ONGLET 4 : TRACE ÉCRITE -->
+    <section class="view-screen" id="view-notes">
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">🔬 À retenir : Méthode sismique &amp; Structure stratifiée</div>
+        <div class="fiche-body">
+          Grâce à l'étude des <strong>ondes sismiques</strong> (ondes P traversant solides et liquides ; ondes S arrêtées par le liquide), on sait que la Terre a une <strong>structure stratifiée</strong> en enveloppes concentriques de température et de densité croissantes vers le centre.
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">🧱 Croûte terrestre &amp; Manteau</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Croûte terrestre (5 à 70 km) :</strong> enveloppe externe fine et <em>solide</em> (croûte océanique basaltique et croûte continentale granitique).</li>
+            <li><strong>Manteau (~2900 km, 1000 à 4000 °C) :</strong> divisé en <em>manteau supérieur</em> (incluant l'<strong>asthénosphère</strong> ductile) et <em>manteau inférieur</em> ; roches <em>solides à comportement plastique</em> animées de courants de convection.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">☀️ Noyau externe liquide &amp; Noyau interne solide</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Noyau externe (~2250 km, 4000 à 5500 °C) :</strong> fer et nickel à l'état <em>liquide</em> générant le champ magnétique terrestre.</li>
+            <li><strong>Noyau interne (rayon ~1220 km, ~6000 °C) :</strong> fer et nickel maintenus à l'état <em>solide</em> par une pression gigantesque.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="notes-actions" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+        <button type="button" class="btn-outline" onclick="copyNotesText()">📋 Copier</button>
+        <button type="button" class="btn-action" onclick="window.print()">🖨️ PDF</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BARRE FIXE INFÉRIEURE À 4 ONGLETS -->
+  <nav class="bottom-nav" aria-label="Navigation principale">
+    <button type="button" class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>APPRENDRE</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>QUESTIONS INTERACTIVES</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>EXERCICES-JEUX</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>TRACE ÉCRITE</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURATION DES 11 SÉQUENCES DOCUMENTAIRES
+    // =========================================================================
+    const SCENES = [
+      {
+        id: 0,
+        tabLabel: "1. Intro",
+        banner: "SÉQUENCE 1 : INTRODUCTION IMMERSIVE — QUE TROUVE-T-ON À L'INTÉRIEUR DE LA TERRE ?",
+        floatingTitle: "SÉQUENCE 1 : LA TERRE VUE DEPUIS L'ESPACE",
+        phase: "OBSERVATION SPATIALE",
+        shortTitle: "Globe terrestre en rotation • Continents, océans et atmosphère",
+        pills: ["Vue spatiale", "Question déclenchante", "Structure cachée"],
+        statement: "« La Terre semble être une planète solide et uniforme. Pourtant, sous nos pieds se cache une organisation interne complexe constituée de plusieurs couches superposées. »"
+      },
+      {
+        id: 1,
+        tabLabel: "2. Hypothèses",
+        banner: "SÉQUENCE 2 : NAISSANCE D'UNE HYPOTHÈSE — UNE OU PLUSIEURS COUCHES ?",
+        floatingTitle: "SÉQUENCE 2 : FORMULATION D'HYPOTHÈSES",
+        phase: "DÉMARCHE D'INVESTIGATION",
+        shortTitle: "Hypothèse 1 (Terre solide) • Hypothèse 2 (Terre creuse) • Hypothèse 3 (Couches)",
+        pills: ["3 hypothèses", "Observation du globe", "Investigation"],
+        statement: "Face au globe terrestre, trois hypothèses sont formulées : Terre entièrement solide, Terre creuse, ou Terre composée de plusieurs couches superposées."
+      },
+      {
+        id: 2,
+        tabLabel: "3. Ondes P & S",
+        banner: "SÉQUENCE 3 : SISMOLOGIE — COMMENT ÉTUDIER L'INTÉRIEUR DE LA TERRE ?",
+        floatingTitle: "SÉQUENCE 3 : PROPAGATION DES ONDES SISMIQUES P & S",
+        phase: "MÉTHODE D'EXPLORATION",
+        shortTitle: "Séisme • Ondes P (solides + liquides) • Ondes S (bloquées par le noyau externe liquide)",
+        pills: ["Foyer sismique", "Ondes P & Ondes S", "Zone d'ombre S"],
+        statement: "« Les scientifiques utilisent les ondes sismiques produites par les tremblements de terre pour explorer l'intérieur du globe terrestre. » Les ondes P traversent solides et liquides ; les ondes S sont bloquées par les milieux liquides."
+      },
+      {
+        id: 3,
+        tabLabel: "4. Croûte",
+        banner: "SÉQUENCE 4 : DÉCOUVERTE EN COUPE — ÉTAPE 1 : LA CROÛTE TERRESTRE",
+        floatingTitle: "SÉQUENCE 4 : COUPE DU GLOBE & CROÛTE TERRESTRE",
+        phase: "ENVELOPPE SUPERFICIELLE",
+        shortTitle: "Croûte continentale (30–70 km) & Croûte océanique (5–10 km) • État solide",
+        pills: ["Coupe 3D HD", "Peau de pomme", "5 à 70 km • Solide"],
+        statement: "En coupant la Terre, on découvre d'abord la croûte terrestre (croûte continentale et croûte océanique), épaisse de 5 à 70 km et à l'état solide."
+      },
+      {
+        id: 4,
+        tabLabel: "5. Manteau",
+        banner: "SÉQUENCE 5 : LE MANTEAU — SUPÉRIEUR, ASTHÉNOSPHÈRE & INFÉRIEUR",
+        floatingTitle: "SÉQUENCE 5 : LE MANTEAU & COURANTS DE CONVECTION",
+        phase: "ENVELOPPE INTERMÉDIAIRE",
+        shortTitle: "Épaisseur ≈ 2900 km • 1000 à 4000 °C • Solide à comportement plastique",
+        pills: ["Manteau sup. & inf.", "Asthénosphère", "Convection lente"],
+        statement: "« Le manteau représente la plus grande partie du volume terrestre. Bien que solide, il présente localement un comportement plastique permettant des mouvements très lent. » (≈ 2900 km ; 1000 à 4000 °C)."
+      },
+      {
+        id: 5,
+        tabLabel: "6. Noyau ext.",
+        banner: "SÉQUENCE 6 : LE NOYAU EXTERNE LIQUIDE & LE CHAMP MAGNÉTIQUE",
+        floatingTitle: "SÉQUENCE 6 : NOYAU EXTERNE (FER & NICKEL LIQUIDES)",
+        phase: "DYNAMO TERRESTRE",
+        shortTitle: "Épaisseur ≈ 2250 km • 4000 à 5500 °C • État liquide • Bouclier magnétique",
+        pills: ["Fer & Nickel liquides", "4000 à 5500 °C", "Champ magnétique"],
+        statement: "« Le noyau externe est constitué principalement de fer et de nickel à l'état liquide. » (Épaisseur ≈ 2250 km ; 4000 à 5500 °C). Ses mouvements génèrent le champ magnétique terrestre."
+      },
+      {
+        id: 6,
+        tabLabel: "7. Noyau int.",
+        banner: "SÉQUENCE 7 : LE NOYAU INTERNE SOLIDE AU CENTRE DE LA TERRE",
+        floatingTitle: "SÉQUENCE 7 : LE NOYAU INTERNE (GRAINE SOLIDE)",
+        phase: "CENTRE DU GLOBE",
+        shortTitle: "Rayon ≈ 1220 km • Près de 6000 °C • Fer et nickel maintenus solides par la pression",
+        pills: ["Rayon ≈ 1220 km", "Près de 6000 °C", "Solide (pression)"],
+        statement: "« Malgré des températures extrêmement élevées (près de 6000 °C), la pression gigantesque maintient le noyau interne à l'état solide. » (Rayon ≈ 1220 km, fer et nickel)."
+      },
+      {
+        id: 7,
+        tabLabel: "8. Schéma 3D",
+        banner: "SÉQUENCE 8 : SCHÉMA SYNTHÈSE ANIMÉ — LES 6 ENVELOPPES SUPERPOSÉES",
+        floatingTitle: "SÉQUENCE 8 : ARCHITECTURE STRATIFIÉE COMPLÈTE",
+        phase: "MODÉLISATION 3D/2D",
+        shortTitle: "Croûte ➔ Manteau sup. ➔ Asthénosphère ➔ Manteau inf. ➔ Noyau ext. ➔ Noyau int.",
+        pills: ["6 niveaux superposés", "Rotation 3D", "Code couleur"],
+        statement: "De la surface vers le centre, la Terre présente une structure stratifiée : Croûte terrestre ➔ Manteau supérieur ➔ Asthénosphère ➔ Manteau inférieur ➔ Noyau externe ➔ Noyau interne."
+      },
+      {
+        id: 8,
+        tabLabel: "9. Tableau",
+        banner: "SÉQUENCE 9 : TABLEAU COMPARATIF DES COUCHES INTERNES",
+        floatingTitle: "SÉQUENCE 9 : COMPARAISON DES CARACTÉRISTIQUES",
+        phase: "ANALYSE QUANTITATIVE",
+        shortTitle: "Épaisseur • Température • Composition • Densité • État physique",
+        pills: ["Tableau comparatif", "Température & Densité", "Solide vs Liquide"],
+        statement: "Le tableau comparatif met en évidence l'augmentation progressive de la température (de 0 °C à près de 6000 °C) et de la densité (de 2,7 à 13) de la surface vers le centre."
+      },
+      {
+        id: 9,
+        tabLabel: "10. Activité",
+        banner: "SÉQUENCE 10 : ACTIVITÉ INTERACTIVE — IDENTIFIER LES COUCHES DE LA TERRE",
+        floatingTitle: "SÉQUENCE 10 : DÉFI D'IDENTIFICATION INTERACTIF",
+        phase: "ENTRAÎNEMENT ACTIF",
+        shortTitle: "Clique sur la coupe simplifiée pour répondre aux 4 questions clés",
+        pills: ["Coupe cliquable", "4 défis SVT", "Validation immédiate"],
+        statement: "Identifie directement sur la coupe simplifiée la couche la plus externe, la couche liquide, la couche la plus épaisse et le centre de la Terre."
+      },
+      {
+        id: 10,
+        tabLabel: "11. Synthèse",
+        banner: "SÉQUENCE 11 : SYNTHÈSE FINALE & CONCLUSION — UNE PLANÈTE ORGANISÉE EN COUCHES",
+        floatingTitle: "SÉQUENCE 11 : SYNTHÈSE FINALE & PLAN SPATIAL",
+        phase: "BILAN & CONCLUSION",
+        shortTitle: "Carte mentale finale • 9 notions clés validées • La Terre organisée en couches",
+        pills: ["Carte mentale", "9 notions clés", "Plan final espace"],
+        statement: "« Grâce à l'étude des ondes sismiques, les scientifiques ont montré que la Terre est formée de plusieurs couches superposées possédant des caractéristiques différentes. »"
+      }
+    ];
+
+    // =========================================================================
+    // 2. DONNÉES SCIENTIFIQUES DES ENVELOPPES TERRESTRES & QUESTIONS
+    // =========================================================================
+    const LAYERS_TABLE = [
+      {
+        name: "Croûte terrestre (continentale / océanique)",
+        thickness: "5 à 70 km",
+        temp: "0 à 900 °C",
+        composition: "Roches silicatées (granite, basalte)",
+        density: "2,7 à 3,0",
+        state: "Solide",
+        stateIcon: "🧱",
+        badgeClass: "badge-crust"
+      },
+      {
+        name: "Manteau supérieur (dont Asthénosphère)",
+        thickness: "≈ 670 km",
+        temp: "900 à 1900 °C",
+        composition: "Péridotite (silicates riches en fer/magnésium)",
+        density: "3,3 à 4,4",
+        state: "Solide (asthénosphère ductile/plastique)",
+        stateIcon: "🌋",
+        badgeClass: "badge-umantle"
+      },
+      {
+        name: "Manteau inférieur",
+        thickness: "≈ 2230 km (total manteau ≈ 2900 km)",
+        temp: "1900 à 4000 °C",
+        composition: "Silicates denses de fer et magnésium",
+        density: "4,4 à 5,6",
+        state: "Solide à comportement plastique",
+        stateIcon: "🔥",
+        badgeClass: "badge-lmantle"
+      },
+      {
+        name: "Noyau externe",
+        thickness: "≈ 2250 km",
+        temp: "4000 à 5500 °C",
+        composition: "Alliage de Fer (Fe) et Nickel (Ni)",
+        density: "9,9 à 12,2",
+        state: "Liquide (convection générant le champ magnétique)",
+        stateIcon: "💧",
+        badgeClass: "badge-ocore"
+      },
+      {
+        name: "Noyau interne (graine)",
+        thickness: "Rayon ≈ 1220 km",
+        temp: "Près de 6000 °C",
+        composition: "Alliage de Fer (Fe) et Nickel (Ni)",
+        density: "12,8 à 13,1",
+        state: "Solide (maintenu par la très haute pression)",
+        stateIcon: "☀️",
+        badgeClass: "badge-icore"
+      }
+    ];
+
+    const INTERACTIVE_QUIZ_10 = [
+      {
+        id: 0,
+        prompt: "Question 1 / 4 : « Quelle est la couche la plus externe de la Terre ? »",
+        targetLayer: "crust",
+        layerLabel: "La croûte terrestre",
+        explanation: "La croûte terrestre (5 à 70 km d'épaisseur) forme l'enveloppe solide superficielle sur laquelle nous vivons."
+      },
+      {
+        id: 1,
+        prompt: "Question 2 / 4 : « Quelle couche interne est à l'état liquide ? »",
+        targetLayer: "outerCore",
+        layerLabel: "Le noyau externe",
+        explanation: "Le noyau externe (fer et nickel entre 4000 et 5500 °C) est liquide : il bloque les ondes sismiques S et génère le champ magnétique."
+      },
+      {
+        id: 2,
+        prompt: "Question 3 / 4 : « Quelle est la couche la plus épaisse (environ 2900 km) ? »",
+        targetLayer: "mantle",
+        layerLabel: "Le manteau terrestre",
+        explanation: "Avec environ 2900 km d'épaisseur (manteau supérieur + asthénosphère + manteau inférieur), le manteau représente plus de 80 % du volume de la Terre."
+      },
+      {
+        id: 3,
+        prompt: "Question 4 / 4 : « Quel est le centre exact de la Terre (solide malgré près de 6000 °C) ? »",
+        targetLayer: "innerCore",
+        layerLabel: "Le noyau interne",
+        explanation: "Le noyau interne (rayon ≈ 1220 km) est une sphère métallique de fer et nickel maintenue solide par une pression colossale."
+      }
+    ];
+
+    const QUIZ_ITEMS = [
+      {
+        question: "Quelle est la question scientifique posée par l'observation du globe terrestre ?",
+        opts: [
+          "Que trouve-t-on à l'intérieur de la Terre et comment est-elle organisée ?",
+          "Pourquoi les nuages sont-ils uniquement présents au pôle Sud ?"
+        ],
+        correct: 0,
+        okMsg: "Exact ! La Terre n'est pas homogène : son intérieur est organisé en plusieurs enveloppes superposées.",
+        koMsg: "Observe le globe terrestre en rotation et la question déclenchante affichée sous l'image."
+      },
+      {
+        question: "Quelle hypothèse est validée par les données géophysiques et sismologiques ?",
+        opts: [
+          "Hypothèse 3 : la Terre est constituée de plusieurs couches concentriques superposées.",
+          "Hypothèse 2 : la Terre est une sphère creuse remplie d'air."
+        ],
+        correct: 0,
+        okMsg: "Parfait ! La Terre possède une structure stratifiée en enveloppes concentriques.",
+        koMsg: "Compare les 3 hypothèses proposées autour du globe terrestre."
+      },
+      {
+        question: "Que prouve l'arrêt net des ondes sismiques S lorsqu'elles atteignent le noyau externe ?",
+        opts: [
+          "Que le noyau externe est à l'état liquide.",
+          "Que le manteau terrestre est rempli d'eau de mer."
+        ],
+        correct: 0,
+        okMsg: "Bravo ! Les ondes S ne se propagent pas dans les liquides : leur disparition démontre la nature liquide du noyau externe.",
+        koMsg: "Observe la trajectoire verte des ondes S sur la coupe sismique."
+      },
+      {
+        question: "Pourquoi compare-t-on souvent la croûte terrestre à la peau d'une pomme ?",
+        opts: [
+          "Parce qu'elle est extrêmement fine (5 à 70 km) par rapport au rayon total de la Terre (6371 km).",
+          "Parce qu'elle est liquide et composée de fer en fusion."
+        ],
+        correct: 0,
+        okMsg: "Exact ! La croûte terrestre est une mince pellicule solide enveloppant le manteau.",
+        koMsg: "Repère la fine couche bleue et verte à la surface de la coupe 3D."
+      },
+      {
+        question: "Quelles sont les subdivisions du manteau et quel phénomène anime ses roches ?",
+        opts: [
+          "Manteau supérieur (avec l'asthénosphère) et manteau inférieur, animés de lents courants de convection.",
+          "Uniquement du fer liquide en ébullition rapide."
+        ],
+        correct: 0,
+        okMsg: "Parfait ! L'asthénosphère ductile et le manteau sont animés par des courants de convection lents.",
+        koMsg: "Observe les flèches de convection dans la zone orange du manteau en coupe 3D."
+      },
+      {
+        question: "Quel phénomène essentiel est produit par les mouvements tourbillonnants du noyau externe liquide ?",
+        opts: [
+          "Le champ magnétique terrestre qui enveloppe et protège la planète.",
+          "La formation des calottes glaciaires aux pôles."
+        ],
+        correct: 0,
+        okMsg: "Exact ! La convection du fer et du nickel liquides dans le noyau externe crée la dynamo terrestre.",
+        koMsg: "Active les lignes de champ magnétique autour du globe 3D."
+      },
+      {
+        question: "Pourquoi le noyau interne (la graine) est-il solide alors que sa température atteint près de 6000 °C ?",
+        opts: [
+          "Parce que la pression gigantesque au centre de la Terre empêche le fer et le nickel de fondre.",
+          "Parce qu'il est composé de glace éternelle."
+        ],
+        correct: 0,
+        okMsg: "Bravo ! La pression colossale au centre du globe maintient l'alliage fer-nickel à l'état solide.",
+        koMsg: "Zoome au centre exact de la coupe 3D sur la sphère jaune brillante."
+      },
+      {
+        question: "Dans quel ordre rencontre-t-on les couches en descendant de la surface vers le centre de la Terre ?",
+        opts: [
+          "Croûte terrestre ➔ Manteau (supérieur, asthénosphère, inférieur) ➔ Noyau externe ➔ Noyau interne.",
+          "Noyau interne ➔ Noyau externe ➔ Croûte terrestre ➔ Manteau."
+        ],
+        correct: 0,
+        okMsg: "Parfait ! Fais pivoter la coupe 3D pour bien mémoriser l'ordre des 6 enveloppes.",
+        koMsg: "Suis la liste numérotée de 1 à 6 dans le coin supérieur droit de la vue 3D."
+      },
+      {
+        question: "Comment évoluent la température et la densité des roches/métaux de la croûte vers le noyau interne ?",
+        opts: [
+          "La température et la densité augmentent progressivement avec la profondeur.",
+          "La température et la densité diminuent jusqu'à atteindre 0 °C au centre."
+        ],
+        correct: 0,
+        okMsg: "Exact ! Plus on s'enfonce vers le centre, plus la température, la pression et la densité augmentent.",
+        koMsg: "Consulte les colonnes Température et Densité du tableau comparatif."
+      },
+      {
+        question: "Quelle est la seule enveloppe interne de la Terre entièrement à l'état liquide ?",
+        opts: [
+          "Le noyau externe (fer et nickel liquides).",
+          "La croûte continentale."
+        ],
+        correct: 0,
+        okMsg: "Très bien ! Le noyau externe est l'unique enveloppe liquide à l'intérieur de la Terre.",
+        koMsg: "Clique sur les 4 zones de la coupe simplifiée à la séquence 10."
+      },
+      {
+        question: "Quel bilan résume le mieux la structure interne de notre planète ?",
+        opts: [
+          "La Terre a une structure stratifiée composée de la croûte, du manteau (avec asthénosphère), du noyau externe liquide et du noyau interne solide.",
+          "La Terre est un bloc homogène de roche froide sans aucune activité interne."
+        ],
+        correct: 0,
+        okMsg: "Félicitations ! Tu maîtrises tout le chapitre. Ouvre la Trace écrite ou lance les Exercices-Jeux !",
+        koMsg: "Observe la carte mentale finale et le plan spatial à la séquence 11."
+      }
+    ];
+
+    // =========================================================================
+    // 3. ÉTAT GLOBAL DE L'APPLICATION
+    // =========================================================================
+    const state = {
+      currentScene: 0,
+      speed: 1.0,
+      webglAvailable: false,
+
+      // Caméra orbitale 3D
+      camYaw: 0.35,
+      camPitch: 0.18,
+      camDist: 5.2,
+      targetCamYaw: 0.35,
+      targetCamPitch: 0.18,
+      targetCamDist: 5.2,
+      isDragging: false,
+      prevX: 0,
+      prevY: 0,
+      pinchStartDist: 0,
+
+      // États interactifs des 11 séquences
+      s1ZoomClose: false,
+      s2HypIdx: 2,
+      s3Playing: true,
+      s5ConvectionSpeed: 1.0,
+      s6ShowMagneticField: true,
+      s7ZoomCenter: true,
+      s8HighlightStep: 6,
+      s10ChallengeIdx: 0,
+      s10Solved: {},
+      s10Feedback: null,
+      s11ViewMode: "split",
+      s11NotionStep: 9,
+
+      // Questions interactives synchronisées sur la séquence active
+      quizSceneIdx: 0,
+      quizAnsweredMap: {},
+      quizCorrectCount: 0
+    };
+
+    function initQuizCycle() {
+      state.quizSceneIdx = state.currentScene;
+      state.quizAnsweredMap = {};
+      state.quizCorrectCount = 0;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => { el.style.display = "none"; }, 2200);
+    }
+
+    // =========================================================================
+    // 4. TEXTURES PROCÉDURALES & MOTEUR 3D THREE.JS (CONSERVÉS À L'IDENTIQUE)
+    // =========================================================================
+    function createEarthSurfaceTexture() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1024;
+      canvas.height = 512;
+      const ctx = canvas.getContext("2d");
+
+      const oceanGrad = ctx.createLinearGradient(0, 0, 0, 512);
+      oceanGrad.addColorStop(0, "#1d4ed8");
+      oceanGrad.addColorStop(0.5, "#0284c7");
+      oceanGrad.addColorStop(1, "#1e3a8a");
+      ctx.fillStyle = oceanGrad;
+      ctx.fillRect(0, 0, 1024, 512);
+
+      function drawContinent(pts, fillCol) {
+        ctx.fillStyle = fillCol;
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      drawContinent([[140, 95], [265, 85], [300, 155], [245, 225], [190, 210], [150, 145]], "#16a34a");
+      drawContinent([[245, 245], [320, 275], [335, 365], [285, 445], [255, 420], [240, 315]], "#15803d");
+      drawContinent([[470, 205], [565, 200], [600, 275], [560, 385], [515, 390], [490, 295], [455, 255]], "#22c55e");
+      drawContinent([[475, 110], [610, 95], [785, 105], [845, 175], [770, 235], [645, 225], [565, 185], [485, 175]], "#16a34a");
+      drawContinent([[770, 315], [855, 310], [865, 375], [785, 380]], "#15803d");
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(0, 0, 1024, 24);
+      ctx.fillRect(0, 482, 1024, 30);
+
+      ctx.fillStyle = "rgba(234, 179, 8, 0.35)";
+      ctx.beginPath();
+      ctx.ellipse(520, 235, 45, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    function createCloudTexture() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, 512, 256);
+
+      for (let i = 0; i < 95; i++) {
+        const x = Math.random() * 512;
+        const y = 25 + Math.random() * 206;
+        const rx = 18 + Math.random() * 44;
+        const ry = 5 + Math.random() * 11;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.36)";
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, (Math.random() - 0.5) * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    let scene3D = null, camera3D = null, renderer3D = null;
+    let earthMasterGroup = null;
+    let fullEarthSphere = null, cloudLayerMesh = null, atmosphereGlowMesh = null;
+    let cutawayGroup = null;
+    let crustShellGroup = null, upperMantleMesh = null, asthenosphereMesh = null, lowerMantleMesh = null;
+    let outerCoreMesh = null, innerCoreMesh = null;
+    let cutFaceGroup = null;
+    let seismicGroup = null, quakeEpicenterMesh = null, pWaveMeshes = [], sWaveMeshes = [];
+    let convectionGroup = null, convectionArrows = [];
+    let magneticGroup = null, liquidMetalDots = [], magFieldLines = [];
+
+    function init3DScene() {
+      const host = document.getElementById("webgl-canvas-host");
+      if (!host || typeof THREE === "undefined") {
+        state.webglAvailable = false;
+        return;
+      }
+
+      const w = host.clientWidth || 360;
+      const h = host.clientHeight || 380;
+
+      try {
+        scene3D = new THREE.Scene();
+        camera3D = new THREE.PerspectiveCamera(42, w / h, 0.1, 160);
+        camera3D.position.set(0, 0.3, state.camDist);
+
+        renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "default" });
+        renderer3D.setSize(w, h);
+        renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        host.appendChild(renderer3D.domElement);
+
+        const ambient = new THREE.AmbientLight(0xe2e8f0, 0.72);
+        scene3D.add(ambient);
+
+        const sunLight = new THREE.DirectionalLight(0xffffff, 1.45);
+        sunLight.position.set(6, 4, 7);
+        scene3D.add(sunLight);
+
+        const coreLight = new THREE.PointLight(0xfacc15, 1.1, 14);
+        coreLight.position.set(0.6, 0.4, 0.8);
+        scene3D.add(coreLight);
+
+        const rimBlue = new THREE.DirectionalLight(0x38bdf8, 0.55);
+        rimBlue.position.set(-6, -3, -5);
+        scene3D.add(rimBlue);
+
+        buildStarfield3D();
+        buildEarthAndCutaway3D();
+        buildSeismicWaves3D();
+        buildMantleConvection3D();
+        buildOuterCoreMagnetic3D();
+
+        setupPointerControls(host);
+
+        if (typeof ResizeObserver !== "undefined") {
+          const ro = new ResizeObserver(() => handleResize());
+          ro.observe(host);
+          const stage = document.getElementById("stage-wrapper");
+          if (stage) ro.observe(stage);
+        }
+        window.addEventListener("resize", handleResize);
+        setTimeout(handleResize, 50);
+        setTimeout(handleResize, 250);
+
+        state.webglAvailable = true;
+      } catch (err) {
+        state.webglAvailable = false;
+      }
+    }
+
+    function buildStarfield3D() {
+      const geom = new THREE.BufferGeometry();
+      const count = 900;
+      const pos = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        const r = 16 + Math.random() * 26;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        pos[i * 3 + 1] = r * Math.cos(phi);
+        pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+      }
+      geom.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      scene3D.add(new THREE.Points(
+        geom,
+        new THREE.PointsMaterial({ color: 0xf8fafc, size: 0.08, transparent: true, opacity: 0.72 })
+      ));
+    }
+
+    function buildEarthAndCutaway3D() {
+      earthMasterGroup = new THREE.Group();
+      scene3D.add(earthMasterGroup);
+
+      const earthTex = createEarthSurfaceTexture();
+      const cloudTex = createCloudTexture();
+
+      fullEarthSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(2.0, 56, 44),
+        new THREE.MeshPhongMaterial({ map: earthTex, shininess: 32, specular: 0x38bdf8 })
+      );
+      earthMasterGroup.add(fullEarthSphere);
+
+      cloudLayerMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(2.035, 48, 36),
+        new THREE.MeshPhongMaterial({ map: cloudTex, transparent: true, opacity: 0.85, depthWrite: false })
+      );
+      earthMasterGroup.add(cloudLayerMesh);
+
+      atmosphereGlowMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(2.10, 44, 32),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.14, side: THREE.BackSide, depthWrite: false })
+      );
+      earthMasterGroup.add(atmosphereGlowMesh);
+
+      cutawayGroup = new THREE.Group();
+      cutawayGroup.visible = false;
+      earthMasterGroup.add(cutawayGroup);
+
+      const phiStart = 0.25;
+      const phiLen = Math.PI * 1.5;
+
+      crustShellGroup = new THREE.Group();
+      const outerCrustSurface = new THREE.Mesh(
+        new THREE.SphereGeometry(2.0, 52, 40, phiStart, phiLen, 0, Math.PI),
+        new THREE.MeshPhongMaterial({ map: earthTex, shininess: 28, side: THREE.DoubleSide })
+      );
+      crustShellGroup.add(outerCrustSurface);
+
+      const crustRim = new THREE.Mesh(
+        new THREE.SphereGeometry(1.96, 48, 36, phiStart, phiLen, 0, Math.PI),
+        new THREE.MeshPhongMaterial({ color: 0x2563eb, side: THREE.DoubleSide })
+      );
+      crustShellGroup.add(crustRim);
+      cutawayGroup.add(crustShellGroup);
+
+      upperMantleMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(1.93, 48, 36, phiStart, phiLen, 0, Math.PI),
+        new THREE.MeshPhongMaterial({ color: 0xfb923c, emissive: 0x9a3412, emissiveIntensity: 0.2, side: THREE.DoubleSide })
+      );
+      cutawayGroup.add(upperMantleMesh);
+
+      asthenosphereMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(1.78, 48, 36, phiStart, phiLen, 0, Math.PI),
+        new THREE.MeshPhongMaterial({ color: 0xf97316, emissive: 0xc2410c, emissiveIntensity: 0.32, side: THREE.DoubleSide })
+      );
+      cutawayGroup.add(asthenosphereMesh);
+
+      lowerMantleMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(1.64, 48, 36, phiStart, phiLen, 0, Math.PI),
+        new THREE.MeshPhongMaterial({ color: 0xea580c, emissive: 0x9a3412, emissiveIntensity: 0.35, side: THREE.DoubleSide })
+      );
+      cutawayGroup.add(lowerMantleMesh);
+
+      outerCoreMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(1.09, 44, 34, phiStart, phiLen, 0, Math.PI),
+        new THREE.MeshPhongMaterial({ color: 0xdc2626, emissive: 0xb91c1c, emissiveIntensity: 0.55, shininess: 65, side: THREE.DoubleSide })
+      );
+      cutawayGroup.add(outerCoreMesh);
+
+      innerCoreMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.38, 36, 28),
+        new THREE.MeshPhongMaterial({ color: 0xfacc15, emissive: 0xeab308, emissiveIntensity: 0.85, shininess: 95, specular: 0xffffff })
+      );
+      cutawayGroup.add(innerCoreMesh);
+
+      cutFaceGroup = new THREE.Group();
+      const layersDiscs = [
+        { r: 2.00, col: 0x2563eb },
+        { r: 1.94, col: 0xfb923c },
+        { r: 1.78, col: 0xf97316 },
+        { r: 1.64, col: 0xea580c },
+        { r: 1.09, col: 0xdc2626 },
+        { r: 0.38, col: 0xfacc15 }
+      ];
+
+      [phiStart, phiStart + phiLen].forEach((ang, faceIdx) => {
+        const faceHolder = new THREE.Group();
+        layersDiscs.forEach((ld, idx) => {
+          const semi = new THREE.Mesh(
+            new THREE.CircleGeometry(ld.r, 48, -Math.PI / 2, Math.PI),
+            new THREE.MeshBasicMaterial({ color: ld.col, side: THREE.DoubleSide })
+          );
+          const offset = (faceIdx === 0 ? 1 : -1) * (0.002 * (idx + 1));
+          semi.position.z = offset;
+          faceHolder.add(semi);
+        });
+        faceHolder.rotation.y = -ang;
+        cutFaceGroup.add(faceHolder);
+      });
+      cutawayGroup.add(cutFaceGroup);
+    }
+
+    function buildSeismicWaves3D() {
+      seismicGroup = new THREE.Group();
+      seismicGroup.visible = false;
+      scene3D.add(seismicGroup);
+
+      const bgDiscs = [
+        { r: 2.02, col: 0x2563eb },
+        { r: 1.94, col: 0xf97316 },
+        { r: 1.09, col: 0xdc2626 },
+        { r: 0.38, col: 0xfacc15 }
+      ];
+      bgDiscs.forEach((d, idx) => {
+        const m = new THREE.Mesh(
+          new THREE.CircleGeometry(d.r, 56),
+          new THREE.MeshBasicMaterial({ color: d.col })
+        );
+        m.position.z = -0.05 + idx * 0.012;
+        seismicGroup.add(m);
+      });
+
+      quakeEpicenterMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0xffffff })
+      );
+      quakeEpicenterMesh.position.set(0, 1.96, 0.06);
+      seismicGroup.add(quakeEpicenterMesh);
+
+      const pPaths = [
+        [new THREE.Vector3(0, 1.96, 0.06), new THREE.Vector3(-0.35, 1.05, 0.06), new THREE.Vector3(0.0, 0.0, 0.06), new THREE.Vector3(0.35, -1.05, 0.06), new THREE.Vector3(0.0, -1.96, 0.06)],
+        [new THREE.Vector3(0, 1.96, 0.06), new THREE.Vector3(-0.85, 0.90, 0.06), new THREE.Vector3(-0.55, -0.25, 0.06), new THREE.Vector3(-0.95, -1.68, 0.06)],
+        [new THREE.Vector3(0, 1.96, 0.06), new THREE.Vector3(0.85, 0.90, 0.06), new THREE.Vector3(0.55, -0.25, 0.06), new THREE.Vector3(0.95, -1.68, 0.06)],
+        [new THREE.Vector3(0, 1.96, 0.06), new THREE.Vector3(-1.35, 0.85, 0.06), new THREE.Vector3(-1.72, -0.45, 0.06)],
+        [new THREE.Vector3(0, 1.96, 0.06), new THREE.Vector3(1.35, 0.85, 0.06), new THREE.Vector3(1.72, -0.45, 0.06)]
+      ];
+
+      pPaths.forEach((pts, idx) => {
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const line = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 36, 0.024, 8, false),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+        );
+        seismicGroup.add(line);
+
+        const dot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.075, 12, 12),
+          new THREE.MeshBasicMaterial({ color: 0xe0f2fe })
+        );
+        seismicGroup.add(dot);
+        pWaveMeshes.push({ mesh: dot, curve, phase: idx * 0.08 });
+      });
+
+      const sPaths = [
+        [new THREE.Vector3(0, 1.96, 0.07), new THREE.Vector3(-0.55, 1.25, 0.07), new THREE.Vector3(-0.42, 1.02, 0.07)],
+        [new THREE.Vector3(0, 1.96, 0.07), new THREE.Vector3(0.55, 1.25, 0.07), new THREE.Vector3(0.42, 1.02, 0.07)],
+        [new THREE.Vector3(0, 1.96, 0.07), new THREE.Vector3(-1.18, 1.15, 0.07), new THREE.Vector3(-1.55, 0.25, 0.07)],
+        [new THREE.Vector3(0, 1.96, 0.07), new THREE.Vector3(1.18, 1.15, 0.07), new THREE.Vector3(1.55, 0.25, 0.07)]
+      ];
+
+      sPaths.forEach((pts, idx) => {
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const line = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 28, 0.024, 8, false),
+          new THREE.MeshBasicMaterial({ color: 0x4ade80 })
+        );
+        seismicGroup.add(line);
+
+        const dot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.075, 12, 12),
+          new THREE.MeshBasicMaterial({ color: 0xbbf7d0 })
+        );
+        seismicGroup.add(dot);
+        sWaveMeshes.push({ mesh: dot, curve, blocked: idx < 2, phase: idx * 0.1 });
+
+        if (idx < 2) {
+          const stopPoint = pts[2];
+          const stopBadge = new THREE.Mesh(
+            new THREE.RingGeometry(0.06, 0.11, 16),
+            new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+          );
+          stopBadge.position.copy(stopPoint);
+          stopBadge.position.z = 0.09;
+          seismicGroup.add(stopBadge);
+        }
+      });
+    }
+
+    function buildMantleConvection3D() {
+      convectionGroup = new THREE.Group();
+      convectionGroup.visible = false;
+      earthMasterGroup.add(convectionGroup);
+
+      const cellAngles = [0.55, 1.55, 2.55];
+      cellAngles.forEach((theta, idx) => {
+        const rMid = 1.48;
+        const cx = Math.cos(theta) * rMid;
+        const cy = Math.sin(theta) * rMid;
+
+        const loopRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.24, 0.018, 10, 28),
+          new THREE.MeshBasicMaterial({ color: 0xfef08a })
+        );
+        loopRing.position.set(cx, cy, 0.04);
+        convectionGroup.add(loopRing);
+
+        for (let k = 0; k < 3; k++) {
+          const arrow = new THREE.Mesh(
+            new THREE.ConeGeometry(0.055, 0.14, 10),
+            new THREE.MeshBasicMaterial({ color: 0xffffff })
+          );
+          convectionGroup.add(arrow);
+          convectionArrows.push({
+            mesh: arrow,
+            cx,
+            cy,
+            rad: 0.24,
+            dir: idx % 2 === 0 ? 1 : -1,
+            phase: (k / 3) * Math.PI * 2
+          });
+        }
+      });
+    }
+
+    function buildOuterCoreMagnetic3D() {
+      magneticGroup = new THREE.Group();
+      magneticGroup.visible = false;
+      earthMasterGroup.add(magneticGroup);
+
+      for (let i = 0; i < 36; i++) {
+        const r = 0.48 + (i % 6) * 0.09;
+        const dot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.045, 10, 10),
+          new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xfacc15 : 0xfca5a5 })
+        );
+        magneticGroup.add(dot);
+        liquidMetalDots.push({
+          mesh: dot,
+          radius: r,
+          yOff: ((i % 5) - 2) * 0.24,
+          angle: (i / 36) * Math.PI * 2,
+          speed: 0.9 + (i % 4) * 0.25
+        });
+      }
+
+      const lobeAngles = [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5];
+      lobeAngles.forEach(ang => {
+        [2.65, 3.25].forEach(lobeR => {
+          const pts = [];
+          for (let s = 0; s <= 32; s++) {
+            const t = (s / 32) * Math.PI;
+            const r = lobeR * Math.sin(t) * Math.sin(t);
+            const xLocal = r * Math.sin(t);
+            const yLocal = r * Math.cos(t);
+            pts.push(new THREE.Vector3(
+              xLocal * Math.cos(ang),
+              yLocal,
+              xLocal * Math.sin(ang)
+            ));
+          }
+          const curve = new THREE.CatmullRomCurve3(pts);
+          const line = new THREE.Mesh(
+            new THREE.TubeGeometry(curve, 36, 0.016, 8, false),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65 })
+          );
+          magneticGroup.add(line);
+          magFieldLines.push(line);
+        });
+      });
+    }
+
+    function applyScene3DVisibility() {
+      const s = state.currentScene;
+      if (!earthMasterGroup) return;
+
+      const isSeismic = (s === 2);
+      earthMasterGroup.visible = !isSeismic;
+      seismicGroup.visible = isSeismic;
+
+      if (!isSeismic) {
+        const showCutaway = (s >= 3 && s <= 7) || (s === 10 && state.s11ViewMode === "split");
+        fullEarthSphere.visible = !showCutaway;
+        cloudLayerMesh.visible = !showCutaway;
+        cutawayGroup.visible = showCutaway;
+
+        convectionGroup.visible = (s === 4);
+        magneticGroup.visible = (s === 5 && state.s6ShowMagneticField);
+
+        if (showCutaway) {
+          const step8 = state.s8HighlightStep;
+          crustShellGroup.visible = true;
+          upperMantleMesh.visible = (s >= 4 && (s !== 7 || step8 >= 2));
+          asthenosphereMesh.visible = (s >= 4 && (s !== 7 || step8 >= 3));
+          lowerMantleMesh.visible = (s >= 4 && (s !== 7 || step8 >= 4));
+          outerCoreMesh.visible = (s >= 5 && (s !== 7 || step8 >= 5));
+          innerCoreMesh.visible = (s >= 6 && (s !== 7 || step8 >= 6));
+        }
+      }
+
+      if (s === 0) {
+        state.targetCamDist = state.s1ZoomClose ? 3.4 : 5.2;
+      } else if (s === 2) {
+        state.targetCamYaw = 0.0;
+        state.targetCamPitch = 0.0;
+        state.targetCamDist = 5.1;
+      } else if (s === 3) {
+        state.targetCamYaw = 0.35;
+        state.targetCamPitch = 0.22;
+        state.targetCamDist = 4.5;
+      } else if (s === 4) {
+        state.targetCamYaw = 0.32;
+        state.targetCamPitch = 0.18;
+        state.targetCamDist = 4.3;
+      } else if (s === 5) {
+        state.targetCamYaw = 0.38;
+        state.targetCamPitch = 0.16;
+        state.targetCamDist = state.s6ShowMagneticField ? 6.2 : 3.6;
+      } else if (s === 6) {
+        state.targetCamYaw = 0.42;
+        state.targetCamPitch = 0.15;
+        state.targetCamDist = state.s7ZoomCenter ? 2.75 : 4.4;
+      }
+    }
+
+    function handleResize() {
+      const host = document.getElementById("webgl-canvas-host");
+      if (!host || !renderer3D || !camera3D) return;
+      const w = host.clientWidth || 360;
+      const h = host.clientHeight || 380;
+      if (w <= 0 || h <= 0) return;
+      camera3D.aspect = w / h;
+      camera3D.updateProjectionMatrix();
+      renderer3D.setSize(w, h);
+    }
+
+    function setupPointerControls(host) {
+      if (!host) return;
+      host.addEventListener("pointerdown", e => {
+        state.isDragging = true;
+        state.prevX = e.clientX;
+        state.prevY = e.clientY;
+      });
+
+      window.addEventListener("pointermove", e => {
+        if (!state.isDragging) return;
+        const dx = e.clientX - state.prevX;
+        const dy = e.clientY - state.prevY;
+        state.prevX = e.clientX;
+        state.prevY = e.clientY;
+        state.targetCamYaw -= dx * 0.008;
+        state.targetCamPitch = Math.max(-1.15, Math.min(1.15, state.targetCamPitch + dy * 0.008));
+      });
+
+      window.addEventListener("pointerup", () => { state.isDragging = false; });
+
+      host.addEventListener("touchstart", e => {
+        if (e.touches.length === 2) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          state.pinchStartDist = Math.hypot(dx, dy);
+        }
+      }, { passive: true });
+
+      host.addEventListener("touchmove", e => {
+        if (e.touches.length === 2 && state.pinchStartDist > 0) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          const ratio = state.pinchStartDist / Math.max(20, dist);
+          state.targetCamDist = Math.max(2.2, Math.min(9.5, state.targetCamDist * (0.94 + ratio * 0.06)));
+          state.pinchStartDist = dist;
+        }
+      }, { passive: true });
+
+      host.addEventListener("wheel", e => {
+        e.preventDefault();
+        zoomCamera(e.deltaY * 0.0025);
+      }, { passive: false });
+    }
+
+    function zoomCamera(delta) {
+      state.targetCamDist = Math.max(2.2, Math.min(9.5, state.targetCamDist + delta));
+    }
+
+    // =========================================================================
+    // 5. BOUCLE D'ANIMATION TEMPS RÉEL (60 FPS)
+    // =========================================================================
+    let lastTs = 0;
+    let simTime = 0;
+
+    function animateLoop(ts) {
+      if (!lastTs) lastTs = ts;
+      const rawDt = Math.min(0.08, (ts - lastTs) / 1000);
+      lastTs = ts;
+      const dt = rawDt * state.speed;
+      simTime += dt;
+
+      const s = state.currentScene;
+
+      if (state.webglAvailable && renderer3D && camera3D && scene3D) {
+        if (!state.isDragging && (s === 0 || s === 1 || s === 7 || s === 10)) {
+          state.targetCamYaw += dt * 0.18;
+        }
+
+        state.camYaw += (state.targetCamYaw - state.camYaw) * 0.08;
+        state.camPitch += (state.targetCamPitch - state.camPitch) * 0.08;
+        state.camDist += (state.targetCamDist - state.camDist) * 0.08;
+
+        camera3D.position.x = Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+        camera3D.position.y = Math.sin(state.camPitch) * state.camDist;
+        camera3D.position.z = Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+        camera3D.lookAt(0, 0, 0);
+
+        if (cloudLayerMesh && cloudLayerMesh.visible) {
+          cloudLayerMesh.rotation.y += dt * 0.04;
+        }
+
+        if (seismicGroup && seismicGroup.visible && state.s3Playing) {
+          const pulse = 0.85 + 0.35 * Math.sin(simTime * 7.0);
+          quakeEpicenterMesh.scale.setScalar(pulse);
+
+          pWaveMeshes.forEach(pw => {
+            pw.phase = (pw.phase + dt * 0.28) % 1;
+            pw.mesh.position.copy(pw.curve.getPointAt(pw.phase));
+          });
+
+          sWaveMeshes.forEach(sw => {
+            sw.phase = (sw.phase + dt * 0.19) % 1;
+            sw.mesh.position.copy(sw.curve.getPointAt(sw.phase));
+          });
+        }
+
+        if (convectionGroup && convectionGroup.visible) {
+          convectionArrows.forEach(ca => {
+            ca.phase += dt * 1.1 * ca.dir * state.s5ConvectionSpeed;
+            ca.mesh.position.set(
+              ca.cx + Math.cos(ca.phase) * ca.rad,
+              ca.cy + Math.sin(ca.phase) * ca.rad,
+              0.05
+            );
+            ca.mesh.rotation.z = ca.phase + (ca.dir > 0 ? Math.PI : 0);
+          });
+        }
+
+        if (magneticGroup && magneticGroup.visible) {
+          liquidMetalDots.forEach(lm => {
+            lm.angle += dt * lm.speed;
+            lm.mesh.position.set(
+              Math.cos(lm.angle) * lm.radius,
+              lm.yOff + 0.08 * Math.sin(lm.angle * 2),
+              Math.sin(lm.angle) * lm.radius
+            );
+          });
+        }
+
+        if (innerCoreMesh && innerCoreMesh.visible && s === 6) {
+          innerCoreMesh.material.emissiveIntensity = 0.72 + 0.25 * Math.sin(simTime * 4.0);
+        }
+
+        renderer3D.render(scene3D, camera3D);
+      }
+
+      requestAnimationFrame(animateLoop);
+    }
+
+    // =========================================================================
+    // 6. SUPERPOSITIONS PÉDAGOGIQUES, TABLEAU, ACTIVITÉ INTERACTIVE & BILAN
+    // =========================================================================
+    function checkInteractiveLayer(layerKey) {
+      const q = INTERACTIVE_QUIZ_10[state.s10ChallengeIdx];
+      if (!q) return;
+
+      if (q.targetLayer === layerKey) {
+        state.s10Solved[q.id] = true;
+        state.s10Feedback = { ok: true, text: `✔ Bravo ! ${q.layerLabel} : ${q.explanation}` };
+        if (state.s10ChallengeIdx < INTERACTIVE_QUIZ_10.length - 1) {
+          setTimeout(() => {
+            state.s10ChallengeIdx += 1;
+            renderOverlay();
+          }, 1200);
+        }
+      } else {
+        state.s10Feedback = { ok: false, text: `❌ Ce n'est pas cette couche. Relis attentivement l'indice et clique sur la bonne enveloppe !` };
+      }
+      renderOverlay();
+    }
+
+    function renderOverlay() {
+      const overlay = document.getElementById("overlay-layer");
+      const actionBar = document.getElementById("scene-action-bar");
+      if (!overlay || !actionBar) return;
+
+      const s = state.currentScene;
+      document.getElementById("floating-scene-title").textContent = SCENES[s].floatingTitle;
+
+      // SÉQUENCE 1 : Terre depuis l'espace
+      if (state.webglAvailable && s === 0) {
+        overlay.className = "";
+        overlay.innerHTML = `
+          <div class="live-gauge-hud" style="border-color:#3b82f6;">
+            <div style="font-size:0.72rem; font-weight:900; color:#93c5fd;">OBSERVATION SPATIALE</div>
+            <div style="font-size:0.84rem; font-weight:900;">Rayon : ≈ 6 371 km</div>
+          </div>
+          <div class="tag-3d blue" style="left:24%; top:28%;">🌊 Océans &amp; Atmosphère</div>
+          <div class="tag-3d green" style="left:75%; top:72%;">🌍 Continents (Croûte visible)</div>
+        `;
+        actionBar.innerHTML = `
+          <div style="font-size:0.88rem; font-weight:900; color:#0f172a;">Question déclenchante : « Que trouve-t-on à l'intérieur de la Terre ? »</div>
+          <button type="button" class="btn-action" onclick="state.s1ZoomClose=!state.s1ZoomClose; applyScene3DVisibility(); renderOverlay();">
+            ${state.s1ZoomClose ? "🔭 Vue spatiale éloignée" : "🔍 Rapprocher la caméra du globe"}
+          </button>
+        `;
+        return;
+      }
+
+      // SÉQUENCE 2 : Naissance d'une hypothèse
+      if (state.webglAvailable && s === 1) {
+        const hyps = [
+          { title: "Hypothèse 1 : Terre entièrement solide", desc: "Une sphère rocheuse homogène de la surface jusqu'au centre." },
+          { title: "Hypothèse 2 : Terre creuse", desc: "Une coquille rocheuse renfermant de vastes cavités vides." },
+          { title: "Hypothèse 3 : Terre composée de plusieurs couches", desc: "Des enveloppes concentriques superposées de natures différentes." }
+        ];
+        overlay.className = "";
+        overlay.innerHTML = `
+          <div class="tag-3d blue" style="left:24%; top:26%;">💭 Hypothèse 1 : Terre entièrement solide</div>
+          <div class="tag-3d red" style="left:76%; top:26%;">💭 Hypothèse 2 : Terre creuse</div>
+          <div class="tag-3d green" style="left:50%; top:76%;">💡 Hypothèse 3 : Terre composée de plusieurs couches</div>
+        `;
+        actionBar.innerHTML = `
+          <div style="font-size:0.86rem; font-weight:800; color:#0f172a;"><strong>${hyps[state.s2HypIdx].title} :</strong> ${hyps[state.s2HypIdx].desc}</div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            ${hyps.map((h, i) => `
+              <button type="button" class="pill-selector ${state.s2HypIdx === i ? 'active-blue' : ''}" onclick="state.s2HypIdx=${i}; renderOverlay();">
+                Hypothèse ${i + 1}
+              </button>
+            `).join("")}
+          </div>
+        `;
+        return;
+      }
+
+      // SÉQUENCE 3 : Ondes sismiques P et S
+      if (state.webglAvailable && s === 2) {
+        overlay.className = "";
+        overlay.innerHTML = `
+          <div class="live-gauge-hud" style="border-color:#38bdf8;">
+            <div style="font-size:0.72rem; font-weight:900; color:#7dd3fc;">SISMOLOGIE</div>
+            <div style="font-size:0.82rem; font-weight:900;">Ondes P &amp; Ondes S</div>
+          </div>
+          <div class="tag-3d blue" style="left:24%; top:24%;">⚡ Foyer du séisme</div>
+          <div class="tag-3d blue" style="left:25%; top:76%;">🔵 Ondes P (solides + liquides)</div>
+          <div class="tag-3d red" style="left:75%; top:76%;">🛑 Ondes S arrêtées (Noyau liquide)</div>
+        `;
+        actionBar.innerHTML = `
+          <div style="font-size:0.86rem; font-weight:900; color:#0f172a;">L'arrêt des ondes S prouve que le noyau externe est liquide !</div>
+          <button type="button" class="btn-action" onclick="state.s3Playing=!state.s3Playing; renderOverlay();">
+            ${state.s3Playing ? "⏸ Figer les ondes" : "▶ Relancer le séisme"}
+          </button>
+        `;
+        return;
+      }
+
+      // SÉQUENCE 4 : Coupe interne & Croûte terrestre
+      if (state.webglAvailable && s === 3) {
+        overlay.className = "";
+        overlay.innerHTML = `
+          <div class="live-gauge-hud" style="border-color:#3b82f6;">
+            <div style="font-size:0.72rem; font-weight:900; color:#93c5fd;">ÉTAPE 1 : CROÛTE</div>
+            <div style="font-size:0.84rem; font-weight:900;">5 à 70 km • Solide</div>
+          </div>
+          <div class="tag-3d green" style="left:24%; top:28%;">🏔️ Croûte continentale (30–70 km)</div>
+          <div class="tag-3d blue" style="left:76%; top:28%;">🌊 Croûte océanique (5–10 km)</div>
+          <div class="tag-3d yellow" style="left:72%; top:76%;">🍎 Comparable à la fine peau d'une pomme</div>
+        `;
+        actionBar.innerHTML = `
+          <div style="font-size:0.88rem; font-weight:900; color:#1e3a8a; text-align:center;">
+            La croûte terrestre est une enveloppe rocheuse très fine et rigide (moins de 1 % du rayon de la Terre).
+          </div>
+        `;
+        return;
+      }
+
+      // SÉQUENCE 5 : Le Manteau
+      if (state.webglAvailable && s === 4) {
+        overlay.className = "";
+        overlay.innerHTML = `
+          <div class="live-gauge-hud" style="border-color:#f97316;">
+            <div style="font-size:0.72rem; font-weight:900; color:#fdba74;">ÉTAPE 2 : MANTEAU</div>
+            <div style="font-size:0.84rem; font-weight:900;">≈ 2 900 km • 1000–4000 °C</div>
+          </div>
+          <div class="tag-3d orange" style="left:25%; top:26%;">Manteau sup. + Asthénosphère</div>
+          <div class="tag-3d red" style="left:25%; top:76%;">Manteau inférieur (2900 km)</div>
+          <div class="tag-3d yellow" style="left:75%; top:76%;">🔄 Courants de convection lents</div>
+        `;
+        actionBar.innerHTML = `
+          <div style="font-size:0.86rem; font-weight:900; color:#7c2d12;">Plus de 80 % du volume terrestre • Mouvements lents de convection</div>
+          <button type="button" class="btn-action" onclick="state.s5ConvectionSpeed = state.s5ConvectionSpeed === 1.0 ? 2.5 : 1.0; renderOverlay();">
+            ${state.s5ConvectionSpeed > 1 ? "⏱ Vitesse convection normale" : "⏩ Accélérer la convection"}
+          </button>
+        `;
+        return;
+      }
+
+      // SÉQUENCE 6 : Le Noyau externe
+      if (state.webglAvailable && s === 5) {
+        overlay.className = "";
+        overlay.innerHTML = `
+          <div class="live-gauge-hud" style="border-color:#ef4444;">
+            <div style="font-size:0.72rem; font-weight:900; color:#fca5a5;">ÉTAPE 3 : NOYAU EXT.</div>
+            <div style="font-size:0.84rem; font-weight:900;">≈ 2 250 km • Liquide</div>
+          </div>
+          <div class="tag-3d red" style="left:25%; top:28%;">💧 Fer &amp; Nickel liquides tourbillonnants</div>
+          <div class="tag-3d blue" style="left:75%; top:76%;">🧲 Champ magnétique terrestre</div>
+        `;
+        actionBar.innerHTML = `
+          <div style="font-size:0.86rem; font-weight:900; color:#7f1d1d;">Les mouvements du métal liquide génèrent le bouclier magnétique de la Terre.</div>
+          <button type="button" class="btn-action" onclick="state.s6ShowMagneticField=!state.s6ShowMagneticField; applyScene3DVisibility(); renderOverlay();">
+            ${state.s6ShowMagneticField ? "🔍 Zoomer sur le noyau liquide" : "🧲 Afficher les lignes magnétiques"}
+          </button>
+        `;
+        return;
+      }
+
+      // SÉQUENCE 7 : Le Noyau interne
+      if (state.webglAvailable && s === 6) {
+        overlay.className = "";
+        overlay.innerHTML = `
+          <div class="live-gauge-hud" style="border-color:#eab308;">
+            <div style="font-size:0.72rem; font-weight:900; color:#fde047;">ÉTAPE 4 : NOYAU INT.</div>
+            <div style="font-size:0.84rem; font-weight:900;">Rayon ≈ 1 220 km • Solide</div>
+          </div>
+          <div class="tag-3d yellow" style="left:25%; top:28%;">☀️ Graine métallique (Fer &amp; Nickel)</div>
+          <div class="tag-3d orange" style="left:75%; top:76%;">💎 Solide malgré près de 6000 °C</div>
+        `;
+        actionBar.innerHTML = `
+          <div style="font-size:0.86rem; font-weight:900; color:#78350f;">La pression au centre de la Terre (3,6 millions d'atmosphères) empêche le métal de fondre.</div>
+          <button type="button" class="btn-action" onclick="state.s7ZoomCenter=!state.s7ZoomCenter; applyScene3DVisibility(); renderOverlay();">
+            ${state.s7ZoomCenter ? "🔭 Vue d'ensemble de la coupe" : "🔍 Zoomer au centre exact"}
+          </button>
+        `;
+        return;
+      }
+
+      // SÉQUENCE 8 : Schéma synthèse animé 3D + Chaîne verticale
+      if (state.webglAvailable && s === 7) {
+        const chain = [
+          "1. Croûte terrestre",
+          "2. Manteau supérieur",
+          "3. Asthénosphère",
+          "4. Manteau inférieur",
+          "5. Noyau externe",
+          "6. Noyau interne"
+        ];
+        overlay.className = "";
+        overlay.innerHTML = `
+          <div class="live-gauge-hud" style="border-color:#f97316;">
+            <div style="font-size:0.7rem; font-weight:900; color:#fdba74; margin-bottom:2px;">6 ENVELOPPES</div>
+            ${chain.map((label, idx) => `
+              <div style="font-size:0.74rem; font-weight:900; color:${state.s8HighlightStep >= idx + 1 ? '#ffffff' : '#64748b'};">
+                ${label}
+              </div>
+            `).join("")}
+          </div>
+          <div class="tag-3d blue" style="left:24%; top:30%;">1. Croûte terrestre (Surface)</div>
+          <div class="tag-3d orange" style="left:24%; top:54%;">2-4. Manteau &amp; Asthénosphère</div>
+          <div class="tag-3d yellow" style="left:24%; top:76%;">5-6. Noyau externe &amp; interne</div>
+        `;
+        actionBar.innerHTML = `
+          <button type="button" class="btn-action" onclick="state.s8HighlightStep = state.s8HighlightStep < 6 ? state.s8HighlightStep + 1 : 1; applyScene3DVisibility(); renderOverlay();">
+            ${state.s8HighlightStep < 6 ? "➔ Révéler couche (" + state.s8HighlightStep + "/6)" : "↺ Reconstruire les 6 couches"}
+          </button>
+        `;
+        return;
+      }
+
+      // SÉQUENCE 11 : Synthèse finale (Plan final depuis l'espace)
+      if (s === 10 && state.s11ViewMode === "space" && state.webglAvailable) {
+        overlay.className = "";
+        overlay.innerHTML = `
+          <div class="live-gauge-hud" style="border-color:#22c55e;">
+            <div style="font-size:0.72rem; font-weight:900; color:#86efac;">PLAN FINAL ESPACE</div>
+            <div style="font-size:0.82rem; font-weight:900;">Planète organisée en couches</div>
+          </div>
+          <div class="tag-3d blue" style="left:50%; top:76%;">🌍 La Terre : une planète organisée en couches</div>
+        `;
+        actionBar.innerHTML = `
+          <button type="button" class="btn-action" onclick="state.s11ViewMode='split'; applyScene3DVisibility(); renderOverlay();">
+            🧠 Revenir à la carte mentale finale
+          </button>
+        `;
+        return;
+      }
+
+      // SÉQUENCES HYBRIDES 2D INTERACTIVES (Séquence 9 : Tableau, Séquence 10 : Activité, Séquence 11 : Carte mentale)
+      overlay.className = "interactive";
+
+      if (s === 8) {
+        overlay.innerHTML = `
+          <div class="layers-table-wrap">
+            <table class="layers-table">
+              <thead>
+                <tr>
+                  <th>Couche</th>
+                  <th>Épaisseur</th>
+                  <th>🌡️ Temp.</th>
+                  <th>🪨 Composition</th>
+                  <th>⚖️ Densité</th>
+                  <th>État physique</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${LAYERS_TABLE.map(row => `
+                  <tr>
+                    <td><span class="layer-badge-pill ${row.badgeClass}">${row.name}</span></td>
+                    <td>${row.thickness}</td>
+                    <td style="color:#991b1b; font-weight:900;">${row.temp}</td>
+                    <td>${row.composition}</td>
+                    <td>${row.density}</td>
+                    <td>${row.stateIcon} ${row.state}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+        actionBar.innerHTML = `
+          <div style="font-size:0.86rem; font-weight:900; color:#78350f; text-align:center;">
+            Température et densité croissantes de la surface vers le centre.
+          </div>
+        `;
+      } else if (s === 9) {
+        const q = INTERACTIVE_QUIZ_10[state.s10ChallengeIdx];
+        const solvedCount = Object.keys(state.s10Solved).length;
+
+        overlay.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px;">
+            <span style="font-size:0.86rem; font-weight:900; color:#0f172a;">Défi Coupe Simplifiée (${solvedCount}/4)</span>
+            <div style="display:flex; gap:5px;">
+              ${INTERACTIVE_QUIZ_10.map((item, i) => `
+                <button type="button" class="pill-selector ${state.s10ChallengeIdx === i ? 'active-yellow' : (state.s10Solved[item.id] ? 'active-blue' : '')}"
+                        style="min-height:40px; padding:4px 9px;"
+                        onclick="state.s10ChallengeIdx=${i}; state.s10Feedback=null; renderOverlay();">
+                  Q${i + 1}
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="question-box" style="margin-bottom:8px;">${q.prompt}</div>
+
+          <div style="display:flex; flex-direction:column; align-items:center; gap:8px; background:#ffffff; border:1.5px solid #cbd5e1; border-radius:12px; padding:10px;">
+            <svg viewBox="0 0 240 240" style="width:185px; height:185px;">
+              <circle cx="120" cy="120" r="112" fill="#2563eb" stroke="#0f172a" stroke-width="2" style="cursor:pointer;" onclick="checkInteractiveLayer('crust')"/>
+              <circle cx="120" cy="120" r="100" fill="#f97316" stroke="#0f172a" stroke-width="1.5" style="cursor:pointer;" onclick="checkInteractiveLayer('mantle')"/>
+              <circle cx="120" cy="120" r="62" fill="#dc2626" stroke="#0f172a" stroke-width="1.5" style="cursor:pointer;" onclick="checkInteractiveLayer('outerCore')"/>
+              <circle cx="120" cy="120" r="24" fill="#facc15" stroke="#0f172a" stroke-width="1.5" style="cursor:pointer;" onclick="checkInteractiveLayer('innerCore')"/>
+              <text x="120" y="18" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="900" pointer-events="none">CROÛTE</text>
+              <text x="120" y="42" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="900" pointer-events="none">MANTEAU</text>
+              <text x="120" y="78" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="900" pointer-events="none">NOYAU EXT.</text>
+              <text x="120" y="123" text-anchor="middle" fill="#0f172a" font-size="8" font-weight="900" pointer-events="none">NOYAU INT.</text>
+            </svg>
+
+            <div style="width:100%; display:flex; flex-direction:column; gap:6px;">
+              <button type="button" class="option-btn" style="background:#2563eb; color:#ffffff; border-color:#1e40af; margin:0;" onclick="checkInteractiveLayer('crust')">
+                🔵 1. Croûte terrestre (5 à 70 km • Solide)
+              </button>
+              <button type="button" class="option-btn" style="background:#ea580c; color:#ffffff; border-color:#9a3412; margin:0;" onclick="checkInteractiveLayer('mantle')">
+                🟠 2. Manteau (Supérieur, Asthénosphère &amp; Inférieur • ≈ 2900 km)
+              </button>
+              <button type="button" class="option-btn" style="background:#dc2626; color:#ffffff; border-color:#991b1b; margin:0;" onclick="checkInteractiveLayer('outerCore')">
+                🔴 3. Noyau externe (≈ 2250 km • Liquide)
+              </button>
+              <button type="button" class="option-btn" style="background:#facc15; color:#0f172a; border-color:#ca8a04; margin:0;" onclick="checkInteractiveLayer('innerCore')">
+                🟡 4. Noyau interne (Rayon ≈ 1220 km • Solide)
+              </button>
+            </div>
+          </div>
+
+          ${state.s10Feedback ? `
+            <div class="${state.s10Feedback.ok ? 'feedback-ok' : 'feedback-ko'}">
+              ${state.s10Feedback.text}
+            </div>
+          ` : ""}
+        `;
+        actionBar.innerHTML = `
+          <div style="font-size:0.85rem; font-weight:800; color:#0f172a; text-align:center;">
+            Clique sur la coupe simplifiée ou sur l'un des 4 boutons ci-dessus.
+          </div>
+        `;
+      } else if (s === 10) {
+        const notions = [
+          "Structure stratifiée",
+          "Croûte terrestre",
+          "Manteau supérieur",
+          "Asthénosphère",
+          "Manteau inférieur",
+          "Noyau externe",
+          "Noyau interne",
+          "État solide",
+          "État liquide"
+        ];
+
+        overlay.innerHTML = `
+          <div style="background:#ffffff; border:2px solid #60a5fa; border-radius:12px; padding:10px 12px; margin-bottom:8px;">
+            <div style="font-size:0.82rem; font-weight:900; color:#1e3a8a; margin-bottom:5px;">ARBORESCENCE : STRUCTURE INTERNE DE LA TERRE</div>
+            <div style="font-family:monospace; font-size:0.82rem; font-weight:900; line-height:1.45; color:#0f172a;">
+              <div>STRUCTURE INTERNE DE LA TERRE</div>
+              <div style="color:#1d4ed8;">├── Croûte terrestre (5–70 km • Solide)</div>
+              <div style="color:#c2410c;">├── Manteau supérieur</div>
+              <div style="color:#ea580c; padding-left:14px;">└── Asthénosphère (ductile)</div>
+              <div style="color:#9a3412;">├── Manteau inférieur (total ≈ 2900 km)</div>
+              <div style="color:#b91c1c;">├── Noyau externe (≈ 2250 km • Liquide)</div>
+              <div style="color:#b45309;">└── Noyau interne (rayon ≈ 1220 km • Solide)</div>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:6px;">
+            ${notions.map((n, idx) => {
+              const active = state.s11NotionStep >= idx + 1;
+              return `
+                <div class="mind-node ${active ? 'active' : 'dim'}" style="margin:0; font-size:0.82rem;">
+                  ${active ? "✅" : "○"} ${n}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+        actionBar.innerHTML = `
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button type="button" class="btn-outline" onclick="state.s11NotionStep = state.s11NotionStep < 9 ? state.s11NotionStep + 1 : 1; renderOverlay();">
+              ${state.s11NotionStep < 9 ? "➔ Notion (" + state.s11NotionStep + "/9)" : "↺ Rejouer"}
+            </button>
+            <button type="button" class="btn-action" onclick="state.s11ViewMode='space'; applyScene3DVisibility(); renderOverlay();">
+              🌍 Plan espace
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 7. RENDU DU BLOC EXPLICATIF SUR APPRENDRE (SANS QUESTION)
+    // =========================================================================
+    function renderLearnPedagogy() {
+      const s = state.currentScene;
+      const meta = SCENES[s];
+
+      document.getElementById("banner-title").textContent = meta.banner;
+      document.getElementById("phase-badge").textContent = meta.phase;
+      document.getElementById("short-title").textContent = meta.shortTitle;
+      document.getElementById("scene-pills").innerHTML = meta.pills
+        .map(p => `<span class="info-pill">${p}</span>`)
+        .join("");
+
+      document.getElementById("panel-content").innerHTML = `
+        <div class="key-statement-box">${meta.statement}</div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. ONGLET QUESTIONS INTERACTIVES (SYNCHRONISÉ AVEC LA SÉQUENCE ACTIVE)
+    // =========================================================================
+    function answerInteractiveQuiz(qIdx, optIdx) {
+      if (state.quizAnsweredMap[qIdx]) return;
+      const q = QUIZ_ITEMS[qIdx];
+      const isCorrect = (optIdx === q.correct);
+      state.quizAnsweredMap[qIdx] = { picked: optIdx, isCorrect };
+      if (isCorrect) state.quizCorrectCount += 1;
+      renderInteractiveQuizTab();
+    }
+
+    function nextInteractiveQuizQuestion() {
+      state.quizSceneIdx = (state.quizSceneIdx + 1) % QUIZ_ITEMS.length;
+      renderInteractiveQuizTab();
+    }
+
+    function renderInteractiveQuizTab() {
+      const container = document.getElementById("interactive-quiz-container");
+      const headerEl = document.getElementById("quiz-active-scene-header");
+      if (!container) return;
+
+      const qIdx = Math.max(0, Math.min(QUIZ_ITEMS.length - 1, state.quizSceneIdx));
+      const sceneMeta = SCENES[qIdx];
+      if (headerEl && sceneMeta) {
+        headerEl.textContent = `Questions — ${sceneMeta.tabLabel} (${sceneMeta.phase})`;
+      }
+
+      const q = QUIZ_ITEMS[qIdx];
+      const ansState = state.quizAnsweredMap[qIdx] || null;
+      const isAnswered = Boolean(ansState);
+      const answeredCount = Object.keys(state.quizAnsweredMap).length;
+
+      container.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; font-size:0.92rem; font-weight:900; color:#1e3a8a;">
+          <span>Séquence ${qIdx + 1} / ${QUIZ_ITEMS.length}</span>
+          <span>Score : ${state.quizCorrectCount} / ${answeredCount > 0 ? answeredCount : QUIZ_ITEMS.length}</span>
+        </div>
+
+        <div class="question-box">❓ ${q.question}</div>
+
+        ${q.opts.map((optText, oIdx) => {
+          let cls = "";
+          let icon = "○";
+          if (isAnswered) {
+            if (oIdx === q.correct) {
+              cls = "ok";
+              icon = "✅";
+            } else if (oIdx === ansState.picked) {
+              cls = "ko";
+              icon = "❌";
+            }
+          }
+          return `
+            <button type="button" class="option-btn ${cls}" ${isAnswered ? "disabled" : ""} onclick="answerInteractiveQuiz(${qIdx}, ${oIdx})">
+              ${icon} ${optText}
+            </button>
+          `;
+        }).join("")}
+
+        ${isAnswered ? `
+          <div class="${ansState.isCorrect ? "feedback-ok" : "feedback-ko"}">
+            ${ansState.isCorrect ? "✅ " + q.okMsg : "❌ " + q.koMsg}
+          </div>
+          <button type="button" class="btn-action" style="margin-top:10px;" onclick="nextInteractiveQuizQuestion()">
+            Question de la séquence suivante ➔
+          </button>
+        ` : ""}
+      `;
+    }
+
+    // =========================================================================
+    // 9. ONGLET EXERCICES-JEUX (6 MISSIONS SVT + ACCÈS AUX 11 SÉQUENCES)
+    // =========================================================================
+    const GAME_CHALLENGES = [
+      {
+        badge: "Mission 1 • Sismologie",
+        question: "Comment les scientifiques ont-ils découvert que le noyau externe de la Terre est liquide ?",
+        options: [
+          "Les ondes sismiques S sont bloquées à l'entrée du noyau externe, contrairement aux ondes P",
+          "En creusant un puits jusqu'à 5000 km de profondeur",
+          "En observant les nuages depuis un satellite",
+          "Parce que la croûte terrestre est entièrement liquide"
+        ],
+        correctIndex: 0,
+        feedback: "Les ondes sismiques S ne traversent pas les liquides : leur arrêt révèle la nature liquide du noyau externe."
+      },
+      {
+        badge: "Mission 2 • Croûte terrestre",
+        question: "Quelles sont les caractéristiques de la croûte terrestre ?",
+        options: [
+          "Épaisseur de 5 à 70 km (océanique plus fine que continentale), à l'état solide",
+          "Épaisseur de 2900 km, à l'état liquide",
+          "Température de 6000 °C, composée uniquement de nickel",
+          "Enveloppe située au centre exact du globe"
+        ],
+        correctIndex: 0,
+        feedback: "La croûte terrestre est la fine enveloppe rocheuse solide en surface (5 à 10 km sous les océans, 30 à 70 km sous les continents)."
+      },
+      {
+        badge: "Mission 3 • Le manteau & l'asthénosphère",
+        question: "Quelle enveloppe représente la plus grande partie du volume de la Terre (≈ 2900 km) et présente des courants de convection ?",
+        options: [
+          "Le manteau (manteau supérieur incluant l'asthénosphère plastique + manteau inférieur)",
+          "Le noyau interne",
+          "L'atmosphère terrestre",
+          "La croûte océanique"
+        ],
+        correctIndex: 0,
+        feedback: "Le manteau (environ 2900 km d'épaisseur) est solide mais présente un comportement plastique permettant des courants de convection lents."
+      },
+      {
+        badge: "Mission 4 • Noyau externe",
+        question: "Quelle est la composition et l'état physique du noyau externe (4000 à 5500 °C) ?",
+        options: [
+          "Fer et nickel à l'état liquide, dont les mouvements génèrent le champ magnétique terrestre",
+          "Granite et basalte à l'état solide",
+          "Eau et gaz comprimés",
+          "Fer et nickel à l'état solide"
+        ],
+        correctIndex: 0,
+        feedback: "Le noyau externe (≈ 2250 km) est un océan métallique liquide de fer et nickel animé de tourbillons."
+      },
+      {
+        badge: "Mission 5 • Noyau interne",
+        question: "Pourquoi le noyau interne (rayon ≈ 1220 km) est-il solide malgré une température proche de 6000 °C ?",
+        options: [
+          "En raison de la pression gigantesque exercée au centre de la Terre",
+          "Parce qu'il n'y a aucune chaleur au centre de la Terre",
+          "Parce qu'il est refroidi par les océans",
+          "Parce qu'il est composé de glace"
+        ],
+        correctIndex: 0,
+        feedback: "La pression au centre de la Terre est si élevée qu'elle maintient le fer et le nickel à l'état solide."
+      },
+      {
+        badge: "Mission 6 • Ordre des enveloppes",
+        question: "Quel est l'ordre exact des couches de la surface vers le centre de la Terre ?",
+        options: [
+          "Croûte terrestre ➔ Manteau supérieur ➔ Asthénosphère ➔ Manteau inférieur ➔ Noyau externe ➔ Noyau interne",
+          "Noyau interne ➔ Noyau externe ➔ Manteau ➔ Croûte terrestre",
+          "Asthénosphère ➔ Croûte terrestre ➔ Noyau interne ➔ Manteau inférieur",
+          "Manteau inférieur ➔ Croûte terrestre ➔ Noyau externe ➔ Noyau interne"
+        ],
+        correctIndex: 0,
+        feedback: "Tu maîtrises parfaitement l'organisation stratifiée de la Terre de la surface jusqu'au centre !"
+      }
+    ];
+
+    const gameEval = {
+      idx: 0,
+      score: 0,
+      streak: 0,
+      answered: false,
+      picked: null,
+      finished: false
+    };
+
+    function answerGameMission(optIdx) {
+      if (gameEval.answered || gameEval.finished) return;
+      const current = GAME_CHALLENGES[gameEval.idx];
+      gameEval.answered = true;
+      gameEval.picked = optIdx;
+
+      if (optIdx === current.correctIndex) {
+        gameEval.streak += 1;
+        const comboBonus = gameEval.streak > 1 ? (gameEval.streak - 1) * 25 : 0;
+        gameEval.score += 100 + comboBonus;
+      } else {
+        gameEval.streak = 0;
+      }
+      renderGameTab();
+    }
+
+    function nextGameMission() {
+      if (gameEval.idx < GAME_CHALLENGES.length - 1) {
+        gameEval.idx += 1;
+        gameEval.answered = false;
+        gameEval.picked = null;
+      } else {
+        gameEval.finished = true;
+      }
+      renderGameTab();
+    }
+
+    function restartGameMissions() {
+      gameEval.idx = 0;
+      gameEval.score = 0;
+      gameEval.streak = 0;
+      gameEval.answered = false;
+      gameEval.picked = null;
+      gameEval.finished = false;
+      renderGameTab();
+    }
+
+    function renderGameTab() {
+      const container = document.getElementById("game-evaluation-container");
+      const launchers = document.getElementById("sequence-launchers-list");
+      if (!container || !launchers) return;
+
+      if (gameEval.finished) {
+        const ratio = gameEval.score / (GAME_CHALLENGES.length * 100);
+        let rank = "Explorateur Géologie SVT";
+        if (ratio >= 0.9) rank = "Géophysicien en chef !";
+        else if (ratio >= 0.65) rank = "Sismologue confirmé !";
+
+        container.innerHTML = `
+          <div class="feedback-ok" style="text-align:center;">
+            <div style="font-size:1.05rem; font-weight:900; margin-bottom:4px;">🏆 ${rank}</div>
+            <div style="margin-bottom:10px;">Score total : <strong>${gameEval.score} points</strong></div>
+            <button type="button" class="btn-action" onclick="restartGameMissions()">🔁 Rejouer une partie</button>
+          </div>
+        `;
+      } else {
+        const q = GAME_CHALLENGES[gameEval.idx];
+        const isOk = gameEval.answered && gameEval.picked === q.correctIndex;
+        container.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; font-size:0.9rem; font-weight:900; color:#9a3412;">
+            <span>${q.badge}</span>
+            <span>⭐ ${gameEval.score} pts • 🔥 ${gameEval.streak}</span>
+          </div>
+          <div class="question-box">❓ ${q.question}</div>
+          ${q.options.map((opt, idx) => {
+            let cls = "";
+            if (gameEval.answered) {
+              if (idx === q.correctIndex) cls = "ok";
+              else if (idx === gameEval.picked) cls = "ko";
+            }
+            const letter = ["A", "B", "C", "D"][idx];
+            return `
+              <button type="button" class="option-btn ${cls}" ${gameEval.answered ? "disabled" : ""} onclick="answerGameMission(${idx})">
+                <strong>${letter}.</strong> ${opt}
+              </button>
+            `;
+          }).join("")}
+          ${gameEval.answered ? `
+            <div class="${isOk ? "feedback-ok" : "feedback-ko"}">
+              ${isOk ? "✅ Bonne réponse ! " : "❌ À retenir : "} ${q.feedback}
+            </div>
+            <button type="button" class="btn-action" style="margin-top:10px;" onclick="nextGameMission()">
+              ${gameEval.idx < GAME_CHALLENGES.length - 1 ? "Mission suivante ➔" : "Afficher mon bilan 🏆"}
+            </button>
+          ` : ""}
+        `;
+      }
+
+      launchers.innerHTML = SCENES.map((sc, i) => `
+        <button type="button" class="btn-outline" style="justify-content:flex-start; text-align:left;" onclick="switchTab('learn'); goToScene(${i});">
+          ${sc.tabLabel} — ${sc.phase}
+        </button>
+      `).join("");
+    }
+
+    // =========================================================================
+    // 10. NAVIGATION, PLEIN ÉCRAN, RÉINITIALISATION & TRACE ÉCRITE
+    // =========================================================================
+    function goToScene(idx) {
+      state.currentScene = Math.max(0, Math.min(SCENES.length - 1, idx));
+      state.quizSceneIdx = state.currentScene;
+      const s = state.currentScene;
+
+      document.querySelectorAll(".step-tab").forEach(tab => {
+        const tIdx = Number(tab.dataset.step);
+        tab.classList.remove("active");
+        if (tIdx < s) tab.classList.add("done");
+        if (tIdx === s) tab.classList.add("active");
+      });
+
+      document.getElementById("btnNavPrev").disabled = (s === 0);
+      document.getElementById("btnNavNext").disabled = (s === SCENES.length - 1);
+
+      applyScene3DVisibility();
+
+      const is3DScene = state.webglAvailable && s !== 8 && s !== 9 && !(s === 10 && state.s11ViewMode === "split");
+      document.getElementById("camera-badge").style.display = is3DScene ? "flex" : "none";
+
+      if (s === 0 || s === 1) {
+        state.targetCamYaw = 0.35;
+        state.targetCamPitch = 0.18;
+        state.targetCamDist = 5.2;
+      } else if (s === 7) {
+        state.targetCamYaw = 0.42;
+        state.targetCamPitch = 0.22;
+        state.targetCamDist = 4.6;
+      }
+
+      renderLearnPedagogy();
+      renderOverlay();
+      renderInteractiveQuizTab();
+      requestAnimationFrame(handleResize);
+    }
+
+    function nextScene() { goToScene(state.currentScene + 1); }
+    function prevScene() { goToScene(state.currentScene - 1); }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+      document.querySelectorAll(".view-screen").forEach(sc => sc.classList.remove("active"));
+      document.getElementById("view-" + tabName).classList.add("active");
+
+      const isNotes = (tabName === "notes");
+      document.getElementById("appHeader").style.display = isNotes ? "none" : "flex";
+      document.getElementById("stepsBar").style.display = isNotes ? "none" : "flex";
+
+      if (tabName === "learn") {
+        requestAnimationFrame(() => {
+          handleResize();
+          renderOverlay();
+        });
+      } else if (tabName === "quiz") {
+        state.quizSceneIdx = state.currentScene;
+        renderInteractiveQuizTab();
+      } else if (tabName === "game") {
+        renderGameTab();
+      }
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    document.querySelectorAll(".step-tab").forEach(t => {
+      t.onclick = () => goToScene(Number(t.dataset.step));
+    });
+    document.getElementById("btnNavPrev").onclick = () => prevScene();
+    document.getElementById("btnNavNext").onclick = () => nextScene();
+
+    document.getElementById("btnReset").onclick = () => {
+      state.s1ZoomClose = false;
+      state.s2HypIdx = 2;
+      state.s3Playing = true;
+      state.s5ConvectionSpeed = 1.0;
+      state.s6ShowMagneticField = true;
+      state.s7ZoomCenter = true;
+      state.s8HighlightStep = 6;
+      state.s10ChallengeIdx = 0;
+      state.s10Solved = {};
+      state.s10Feedback = null;
+      state.s11ViewMode = "split";
+      state.s11NotionStep = 9;
+      state.targetCamYaw = 0.35;
+      state.targetCamPitch = 0.18;
+      state.targetCamDist = 5.2;
+
+      goToScene(0);
+      initQuizCycle();
+      renderInteractiveQuizTab();
+      restartGameMissions();
+      showToast("Animation réinitialisée.");
+    };
+
+    document.getElementById("btnFullscreen").onclick = () => {
+      const el = document.documentElement;
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        const req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (req) {
+          try {
+            const p = req.call(el);
+            if (p && p.catch) p.catch(() => {});
+          } catch (e) {}
+        }
+      } else {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) {
+          try {
+            const p = exit.call(document);
+            if (p && p.catch) p.catch(() => {});
+          } catch (e) {}
+        }
+      }
+      setTimeout(handleResize, 120);
+    };
+
+    function copyNotesText() {
+      const notesSection = document.getElementById("view-notes");
+      const cards = notesSection.querySelectorAll(".fiche-card");
+      const text = Array.from(cards).map(c => c.innerText.trim()).join("\n\n");
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Trace écrite copiée !");
+      } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    window.onload = function () {
+      initQuizCycle();
+      init3DScene();
+      goToScene(0);
+      renderInteractiveQuizTab();
+      renderGameTab();
+      requestAnimationFrame(animateLoop);
+    };
+  </script>
+</body>
+</html>
