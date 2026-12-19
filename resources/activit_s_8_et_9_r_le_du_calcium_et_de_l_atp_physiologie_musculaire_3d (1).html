@@ -1,0 +1,1988 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Activités 8 et 9 : Rôle du Calcium et de l'ATP — Physiologie Musculaire 3D</title>
+  <!-- Bibliothèque externe : Three.js r128 (CDN Cloudflare — nécessite Internet) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --accent: #0284c7;
+    --pink: #be185d;
+    --amber: #d97706;
+    --green: #16a34a;
+    --purple: #6d28d9;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 84px;
+  }
+
+  /* En-tête sticky fidèle à l'animation de référence */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 11px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.24);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.92rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.72rem;
+    color: #bae6fd;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  /* Barre de navigation horizontale des activités (modèle de référence) */
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scene-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 41, 58, 0.25);
+  }
+
+  .scene-pill.done {
+    border-color: var(--green);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: #e2e8f0;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 25%;
+    background: linear-gradient(90deg, #0284c7, #be185d, #d97706, #16a34a);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Légende dynamique */
+  .legend-bar {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px 12px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 1.5px solid rgba(15, 23, 42, 0.35);
+  }
+
+  /* Zone centrale de visualisation 3D synchronisée */
+  .stage-card {
+    background: #ffffff;
+    border: 2px solid #94a3b8;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1.5px solid #cbd5e1;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stage-title {
+    font-size: 0.77rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-transform: uppercase;
+  }
+
+  .stage-nav-btns {
+    display: flex;
+    gap: 5px;
+  }
+
+  .nav-arrow {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .nav-arrow:disabled {
+    background: #cbd5e1;
+    color: #64748b;
+  }
+
+  .dual-stage-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+
+  @media (min-width: 760px) {
+    .dual-stage-grid.split-mode {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .pane-viewport {
+    position: relative;
+    width: 100%;
+    height: 365px;
+    background: radial-gradient(circle at 50% 42%, #1e3a5f 0%, #091322 100%);
+    overflow: hidden;
+    touch-action: none;
+    border-bottom: 1.5px solid #64748b;
+  }
+
+  @media (min-width: 760px) {
+    .pane-viewport {
+      height: 430px;
+      border-bottom: none;
+    }
+    .dual-stage-grid.split-mode .pane-viewport:first-child {
+      border-right: 3px solid #0f293a;
+    }
+  }
+
+  .canvas-host {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .canvas-host:active {
+    cursor: grabbing;
+  }
+
+  .microscope-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: none;
+    cursor: pointer;
+  }
+
+  .labels-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .pane-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 15;
+    background: rgba(15, 41, 58, 0.94);
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 0.70rem;
+    font-weight: 900;
+    pointer-events: none;
+  }
+
+  .pane-controls {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 15;
+    display: flex;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1.5px solid #64748b;
+    border-radius: 8px;
+    padding: 3px 5px;
+  }
+
+  .sim-bar-left {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    z-index: 15;
+    display: flex;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1.5px solid #64748b;
+    border-radius: 8px;
+    padding: 3px 5px;
+    align-items: center;
+  }
+
+  .zoom-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 6px;
+    font-size: 0.75rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .tag-3d {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: #ffffff;
+    border: 2.5px solid #0284c7;
+    color: #090d16;
+    border-radius: 7px;
+    padding: 3px 8px;
+    font-size: 0.69rem;
+    font-weight: 900;
+    white-space: nowrap;
+    box-shadow: 0 3px 14px rgba(0, 0, 0, 0.55);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .tag-3d.active-tag {
+    background: #fef08a;
+    border-color: #ca8a04;
+    color: #451a03;
+    z-index: 13;
+  }
+
+  .tag-3d.amber { border-color: #f59e0b; color: #451a03; background: #fef3c7; }
+  .tag-3d.green { border-color: #16a34a; color: #052e16; background: #dcfce7; }
+  .tag-3d.pink { border-color: #e11d48; color: #4c0519; background: #ffe4e6; }
+  .tag-3d.purple { border-color: #7c3aed; color: #2e1065; background: #ede9fe; }
+  .tag-3d.blue { border-color: #0284c7; color: #082f49; background: #e0f2fe; }
+
+  .tag-leader-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* Console de commandes placée sous les vues 3D */
+  .lab-console {
+    background: #f8fafc;
+    border-top: 2px solid #cbd5e1;
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .console-top-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .cmd-btn {
+    background: #ffffff;
+    border: 1.5px solid #94a3b8;
+    color: #0f172a;
+    border-radius: 9px;
+    padding: 7px 10px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .cmd-btn.active {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+  }
+
+  .cmd-btn.start { background: #16a34a; color: #ffffff; border-color: #15803d; }
+  .cmd-btn.pause { background: #d97706; color: #ffffff; border-color: #b45309; }
+  .cmd-btn.reset { background: #0f293a; color: #ffffff; border-color: #0f293a; }
+
+  .stim-panel {
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  @media (min-width: 760px) {
+    .stim-panel {
+      grid-template-columns: 1.32fr 1fr;
+      align-items: center;
+    }
+  }
+
+  .slider-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 5px;
+  }
+
+  input[type="range"].stim-slider {
+    width: 100%;
+    height: 10px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #94a3b8 0%, #38bdf8 30%, #f59e0b 65%, #dc2626 100%);
+    outline: none;
+    cursor: pointer;
+  }
+
+  .laws-quick-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+  }
+
+  .law-chip {
+    background: #f1f5f9;
+    border: 1.5px solid #94a3b8;
+    color: #0f172a;
+    border-radius: 7px;
+    padding: 5px 8px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .law-chip.active {
+    background: #0284c7;
+    color: #ffffff;
+    border-color: #0369a1;
+  }
+
+  .obs-readout {
+    background: #0f293a;
+    color: #ffffff;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.78rem;
+    line-height: 1.44;
+  }
+
+  .obs-readout strong {
+    color: #fde047;
+  }
+
+  /* Cartes pédagogiques */
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-phase {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .key-box {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #0c4a6e;
+    line-height: 1.46;
+    margin-bottom: 8px;
+  }
+
+  .act-block {
+    border-radius: 9px;
+    padding: 9px 11px;
+    margin-bottom: 8px;
+    font-size: 0.83rem;
+    line-height: 1.45;
+  }
+
+  .act-pb { background: #fffbeb; border-left: 4px solid #d97706; color: #78350f; }
+  .act-obs { background: #f0f9ff; border-left: 4px solid #0284c7; color: #0c4a6e; }
+  .act-conc { background: #f0fdf4; border-left: 4px solid #16a34a; color: #14532d; }
+
+  .act-label {
+    font-size: 0.71rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 3px;
+    display: block;
+  }
+
+  .comp-table-wrap {
+    overflow-x: auto;
+    margin-top: 8px;
+    border-radius: 10px;
+    border: 1.5px solid #cbd5e1;
+  }
+
+  .comp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.76rem;
+    min-width: 560px;
+  }
+
+  .comp-table th, .comp-table td {
+    border: 1px solid #cbd5e1;
+    padding: 7px 8px;
+    text-align: left;
+    line-height: 1.36;
+  }
+
+  .comp-table th {
+    background: #0f293a;
+    color: #ffffff;
+    font-weight: 900;
+  }
+
+  .view-panel {
+    display: none;
+  }
+
+  .view-panel.active {
+    display: block;
+  }
+
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #78350f;
+    margin-bottom: 9px;
+    line-height: 1.45;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #94a3b8;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.83rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 8px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+
+  .opt-btn.ok {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+    font-weight: 800;
+  }
+
+  .opt-btn.ko {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+  }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 0.83rem;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+
+  .fb-ok { background: #f0fdf4; border: 1.5px solid #22c55e; color: #14532d; }
+  .fb-ko { background: #fef2f2; border: 1.5px solid #ef4444; color: #991b1b; }
+
+  /* Trace écrite */
+  .notes-hero {
+    background: linear-gradient(135deg, #0f293a 0%, #16425b 100%);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+
+  .notes-hero h2 { font-size: 1.02rem; font-weight: 900; margin-bottom: 3px; }
+  .notes-hero p { font-size: 0.78rem; color: #bae6fd; font-weight: 600; }
+
+  .fiche-card {
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    border: 1.5px solid;
+    background: #ffffff;
+  }
+
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-pink { border-color: #be185d; background: #fdf2f8; }
+  .fiche-amber { border-color: #d97706; background: #fffbeb; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+  .fiche-purple { border-color: #6d28d9; background: #f5f3ff; }
+
+  .fiche-title {
+    font-size: 0.9rem;
+    font-weight: 900;
+    margin-bottom: 6px;
+  }
+
+  .fiche-blue .fiche-title { color: #0369a1; }
+  .fiche-pink .fiche-title { color: #9d174d; }
+  .fiche-amber .fiche-title { color: #92400e; }
+  .fiche-green .fiche-title { color: #14532d; }
+  .fiche-purple .fiche-title { color: #4c1d95; }
+
+  .fiche-body { font-size: 0.84rem; line-height: 1.52; color: #1e293b; }
+  .fiche-body ul { padding-left: 18px; margin-top: 4px; }
+  .fiche-body li { margin-bottom: 5px; }
+
+  .export-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-export {
+    border: none;
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  /* Navigation inférieure fixe */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .tab-btn .ico { font-size: 1.15rem; line-height: 1; }
+  .tab-btn.active { background: #f1f5f9; color: var(--primary); font-weight: 900; }
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: #0f293a;
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    display: none;
+  }
+
+  html.is-fullscreen, body.is-fullscreen {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+  }
+
+  body.is-fullscreen .pane-viewport {
+    height: 50vh;
+    min-height: 290px;
+  }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row {
+      display: none !important;
+    }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+
+    .plot-canvas { width: 100%; height: 100%; display: block; background: #091322; }
+    .cmd-btn.pause { background: #d97706; color: #ffffff; border-color: #b45309; }
+    .cmd-btn.danger { background: #dc2626; color: #ffffff; border-color: #b91c1c; }
+    .comp-table-wrap { overflow-x: auto; margin-top: 8px; }
+    .comp-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    .comp-table th, .comp-table td { border: 1px solid #cbd5e1; padding: 7px 9px; text-align: left; vertical-align: top; }
+    .comp-table th { background: #0f293a; color: #ffffff; font-weight: 800; }
+    .comp-select { width: 100%; padding: 5px 7px; border-radius: 6px; border: 1px solid #94a3b8; font-size: 0.78rem; font-weight: 700; background: #ffffff; }
+
+  </style>
+</head>
+<body>
+
+  <!-- En-tête sticky (modèle de référence) -->
+  <header class="app-header">
+    <div>
+      <div class="app-title">🧬 RÔLE DU CALCIUM (Ca²⁺) ET DE L'ATP DANS LA CONTRACTION MUSCULAIRE</div>
+      <div class="app-sub">M. NDAO • Activités 8 &amp; 9 — Laboratoire Virtuel 3D de Physiologie Moléculaire</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="btn-mini" onclick="toggleAutoPlay()">▶ Auto</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()" title="Son">🔊</button>
+    </div>
+  </header>
+
+  <!-- Bandeau horizontal des expériences -->
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <!-- Légende moléculaire dynamique -->
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#38bdf8"></i>Actine (double hélice)</span>
+      <span class="legend-item"><i class="dot" style="background:#e11d48"></i>Myosine &amp; Têtes globulaires</span>
+      <span class="legend-item"><i class="dot" style="background:#a855f7"></i>Troponine / <i class="dot" style="background:#f59e0b"></i>Tropomyosine</span>
+      <span class="legend-item"><i class="dot" style="background:#22c55e"></i>Ions Ca²⁺ &amp; Réticulum</span>
+      <span class="legend-item"><i class="dot" style="background:#fde047"></i>ATP / <i class="dot" style="background:#fb923c"></i>ADP / <i class="dot" style="background:#4ade80"></i>Pi</span>
+    </div>
+
+    <!-- Zone centrale 3D & Moniteur moléculaire synchronisé -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">EXPÉRIENCE 1 (ACTIVITÉ 8) : LE RÔLE DU CALCIUM (Ca²⁺)</span>
+        <div class="stage-nav-btns">
+          <button id="btn-prev" class="nav-arrow" onclick="prevExp()" title="Expérience précédente">⬅</button>
+          <button id="btn-next" class="nav-arrow" onclick="nextExp()" title="Expérience suivante">➔</button>
+        </div>
+      </div>
+
+      <div id="dual-stage-grid" class="dual-stage-grid split-mode">
+        <!-- VUE GAUCHE : SCÈNE MOLÉCULAIRE 3D THREE.JS -->
+        <div id="pane-left" class="pane-viewport">
+          <div id="badge-left" class="pane-badge">🔬 Sarcomère 3D : Réticulum, Ca²⁺, Troponine, Tropomyosine</div>
+          <div id="left-canvas-host" class="canvas-host"></div>
+          <div id="left-labels-overlay" class="labels-overlay"></div>
+          <div class="sim-bar-left">
+            <button id="btn-pause" class="zoom-btn" onclick="togglePauseResume()" title="Pause / Reprendre">⏸</button>
+            <button id="btn-speed" class="zoom-btn" onclick="cycleSpeed()" title="Vitesse">⏱ 1×</button>
+            <button class="zoom-btn" onclick="resetCurrentExp()" title="Recommencer">↺</button>
+          </div>
+          <div class="pane-controls">
+            <button id="btn-labels" class="zoom-btn active" onclick="toggleLabels()" title="Afficher / Masquer les étiquettes">🏷️</button>
+            <button class="zoom-btn" onclick="zoomLeft(-0.5)" title="Zoomer">+</button>
+            <button class="zoom-btn" onclick="zoomLeft(0.5)" title="Dézoomer">−</button>
+            <button class="zoom-btn" onclick="resetLeftCam()" title="Réinitialiser la vue">⟲</button>
+          </div>
+        </div>
+
+        <!-- VUE DROITE : MONITEUR SYNCHRONISÉ -->
+        <div id="pane-right" class="pane-viewport">
+          <div id="badge-right" class="pane-badge">📊 État moléculaire &amp; Concentration relative [Ca²⁺]</div>
+          <canvas id="monitor-canvas" class="plot-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- COMMANDES INTERACTIVES PLACÉES DIRECTEMENT SOUS LES VUES -->
+      <div class="lab-console">
+        <div id="exp-controls-row" class="console-top-row" style="margin-bottom:8px;"></div>
+        <div id="console-sub-panel" class="stim-panel"></div>
+      </div>
+    </section>
+
+    <!-- Onglet 1 : APPRENDRE -->
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+      <div id="activities-container" class="activity-card"></div>
+    </section>
+
+    <!-- Onglet 2 : QUESTIONS -->
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 3 : JEUX -->
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 4 : TRACE ÉCRITE -->
+    <section id="view-notes" class="view-panel">
+      <div class="notes-hero">
+        <h2>📘 TRACE ÉCRITE — RÔLES DU CALCIUM (Ca²⁺) ET DE L'ATP</h2>
+        <p>L'essentiel à retenir (Activités 8 et 9)</p>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">I. Rôle régulateur du calcium (Ca²⁺) — Activité 8</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Repos :</strong> Ca<sup>2+</sup> stocké dans le réticulum sarcoplasmique ; la <strong>tropomyosine</strong> masque les sites de l'actine.</li>
+            <li><strong>Libération :</strong> le Ca<sup>2+</sup> se fixe sur la <strong>troponine</strong> → la <strong>tropomyosine</strong> se déplace et démasque les sites de l'actine (liaison de la myosine possible).</li>
+            <li><strong>Relâchement :</strong> recapture active du Ca<sup>2+</sup> par les pompes <strong>SERCA</strong> (ATP) → la tropomyosine remasque l'actine.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">II. Rôle énergétique et cyclique de l'ATP — Activité 9</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Cycle actine-myosine :</strong> fixation myosine-actine → basculement et glissement (libération de Pi puis ADP) → <strong>fixation d'ATP = détachement</strong> → <strong>hydrolyse (ADP + Pi) = réarmement</strong> de la tête.</li>
+            <li><strong>Carence en ATP :</strong> sans nouvel ATP, les têtes de myosine ne peuvent plus se détacher (blocage des ponts, mécanisme impliqué dans la rigidité cadavérique).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">III. Bilan : complémentarité Ca²⁺ / ATP</div>
+        <div class="fiche-body">
+          <p>Le <strong>Ca<sup>2+</sup></strong> assure la <strong>régulation</strong> (accès aux sites de l'actine) et l'<strong>ATP</strong> assure le <strong>cycle contractile</strong> (détachement, réarmement) ainsi que la recapture active du Ca<sup>2+</sup>.</p>
+
+          <svg viewBox="0 0 740 138" style="width:100%; height:auto; background:#ffffff; border-radius:10px; border:1px solid #cbd5e1; margin-top:6px;">
+            <rect x="10" y="8" width="720" height="22" rx="6" fill="#0f293a"/>
+            <text x="370" y="23" text-anchor="middle" font-size="10.5" font-weight="900" fill="#ffffff">SCHÉMA BILAN — CALCIUM (RÉGULATION) + ATP (CYCLE CONTRACTILE)</text>
+            <rect x="18" y="40" width="215" height="84" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8"/>
+            <text x="125" y="59" text-anchor="middle" font-size="10" font-weight="900" fill="#166534">1. CALCIUM (Ca²⁺)</text>
+            <text x="125" y="77" text-anchor="middle" font-size="8.8" font-weight="700" fill="#15803d">Troponine → Tropomyosine</text>
+            <text x="125" y="94" text-anchor="middle" font-size="8.8" font-weight="800" fill="#14532d">→ Sites d'actine démasqués</text>
+            <text x="125" y="112" text-anchor="middle" font-size="8.2" font-weight="700" fill="#475569">(Rôle régulateur)</text>
+
+            <text x="255" y="88" text-anchor="middle" font-size="18" font-weight="900" fill="#0f293a">+</text>
+
+            <rect x="278" y="40" width="235" height="84" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+            <text x="395" y="59" text-anchor="middle" font-size="10" font-weight="900" fill="#92400e">2. ATP (ADP + Pi)</text>
+            <text x="395" y="77" text-anchor="middle" font-size="8.8" font-weight="700" fill="#b45309">Fixation → Détachement</text>
+            <text x="395" y="94" text-anchor="middle" font-size="8.8" font-weight="800" fill="#92400e">Hydrolyse → Réarmement</text>
+            <text x="395" y="112" text-anchor="middle" font-size="8.2" font-weight="700" fill="#475569">(Pi/ADP → Glissement • SERCA)</text>
+
+            <text x="535" y="88" text-anchor="middle" font-size="18" font-weight="900" fill="#0f293a">➔</text>
+
+            <rect x="556" y="40" width="166" height="84" rx="9" fill="#eff6ff" stroke="#0284c7" stroke-width="1.8"/>
+            <text x="639" y="68" text-anchor="middle" font-size="10" font-weight="900" fill="#075985">CONTRACTION</text>
+            <text x="639" y="86" text-anchor="middle" font-size="9" font-weight="800" fill="#0369a1">Glissement actine/myosine</text>
+            <text x="639" y="106" text-anchor="middle" font-size="8.5" font-weight="700" fill="#334155">&amp; retour au repos</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier la trace écrite</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Imprimer / PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Navigation inférieure fixe (4 onglets de référence) -->
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>Apprendre</span>
+    </button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>Questions</span>
+    </button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>Jeux</span>
+    </button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  const EXP_META = [
+    { tab: "Exp. 1 • Calcium (Act. 8)", title: "EXPÉRIENCE 1 (ACTIVITÉ 8) : LE RÔLE DU CALCIUM (Ca²⁺)", badgeLeft: "🔬 Sarcomère 3D : Réticulum, Ca²⁺, Troponine, Tropomyosine", badgeRight: "📊 Concentration [Ca²⁺] & Séquence moléculaire" },
+    { tab: "Exp. 2 • ATP (Act. 9)", title: "EXPÉRIENCE 2 (ACTIVITÉ 9) : LE RÔLE DE L'ATP", badgeLeft: "⚡ Modèle moléculaire 3D : Actine, Myosine, ATP, ADP + Pi", badgeRight: "🔄 Cycle actine-myosine (5 phases synchronisées)" },
+    { tab: "Synthèse • Ca²⁺ vs ATP", title: "SYNTHÈSE COMPARATIVE : CALCIUM vs ATP", badgeLeft: "🧬 Vue moléculaire intégrée (Ca²⁺ + ATP)", badgeRight: "⚖️ Comparaison fonctionnelle Ca²⁺ / ATP" }
+  ];
+
+  const state = {
+    currentExp: 0,
+    activeTab: "learn",
+    viewMode: "both",
+    soundEnabled: true,
+    showLabels: true,
+    autoPlay: false,
+    paused: false,
+    speedIdx: 1,
+    speeds: [0.35, 0.75, 1.25, 2.0],
+
+    caLevel: 0.08,
+    caTarget: 0.08,
+    caMode: "rest",
+    caAnimPhase: 0,
+
+    atpRunning: false,
+    atpAvailable: true,
+    atpCyclePhase: 0.0,
+    actinSlide: 0.0,
+
+    selectedStruct: null,
+
+    learnQIdx: { 0: 0, 1: 0 },
+    learnInputs: {},
+    learnHints: {},
+    learnChecked: {},
+
+    quizPosByExp: { 0: 0, 1: 0, 2: 0 },
+    quizAnswers: {},
+    quizOrders: {},
+    gameIdx: 0,
+    gameScore: 0,
+    gameCompleted: {},
+    g1: [3, 0, 5, 1, 4, 2],
+    g2: {},
+    g3: [2, 0, 4, 1, 3],
+    g4: {},
+
+    leftCam: {
+      yaw: -0.22, pitch: 0.22, dist: 5.2,
+      targetYaw: -0.22, targetPitch: 0.22, targetDist: 5.2,
+      velYaw: 0, velPitch: 0, dragging: false, px: 0, py: 0
+    }
+  };
+
+  let audioCtx = null;
+  function playTone(freq, dur = 0.08, type = "sine", vol = 0.035) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
+  function playClick() { playTone(460, 0.05, "triangle", 0.035); }
+  function playSuccess() { playTone(523.25, 0.1, "triangle", 0.05); setTimeout(() => playTone(659.25, 0.13, "triangle", 0.05), 85); }
+  function playError() { playTone(210, 0.15, "sawtooth", 0.04); }
+
+  function toggleSound() { state.soundEnabled = !state.soundEnabled; document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇"; }
+  function toggleLabels() {
+    playClick(); state.showLabels = !state.showLabels;
+    document.getElementById("btn-labels").classList.toggle("active", state.showLabels);
+    if (!state.showLabels) document.getElementById("left-labels-overlay").innerHTML = "";
+  }
+  function toggleAutoPlay() {
+    playClick(); state.autoPlay = !state.autoPlay;
+    const btn = document.getElementById("btn-auto");
+    btn.textContent = state.autoPlay ? "⏸ Pause" : "▶ Auto"; btn.classList.toggle("active", state.autoPlay);
+    if (state.autoPlay) {
+      if (state.currentExp === 0) caRelease();
+      else atpStart();
+    }
+  }
+  function isFullScreenActive() { return Boolean(document.fullscreenElement || document.documentElement.classList.contains("is-fullscreen")); }
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active); document.body.classList.toggle("is-fullscreen", active);
+    document.getElementById("btn-fullscreen").textContent = active ? "🗗" : "⛶";
+    setTimeout(handleResize, 60);
+  }
+  function toggleFullScreen() {
+    playClick(); const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      if (root.requestFullscreen) try { root.requestFullscreen().catch(() => {}); } catch (e) {}
+      root.classList.add("is-fullscreen"); document.body.classList.add("is-fullscreen"); syncFullScreenUI();
+    } else {
+      if (document.exitFullscreen && document.fullscreenElement) try { document.exitFullscreen().catch(() => {}); } catch (e) {}
+      root.classList.remove("is-fullscreen"); document.body.classList.remove("is-fullscreen"); syncFullScreenUI();
+    }
+  }
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+
+  function showToast(msg) {
+    const t = document.getElementById("toast"); t.textContent = msg; t.style.display = "block";
+    clearTimeout(t._timer); t._timer = setTimeout(() => { t.style.display = "none"; }, 2300);
+  }
+
+  function getShuffledOrder(cache, key, len) {
+    if (!cache[key] || cache[key].length !== len) {
+      const arr = Array.from({ length: len }, (_, i) => i);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      cache[key] = arr;
+    }
+    return cache[key];
+  }
+
+  let leftScene, leftCamera, leftRenderer, leftRaycaster, leftPointerNDC, leftPickables = [];
+  let gCaScene, caSrGroup, caSercaMeshes = [], caIons = [], caTropoHelix, caTroponins = [], caSites = [], caMyoHeads = [];
+  let gAtpScene, atpActinGroup, atpMyoHeads = [], atpMainHead, atpMolGroup, atpAdpGroup, atpPiMesh;
+
+  const STRUCT_INFO = {
+    sr: "Réticulum sarcoplasmique : compartiment membranaire qui stocke les ions Ca²⁺ au repos et les libère dans le cytosol lors de l'excitation.",
+    serca: "Pompes SERCA : assurent la recapture active du Ca²⁺ vers le réticulum sarcoplasmique en consommant de l'énergie (ATP).",
+    actin: "Filament fin d'actine : double hélice de monomères d'actine G portant des sites de fixation spécifiques pour les têtes de myosine.",
+    site: "Site de fixation sur l'actine : zone où la tête de myosine peut s'attacher uniquement lorsqu'il est démasqué par le déplacement de la tropomyosine.",
+    tropomyosin: "Tropomyosine : protéine filamenteuse qui masque les sites de l'actine au repos et se déplace en présence de Ca²⁺.",
+    troponin: "Troponine : complexe protéique régulateur sur lequel se fixent les ions Ca²⁺ pour déplacer la tropomyosine.",
+    myosin: "Filament épais de myosine : porte des têtes globulaires mobiles capables de se lier à l'actine et de basculer grâce au cycle de l'ATP.",
+    atp: "Molécule d'ATP (adénosine triphosphate) : sa fixation détache la tête de myosine de l'actine ; son hydrolyse (ADP + Pi) réarme la tête.",
+    adp: "Molécule d'ADP (adénosine diphosphate) : produit de l'hydrolyse de l'ATP, libéré lors du mouvement de basculement (coup de force).",
+    pi: "Phosphate inorganique (Pi) : libéré de la tête de myosine au début du coup de force."
+  };
+
+  function registerPick(obj, key) { obj.userData.pickKey = key; leftPickables.push(obj); }
+
+  function buildActinHelix(parent, yPos, count, includeSites) {
+    const grp = new THREE.Group();
+    grp.position.set(0, yPos, 0);
+    const matA = new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, roughness: 0.28, metalness: 0.08 });
+    const matB = new THREE.MeshPhysicalMaterial({ color: 0x0284c7, roughness: 0.28, metalness: 0.08 });
+    const siteMat = new THREE.MeshPhysicalMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.5 });
+    const geo = new THREE.SphereGeometry(0.115, 14, 12);
+    const siteGeo = new THREE.SphereGeometry(0.052, 10, 8);
+    const sites = [];
+    for (let i = 0; i < count; i++) {
+      const x = -((count - 1) * 0.16) / 2 + i * 0.16;
+      const ang = i * 0.55;
+      const m1 = new THREE.Mesh(geo, matA);
+      m1.position.set(x, Math.sin(ang) * 0.075, Math.cos(ang) * 0.075);
+      registerPick(m1, "actin"); grp.add(m1);
+      const m2 = new THREE.Mesh(geo, matB);
+      m2.position.set(x, Math.sin(ang + Math.PI) * 0.075, Math.cos(ang + Math.PI) * 0.075);
+      registerPick(m2, "actin"); grp.add(m2);
+      if (includeSites && i % 2 === 1) {
+        const s = new THREE.Mesh(siteGeo, siteMat);
+        s.position.set(x, -0.105, 0.07);
+        registerPick(s, "site"); grp.add(s); sites.push(s);
+      }
+    }
+    parent.add(grp);
+    return { group: grp, sites };
+  }
+
+  function createMyosinHeadMesh(pickKey) {
+    const headGrp = new THREE.Group();
+    const neckMat = new THREE.MeshPhysicalMaterial({ color: 0xf43f5e, roughness: 0.3 });
+    const globMat = new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, roughness: 0.25, metalness: 0.1 });
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.068, 0.56, 12), neckMat);
+    neck.position.set(0, 0.28, 0); headGrp.add(neck);
+    const lobe1 = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 14), globMat);
+    lobe1.scale.set(1.25, 0.9, 0.85); lobe1.position.set(0.05, 0.60, 0);
+    registerPick(lobe1, pickKey); headGrp.add(lobe1);
+    const lobe2 = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), new THREE.MeshPhysicalMaterial({ color: 0xfb923c, roughness: 0.3 }));
+    lobe2.position.set(-0.08, 0.54, 0.08);
+    registerPick(lobe2, pickKey); headGrp.add(lobe2);
+    return headGrp;
+  }
+
+  function createNucleotideCluster(phosphates, colorHex, pickKey) {
+    const g = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.10, 0.08), new THREE.MeshPhysicalMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.3 }));
+    registerPick(base, pickKey); g.add(base);
+    const pMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    for (let i = 0; i < phosphates; i++) {
+      const p = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 8), pMat);
+      p.position.set(0.11 + i * 0.085, 0, 0);
+      registerPick(p, pickKey); g.add(p);
+    }
+    return g;
+  }
+
+  function buildLeftScene() {
+    const host = document.getElementById("left-canvas-host");
+    const w = host.clientWidth || 380, h = host.clientHeight || 380;
+    leftScene = new THREE.Scene();
+    leftCamera = new THREE.PerspectiveCamera(38, w / h, 0.1, 100);
+    leftRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    leftRenderer.setSize(w, h);
+    leftRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    host.appendChild(leftRenderer.domElement);
+    leftRaycaster = new THREE.Raycaster(); leftPointerNDC = new THREE.Vector2();
+
+    leftScene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.45));
+    const dl = new THREE.DirectionalLight(0xffffff, 1.75); dl.position.set(4, 7, 6); leftScene.add(dl);
+    const rim = new THREE.DirectionalLight(0x38bdf8, 0.55); rim.position.set(-5, -3, -4); leftScene.add(rim);
+
+    // SCÈNE EXPÉRIENCE 1 : SARCOMÈRE & CALCIUM
+    gCaScene = new THREE.Group(); leftScene.add(gCaScene);
+    caSrGroup = new THREE.Group(); caSrGroup.position.set(0, 1.18, 0);
+    const srMat = new THREE.MeshPhysicalMaterial({ color: 0x16a34a, emissive: 0x15803d, emissiveIntensity: 0.25, transparent: true, opacity: 0.72, roughness: 0.3 });
+    const srMain = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.38, 0.85), srMat);
+    registerPick(srMain, "sr"); caSrGroup.add(srMain);
+    for (let i = 0; i < 4; i++) {
+      const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.16, 12), new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 0.2 }));
+      sp.position.set(-1.05 + i * 0.7, -0.22, 0.28);
+      registerPick(sp, "serca"); caSrGroup.add(sp); caSercaMeshes.push(sp);
+    }
+    gCaScene.add(caSrGroup);
+
+    const caMat = new THREE.MeshPhysicalMaterial({ color: 0x4ade80, emissive: 0x22c55e, emissiveIntensity: 0.6 });
+    for (let i = 0; i < 20; i++) {
+      const ion = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), caMat);
+      ion.userData.idx = i; gCaScene.add(ion); caIons.push(ion);
+    }
+
+    const builtActin = buildActinHelix(gCaScene, 0.15, 22, true);
+    caSites = builtActin.sites;
+
+    const pts = [];
+    for (let i = 0; i <= 44; i++) {
+      const x = -1.75 + (i / 44) * 3.5;
+      const a = i * 0.28;
+      pts.push(new THREE.Vector3(x, -0.10 + Math.sin(a) * 0.03, 0.12 + Math.cos(a) * 0.03));
+    }
+    caTropoHelix = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 56, 0.042, 10, false),
+      new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, roughness: 0.25 })
+    );
+    caTropoHelix.position.set(0, 0.15, 0);
+    registerPick(caTropoHelix, "tropomyosin"); gCaScene.add(caTropoHelix);
+
+    const tnMat = new THREE.MeshPhysicalMaterial({ color: 0xa855f7, emissive: 0x7e22ce, emissiveIntensity: 0.25 });
+    [-0.95, 0.0, 0.95].forEach(tx => {
+      const tn = new THREE.Group();
+      const s1 = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 10), tnMat);
+      const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 10), tnMat); s2.position.set(0.09, 0.05, 0.04);
+      const s3 = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 10), tnMat); s3.position.set(-0.08, 0.06, 0.04);
+      registerPick(s1, "troponin"); registerPick(s2, "troponin"); registerPick(s3, "troponin");
+      tn.add(s1, s2, s3); tn.position.set(tx, 0.04, 0.17);
+      gCaScene.add(tn); caTroponins.push(tn);
+    });
+
+    const thickCa = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 3.5, 18), new THREE.MeshPhysicalMaterial({ color: 0xe11d48, roughness: 0.35 }));
+    thickCa.rotation.z = Math.PI / 2; thickCa.position.set(0, -1.05, 0);
+    registerPick(thickCa, "myosin"); gCaScene.add(thickCa);
+    [-0.95, 0.0, 0.95].forEach(mx => {
+      const h = createMyosinHeadMesh("myosin");
+      h.position.set(mx, -0.92, 0); gCaScene.add(h); caMyoHeads.push(h);
+    });
+
+    // SCÈNE EXPÉRIENCE 2 : CYCLE ACTINE-MYOSINE & ATP
+    gAtpScene = new THREE.Group(); gAtpScene.visible = false; leftScene.add(gAtpScene);
+    const atpActinBuilt = buildActinHelix(gAtpScene, 0.78, 26, true);
+    atpActinGroup = atpActinBuilt.group;
+
+    const thickAtp = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 3.8, 20), new THREE.MeshPhysicalMaterial({ color: 0xe11d48, roughness: 0.32 }));
+    thickAtp.rotation.z = Math.PI / 2; thickAtp.position.set(0, -0.95, 0);
+    registerPick(thickAtp, "myosin"); gAtpScene.add(thickAtp);
+
+    [-1.15, 0.0, 1.15].forEach((mx, idx) => {
+      const h = createMyosinHeadMesh("myosin");
+      h.position.set(mx, -0.82, 0);
+      if (idx === 1) { h.scale.setScalar(1.32); atpMainHead = h; }
+      gAtpScene.add(h); atpMyoHeads.push(h);
+    });
+
+    atpMolGroup = createNucleotideCluster(3, 0xfacc15, "atp");
+    atpAdpGroup = createNucleotideCluster(2, 0xf97316, "adp");
+    atpPiMesh = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 10), new THREE.MeshPhysicalMaterial({ color: 0x4ade80, emissive: 0x22c55e, emissiveIntensity: 0.6 }));
+    registerPick(atpPiMesh, "pi");
+    gAtpScene.add(atpMolGroup, atpAdpGroup, atpPiMesh);
+
+    host.addEventListener("pointerup", e => {
+      const rect = host.getBoundingClientRect();
+      leftPointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      leftPointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      leftRaycaster.setFromCamera(leftPointerNDC, leftCamera);
+      const hits = leftRaycaster.intersectObjects(leftPickables, false);
+      if (hits.length > 0 && hits[0].object.userData.pickKey) {
+        state.selectedStruct = hits[0].object.userData.pickKey;
+        playClick(); renderConsoleSubPanel();
+      }
+    });
+  }
+
+  function update3DScene(dt) {
+    const showCa = (state.currentExp === 0);
+    gCaScene.visible = showCa;
+    gAtpScene.visible = !showCa;
+
+    if (!state.paused) {
+      state.caLevel += (state.caTarget - state.caLevel) * Math.min(1, dt * 3.5);
+      state.caAnimPhase += dt * 2.2 * state.speeds[state.speedIdx];
+    }
+
+    if (showCa) {
+      const ca = state.caLevel;
+      const exposed = ca >= 0.42;
+      caIons.forEach(ion => {
+        const i = ion.userData.idx;
+        const baseX = -1.25 + (i % 10) * 0.27;
+        const row = Math.floor(i / 10);
+        const startY = 1.15 - row * 0.1;
+        if (i < 3) {
+          const tx = [-0.95, 0.0, 0.95][i];
+          const p = Math.min(1, ca * 1.35);
+          ion.position.set(baseX + (tx - baseX) * p, startY + (0.12 - startY) * p, 0.22);
+        } else {
+          const drop = ca * (0.95 + row * 0.22);
+          ion.position.set(baseX + Math.sin(state.caAnimPhase + i) * 0.04 * ca, startY - drop, 0.18);
+        }
+      });
+
+      const shiftY = exposed ? 0.30 : 0.15;
+      caTropoHelix.position.y += (shiftY - caTropoHelix.position.y) * 0.14;
+      caTroponins.forEach(tn => {
+        tn.position.y = caTropoHelix.position.y - 0.09;
+        const s = exposed ? 1.18 : 1.0;
+        tn.scale.set(s, s, s);
+      });
+      caSites.forEach(s => { s.visible = exposed; });
+
+      const recapturing = (state.caMode === "recapture" || state.caTarget < state.caLevel - 0.02);
+      caSercaMeshes.forEach(sp => { sp.material.emissiveIntensity = recapturing ? 0.95 : 0.15; });
+
+      caMyoHeads.forEach((h, idx) => {
+        if (exposed) {
+          const cyc = Math.sin(state.caAnimPhase * 1.4 + idx * 0.9) * 0.5 + 0.5;
+          h.position.y = -0.92 + cyc * 0.36;
+          h.rotation.z = -0.35 * cyc + 0.15;
+        } else {
+          h.position.y += (-0.92 - h.position.y) * 0.12;
+          h.rotation.z += (0.22 - h.rotation.z) * 0.12;
+        }
+      });
+    } else {
+      if (state.atpRunning && !state.paused) {
+        const rate = 0.72 * state.speeds[state.speedIdx];
+        if (!state.atpAvailable && state.atpCyclePhase >= 1.95 && state.atpCyclePhase <= 2.35) {
+          state.atpCyclePhase = 2.05;
+        } else {
+          state.atpCyclePhase = (state.atpCyclePhase + dt * rate) % 5.0;
+          if (state.atpCyclePhase >= 1.0 && state.atpCyclePhase < 2.0) {
+            state.actinSlide = (state.actinSlide - dt * 0.45 * state.speeds[state.speedIdx]) % 0.64;
+          }
+        }
+      }
+
+      const ph = state.atpCyclePhase;
+      let headY = -0.82, headRot = 0.25;
+      let showAtp = false, showAdp = false, showPi = false;
+
+      if (ph < 1.0) {
+        headY = -0.82 + ph * 0.46; headRot = 0.25; showAdp = true; showPi = true;
+      } else if (ph < 2.0) {
+        const p = ph - 1.0; headY = -0.36; headRot = 0.25 - p * 0.78; showPi = p < 0.45; showAdp = p < 0.80;
+      } else if (ph < 3.0) {
+        const p = ph - 2.0;
+        if (!state.atpAvailable) { headY = -0.36; headRot = -0.53; }
+        else { headY = -0.36 - p * 0.46; headRot = -0.53; showAtp = true; }
+      } else if (ph < 4.0) {
+        const p = ph - 3.0; headY = -0.82; headRot = -0.53 + p * 0.78; showAtp = p < 0.35; showAdp = p >= 0.35; showPi = p >= 0.35;
+      } else {
+        const p = ph - 4.0; headY = -0.82 + p * 0.15; headRot = 0.25; showAdp = true; showPi = true;
+      }
+
+      atpMyoHeads.forEach((h, idx) => { h.position.y = headY + (idx === 1 ? 0 : -0.05); h.rotation.z = headRot; });
+      atpActinGroup.position.x = state.actinSlide;
+
+      atpMolGroup.visible = showAtp; atpMolGroup.position.set(0.32, headY + 0.72, 0.28);
+      atpAdpGroup.visible = showAdp; atpAdpGroup.position.set(ph >= 1.5 && ph < 2.0 ? -0.45 : 0.28, headY + 0.68, 0.28);
+      atpPiMesh.visible = showPi; atpPiMesh.position.set(ph >= 1.0 && ph < 1.5 ? -0.55 : 0.54, headY + 0.56, 0.32);
+    }
+  }
+
+  function drawMonitor() {
+    const c = document.getElementById("monitor-canvas");
+    if (!c) return;
+    const p = c.parentElement;
+    if (c.width !== p.clientWidth || c.height !== p.clientHeight) { c.width = p.clientWidth || 380; c.height = p.clientHeight || 400; }
+    const ctx = c.getContext("2d"), w = c.width, h = c.height;
+    ctx.clearRect(0, 0, w, h); ctx.fillStyle = "#091322"; ctx.fillRect(0, 0, w, h);
+
+    if (state.currentExp === 0) {
+      const caPct = Math.round(state.caLevel * 100);
+      ctx.fillStyle = "#4ade80"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(`Concentration cytosolique relative [Ca²⁺] : ${caPct}%`, 16, 46);
+
+      const bx = 16, by = 56, bw = w - 32, bh = 18;
+      ctx.fillStyle = "#1e293b"; ctx.fillRect(bx, by, bw, bh);
+      const grad = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+      grad.addColorStop(0, "#15803d"); grad.addColorStop(1, "#4ade80");
+      ctx.fillStyle = grad; ctx.fillRect(bx, by, bw * state.caLevel, bh);
+      ctx.strokeStyle = "#94a3b8"; ctx.strokeRect(bx, by, bw, bh);
+
+      const sx = bx + bw * 0.42;
+      ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(sx, by - 4); ctx.lineTo(sx, by + bh + 4); ctx.stroke();
+      ctx.fillStyle = "#fde047"; ctx.font = "bold 9px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("Seuil d'exposition", sx, by + bh + 15);
+
+      const steps = [
+        { t: "1. Libération de Ca²⁺ par le réticulum", on: state.caLevel > 0.2 },
+        { t: "2. Diffusion des ions Ca²⁺ dans le cytosol", on: state.caLevel > 0.3 },
+        { t: "3. Fixation du Ca²⁺ sur la troponine", on: state.caLevel >= 0.42 },
+        { t: "4. Déplacement du complexe tropomyosine", on: state.caLevel >= 0.45 },
+        { t: "5. Exposition des sites de fixation de l'actine", on: state.caLevel >= 0.48 },
+        { t: "6. Formation possible des ponts actine-myosine", on: state.caLevel >= 0.55 }
+      ];
+      let y = 112;
+      const stepH = Math.min(36, (h - 145) / 6);
+      steps.forEach(st => {
+        ctx.fillStyle = st.on ? "rgba(22,163,74,0.25)" : "rgba(30,41,59,0.5)";
+        ctx.fillRect(16, y, w - 32, stepH - 6);
+        ctx.strokeStyle = st.on ? "#4ade80" : "rgba(148,163,184,0.25)";
+        ctx.strokeRect(16, y, w - 32, stepH - 6);
+        ctx.fillStyle = st.on ? "#dcfce7" : "#94a3b8";
+        ctx.font = "bold 10.5px sans-serif"; ctx.textAlign = "left";
+        ctx.fillText((st.on ? "✅ " : "○ ") + st.t, 24, y + (stepH - 6) * 0.65);
+        y += stepH;
+      });
+
+      const recapt = (state.caMode === "recapture" || state.caTarget < state.caLevel - 0.02);
+      ctx.fillStyle = recapt ? "#fde047" : "#94a3b8";
+      ctx.font = "bold 10px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(recapt ? "⚡ Pompes SERCA actives : recapture ATP-dépendante du Ca²⁺" : "Astuce : clique sur un élément 3D pour voir sa fonction.", 16, h - 14);
+    } else if (state.currentExp === 1) {
+      const phIdx = Math.floor(state.atpCyclePhase) % 5;
+      const phaseNames = [
+        "1. Fixation myosine → actine",
+        "2. Basculement (libération Pi + ADP)",
+        "3. Fixation nouvel ATP → Détachement",
+        "4. Hydrolyse ATP → Préparation tête",
+        "5. Nouveau cycle (glissement)"
+      ];
+
+      ctx.fillStyle = state.atpAvailable ? "#fde047" : "#f87171";
+      ctx.font = "bold 12px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(state.atpAvailable ? "⚡ ATP disponible : cycle actif" : "🔒 ABSENCE D'ATP : ponts verrouillés (pas de détachement)", 16, 46);
+
+      const cx = w * 0.5, cy = h * 0.49, r = Math.min(w, h) * 0.25;
+      ctx.strokeStyle = "rgba(148,163,184,0.3)"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+
+      for (let i = 0; i < 5; i++) {
+        const ang = -Math.PI / 2 + (i / 5) * Math.PI * 2;
+        const nx = cx + Math.cos(ang) * r, ny = cy + Math.sin(ang) * r;
+        const active = (i === phIdx);
+        ctx.fillStyle = active ? (state.atpAvailable ? "#f59e0b" : "#ef4444") : "#1e293b";
+        ctx.beginPath(); ctx.arc(nx, ny, active ? 18 : 13, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = active ? "#fef08a" : "#64748b"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = "#ffffff"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(String(i + 1), nx, ny + 4);
+      }
+
+      ctx.fillStyle = "#f8fafc"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(`Phase ${phIdx + 1} / 5`, cx, cy - 4);
+      ctx.fillStyle = "#38bdf8"; ctx.font = "bold 9.5px sans-serif";
+      ctx.fillText(phaseNames[phIdx], cx, cy + 14);
+
+      ctx.fillStyle = "#fde047"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText("■ ATP (3P) : Détachement", 16, h - 32);
+      ctx.fillStyle = "#fb923c";
+      ctx.fillText("■ ADP (2P) + ● Pi : Issus de l'hydrolyse (Préparation)", 16, h - 14);
+    } else {
+      ctx.fillStyle = "#38bdf8"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("COMPLÉMENTARITÉ CALCIUM vs ATP", w / 2, 48);
+
+      const boxW = w - 32;
+      ctx.fillStyle = "rgba(22,163,74,0.22)"; ctx.fillRect(16, 66, boxW, 110);
+      ctx.strokeStyle = "#4ade80"; ctx.strokeRect(16, 66, boxW, 110);
+      ctx.fillStyle = "#4ade80"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText("🟢 CALCIUM (Ca²⁺) — RÔLE RÉGULATEUR", 24, 86);
+      ctx.fillStyle = "#e2e8f0"; ctx.font = "10.5px sans-serif";
+      ctx.fillText("• Se fixe sur la troponine", 24, 108);
+      ctx.fillText("• Déplace la tropomyosine → démasque l'actine", 24, 126);
+      ctx.fillText("• Autorise la liaison des têtes de myosine", 24, 144);
+      ctx.fillText("• Recapture active (SERCA) → retour au repos", 24, 162);
+
+      ctx.fillStyle = "rgba(245,158,11,0.22)"; ctx.fillRect(16, 192, boxW, 118);
+      ctx.strokeStyle = "#fde047"; ctx.strokeRect(16, 192, boxW, 118);
+      ctx.fillStyle = "#fde047"; ctx.font = "bold 11px sans-serif";
+      ctx.fillText("⚡ ATP — RÔLE ÉNERGÉTIQUE & CYCLIQUE", 24, 212);
+      ctx.fillStyle = "#e2e8f0"; ctx.font = "10.5px sans-serif";
+      ctx.fillText("• Fixation nouvel ATP → Détachement myosine", 24, 234);
+      ctx.fillText("• Hydrolyse (ADP + Pi) → Préparation de la tête", 24, 252);
+      ctx.fillText("• Libération Pi + ADP → Coup de force (glissement)", 24, 270);
+      ctx.fillText("• Sans ATP → Ponts verrouillés (pas de détachement)", 24, 288);
+    }
+  }
+
+  function caSetRest() { playClick(); state.caMode = "rest"; state.caTarget = 0.08; state.paused = false; renderConsoleSubPanel(); }
+  function caRelease() { playClick(); state.caMode = "release"; state.caTarget = 0.95; state.paused = false; renderConsoleSubPanel(); }
+  function caIncrease() { playClick(); state.caMode = "release"; state.caTarget = Math.min(1.0, state.caTarget + 0.22); renderConsoleSubPanel(); }
+  function caDecrease() { playClick(); state.caMode = "recapture"; state.caTarget = Math.max(0.05, state.caTarget - 0.22); renderConsoleSubPanel(); }
+  function caRecapture() { playClick(); state.caMode = "recapture"; state.caTarget = 0.06; state.paused = false; renderConsoleSubPanel(); }
+
+  function atpStart() { playClick(); state.atpRunning = true; state.paused = false; renderControlsRow(); renderConsoleSubPanel(); }
+  function atpLimit() { playClick(); state.atpAvailable = false; state.atpRunning = true; state.paused = false; showToast("Absence de nouvel ATP : les têtes liées ne peuvent plus se détacher !"); renderControlsRow(); renderConsoleSubPanel(); }
+  function atpRestore() { playClick(); state.atpAvailable = true; state.atpRunning = true; state.paused = false; showToast("ATP rétabli : détachement et cycle actine-myosine relancés !"); renderControlsRow(); renderConsoleSubPanel(); }
+
+  function togglePauseResume() {
+    playClick(); state.paused = !state.paused;
+    document.getElementById("btn-pause").textContent = state.paused ? "▶" : "⏸";
+    renderControlsRow();
+  }
+  function slowerSpeed() { playClick(); state.speedIdx = Math.max(0, state.speedIdx - 1); document.getElementById("btn-speed").textContent = `⏱ ${state.speeds[state.speedIdx]}×`; }
+  function fasterSpeed() { playClick(); state.speedIdx = Math.min(state.speeds.length - 1, state.speedIdx + 1); document.getElementById("btn-speed").textContent = `⏱ ${state.speeds[state.speedIdx]}×`; }
+  function cycleSpeed() { playClick(); state.speedIdx = (state.speedIdx + 1) % state.speeds.length; document.getElementById("btn-speed").textContent = `⏱ ${state.speeds[state.speedIdx]}×`; }
+
+  function resetCurrentExp() {
+    playClick(); state.paused = false;
+    if (state.currentExp === 0) { state.caMode = "rest"; state.caTarget = 0.08; state.caLevel = 0.08; }
+    else { state.atpAvailable = true; state.atpRunning = false; state.atpCyclePhase = 0; state.actinSlide = 0; }
+    renderControlsRow(); renderConsoleSubPanel();
+  }
+
+  function renderControlsRow() {
+    const row = document.getElementById("exp-controls-row");
+    const viewBtns = `
+      <div class="btn-group">
+        <button id="btn-view-both" class="cmd-btn ${state.viewMode==='both'?'active':''}" onclick="setViewMode('both')">⏸ Double vue</button>
+        <button id="btn-view-left" class="cmd-btn ${state.viewMode==='left'?'active':''}" onclick="setViewMode('left')">◀ Modèle 3D</button>
+        <button id="btn-view-right" class="cmd-btn ${state.viewMode==='right'?'active':''}" onclick="setViewMode('right')">▶ Moniteur</button>
+      </div>
+    `;
+    if (state.currentExp === 0) {
+      row.innerHTML = `
+        <div class="btn-group">
+          <button class="cmd-btn" onclick="caSetRest()">😴 Repos</button>
+          <button class="cmd-btn start" onclick="caRelease()">🟢 LIBÉRER LE CALCIUM</button>
+          <button class="cmd-btn" onclick="caIncrease()">➕ Ca²⁺</button>
+          <button class="cmd-btn" onclick="caDecrease()">➖ Ca²⁺</button>
+          <button class="cmd-btn" onclick="caRecapture()">🔄 Recapturer (SERCA)</button>
+          <button class="cmd-btn pause" onclick="togglePauseResume()">${state.paused ? '▶ Reprendre' : '⏸ Pause'}</button>
+          <button class="cmd-btn" onclick="resetCurrentExp()">↺ Recommencer</button>
+        </div>
+        ${viewBtns}
+      `;
+    } else {
+      row.innerHTML = `
+        <div class="btn-group">
+          <button class="cmd-btn start" onclick="atpStart()">⚡ Démarrer le cycle</button>
+          <button class="cmd-btn pause" onclick="togglePauseResume()">${state.paused ? '▶ Reprendre' : '⏸ Suspendre'}</button>
+          <button class="cmd-btn ${!state.atpAvailable?'danger':''}" onclick="atpLimit()">🚫 Limiter ATP</button>
+          <button class="cmd-btn" onclick="atpRestore()">➕ Rétablir ATP</button>
+          <button class="cmd-btn" onclick="slowerSpeed()">🐢 Ralenti</button>
+          <button class="cmd-btn" onclick="fasterSpeed()">🚀 Accélérer</button>
+          <button class="cmd-btn" onclick="resetCurrentExp()">↺ Recommencer</button>
+        </div>
+        ${viewBtns}
+      `;
+    }
+  }
+
+  function renderConsoleSubPanel() {
+    const panel = document.getElementById("console-sub-panel");
+    const structMsg = state.selectedStruct && STRUCT_INFO[state.selectedStruct]
+      ? `<div style="margin-top:5px; padding-top:5px; border-top:1px dashed #93c5fd; color:#0c4a6e;"><strong>🔍 Structure 3D :</strong> ${STRUCT_INFO[state.selectedStruct]}</div>`
+      : "";
+
+    if (state.currentExp === 0) {
+      const pct = Math.round(state.caLevel * 100);
+      const status = pct < 42
+        ? "Concentration faible : la tropomyosine masque les sites de l'actine (sarcomère au repos)."
+        : "Ca²⁺ élevé : fixation sur la troponine, déplacement de la tropomyosine et exposition des sites de l'actine !";
+      panel.innerHTML = `
+        <div>
+          <div class="slider-header">
+            <span>🟢 Disponibilité cytosolique [Ca²⁺] : <strong>${pct}%</strong></span>
+            <span>Mode : ${state.caMode === 'release' ? 'Libération' : (state.caMode === 'recapture' ? 'Recapture SERCA' : 'Repos')}</span>
+          </div>
+          <input type="range" class="stim-slider" min="5" max="100" value="${Math.round(state.caTarget * 100)}" oninput="state.caTarget=this.value/100; state.caMode=this.value>40?'release':'recapture'; renderConsoleSubPanel();">
+        </div>
+        <div class="obs-readout"><strong>📍 Observation :</strong> ${status}${structMsg}</div>
+      `;
+    } else {
+      const ph = Math.floor(state.atpCyclePhase) % 5;
+      const desc = !state.atpAvailable
+        ? "Sans nouvel ATP, la tête de myosine reste verrouillée sur l'actine (pas de détachement)."
+        : [
+          "Phase 1 : la tête de myosine se fixe sur un site accessible de l'actine.",
+          "Phase 2 : basculement (coup de force) associé à la libération de Pi puis d'ADP → glissement.",
+          "Phase 3 : fixation d'un nouvel ATP → détachement de la tête de myosine de l'actine.",
+          "Phase 4 : hydrolyse de l'ATP en ADP + Pi → préparation (réarmement) de la tête.",
+          "Phase 5 : la tête est prête pour un nouveau cycle de fixation et de glissement."
+        ][ph];
+      panel.innerHTML = `
+        <div class="obs-readout">
+          <strong>📍 Cycle ATP (${state.atpAvailable ? 'ATP disponible' : "Absence d'ATP"}) :</strong> ${desc}${structMsg}
+        </div>
+      `;
+    }
+  }
+
+  function updateSyncedLabels() {
+    const ov = document.getElementById("left-labels-overlay");
+    if (!state.showLabels) { ov.innerHTML = ""; return; }
+    const host = document.getElementById("left-canvas-host");
+    const w = host.clientWidth || 380, h = host.clientHeight || 380;
+    const list = state.currentExp === 0 ? [
+      { pos: new THREE.Vector3(0, 1.18, 0.3), dx: 0, dy: -22, cls: "green", txt: "Réticulum (Ca²⁺ & SERCA)" },
+      { pos: new THREE.Vector3(-0.95, 0.12, 0.2), dx: -25, dy: -22, cls: "purple", txt: "Troponine" },
+      { pos: new THREE.Vector3(0.55, 0.22, 0.15), dx: 35, dy: -16, cls: "amber", txt: "Tropomyosine" },
+      { pos: new THREE.Vector3(0, -1.05, 0.2), dx: 0, dy: 22, cls: "pink", txt: "Myosine & têtes" }
+    ] : [
+      { pos: new THREE.Vector3(0, 0.78, 0.2), dx: 0, dy: -22, cls: "blue", txt: "Filament d'actine" },
+      { pos: new THREE.Vector3(0.1, -0.1, 0.2), dx: 60, dy: -8, cls: "amber", txt: state.atpAvailable ? "Tête myosine + ATP/ADP" : "🔒 Verrouillée (sans ATP)" },
+      { pos: new THREE.Vector3(0, -0.95, 0.2), dx: 0, dy: 22, cls: "pink", txt: "Filament de myosine" }
+    ];
+    let lines = "", tags = "";
+    list.forEach(it => {
+      const v = it.pos.clone().project(leftCamera); if (v.z >= 1) return;
+      const px = (v.x * 0.5 + 0.5) * w, py = (-v.y * 0.5 + 0.5) * h;
+      const lx = Math.max(60, Math.min(w - 60, px + it.dx)), ly = Math.max(36, Math.min(h - 44, py + it.dy));
+      lines += `<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#f8fafc" stroke-width="1.5" stroke-dasharray="4 2"/>`;
+      tags += `<div class="tag-3d ${it.cls}" style="left:${lx.toFixed(1)}px; top:${ly.toFixed(1)}px;">${it.txt}</div>`;
+    });
+    ov.innerHTML = `<svg class="tag-leader-svg">${lines}</svg>${tags}`;
+  }
+
+  function bindSmoothOrbit(hostId, camState) {
+    const host = document.getElementById(hostId); if (!host) return;
+    host.addEventListener("pointerdown", e => { camState.dragging = true; camState.px = e.clientX; camState.py = e.clientY; });
+    window.addEventListener("pointermove", e => {
+      if (!camState.dragging) return;
+      const dx = e.clientX - camState.px, dy = e.clientY - camState.py; camState.px = e.clientX; camState.py = e.clientY;
+      camState.velYaw = -dx * 0.0085; camState.velPitch = dy * 0.0075;
+      camState.targetYaw += camState.velYaw; camState.targetPitch = Math.max(-1.4, Math.min(1.4, camState.targetPitch + camState.velPitch));
+    });
+    window.addEventListener("pointerup", () => { camState.dragging = false; });
+    host.addEventListener("wheel", e => { e.preventDefault(); camState.targetDist = Math.max(2.3, Math.min(9.5, camState.targetDist + e.deltaY * 0.004)); }, { passive: false });
+  }
+  function updateCameraSmooth(cam, c) {
+    if (!c.dragging) { c.targetYaw += c.velYaw; c.targetPitch = Math.max(-1.4, Math.min(1.4, c.targetPitch + c.velPitch)); c.velYaw *= 0.88; c.velPitch *= 0.88; }
+    c.yaw += (c.targetYaw - c.yaw) * 0.14; c.pitch += (c.targetPitch - c.pitch) * 0.14; c.dist += (c.targetDist - c.dist) * 0.14;
+    cam.position.x = Math.sin(c.yaw) * Math.cos(c.pitch) * c.dist;
+    cam.position.y = Math.sin(c.pitch) * c.dist;
+    cam.position.z = Math.cos(c.yaw) * Math.cos(c.pitch) * c.dist;
+    cam.lookAt(0, 0, 0);
+  }
+  function zoomLeft(d) { playClick(); state.leftCam.targetDist = Math.max(2.3, Math.min(9.5, state.leftCam.targetDist + d)); }
+  function resetLeftCam() { playClick(); state.leftCam.targetYaw = -0.22; state.leftCam.targetPitch = 0.22; state.leftCam.targetDist = 5.2; }
+  function handleResize() {
+    const lH = document.getElementById("left-canvas-host");
+    if (lH && leftRenderer && leftCamera && lH.clientWidth > 0) {
+      leftCamera.aspect = lH.clientWidth / lH.clientHeight; leftCamera.updateProjectionMatrix(); leftRenderer.setSize(lH.clientWidth, lH.clientHeight);
+    }
+  }
+  function setViewMode(mode) {
+    playClick(); state.viewMode = mode;
+    const g = document.getElementById("dual-stage-grid"), pL = document.getElementById("pane-left"), pR = document.getElementById("pane-right");
+    if (mode === "both") { g.classList.add("split-mode"); pL.style.display = "block"; pR.style.display = "block"; }
+    else if (mode === "left") { g.classList.remove("split-mode"); pL.style.display = "block"; pR.style.display = "none"; }
+    else { g.classList.remove("split-mode"); pL.style.display = "none"; pR.style.display = "block"; }
+    renderControlsRow(); setTimeout(handleResize, 40);
+  }
+
+  function selectExp(idx) { playClick(); state.currentExp = idx; syncAllUI(); }
+  function prevExp() { selectExp(Math.max(0, state.currentExp - 1)); }
+  function nextExp() { selectExp(Math.min(EXP_META.length - 1, state.currentExp + 1)); }
+
+  function renderSceneStrip() {
+    document.getElementById("scene-strip").innerHTML = EXP_META.map((m, i) => `
+      <button class="scene-pill ${i === state.currentExp ? 'active' : ''}" onclick="selectExp(${i})">${m.tab}</button>
+    `).join("");
+  }
+
+  function syncAllUI() {
+    const e = state.currentExp;
+    document.getElementById("stage-title").textContent = EXP_META[e].title;
+    document.getElementById("badge-left").textContent = EXP_META[e].badgeLeft;
+    document.getElementById("badge-right").textContent = EXP_META[e].badgeRight;
+    document.getElementById("btn-prev").disabled = (e === 0);
+    document.getElementById("btn-next").disabled = (e === EXP_META.length - 1);
+    document.getElementById("progress-fill").style.width = `${((e + 1) / EXP_META.length) * 100}%`;
+    renderSceneStrip(); renderControlsRow(); renderConsoleSubPanel();
+    if (state.activeTab === "learn") { renderLearnCard(); renderActivitiesCard(); }
+    else if (state.activeTab === "quiz") renderQuizCard();
+  }
+
+  const LEARN_DATA = {
+    0: {
+      phase: "ACTIVITÉ 8 • EXPÉRIENCE 1 : LE RÔLE DU CALCIUM",
+      title: "Comment le calcium permet-il l'interaction entre l'actine et la myosine ?",
+      situation: "Au repos, les filaments d'actine et de myosine sont face à face dans le sarcomère sans former de ponts actifs. Quel signal moléculaire lève ce blocage ?",
+      protocol: "Compare les trois situations avec les boutons : 😴 Repos → 🟢 LIBÉRER LE CALCIUM → 🔄 Recapturer (SERCA). Clique sur la troponine et la tropomyosine en 3D.",
+      questions: [
+        { q: "Que constate-t-on lorsque la concentration de calcium dans le cytosol est faible (Repos) ?", opts: ["La tropomyosine masque les sites de fixation sur l'actine : le sarcomère reste au repos.", "Les têtes de myosine se lient librement à l'actine."], ok: 0, hint: "Observe le filament ambré (tropomyosine) sur l'actine en mode Repos.", exp: "Au repos, la tropomyosine recouvre les sites de liaison de l'actine." },
+        { q: "Sur quelle protéine régulatrice les ions Ca²⁺ libérés se fixent-ils directement ?", opts: ["La troponine", "La tête de myosine"], ok: 0, hint: "Clique sur les complexes violets fixés sur la tropomyosine.", exp: "Le Ca²⁺ se fixe sur la troponine, ce qui modifie la conformation du complexe troponine-tropomyosine." },
+        { q: "Quelle modification subit la tropomyosine après fixation du Ca²⁺ ?", opts: ["Elle se déplace et expose les sites de fixation de la myosine sur l'actine.", "Elle se dissout définitivement."], ok: 0, hint: "Regarde les sites dorés apparaître sur l'actine quand tu cliques sur « LIBÉRER LE CALCIUM ».", exp: "Le déplacement de la tropomyosine démasque les sites actifs de l'actine." },
+        { q: "Que se passe-t-il lorsque le calcium est recapturé par le réticulum sarcoplasmique ?", opts: ["La tropomyosine revient masquer les sites de l'actine et l'activité contractile cesse (transport actif consommateur d'énergie).", "Le muscle se contracte encore plus fort."], ok: 0, hint: "Clique sur « 🔄 Recapturer (SERCA) » et observe les sites dorés.", exp: "La recapture active du Ca²⁺ (pompes SERCA) permet le retour au repos." }
+      ]
+    },
+    1: {
+      phase: "ACTIVITÉ 9 • EXPÉRIENCE 2 : LE RÔLE DE L'ATP",
+      title: "Comment l'ATP pilote-t-il le cycle des ponts actine-myosine ?",
+      situation: "Une fois les sites de l'actine exposés, comment les têtes de myosine réalisent-elles un cycle répété de glissement ? Que se passe-t-il si aucun nouvel ATP n'est disponible ?",
+      protocol: "Lance « ⚡ Démarrer le cycle » (observe les 5 phases), puis clique sur « 🚫 Limiter ATP » et enfin « ➕ Rétablir ATP ».",
+      questions: [
+        { q: "Quel événement provoque le détachement de la tête de myosine de l'actine (Phase 3) ?", opts: ["La fixation d'une nouvelle molécule d'ATP sur la tête de myosine", "La libération de Pi et d'ADP"], ok: 0, hint: "Observe la phase 3 sur le moniteur de droite.", exp: "C'est la fixation d'un nouvel ATP (et non son hydrolyse) qui détache la myosine de l'actine." },
+        { q: "À quoi sert l'hydrolyse de l'ATP en ADP + Pi (Phase 4) ?", opts: ["À préparer (réarmer) la tête de myosine dans une conformation prête pour un nouveau cycle", "À pousser mécaniquement l'actine comme un piston"], ok: 0, hint: "Distingue bien Phase 3 (fixation) et Phase 4 (hydrolyse).", exp: "L'hydrolyse de l'ATP en ADP + Pi redresse et prépare la tête de myosine." },
+        { q: "Que se passe-t-il en l'absence de nouvel ATP disponible (Situation B) ?", opts: ["Les têtes déjà liées à l'actine restent verrouillées (pas de détachement normal)", "Le filament d'actine glisse deux fois plus vite"], ok: 0, hint: "Clique sur « 🚫 Limiter ATP » et observe la tête centrale en 3D.", exp: "Sans nouvel ATP, le détachement est bloqué (lien avec le principe de la rigidité cadavérique)." }
+      ]
+    }
+  };
+
+  function answerLearnQ(expIdx, qPos, optIdx) {
+    const key = `${expIdx}_${qPos}`;
+    state.learnInputs[key] = optIdx;
+    const item = LEARN_DATA[expIdx].questions[qPos];
+    if (optIdx === item.ok) { state.learnChecked[key] = true; playSuccess(); }
+    else playError();
+    renderActivitiesCard();
+  }
+
+  function renderLearnCard() {
+    const e = state.currentExp;
+    if (e === 2) {
+      document.getElementById("learn-card").innerHTML = `
+        <span class="badge-phase">SYNTHÈSE COMPARATIVE • ACTIVITÉS 8 &amp; 9</span>
+        <h2 style="font-size:1rem; font-weight:900; color:#0f293a; margin-bottom:6px;">Comparer les rôles complémentaires du calcium et de l'ATP</h2>
+        <div class="act-block act-conc" style="margin-bottom:0;">Le calcium et l'ATP assurent deux fonctions moléculaires différentes mais indispensables et complémentaires pour la contraction et le retour au repos.</div>
+      `;
+      return;
+    }
+    const d = LEARN_DATA[e];
+    document.getElementById("learn-card").innerHTML = `
+      <span class="badge-phase">${d.phase}</span>
+      <h2 style="font-size:1rem; font-weight:900; color:#0f293a; margin-bottom:6px;">${d.title}</h2>
+      <div class="act-block act-pb" style="margin-bottom:0;"><span class="act-label">Situation-problème</span>${d.situation}</div>
+    `;
+  }
+
+  function renderActivitiesCard() {
+    const e = state.currentExp;
+    if (e === 2) {
+      document.getElementById("activities-container").innerHTML = `
+        <div style="background:#f1f5f9; border-bottom:1.5px solid #cbd5e1; padding:8px 12px; font-size:0.84rem; font-weight:900; color:#0f293a;">
+          ⚖️ Tableau comparatif : Rôle du Calcium (Ca²⁺) vs Rôle de l'ATP
+        </div>
+        <div style="padding:12px;">
+          <div class="comp-table-wrap">
+            <table class="comp-table">
+              <thead><tr><th>Critère</th><th>Calcium (Ca²⁺) — Activité 8</th><th>ATP — Activité 9</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Nature du rôle</strong></td><td>Rôle <strong>régulateur</strong> (interrupteur d'accès)</td><td>Rôle <strong>énergétique &amp; cyclique</strong></td></tr>
+                <tr><td><strong>Cible moléculaire</strong></td><td>Complexe <strong>troponine</strong> (déplace la tropomyosine)</td><td><strong>Tête de myosine</strong> (et pompes SERCA)</td></tr>
+                <tr><td><strong>Action principale</strong></td><td>Démasque les sites de fixation de l'actine</td><td>Fixation → détachement ; Hydrolyse → réarmement</td></tr>
+                <tr><td><strong>Conséquence d'une absence</strong></td><td>Sites masqués → pas de formation de ponts (repos)</td><td>Ponts verrouillés → pas de détachement normal</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="act-block act-conc" style="margin-top:10px; margin-bottom:0;">
+            ✅ <strong>Conclusion :</strong> la contraction nécessite la coopération du Ca²⁺ (qui autorise la liaison) et de l'ATP (qui permet le fonctionnement cyclique des ponts et la recapture active du Ca²⁺), ainsi que d'autres conditions physiologiques.
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    const d = LEARN_DATA[e];
+    const qPos = state.learnQIdx[e] || 0;
+    const qObj = d.questions[qPos];
+    const key = `${e}_${qPos}`;
+    const picked = state.learnInputs[key];
+    const hintOn = Boolean(state.learnHints[key]);
+
+    document.getElementById("activities-container").innerHTML = `
+      <div style="background:#f1f5f9; border-bottom:1.5px solid #cbd5e1; padding:8px 12px; font-size:0.83rem; font-weight:900; color:#0f293a; display:flex; justify-content:space-between; align-items:center;">
+        <span>🔬 Découverte guidée (${qPos + 1} / ${d.questions.length})</span>
+        <div>
+          <button class="law-chip" ${qPos===0?'disabled':''} onclick="state.learnQIdx[${e}]=${qPos-1}; playClick(); renderActivitiesCard();">⬅</button>
+          <button class="law-chip" ${qPos===d.questions.length-1?'disabled':''} onclick="state.learnQIdx[${e}]=${qPos+1}; playClick(); renderActivitiesCard();">➔</button>
+        </div>
+      </div>
+      <div style="padding:11px 12px;">
+        <div class="act-block act-obs"><span class="act-label">Manipulation 3D</span>${d.protocol}</div>
+        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:9px; padding:9px 11px;">
+          <div style="font-weight:800; color:#0f293a; font-size:0.83rem; margin-bottom:7px;">❓ ${qObj.q}</div>
+          ${qObj.opts.map((o, oi) => `
+            <button class="opt-btn ${picked===oi?(oi===qObj.ok?'ok':'ko'):''}" style="padding:8px 10px; font-size:0.81rem;" onclick="answerLearnQ(${e}, ${qPos}, ${oi})">
+              ${picked===oi?(oi===qObj.ok?'✅':'❌'):'○'} ${o}
+            </button>
+          `).join("")}
+          <button class="law-chip" style="margin-top:6px;" onclick="state.learnHints['${key}']=true; playClick(); renderActivitiesCard();">💡 Indice</button>
+          ${hintOn ? `<div class="act-block act-hint" style="margin-top:7px; margin-bottom:0;">${qObj.hint}</div>` : ""}
+          ${picked !== undefined ? `<div class="act-block act-conc" style="margin-top:7px; margin-bottom:0;">${qObj.exp}</div>` : ""}
+        </div>
+      </div>
+    `;
+  }
+
+  const QUIZ_24 = [
+    { exp: 0, q: "Où sont principalement stockés les ions Ca²⁺ lorsque le muscle est au repos ?", opts: ["Dans le réticulum sarcoplasmique", "Dans les têtes de myosine", "Dans la tropomyosine"], ok: 0, exp: "Le réticulum sarcoplasmique constitue le compartiment de stockage du Ca²⁺." },
+    { exp: 0, q: "Au repos (faible [Ca²⁺] cytosolique), quelle protéine masque les sites de fixation sur l'actine ?", opts: ["La tropomyosine", "La myosine", "L'ATP"], ok: 0, exp: "La tropomyosine recouvre les sites actifs de l'actine en l'absence de Ca²⁺ suffisant." },
+    { exp: 0, q: "Sur quelle protéine les ions Ca²⁺ se fixent-ils après leur libération ?", opts: ["La troponine", "Le filament épais de myosine", "L'ADP"], ok: 0, exp: "La fixation du Ca²⁺ sur la troponine modifie la conformation du complexe troponine-tropomyosine." },
+    { exp: 0, q: "Quel est l'effet direct de la fixation du Ca²⁺ sur la troponine ?", opts: ["Le déplacement de la tropomyosine qui expose les sites de l'actine", "L'hydrolyse immédiate de l'actine", "Le raccourcissement des filaments épais"], ok: 0, exp: "Le déplacement de la tropomyosine rend les sites de l'actine accessibles aux têtes de myosine." },
+    { exp: 0, q: "Que se passe-t-il si la concentration en Ca²⁺ reste très faible dans le cytosol ?", opts: ["Aucun cycle actif de ponts actine-myosine ne s'établit normalement", "Les ponts se forment encore plus vite", "La myosine détruit la tropomyosine"], ok: 0, exp: "Sans Ca²⁺, les sites de l'actine demeurent masqués." },
+    { exp: 0, q: "Comment s'effectue la recapture du Ca²⁺ vers le réticulum sarcoplasmique ?", opts: ["Par transport actif nécessitant de l'énergie (pompes SERCA)", "Par simple gravité", "Par destruction définitive du calcium"], ok: 0, exp: "Les pompes SERCA recapturent activement le Ca²⁺ en consommant de l'énergie." },
+    { exp: 0, q: "Quelle est la conséquence de la baisse du Ca²⁺ cytosolique lors de la recapture ?", opts: ["La tropomyosine retourne masquer les sites de l'actine (retour au repos)", "Les sites de l'actine restent exposés pour toujours", "La troponine disparaît"], ok: 0, exp: "La diminution de [Ca²⁺] permet le retour de la tropomyosine en position de masquage." },
+    { exp: 0, q: "Quel terme qualifie le mieux le rôle du calcium dans la contraction ?", opts: ["Rôle régulateur de l'accès aux sites de l'actine", "Carburant énergétique direct du coup de force", "Enzyme qui coupe la myosine"], ok: 0, exp: "Le Ca²⁺ régule l'interaction actine-myosine sans être la source énergétique du cycle." },
+    { exp: 0, q: "Quelle est la structure d'un filament fin d'actine ?", opts: ["Une double hélice d'actine associée à la troponine et à la tropomyosine", "Un tube rigide de myosine", "Une poche contenant des ions Ca²⁺"], ok: 0, exp: "Le filament fin associe actine, tropomyosine et complexes de troponine." },
+    { exp: 0, q: "Si un poison bloque la libération du Ca²⁺ par le réticulum sarcoplasmique, quel est le résultat ?", opts: ["La contraction ne peut pas être déclenchée", "Le muscle reste contracté en permanence", "La tropomyosine se déplace quand même"], ok: 0, exp: "Sans libération de Ca²⁺, les sites de l'actine restent masqués." },
+    { exp: 0, q: "Que se passe-t-il si les pompes SERCA sont inhibées après une libération de Ca²⁺ ?", opts: ["Le Ca²⁺ reste élevé dans le cytosol et le retour au repos est empêché", "Le Ca²⁺ disparaît instantanément", "La tropomyosine masque aussitôt l'actine"], ok: 0, exp: "La recapture active du Ca²⁺ est indispensable à la relaxation." },
+    { exp: 0, q: "Dans quel ordre se déroulent les événements après libération du Ca²⁺ ?", opts: ["Diffusion → Fixation troponine → Déplacement tropomyosine → Exposition sites → Ponts", "Ponts → Fixation troponine → Diffusion", "Recapture → Exposition sites → Fixation troponine"], ok: 0, exp: "C'est la séquence physiologique exacte du déclenchement calcique." },
+
+    { exp: 1, q: "Quel événement précis déclenche le détachement de la tête de myosine de l'actine ?", opts: ["La fixation d'une nouvelle molécule d'ATP sur la tête de myosine", "La libération de Pi", "L'arrivée du Ca²⁺ sur la myosine"], ok: 0, exp: "La fixation d'un nouvel ATP provoque le détachement de la tête de myosine." },
+    { exp: 1, q: "Quel est le rôle de l'hydrolyse de l'ATP en ADP + Pi sur la tête de myosine ?", opts: ["Préparer (réarmer) la tête de myosine pour un nouveau cycle", "Détacher la myosine de l'actine", "Masquer les sites de l'actine"], ok: 0, exp: "L'hydrolyse confère à la tête une conformation énergétiquement prête." },
+    { exp: 1, q: "La fixation de l'ATP et son hydrolyse sont-elles le même événement ?", opts: ["Non : la fixation provoque le détachement, l'hydrolyse prépare la tête pour le cycle suivant", "Oui, elles ont exactement le même effet mécanique", "Non, l'hydrolyse a lieu avant la fixation"], ok: 0, exp: "Il faut rigoureusement distinguer fixation d'ATP (détachement) et hydrolyse (activation/préparation)." },
+    { exp: 1, q: "Quels produits moléculaires sont libérés lors du mouvement de basculement (coup de force) ?", opts: ["Le phosphate inorganique (Pi) puis l'ADP", "Deux molécules d'ATP", "Les ions Ca²⁺"], ok: 0, exp: "La libération de Pi puis d'ADP accompagne le basculement et le glissement relatif." },
+    { exp: 1, q: "Que produit la répétition cyclique des ponts actine-myosine ?", opts: ["Le glissement des filaments d'actine par rapport aux filaments de myosine", "Le raccourcissement chimique des molécules d'actine", "La fusion des deux filaments"], ok: 0, exp: "Les filaments glissent les uns par rapport aux autres sans se raccourcir eux-mêmes." },
+    { exp: 1, q: "Que se passe-t-il si aucun nouvel ATP ne peut se fixer sur les têtes de myosine déjà liées ?", opts: ["Les têtes ne peuvent pas se détacher normalement et les ponts restent maintenus", "Les têtes se détachent plus vite", "Les filaments s'éloignent spontanément"], ok: 0, exp: "Sans nouvel ATP, les ponts actine-myosine restent verrouillés (principe lié à la rigidité cadavérique)." },
+    { exp: 1, q: "L'ATP agit-il en « poussant » mécaniquement le filament d'actine ?", opts: ["Non, il permet les changements de conformation cycliques de la tête de myosine", "Oui, par pression directe sur l'actine", "Oui, en chauffant le sarcomère"], ok: 0, exp: "L'ATP pilote un cycle de conformations protéiques (fixation, hydrolyse, libération)." },
+    { exp: 1, q: "Si l'on rétablit la disponibilité de l'ATP après un blocage (Situation C), qu'observe-t-on ?", opts: ["La reprise du détachement et du cycle si les autres conditions sont réunies", "Aucune reprise n'est jamais possible", "La disparition de la myosine"], ok: 0, exp: "La fixation d'ATP libère les têtes verrouillées et relance le cycle." },
+    { exp: 1, q: "De quoi est composée une molécule d'ADP par rapport à l'ATP ?", opts: ["Elle possède 2 groupements phosphates au lieu de 3 (un Pi a été libéré)", "Elle possède 4 phosphates", "Elle ne contient pas d'adénosine"], ok: 0, exp: "ATP → ADP + Pi (perte d'un phosphate inorganique)." },
+    { exp: 1, q: "Outre le cycle actine-myosine, quel autre mécanisme étudié utilise de l'énergie (ATP) ?", opts: ["La recapture active du Ca²⁺ par le réticulum sarcoplasmique (pompes SERCA)", "La diffusion passive du Ca²⁺", "La couleur des filaments"], ok: 0, exp: "La relaxation dépend aussi de l'ATP pour recapturer le Ca²⁺." },
+    { exp: 1, q: "Si le Ca²⁺ est présent mais que l'ATP est absent, que se passe-t-il ?", opts: ["Les têtes liées restent bloquées sans pouvoir accomplir un cycle complet", "Le muscle se contracte normalement en continu", "La tropomyosine bloque l'ATP"], ok: 0, exp: "Ca²⁺ et ATP sont tous deux indispensables au cycle contractile." },
+    { exp: 1, q: "Pourquoi dit-on que les rôles du calcium et de l'ATP sont complémentaires ?", opts: ["Le Ca²⁺ régule l'accès aux sites de l'actine, tandis que l'ATP fait fonctionner le cycle mécanique des ponts", "Ils font exactement la même chose au même endroit", "L'un remplace l'autre"], ok: 0, exp: "Régulation (Ca²⁺) + énergie cyclique (ATP) = contraction coordonnée." }
+  ];
+
+  function getFilteredQuiz() {
+    if (state.currentExp === 2) return QUIZ_24.map((_, i) => i);
+    return QUIZ_24.map((q, i) => q.exp === state.currentExp ? i : -1).filter(i => i !== -1);
+  }
+  function answerQuiz(qIdx, optIdx) {
+    if (state.quizAnswers[qIdx] !== undefined) return;
+    state.quizAnswers[qIdx] = optIdx;
+    if (optIdx === QUIZ_24[qIdx].ok) playSuccess(); else playError();
+    renderQuizCard();
+  }
+  function renderQuizCard() {
+    const indices = getFilteredQuiz();
+    const pos = Math.min(state.quizPosByExp[state.currentExp] || 0, indices.length - 1);
+    const qIdx = indices[pos], item = QUIZ_24[qIdx];
+    const order = getShuffledOrder(state.quizOrders, qIdx, item.opts.length);
+    const picked = state.quizAnswers[qIdx];
+    const score = indices.filter(i => state.quizAnswers[i] === QUIZ_24[i].ok).length;
+
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <span class="badge-phase" style="margin:0;">${EXP_META[state.currentExp].tab} • Q${pos+1}/${indices.length}</span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span class="score-pill">Score : ${score} / ${indices.length}</span>
+          <button class="law-chip" onclick="switchTab('learn'); playClick();">👁️ Voir en 3D</button>
+        </div>
+      </div>
+      <div class="quiz-q">${item.q}</div>
+      ${order.map(origIdx => {
+        const cls = picked !== undefined ? (origIdx === item.ok ? "ok" : (picked === origIdx ? "ko" : "")) : "";
+        return `<button class="opt-btn ${cls}" onclick="answerQuiz(${qIdx}, ${origIdx})">${item.opts[origIdx]}</button>`;
+      }).join("")}
+      ${picked !== undefined ? `<div class="feedback-box ${picked===item.ok?'ok':'ko'}">${picked===item.ok?'✅ Exact ! ':'❌ À revoir : '}${item.exp}</div>` : ""}
+      <div style="display:flex; justify-content:space-between; margin-top:12px;">
+        <button class="cmd-btn" ${pos===0?'disabled':''} onclick="state.quizPosByExp[state.currentExp]=${pos-1}; playClick(); renderQuizCard();">⬅ Précédente</button>
+        <button class="cmd-btn start" ${pos===indices.length-1?'disabled':''} onclick="state.quizPosByExp[state.currentExp]=${pos+1}; playClick(); renderQuizCard();">Suivante ➔</button>
+      </div>
+    `;
+  }
+
+  function renderGameCard() {
+    const g = state.gameIdx;
+    const titles = [
+      "1. Étapes de l'action du Ca²⁺",
+      "2. Placer troponine & tropomyosine",
+      "3. Étapes du cycle actine-myosine",
+      "4. Associer Ca²⁺ vs ATP"
+    ];
+    let body = "";
+
+    if (g === 0) {
+      const steps = [
+        "1. Libération de Ca²⁺ par le réticulum sarcoplasmique",
+        "2. Augmentation de [Ca²⁺] dans le cytosol",
+        "3. Fixation des ions Ca²⁺ sur la troponine",
+        "4. Déplacement de la tropomyosine",
+        "5. Exposition des sites de fixation sur l'actine",
+        "6. Possibilité de formation des ponts actine-myosine"
+      ];
+      body = `<p style="font-size:0.82rem; margin-bottom:8px;">Reconstitue dans l'ordre physiologique les 6 étapes de l'action du calcium :</p>` +
+        state.g1.map((sIdx, pos) => `
+          <div class="order-item">
+            <span style="font-weight:800; font-size:0.8rem;">${steps[sIdx]}</span>
+            <div style="display:flex; gap:4px;">
+              <button class="law-chip" onclick="moveArr(state.g1,${pos},-1)">⬆</button>
+              <button class="law-chip" onclick="moveArr(state.g1,${pos},1)">⬇</button>
+            </div>
+          </div>
+        `).join("") + `<button class="cmd-btn start" style="width:100%; margin-top:8px;" onclick="if(state.g1.every((v,i)=>v===i)){awardGame(0);}else{playError(); showToast('Vérifie l\'ordre de la cascade calcique !');}">✅ Vérifier l'ordre</button>`;
+    } else if (g === 1) {
+      const qs = [
+        { k: "p1", t: "Au repos (faible Ca²⁺), où se situe la tropomyosine ?", ok: "sur" },
+        { k: "p2", t: "Où est fixée la troponine qui capte les ions Ca²⁺ ?", ok: "comp" },
+        { k: "p3", t: "En présence de Ca²⁺ élevé, quelle est la position de la tropomyosine ?", ok: "dep" }
+      ];
+      body = qs.map(q => `
+        <div class="match-row">
+          <div style="font-weight:700; color:#0f293a;">${q.t}</div>
+          <select class="comp-select" onchange="state.g2['${q.k}']=this.value">
+            <option value="">-- Position moléculaire --</option>
+            <option value="sur" ${state.g2[q.k]==='sur'?'selected':''}>Directement sur les sites de l'actine (les masque)</option>
+            <option value="comp" ${state.g2[q.k]==='comp'?'selected':''}>Associée à la tropomyosine le long du filament fin</option>
+            <option value="dep" ${state.g2[q.k]==='dep'?'selected':''}>Déplacée hors des sites actifs (sites exposés)</option>
+          </select>
+        </div>
+      `).join("") + `<button class="cmd-btn start" style="width:100%; margin-top:8px;" onclick="if(state.g2.p1==='sur'&&state.g2.p2==='comp'&&state.g2.p3==='dep'){awardGame(1);}else{playError(); showToast('Observe bien le filament fin en 3D !');}">✅ Valider les positions</button>`;
+    } else if (g === 2) {
+      const steps = [
+        "1. Fixation de la tête de myosine sur un site disponible de l'actine",
+        "2. Mouvement de basculement (libération Pi + ADP) et glissement",
+        "3. Fixation d'un nouvel ATP → Détachement de la myosine",
+        "4. Hydrolyse de l'ATP (ADP + Pi) → Préparation de la tête",
+        "5. Nouveau cycle sur un nouveau site d'actine"
+      ];
+      body = `<p style="font-size:0.82rem; margin-bottom:8px;">Reconstitue les 5 phases du cycle actine-myosine :</p>` +
+        state.g3.map((sIdx, pos) => `
+          <div class="order-item">
+            <span style="font-weight:800; font-size:0.8rem;">${steps[sIdx]}</span>
+            <div style="display:flex; gap:4px;">
+              <button class="law-chip" onclick="moveArr(state.g3,${pos},-1)">⬆</button>
+              <button class="law-chip" onclick="moveArr(state.g3,${pos},1)">⬇</button>
+            </div>
+          </div>
+        `).join("") + `<button class="cmd-btn start" style="width:100%; margin-top:8px;" onclick="if(state.g3.every((v,i)=>v===i)){awardGame(2);}else{playError(); showToast('Distingue bien fixation d\'ATP et hydrolyse !');}">✅ Vérifier le cycle</button>`;
+    } else {
+      const qs = [
+        { k: "m1", t: "Démasque les sites de fixation sur l'actine via la troponine", ok: "ca" },
+        { k: "m2", t: "Permet le détachement de la tête de myosine par sa fixation", ok: "atp" },
+        { k: "m3", t: "Son hydrolyse prépare la tête de myosine pour un nouveau cycle", ok: "atp" },
+        { k: "m4", t: "Sa recapture par le réticulum permet le retour de la tropomyosine", ok: "ca" }
+      ];
+      body = qs.map(q => `
+        <div class="match-row">
+          <div style="font-weight:700; color:#0f293a;">${q.t}</div>
+          <select class="comp-select" onchange="state.g4['${q.k}']=this.value">
+            <option value="">-- Acteur moléculaire --</option>
+            <option value="ca" ${state.g4[q.k]==='ca'?'selected':''}>Calcium (Ca²⁺)</option>
+            <option value="atp" ${state.g4[q.k]==='atp'?'selected':''}>ATP</option>
+          </select>
+        </div>
+      `).join("") + `<button class="cmd-btn start" style="width:100%; margin-top:8px;" onclick="if(state.g4.m1==='ca'&&state.g4.m2==='atp'&&state.g4.m3==='atp'&&state.g4.m4==='ca'){awardGame(3);}else{playError(); showToast('Compare bien régulation (Ca²⁺) et cycle énergétique (ATP) !');}">✅ Valider</button>`;
+    }
+
+    document.getElementById("game-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <span class="badge-phase" style="margin:0;">JEUX INTERACTIFS • ${titles[g]}</span>
+        <span class="score-pill">Score : ${state.gameScore} / 400 pts</span>
+      </div>
+      <div class="laws-quick-row" style="margin-bottom:10px;">
+        ${titles.map((t, i) => `<button class="law-chip ${i===g?'active':''}" onclick="state.gameIdx=${i}; playClick(); renderGameCard();">${i+1} ${state.gameCompleted[i]?'✓':''}</button>`).join("")}
+      </div>
+      ${body}
+    `;
+  }
+  function moveArr(arr, pos, dir) {
+    const np = pos + dir; if (np < 0 || np >= arr.length) return;
+    [arr[pos], arr[np]] = [arr[np], arr[pos]]; playClick(); renderGameCard();
+  }
+  function awardGame(idx) {
+    if (!state.gameCompleted[idx]) { state.gameCompleted[idx] = true; state.gameScore += 100; }
+    playSuccess(); showToast("Bravo ! +100 pts 🎉"); renderGameCard();
+  }
+
+  function switchTab(tab) {
+    playClick(); state.activeTab = tab;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tab}`).classList.add("active");
+    document.getElementById("stage-card").style.display = (tab === "notes") ? "none" : "block";
+    if (tab === "learn") { renderLearnCard(); renderActivitiesCard(); }
+    else if (tab === "quiz") renderQuizCard();
+    else if (tab === "game") renderGameCard();
+    if (tab !== "notes") setTimeout(handleResize, 40);
+  }
+
+  function copyNotesText() {
+    playClick();
+    const txt = document.getElementById("view-notes").innerText;
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => showToast("Trace écrite copiée !"));
+    else showToast("Utilise Imprimer / PDF.");
+  }
+
+  let lastTs = 0;
+  function mainAnimateLoop(ts) {
+    requestAnimationFrame(mainAnimateLoop);
+    const dt = Math.min(0.05, (ts - (lastTs || ts)) / 1000);
+    lastTs = ts;
+
+    update3DScene(dt);
+    updateCameraSmooth(leftCamera, state.leftCam);
+    leftRenderer.render(leftScene, leftCamera);
+    updateSyncedLabels();
+    drawMonitor();
+  }
+
+  window.addEventListener("resize", handleResize);
+  window.addEventListener("DOMContentLoaded", () => {
+    buildLeftScene();
+    bindSmoothOrbit("left-canvas-host", state.leftCam);
+    syncAllUI();
+    requestAnimationFrame(mainAnimateLoop);
+  });
+</script>
+</body>
+</html>
