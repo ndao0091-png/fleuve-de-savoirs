@@ -1,0 +1,2443 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Anatomie du Cœur &amp; Organisation du Muscle Cardiaque — SVT 3e (M. NDAO)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --accent: #0284c7;
+    --pink: #be185d;
+    --amber: #d97706;
+    --green: #16a34a;
+    --purple: #6d28d9;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body { padding-bottom: 84px; }
+
+  /* En-tête sticky fidèle à l'interface de référence */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 11px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.24);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title { font-size: 0.90rem; font-weight: 900; line-height: 1.2; letter-spacing: 0.01em; }
+  .app-sub { font-size: 0.72rem; color: #bae6fd; font-weight: 600; margin-top: 2px; }
+  .header-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .btn-mini.active { background: #0f766e; border-color: #5eead4; }
+
+  /* Bandeau d'activités / scènes */
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .scene-strip::-webkit-scrollbar { display: none; }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 11px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .scene-pill.active { background: var(--primary); color: #ffffff; box-shadow: 0 2px 6px rgba(15, 41, 58, 0.25); }
+  .scene-pill.done { border-color: var(--green); }
+
+  .progress-bar { height: 4px; background: #e2e8f0; width: 100%; }
+  .progress-fill { height: 100%; width: 12.5%; background: linear-gradient(90deg, #0284c7, #d97706, #16a34a); transition: width 0.25s ease; }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  /* Barre permanente d'échelle d'organisation + Fil d'Ariane */
+  .scale-tracker-bar {
+    background: #0f293a;
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 11px;
+    padding: 7px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
+  }
+  .scale-top-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 0.74rem;
+    font-weight: 800;
+  }
+  .scale-badge {
+    background: #0284c7;
+    color: #ffffff;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+  }
+  .breadcrumb-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.72rem;
+  }
+  .crumb-btn {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(186, 230, 253, 0.35);
+    color: #e0f2fe;
+    border-radius: 6px;
+    padding: 3px 7px;
+    font-size: 0.71rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .crumb-btn.active {
+    background: #fde047;
+    color: #0f172a;
+    border-color: #eab308;
+    font-weight: 900;
+  }
+  .crumb-sep { color: #7dd3fc; font-weight: 900; }
+
+  .legend-bar {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 12px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 1.5px solid rgba(15, 23, 42, 0.35); }
+
+  /* Zone centrale 3D + Panneau Microscope / Zoom d'échelle */
+  .stage-card {
+    background: #ffffff;
+    border: 2px solid #94a3b8;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1.5px solid #cbd5e1;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .stage-title { font-size: 0.77rem; font-weight: 900; color: var(--primary); text-transform: uppercase; }
+  .stage-nav-btns { display: flex; gap: 5px; }
+  .nav-arrow { background: var(--primary); color: #ffffff; border: none; border-radius: 7px; padding: 5px 10px; font-size: 0.78rem; font-weight: 900; cursor: pointer; }
+  .nav-arrow:disabled { background: #cbd5e1; color: #64748b; }
+
+  .dual-stage-grid { display: grid; grid-template-columns: 1fr; width: 100%; }
+  @media (min-width: 760px) {
+    .dual-stage-grid.split-mode { grid-template-columns: 1.08fr 0.92fr; }
+  }
+
+  .pane-viewport {
+    position: relative;
+    width: 100%;
+    height: 390px;
+    background: radial-gradient(circle at 50% 42%, #26487a 0%, #0e1d36 100%);
+    overflow: hidden;
+    touch-action: none;
+    border-bottom: 1.5px solid #64748b;
+  }
+  @media (min-width: 760px) {
+    .pane-viewport { height: 455px; border-bottom: none; }
+    .dual-stage-grid.split-mode .pane-viewport:first-child { border-right: 3px solid #0f293a; }
+  }
+
+  .canvas-host { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  .canvas-host:active { cursor: grabbing; }
+  .plot-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  .labels-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+
+  .pane-badge {
+    position: absolute; top: 8px; left: 8px; z-index: 15;
+    background: rgba(15, 41, 58, 0.94); color: #ffffff;
+    border: 1.5px solid #38bdf8; border-radius: 7px;
+    padding: 4px 8px; font-size: 0.70rem; font-weight: 900; pointer-events: none;
+  }
+
+  .cam-quick-bar {
+    position: absolute; top: 8px; right: 8px; z-index: 15;
+    display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end;
+  }
+
+  .pane-controls {
+    position: absolute; bottom: 8px; right: 8px; z-index: 15;
+    display: flex; gap: 4px; background: rgba(255, 255, 255, 0.95);
+    border: 1.5px solid #64748b; border-radius: 8px; padding: 3px 5px;
+  }
+
+  .sim-bar-left {
+    position: absolute; bottom: 8px; left: 8px; z-index: 15;
+    display: flex; gap: 4px; background: rgba(255, 255, 255, 0.95);
+    border: 1.5px solid #64748b; border-radius: 8px; padding: 3px 5px; align-items: center;
+  }
+
+  .zoom-btn {
+    background: var(--primary); color: #ffffff; border: none; border-radius: 6px;
+    min-width: 26px; height: 26px; padding: 0 7px; font-size: 0.73rem; font-weight: 900; cursor: pointer;
+  }
+  .zoom-btn.active { background: #0284c7; }
+
+  .tag-3d {
+    position: absolute; transform: translate(-50%, -50%);
+    background: #ffffff; border: 2.5px solid #0284c7; color: #090d16;
+    border-radius: 7px; padding: 3px 8px; font-size: 0.71rem; font-weight: 900;
+    white-space: nowrap; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.65);
+    pointer-events: auto; cursor: pointer;
+  }
+  .tag-3d.active-tag { background: #fef08a; border-color: #ca8a04; color: #451a03; z-index: 13; }
+  .tag-3d.amber { border-color: #f59e0b; color: #451a03; background: #fef3c7; }
+  .tag-3d.green { border-color: #16a34a; color: #052e16; background: #dcfce7; }
+  .tag-3d.pink { border-color: #e11d48; color: #4c0519; background: #ffe4e6; }
+  .tag-3d.purple { border-color: #7c3aed; color: #2e1065; background: #ede9fe; }
+  .tag-3d.blue { border-color: #0284c7; color: #082f49; background: #e0f2fe; }
+  .tag-leader-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+  /* Console de laboratoire rapprochée des images */
+  .lab-console {
+    background: #f8fafc;
+    border-top: 1.5px solid #cbd5e1;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .console-top-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 5px; }
+  .btn-group { display: flex; flex-wrap: wrap; gap: 4px; }
+
+  .cmd-btn {
+    background: #ffffff; border: 1.5px solid #94a3b8; color: #0f172a;
+    border-radius: 7px; padding: 5px 8px; font-size: 0.73rem; font-weight: 800; cursor: pointer;
+  }
+  .cmd-btn.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+  .cmd-btn.start { background: #16a34a; color: #ffffff; border-color: #15803d; }
+  .cmd-btn.pause { background: #d97706; color: #ffffff; border-color: #b45309; }
+  .cmd-btn.purple { background: #6d28d9; color: #ffffff; border-color: #5b21b6; }
+  .cmd-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .stim-panel {
+    background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 10px;
+    padding: 7px 9px; display: grid; grid-template-columns: 1fr; gap: 7px;
+  }
+  @media (min-width: 760px) {
+    .stim-panel { grid-template-columns: 1.28fr 1fr; align-items: center; }
+  }
+
+  .slider-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; font-weight: 900; color: var(--primary); margin-bottom: 4px; gap: 6px; flex-wrap: wrap; }
+
+  input[type="range"].op-slider {
+    width: 100%; height: 8px; border-radius: 5px;
+    background: linear-gradient(90deg, #38bdf8 0%, #e11d48 100%);
+    outline: none; cursor: pointer;
+  }
+
+  .laws-quick-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+  .law-chip {
+    background: #f1f5f9; border: 1.5px solid #94a3b8; color: #0f172a;
+    border-radius: 7px; padding: 5px 8px; font-size: 0.73rem; font-weight: 800; cursor: pointer;
+  }
+  .law-chip.active { background: #0284c7; color: #ffffff; border-color: #0369a1; }
+  .law-chip.warn { background: #ede9fe; border-color: #7c3aed; color: #4c1d95; }
+  .law-chip.warn.active { background: #6d28d9; color: #ffffff; }
+  .law-chip.next-scale { background: #dcfce7; border-color: #16a34a; color: #14532d; font-weight: 900; }
+
+  .obs-readout { background: #0f293a; color: #ffffff; border-radius: 10px; padding: 9px 11px; font-size: 0.77rem; line-height: 1.42; }
+  .obs-readout strong { color: #fde047; }
+
+  /* Cartes pédagogiques */
+  .card { background: #ffffff; border: 1.5px solid var(--border); border-radius: 14px; padding: 13px 14px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05); }
+  .activity-card { background: #ffffff; border: 1.5px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05); margin-top: 10px; }
+  .badge-phase { display: inline-block; background: #e0f2fe; color: #0369a1; font-size: 0.7rem; font-weight: 900; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; margin-bottom: 5px; }
+
+  .act-block { border-radius: 9px; padding: 9px 11px; margin-bottom: 8px; font-size: 0.83rem; line-height: 1.45; }
+  .act-pb { background: #fffbeb; border-left: 4px solid #d97706; color: #78350f; }
+  .act-obs { background: #f0f9ff; border-left: 4px solid #0284c7; color: #0c4a6e; }
+  .act-hint { background: #f5f3ff; border-left: 4px solid #7c3aed; color: #4c1d95; }
+  .act-conc { background: #f0fdf4; border-left: 4px solid #16a34a; color: #14532d; }
+  .act-label { font-size: 0.71rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 3px; display: block; }
+
+  .data-table { width: 100%; border-collapse: collapse; font-size: 0.76rem; margin-top: 6px; background: #ffffff; border: 1px solid #cbd5e1; }
+  .data-table th, .data-table td { padding: 6px 8px; border: 1px solid #cbd5e1; text-align: left; vertical-align: top; }
+  .data-table th { background: #0f293a; color: #ffffff; font-weight: 800; }
+
+  .comp-select { width: 100%; padding: 6px; border-radius: 6px; border: 1.5px solid #94a3b8; font-size: 0.76rem; font-weight: 700; background: #f8fafc; }
+  .view-panel { display: none; }
+  .view-panel.active { display: block; }
+
+  .question-prompt { background: #fffbeb; border-left: 4px solid #d97706; border-radius: 8px; padding: 10px 12px; font-size: 0.88rem; font-weight: 800; color: #78350f; margin-bottom: 9px; line-height: 1.45; }
+  .opt-btn { width: 100%; text-align: left; background: #f8fafc; border: 1.8px solid #94a3b8; border-radius: 10px; padding: 10px 12px; font-size: 0.83rem; font-weight: 700; color: #0f172a; margin-bottom: 8px; cursor: pointer; line-height: 1.4; }
+  .opt-btn.ok { background: #dcfce7; border-color: #16a34a; color: #14532d; font-weight: 800; }
+  .opt-btn.ko { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+
+  .fb-box { border-radius: 9px; padding: 10px 12px; font-size: 0.83rem; font-weight: 800; line-height: 1.45; margin-top: 6px; }
+  .fb-ok { background: #f0fdf4; border: 1.5px solid #22c55e; color: #14532d; }
+  .fb-ko { background: #fef2f2; border: 1.5px solid #ef4444; color: #991b1b; }
+
+  /* Trace écrite */
+  .notes-hero { background: linear-gradient(135deg, #0f293a 0%, #16425b 100%); color: #ffffff; border-radius: 14px; padding: 14px; margin-bottom: 10px; }
+  .notes-hero h2 { font-size: 1.0rem; font-weight: 900; margin-bottom: 3px; }
+  .notes-hero p { font-size: 0.78rem; color: #bae6fd; font-weight: 600; }
+
+  .fiche-card { border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; border: 1.5px solid; background: #ffffff; }
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-pink { border-color: #be185d; background: #fdf2f8; }
+  .fiche-amber { border-color: #d97706; background: #fffbeb; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+  .fiche-title { font-size: 0.88rem; font-weight: 900; margin-bottom: 5px; }
+  .fiche-blue .fiche-title { color: #0369a1; }
+  .fiche-pink .fiche-title { color: #9d174d; }
+  .fiche-amber .fiche-title { color: #92400e; }
+  .fiche-green .fiche-title { color: #14532d; }
+  .fiche-body { font-size: 0.83rem; line-height: 1.48; color: #1e293b; }
+  .fiche-body ul { padding-left: 18px; margin-top: 4px; }
+  .fiche-body li { margin-bottom: 4px; }
+
+  .export-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .btn-export { border: none; border-radius: 10px; padding: 11px; font-size: 0.84rem; font-weight: 900; cursor: pointer; text-align: center; }
+
+  /* Barre de navigation inférieure */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+    background: #ffffff; border-top: 2px solid var(--border);
+    display: grid; grid-template-columns: repeat(4, 1fr); padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+  .tab-btn { background: transparent; border: none; border-radius: 10px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; color: #475569; font-size: 0.72rem; font-weight: 800; }
+  .tab-btn .ico { font-size: 1.15rem; line-height: 1; }
+  .tab-btn.active { background: #f1f5f9; color: var(--primary); font-weight: 900; }
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 100; background: #0f293a; color: #ffffff; border: 1.5px solid #38bdf8; border-radius: 10px; padding: 8px 14px; font-size: 0.8rem; font-weight: 800; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25); display: none; }
+
+  html.is-fullscreen, body.is-fullscreen { width: 100%; height: 100%; overflow-y: auto; }
+  body.is-fullscreen .pane-viewport { height: 50vh; min-height: 290px; }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .scale-tracker-bar, .legend-bar, .stage-card, .bottom-nav, .export-row { display: none !important; }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- En-tête sticky -->
+  <header class="app-header">
+    <div>
+      <div class="app-title">❤️ ANATOMIE DU CŒUR &amp; MUSCLE CARDIAQUE (SVT 3e)</div>
+      <div class="app-sub">M. NDAO • Voyage continu de l'organe aux myofilaments</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="btn-mini" onclick="toggleAutoPlay()">▶ Auto</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()" title="Son">🔊</button>
+    </div>
+  </header>
+
+  <!-- Bandeau d'activités / 8 scènes progressives -->
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <!-- Légende couleur -->
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#dc2626"></i>Myocarde / Vaisseaux oxygénés</span>
+      <span class="legend-item"><i class="dot" style="background:#38bdf8"></i>Vaisseaux désoxygénés / Tubules T / Actine</span>
+      <span class="legend-item"><i class="dot" style="background:#f59e0b"></i>Stries Z / Disques intercalaires / Myosine</span>
+      <span class="legend-item"><i class="dot" style="background:#a855f7"></i>Noyaux centraux / Mitochondries</span>
+    </div>
+
+    <!-- Zone centrale 3D + Panneau Microscope / Zoom d'échelle -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">SCÈNE 1 : ANATOMIE EXTERNE DU CŒUR HUMAIN</span>
+        <div class="stage-nav-btns">
+          <button id="btn-prev" class="nav-arrow" onclick="prevActivity()">⬅</button>
+          <button id="btn-next" class="nav-arrow" onclick="nextActivity()">➔</button>
+        </div>
+      </div>
+
+      <div id="dual-stage-grid" class="dual-stage-grid split-mode">
+        <!-- Panneau gauche : Modèle 3D interactif de l'échelle active -->
+        <div id="pane-left" class="pane-viewport">
+          <div id="badge-left" class="pane-badge">❤️ Cœur humain 3D — Échelle 1 : Organe</div>
+          <div id="cam-quick-bar" class="cam-quick-bar">
+            <button id="btn-cam-ventral" class="zoom-btn active" onclick="setCameraView('ventral')">👁️ Antérieure</button>
+            <button id="btn-cam-dorsal" class="zoom-btn" onclick="setCameraView('dorsal')">🔄 Postérieure</button>
+            <button id="btn-cut-toggle" class="zoom-btn" onclick="toggleCutaway()">🔪 Coupe</button>
+          </div>
+          <div id="left-canvas-host" class="canvas-host"></div>
+          <div id="left-labels-overlay" class="labels-overlay"></div>
+          <div class="pane-controls">
+            <button id="btn-labels" class="zoom-btn active" onclick="toggleLabels()" title="Étiquettes">🏷️</button>
+            <button class="zoom-btn" onclick="zoomCam(-0.55)" title="Zoomer">+</button>
+            <button class="zoom-btn" onclick="zoomCam(0.55)" title="Dézoomer">−</button>
+            <button class="zoom-btn" onclick="resetCam()" title="Réinitialiser caméra">⟲</button>
+          </div>
+        </div>
+
+        <!-- Panneau droit : Contexte spatial / Microscope optique / Schéma ultrastructural -->
+        <div id="pane-right" class="pane-viewport">
+          <div id="badge-right" class="pane-badge">🔍 Repère spatial &amp; Échelle</div>
+          <canvas id="tracks-canvas" class="plot-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Console de commande unifiée -->
+      <div class="lab-console">
+        <div id="console-sub-panel" class="stim-panel"></div>
+      </div>
+    </section>
+
+    <!-- Onglet 1 : APPRENDRE -->
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+      <div id="activities-container" class="activity-card"></div>
+    </section>
+
+    <!-- Onglet 2 : QUESTIONS -->
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 3 : JEUX -->
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 4 : TRACE ÉCRITE (Résumée et imprimable) -->
+    <section id="view-notes" class="view-panel">
+      <div class="notes-hero">
+        <h2>📘 TRACE ÉCRITE — ANATOMIE DU CŒUR &amp; MUSCLE CARDIAQUE</h2>
+        <p>Synthèse SVT Classe de Troisième • De l'organe aux myofilaments</p>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">I. Organisation anatomique du cœur (Échelle 1 : Organe)</div>
+        <div class="fiche-body">
+          <ul>
+            <li>Le cœur est un muscle creux (<strong>myocarde</strong>) divisé en <strong>4 cavités</strong> : 2 oreillettes (droite et gauche) en haut et 2 ventricules (droit et gauche) en bas.</li>
+            <li>Une <strong>cloison étanche</strong> (septum interauriculaire et interventriculaire) sépare le cœur droit (sang pauvre en $O_2$, relié aux <em>veines caves</em> et à l'<em>artère pulmonaire</em>) du cœur gauche (sang riche en $O_2$, relié aux <em>veines pulmonaires</em> et à l'<em>aorte</em>).</li>
+            <li>Les <strong>valvules auriculoventriculaires</strong> (<em>tricuspide</em> à droite, <em>mitrale</em> à gauche, retenues par des <em>cordages tendineux</em> et des <em>piliers musculaires</em>) et les <strong>valvules sigmoïdes</strong> imposent un sens unique à la circulation.</li>
+            <li>La paroi du <strong>ventricule gauche</strong> est environ 3 fois plus épaisse que celle du ventricule droit car elle propulse le sang dans tout l'organisme.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-pink">
+        <div class="fiche-title">II. Structure microscopique du muscle cardiaque (Échelles 2 et 3 : Tissu &amp; Cellule)</div>
+        <div class="fiche-body">
+          <ul>
+            <li>Au <strong>microscope optique</strong>, le tissu myocardique est formé de <strong>cellules musculaires cardiaques (cardiomyocytes)</strong> allongées, <strong>ramifiées</strong> en réseau, présentant un <strong>noyau généralement central</strong> et une <strong>striation transversale</strong>.</li>
+            <li>Les cellules sont reliées bout à bout par des <strong>disques intercalaires</strong> (stries scalariformes) comportant des <em>fascia adherens</em> et <em>desmosomes</em> (cohésion mécanique) et des <em>jonctions communicantes</em> (passage rapide de l'excitation électrique).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">III. Ultrastructure du muscle cardiaque (Échelles 4, 5 et 6 : Myofibrille, Sarcomère, Myofilaments)</div>
+        <div class="fiche-body">
+          <ul>
+            <li>Au <strong>microscope électronique</strong>, chaque cellule (entourée du <strong>sarcolemme</strong>) renferme un <strong>sarcoplasme</strong> riche en <strong>mitochondries</strong>, un <strong>réticulum sarcoplasmique</strong>, des <strong>tubules T</strong> et des faisceaux de <strong>myofibrilles</strong> cylindriques.</li>
+            <li>Chaque myofibrille est une succession de <strong>sarcomères</strong> (unité contractile comprise entre deux <strong>stries Z</strong>) : <strong>bande I</strong> claire (filaments fins d'<strong>actine</strong> seuls), <strong>bande A</strong> sombre (filaments épais de <strong>myosine</strong> chevauchés par l'actine) et <strong>zone H</strong> centrale (myosine seule).</li>
+            <li><strong>Hiérarchie d'organisation :</strong> Myofilaments (actine/myosine) → Sarcomère → Myofibrille → Cellule cardiaque → Tissu musculaire → Paroi cardiaque → Cœur entier.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier la trace écrite</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Imprimer / PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Barre de navigation inférieure -->
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')"><span class="ico">🟢</span><span>Apprendre</span></button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')"><span class="ico">🔵</span><span>Questions</span></button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')"><span class="ico">🟠</span><span>Jeux</span></button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')"><span class="ico">🔴</span><span>Trace écrite</span></button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. ÉTAT GLOBAL, ÉCHELLES D'ORGANISATION & MÉTADONNÉES
+  // =========================================================================
+  const SCENES_META = [
+    { tab: "1. Anatomie externe", scaleNum: 1, scaleName: "Échelle 1 : Organe (Cœur entier)", title: "SCÈNE 1 : ANATOMIE EXTERNE DU CŒUR HUMAIN", badge: "❤️ Cœur entier 3D — Face externe" },
+    { tab: "2. Anatomie interne (Coupe)", scaleNum: 1, scaleName: "Échelle 1 : Organe (Coupe & Parois)", title: "SCÈNE 2 : ANATOMIE INTERNE & ÉPAISSEUR DES PAROIS", badge: "🔪 Coupe anatomique du cœur 3D" },
+    { tab: "3. Microscope optique (Tissu)", scaleNum: 2, scaleName: "Échelle 2 : Tissu musculaire cardiaque", title: "SCÈNE 3 : OBSERVATION AU MICROSCOPE OPTIQUE (TISSU)", badge: "🔬 Paroi ventriculaire → Tissu cardiaque" },
+    { tab: "4. Cellule cardiaque (3D)", scaleNum: 3, scaleName: "Échelle 3 : Cellule musculaire cardiaque", title: "SCÈNE 4 : ORGANISATION 3D D'UNE CELLULE CARDIAQUE", badge: "🧬 Cardiomyocyte ramifié & Noyau central" },
+    { tab: "5. Ultrastructure (ME)", scaleNum: 4, scaleName: "Échelle 4 : Myofibrilles & Organites (ME)", title: "SCÈNE 5 : ULTRASTRUCTURE CELLULAIRE (MICROSCOPE ÉLECTRONIQUE)", badge: "⚡ Reconstruction 3D : Myofibrilles & Organites" },
+    { tab: "6. Sarcomère & Myofilaments", scaleNum: 5, scaleName: "Échelles 5 & 6 : Sarcomère & Myofilaments", title: "SCÈNE 6 : ORGANISATION DU SARCOMÈRE & MYOFILAMENTS", badge: "🔩 Sarcomère (Stries Z, Actine, Myosine)" },
+    { tab: "7. Disques intercalaires", scaleNum: 3, scaleName: "Échelle 3 : Jonctions intercellulaires", title: "SCÈNE 7 : LES DISQUES INTERCALAIRES (COHÉSION & CONDUCTION)", badge: "🔗 Disque intercalaire entre 2 cardiomyocytes" },
+    { tab: "8. Synthèse : Reconstruire", scaleNum: 6, scaleName: "Synthèse ascendante : Échelles 6 → 1", title: "SCÈNE 8 : RECONSTRUIRE LE CŒUR À PARTIR DE SES ÉCHELLES", badge: "🏗️ Reconstruction ascendante interactive" }
+  ];
+
+  const SCALE_CRUMBS = [
+    { label: "1. Cœur entier", scene: 0 },
+    { label: "2. Paroi ventriculaire", scene: 1 },
+    { label: "3. Tissu musculaire", scene: 2 },
+    { label: "4. Cellule cardiaque", scene: 3 },
+    { label: "5. Myofibrille", scene: 4 },
+    { label: "6. Sarcomère & Myofilaments", scene: 5 }
+  ];
+
+  const STRUCTURES_INFO = {
+    ra: { name: "Oreillette droite", desc: "Cavité supérieure droite recevant le sang pauvre en O₂ provenant de tout l'organisme par les veines caves supérieure et inférieure." },
+    la: { name: "Oreillette gauche", desc: "Cavité supérieure gauche recevant le sang riche en O₂ revenant des poumons par les quatre veines pulmonaires." },
+    rv: { name: "Ventricule droit (Paroi mince ~4 mm)", desc: "Cavité inférieure droite propulsant le sang pauvre en O₂ vers les poumons via l'artère pulmonaire. Sa paroi est ~3 fois plus mince que celle du ventricule gauche." },
+    lv: { name: "Ventricule gauche (Paroi épaisse ~12 mm)", desc: "Cavité inférieure gauche à paroi musculaire très épaisse propulsant le sang oxygéné dans l'aorte vers l'ensemble de l'organisme." },
+    aorta: { name: "Aorte (Crosse aortique)", desc: "Plus grosse artère de l'organisme ; naît du ventricule gauche et distribue le sang riche en O₂ à tous les organes." },
+    pulm_art: { name: "Artère pulmonaire (Tronc pulmonaire)", desc: "Naît du ventricule droit et se divise en artères pulmonaires droite et gauche pour acheminer le sang pauvre en O₂ vers les poumons." },
+    vena_cava: { name: "Veines caves (Supérieure et Inférieure)", desc: "Ramènent le sang pauvre en O₂ de la tête, des membres et du tronc vers l'oreillette droite." },
+    pulm_veins: { name: "Veines pulmonaires", desc: "Quatre veines (2 droites, 2 gauches) ramenant le sang oxygéné des poumons vers l'oreillette gauche." },
+    septum: { name: "Cloisons interauriculaire et interventriculaire", desc: "Parois musculaires étanches séparant totalement le cœur droit et le cœur gauche, empêchant tout mélange des sangs." },
+    tricuspid: { name: "Valvule tricuspide (AV droite)", desc: "Valvule auriculoventriculaire droite empêchant le reflux du sang du ventricule droit vers l'oreillette droite lors de la systole." },
+    mitral: { name: "Valvule mitrale / bicuspide (AV gauche)", desc: "Valvule auriculoventriculaire gauche empêchant le reflux du sang du ventricule gauche vers l'oreillette gauche." },
+    sigmoid: { name: "Valvules sigmoïdes (Aortique & Pulmonaire)", desc: "Valvules en nid de pigeon situées à la base de l'aorte et de l'artère pulmonaire, empêchant le retour du sang vers les ventricules." },
+    chordae: { name: "Cordages tendineux et Piliers musculaires", desc: "Filaments fibreux reliant les valvules AV aux muscles papillaires (piliers) de la paroi ventriculaire pour éviter leur retournement." },
+    wall_roi: { name: "Région de la paroi ventriculaire gauche", desc: "Zone d'exploration sélectionnée dans l'épaisseur du myocarde ventriculaire : c'est à partir de cette paroi que l'on zoome vers le tissu musculaire." },
+    cardiomyocyte: { name: "Cellule musculaire cardiaque (Cardiomyocyte)", desc: "Cellule allongée, cylindrique et ramifiée, possédant généralement un noyau central unique et une striation transversale nette." },
+    nucleus: { name: "Noyau central", desc: "Noyau unique (parfois double) situé en position centrale dans le cardiomyocyte, entouré d'un fuseau de cytoplasme riche en organites." },
+    intercalated: { name: "Disque intercalaire (Strie scalariforme)", desc: "Jonction spécialisée reliant deux cardiomyocytes bout à bout : assure la cohésion mécanique (fascia adherens, desmosomes) et le couplage électrique (jonctions communicantes)." },
+    sarcolemma: { name: "Sarcolemme", desc: "Membrane plasmique entourant la cellule musculaire cardiaque et s'invaginant pour former les tubules T." },
+    sarcoplasm: { name: "Sarcoplasme", desc: "Cytoplasme de la cellule musculaire cardiaque contenant les myofibrilles, de très nombreuses mitochondries et des réserves de glycogène." },
+    mitochondria: { name: "Mitochondries", desc: "Très abondantes entre les myofibrilles (~35 % du volume cellulaire), elles produisent l'ATP indispensable aux battements continus du cœur." },
+    sr_tubules: { name: "Réticulum sarcoplasmique & Tubules T", desc: "Réseau membranaire stockant les ions calcium (Ca²⁺) et invaginations tubulaires conduisant l'excitation électrique au cœur de la cellule." },
+    myofibril: { name: "Myofibrille", desc: "Faisceau cylindrique intracellulaire composé d'une succession longitudinale régulière de sarcomères." },
+    z_line: { name: "Stries Z", desc: "Disques protéiques sombres délimitant chaque sarcomère et sur lesquels s'ancrent les filaments fins d'actine." },
+    actin: { name: "Filaments fins d'actine", desc: "Myofilaments fins ancrés sur les stries Z, constituant seuls la bande I et pénétrant entre les filaments de myosine dans la bande A." },
+    myosin: { name: "Filaments épais de myosine", desc: "Myofilaments épais centraux munis de têtes globulaires, occupant toute la longueur de la bande A." },
+    band_a: { name: "Bande A (Anisotrope / Sombre)", desc: "Bande sombre centrale correspondant à toute la longueur des filaments épais de myosine (avec chevauchement latéral par l'actine)." },
+    band_i: { name: "Bande I (Isotrope / Claire)", desc: "Bande claire située de part et d'autre d'une strie Z, contenant uniquement les filaments fins d'actine." },
+    h_zone: { name: "Zone H", desc: "Région centrale plus claire au milieu de la bande A où se trouvent uniquement les filaments épais de myosine (sans actine au repos)." },
+    fascia: { name: "Fascia adherens", desc: "Jonction d'ancrage des filaments d'actine terminaux au niveau du disque intercalaire, transmettant la force de contraction d'une cellule à l'autre." },
+    desmosome: { name: "Desmosomes", desc: "Rivets protéiques très résistants empêchant l'arrachement des cellules cardiaques lors des contractions puissantes du myocarde." },
+    gap_junction: { name: "Jonctions communicantes (Gap junctions)", desc: "Canaux protéiques permettant le passage direct des ions et de l'onde électrique d'un cardiomyocyte à son voisin." }
+  };
+
+  const state = {
+    currentScene: 0,
+    activeTab: "learn",
+    viewMode: "both",
+    soundEnabled: true,
+    showLabels: true,
+    autoPlay: false,
+
+    simPhase: 0.0,
+    simPaused: false,
+    speedIdx: 2,
+    speeds: [0.25, 0.5, 1.0, 1.8],
+
+    // Options visuelles 3D
+    cutawayMode: false,
+    wallHighlight: true,
+    myoOpacity: 0.92,
+    camSide: "ventral",
+    selectedStruct: null,
+
+    // Scène 3 : Microscope optique (2D histologique interactif)
+    microZoom: 2, // 1: x100, 2: x400, 3: x1000 immersion
+    microPanX: 0,
+    microPanY: 0,
+    microDragging: false,
+    microPx: 0,
+    microPy: 0,
+    microField: 0, // 0: coupe longitudinale, 1: coupe transversale
+
+    // Scène 6 : Sarcomère (état relâché vs contracté)
+    sarcomereContracted: false,
+
+    // Scène 8 : Synthèse ascendante (6 -> 0)
+    synthStep: 0, // 0: Myofilaments -> 1: Sarcomère -> 2: Myofibrille -> 3: Cellule -> 4: Tissu -> 5: Paroi -> 6: Cœur entier
+
+    // Démarche d'investigation
+    learnHypo: {},
+    learnInputs: {},
+    learnHints: {},
+    learnChecked: {},
+
+    // Questions (24)
+    quizIdx: 0,
+    quizAnswers: {},
+    quizOrders: {},
+
+    // Jeux (3)
+    gameIdx: 0,
+    gameScore: 0,
+    gameCompleted: {},
+    game1Ans: { s1: "", s2: "", s3: "", s4: "", s5: "" },
+    game2Choices: {},
+    game3Order: [3, 0, 5, 1, 6, 2, 4],
+
+    cam: {
+      yaw: 0.14, pitch: 0.10, dist: 5.0,
+      targetYaw: 0.14, targetPitch: 0.10, targetDist: 5.0,
+      velYaw: 0, velPitch: 0, dragging: false, px: 0, py: 0
+    }
+  };
+
+  // =========================================================================
+  // 2. AUDIO & UTILITAIRES INTERFACE
+  // =========================================================================
+  let audioCtx = null;
+  function playTone(freq, dur = 0.08, type = "sine", vol = 0.035) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
+  function playClick() { playTone(460, 0.05, "triangle", 0.035); }
+  function playSuccess() { playTone(523.25, 0.10, "triangle", 0.05); setTimeout(() => playTone(659.25, 0.13, "triangle", 0.05), 85); }
+  function playError() { playTone(210, 0.15, "sawtooth", 0.04); }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  function toggleLabels() {
+    playClick();
+    state.showLabels = !state.showLabels;
+    document.getElementById("btn-labels").classList.toggle("active", state.showLabels);
+    if (!state.showLabels) document.getElementById("left-labels-overlay").innerHTML = "";
+  }
+
+  let autoTimer = null;
+  function toggleAutoPlay() {
+    playClick();
+    state.autoPlay = !state.autoPlay;
+    const btn = document.getElementById("btn-auto");
+    btn.textContent = state.autoPlay ? "⏸ Pause" : "▶ Auto";
+    btn.classList.toggle("active", state.autoPlay);
+    clearInterval(autoTimer);
+    if (state.autoPlay) {
+      autoTimer = setInterval(() => {
+        if (!state.autoPlay) return;
+        selectScene((state.currentScene + 1) % SCENES_META.length);
+      }, 4500);
+    }
+  }
+
+  function isFullScreenActive() {
+    return Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.documentElement.classList.contains("is-fullscreen"));
+  }
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active);
+    document.body.classList.toggle("is-fullscreen", active);
+    document.getElementById("btn-fullscreen").textContent = active ? "🗗" : "⛶";
+    setTimeout(handleResize, 60);
+  }
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) try { req.call(root).catch(() => {}); } catch (e) {}
+      root.classList.add("is-fullscreen"); document.body.classList.add("is-fullscreen"); syncFullScreenUI();
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && document.fullscreenElement) try { exit.call(document).catch(() => {}); } catch (e) {}
+      root.classList.remove("is-fullscreen"); document.body.classList.remove("is-fullscreen"); syncFullScreenUI();
+    }
+  }
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg; t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2600);
+  }
+
+  function getShuffledOrder(cache, key, len) {
+    if (!cache[key] || cache[key].length !== len) {
+      const arr = Array.from({ length: len }, (_, i) => i);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      cache[key] = arr;
+    }
+    return cache[key];
+  }
+
+  // =========================================================================
+  // 3. TEXTURES PROCÉDURALES CANVAS 2D (MYOCARDE & STRIATION TRANSVERSALE)
+  // =========================================================================
+  function createMyocardiumTextures(baseHex, fiberHex, darkHex) {
+    const size = 512;
+    const cColor = document.createElement("canvas");
+    cColor.width = size; cColor.height = size;
+    const ctx = cColor.getContext("2d");
+
+    const cBump = document.createElement("canvas");
+    cBump.width = size; cBump.height = size;
+    const bCtx = cBump.getContext("2d");
+
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, size, size);
+    bCtx.fillStyle = "#808080";
+    bCtx.fillRect(0, 0, size, size);
+
+    for (let i = 0; i < 420; i++) {
+      const y = (i / 420) * size;
+      const amp = 6 + (i % 7);
+      ctx.strokeStyle = i % 3 === 0 ? fiberHex : darkHex;
+      ctx.globalAlpha = 0.24 + (i % 5) * 0.04;
+      ctx.lineWidth = 1.4 + (i % 3) * 0.6;
+      ctx.beginPath();
+      for (let x = 0; x <= size; x += 24) {
+        const yy = y + Math.sin((x / size) * Math.PI * 4 + i * 0.3) * amp;
+        if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+      }
+      ctx.stroke();
+
+      bCtx.strokeStyle = i % 2 === 0 ? "#c0c0c0" : "#444444";
+      bCtx.globalAlpha = 0.38;
+      bCtx.lineWidth = 1.8;
+      bCtx.beginPath();
+      for (let x = 0; x <= size; x += 24) {
+        const yy = y + Math.sin((x / size) * Math.PI * 4 + i * 0.3) * amp;
+        if (x === 0) bCtx.moveTo(x, yy); else bCtx.lineTo(x, yy);
+      }
+      bCtx.stroke();
+    }
+
+    const map = new THREE.CanvasTexture(cColor);
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    const bumpMap = new THREE.CanvasTexture(cBump);
+    bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+    return { map, bumpMap };
+  }
+
+  function createStriatedTexture() {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 128;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#f43f5e";
+    ctx.fillRect(0, 0, 512, 128);
+    for (let x = 0; x < 512; x += 16) {
+      // Bande A sombre + Bande I claire + Strie Z
+      ctx.fillStyle = "#9f1239";
+      ctx.fillRect(x, 0, 9, 128);
+      ctx.fillStyle = "#fda4af";
+      ctx.fillRect(x + 9, 0, 7, 128);
+      ctx.fillStyle = "#4c0519";
+      ctx.fillRect(x + 12, 0, 2, 128);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(4, 1);
+    return tex;
+  }
+
+  // =========================================================================
+  // 4. MONDE 3D MULTI-ÉCHELLES CONTINU (THREE.JS)
+  // =========================================================================
+  let scene, camera, renderer, raycaster, pointerNDC;
+  let pickableMeshes = [];
+
+  let heartGrp, internalCutGrp, wallRoiMarker;
+  let cellGrp, ultrastructGrp, sarcomereGrp, intercalatedGrp;
+  let myoVentMat, myoAtriaMat, ventOuterMesh;
+  let sarcActinLeft = [], sarcActinRight = [], sarcZLeft, sarcZRight;
+  let highlightRings = [];
+
+  function addPick(mesh, key) {
+    mesh.userData.pickKey = key;
+    if (mesh.material) {
+      mesh.userData.origEmissive = mesh.material.emissive ? mesh.material.emissive.getHex() : null;
+      mesh.userData.origEmissiveIntensity = mesh.material.emissiveIntensity !== undefined ? mesh.material.emissiveIntensity : 0;
+      mesh.userData.origColor = mesh.material.color ? mesh.material.color.getHex() : null;
+    }
+    pickableMeshes.push(mesh);
+  }
+
+  function updateStructureHighlights() {
+    const sel = state.selectedStruct;
+    const pulse = Math.sin(performance.now() * 0.008) * 0.5 + 0.5;
+    const seenMats = new Set();
+
+    pickableMeshes.forEach(mesh => {
+      const mat = mesh.material;
+      if (!mat || seenMats.has(mat)) return;
+      seenMats.add(mat);
+
+      const isSelected = Boolean(sel && mesh.userData.pickKey === sel);
+      if (isSelected) {
+        if (mat.emissive) {
+          mat.emissive.setHex(0xfde047);
+          mat.emissiveIntensity = 0.75 + pulse * 0.75;
+        } else if (mat.color) {
+          mat.color.setHex(pulse > 0.5 ? 0xfde047 : 0xffffff);
+        }
+      } else {
+        if (mat.emissive && mesh.userData.origEmissive !== null) {
+          mat.emissive.setHex(mesh.userData.origEmissive);
+          mat.emissiveIntensity = mesh.userData.origEmissiveIntensity;
+        } else if (mat.color && mesh.userData.origColor !== null) {
+          mat.color.setHex(mesh.userData.origColor);
+        }
+      }
+    });
+  }
+
+  function makeTube(pts, radius, mat, segs = 28) {
+    const curve = new THREE.CatmullRomCurve3(pts);
+    return new THREE.Mesh(new THREE.TubeGeometry(curve, segs, radius, 14, false), mat);
+  }
+
+  function build3DWorld() {
+    const host = document.getElementById("left-canvas-host");
+    const w = host.clientWidth || 380, h = host.clientHeight || 380;
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(37, w / h, 0.1, 100);
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(w, h);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.32;
+    host.appendChild(renderer.domElement);
+    raycaster = new THREE.Raycaster();
+    pointerNDC = new THREE.Vector2();
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 1.35));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.1);
+    keyLight.position.set(4.5, 6.5, 6);
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xe0f2fe, 1.15);
+    fillLight.position.set(-5.5, 1.5, 4);
+    scene.add(fillLight);
+    const rimLight = new THREE.DirectionalLight(0x7dd3fc, 1.45);
+    rimLight.position.set(0, 3, -6.5);
+    scene.add(rimLight);
+
+    const texVent = createMyocardiumTextures("#ef4444", "#fca5a5", "#b91c1c");
+    const texAtria = createMyocardiumTextures("#e11d48", "#fda4af", "#9f1239");
+    const texStriated = createStriatedTexture();
+
+    myoVentMat = new THREE.MeshPhysicalMaterial({
+      map: texVent.map, bumpMap: texVent.bumpMap, bumpScale: 0.04,
+      emissive: 0x991b1b, emissiveIntensity: 0.15,
+      roughness: 0.25, clearcoat: 0.72, clearcoatRoughness: 0.2,
+      transparent: true, opacity: state.myoOpacity, side: THREE.DoubleSide
+    });
+    myoAtriaMat = new THREE.MeshPhysicalMaterial({
+      map: texAtria.map, bumpMap: texAtria.bumpMap, bumpScale: 0.025,
+      emissive: 0x881337, emissiveIntensity: 0.15,
+      roughness: 0.26, clearcoat: 0.65,
+      transparent: true, opacity: state.myoOpacity, side: THREE.DoubleSide
+    });
+    const blueVeinMat = new THREE.MeshPhysicalMaterial({ color: 0x3b82f6, emissive: 0x1d4ed8, emissiveIntensity: 0.22, roughness: 0.26, clearcoat: 0.65 });
+    const redArtMat = new THREE.MeshPhysicalMaterial({ color: 0xff2a55, emissive: 0xbe123c, emissiveIntensity: 0.20, roughness: 0.24, clearcoat: 0.75 });
+    const pulmArtMat = new THREE.MeshPhysicalMaterial({ color: 0x0ea5e9, emissive: 0x0369a1, emissiveIntensity: 0.24, roughness: 0.26, clearcoat: 0.68 });
+    const valveMat = new THREE.MeshPhysicalMaterial({ color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 0.22, roughness: 0.3, side: THREE.DoubleSide });
+
+    // =====================================================================
+    // ÉCHELLE 1 : CŒUR HUMAIN COMPLET & COUPE ANATOMIQUE (UNIFIÉ ET CONTINU)
+    // =====================================================================
+    heartGrp = new THREE.Group();
+    scene.add(heartGrp);
+
+    // Masse ventriculaire continue
+    const lvPts = [
+      new THREE.Vector2(0.01, -1.48),
+      new THREE.Vector2(0.32, -1.24),
+      new THREE.Vector2(0.68, -0.72),
+      new THREE.Vector2(0.86, -0.16),
+      new THREE.Vector2(0.78, 0.18),
+      new THREE.Vector2(0.56, 0.26),
+      new THREE.Vector2(0.01, 0.28)
+    ];
+    const ventGeo = new THREE.LatheGeometry(lvPts, 34);
+    const vPos = ventGeo.attributes.position;
+    for (let i = 0; i < vPos.count; i++) {
+      const x = vPos.getX(i), y = vPos.getY(i), z = vPos.getZ(i);
+      const tilt = Math.max(0, -y) * 0.24;
+      vPos.setX(i, x * 1.06 + tilt);
+      vPos.setZ(i, z * 0.82 + tilt * 0.35);
+    }
+    ventGeo.computeVertexNormals();
+    ventOuterMesh = new THREE.Mesh(ventGeo, myoVentMat);
+    addPick(ventOuterMesh, "lv");
+    heartGrp.add(ventOuterMesh);
+
+    // Oreillettes droite et gauche soudées à la base ventriculaire
+    const ra = new THREE.Mesh(new THREE.SphereGeometry(0.52, 26, 20), myoAtriaMat);
+    ra.scale.set(0.98, 0.94, 0.88); ra.position.set(-0.44, 0.44, 0.0);
+    const la = new THREE.Mesh(new THREE.SphereGeometry(0.48, 26, 20), myoAtriaMat);
+    la.scale.set(1.04, 0.90, 0.84); la.position.set(0.36, 0.46, -0.10);
+    addPick(ra, "ra"); addPick(la, "la");
+    heartGrp.add(ra, la);
+
+    // Gros vaisseaux continus
+    const svc = makeTube([new THREE.Vector3(-0.48, 0.56, -0.02), new THREE.Vector3(-0.56, 1.48, -0.06)], 0.16, blueVeinMat);
+    const ivc = makeTube([new THREE.Vector3(-0.44, 0.26, -0.16), new THREE.Vector3(-0.48, -0.72, -0.34)], 0.17, blueVeinMat);
+    const pv1 = makeTube([new THREE.Vector3(0.42, 0.54, -0.14), new THREE.Vector3(1.12, 0.74, -0.26)], 0.075, redArtMat);
+    const pv2 = makeTube([new THREE.Vector3(0.42, 0.40, -0.16), new THREE.Vector3(1.12, 0.38, -0.26)], 0.075, redArtMat);
+    const aorta = makeTube([
+      new THREE.Vector3(0.04, 0.02, 0.04),
+      new THREE.Vector3(-0.04, 0.86, 0.06),
+      new THREE.Vector3(0.18, 1.32, -0.08),
+      new THREE.Vector3(0.44, 1.12, -0.34),
+      new THREE.Vector3(0.40, 0.20, -0.48)
+    ], 0.175, redArtMat);
+    const tbc = makeTube([new THREE.Vector3(0.0, 1.24, 0.0), new THREE.Vector3(-0.16, 1.68, -0.02)], 0.065, redArtMat);
+    const lcc = makeTube([new THREE.Vector3(0.16, 1.32, -0.08), new THREE.Vector3(0.16, 1.72, -0.10)], 0.056, redArtMat);
+    const lsa = makeTube([new THREE.Vector3(0.32, 1.26, -0.20), new THREE.Vector3(0.42, 1.66, -0.24)], 0.056, redArtMat);
+    const pulmTrunk = makeTube([
+      new THREE.Vector3(-0.14, -0.08, 0.24),
+      new THREE.Vector3(-0.02, 0.62, 0.36),
+      new THREE.Vector3(0.14, 0.88, 0.16)
+    ], 0.145, pulmArtMat);
+    const pulmL = makeTube([new THREE.Vector3(0.14, 0.88, 0.16), new THREE.Vector3(0.84, 0.90, 0.04)], 0.105, pulmArtMat);
+    const pulmR = makeTube([new THREE.Vector3(0.14, 0.88, 0.16), new THREE.Vector3(-0.66, 0.86, -0.20)], 0.105, pulmArtMat);
+
+    addPick(svc, "vena_cava"); addPick(ivc, "vena_cava");
+    addPick(pv1, "pulm_veins"); addPick(pv2, "pulm_veins");
+    addPick(aorta, "aorta"); addPick(pulmTrunk, "pulm_art");
+    heartGrp.add(svc, ivc, pv1, pv2, aorta, tbc, lcc, lsa, pulmTrunk, pulmL, pulmR);
+
+    // Repère cible sur la paroi ventriculaire gauche
+    wallRoiMarker = new THREE.Mesh(
+      new THREE.TorusGeometry(0.24, 0.045, 12, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfde047 })
+    );
+    wallRoiMarker.position.set(0.66, -0.42, 0.36);
+    wallRoiMarker.rotation.y = 0.55;
+    addPick(wallRoiMarker, "wall_roi");
+    heartGrp.add(wallRoiMarker);
+
+    // Structures internes visibles lors de la coupe anatomique (Scène 2)
+    internalCutGrp = new THREE.Group();
+    internalCutGrp.visible = false;
+
+    const septumMat = new THREE.MeshPhysicalMaterial({ color: 0xf43f5e, emissive: 0x9f1239, emissiveIntensity: 0.25, roughness: 0.3 });
+    const septum = new THREE.Mesh(new THREE.BoxGeometry(0.13, 1.68, 0.58), septumMat);
+    septum.position.set(0.02, -0.26, -0.08);
+    septum.rotation.z = -0.14;
+    addPick(septum, "septum");
+    internalCutGrp.add(septum);
+
+    // Paroi épaisse du VG vs paroi mince du VD mises en évidence en coupe
+    const lvWallInner = makeTube([new THREE.Vector3(0.46, 0.16, 0.06), new THREE.Vector3(0.76, -0.45, 0.08), new THREE.Vector3(0.32, -1.24, 0.06)], 0.15, septumMat);
+    const rvWallInner = makeTube([new THREE.Vector3(-0.46, 0.16, 0.06), new THREE.Vector3(-0.62, -0.42, 0.08), new THREE.Vector3(-0.12, -1.16, 0.06)], 0.055, pulmArtMat);
+    addPick(lvWallInner, "lv"); addPick(rvWallInner, "rv");
+    internalCutGrp.add(lvWallInner, rvWallInner);
+
+    // Valvules tricuspide, mitrale et sigmoïdes
+    const tricusp = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.24, 16, 1, true), valveMat);
+    tricusp.position.set(-0.34, 0.12, 0.04); tricusp.rotation.x = Math.PI;
+    const mitral = new THREE.Mesh(new THREE.ConeGeometry(0.21, 0.24, 16, 1, true), valveMat);
+    mitral.position.set(0.32, 0.12, 0.04); mitral.rotation.x = Math.PI;
+    const sigm = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.045, 10, 20), valveMat);
+    sigm.position.set(0.02, 0.24, 0.08); sigm.rotation.x = Math.PI / 2;
+    addPick(tricusp, "tricuspid"); addPick(mitral, "mitral"); addPick(sigm, "sigmoid");
+    internalCutGrp.add(tricusp, mitral, sigm);
+
+    // Cordages tendineux et piliers musculaires
+    const cordMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
+    const c1 = makeTube([new THREE.Vector3(0.28, 0.02, 0.04), new THREE.Vector3(0.46, -0.48, 0.06)], 0.015, cordMat);
+    const c2 = makeTube([new THREE.Vector3(-0.30, 0.02, 0.04), new THREE.Vector3(-0.44, -0.44, 0.06)], 0.015, cordMat);
+    addPick(c1, "chordae"); addPick(c2, "chordae");
+    internalCutGrp.add(c1, c2);
+    heartGrp.add(internalCutGrp);
+
+    // =====================================================================
+    // ÉCHELLE 3 : CELLULE MUSCULAIRE CARDIAQUE RAMIFIÉE EN 3D (SCÈNE 4)
+    // =====================================================================
+    cellGrp = new THREE.Group();
+    cellGrp.visible = false;
+    scene.add(cellGrp);
+
+    const cellMat = new THREE.MeshPhysicalMaterial({
+      map: texStriated, roughness: 0.28, clearcoat: 0.6,
+      emissive: 0x881337, emissiveIntensity: 0.18
+    });
+    const ghostCellMat = new THREE.MeshPhysicalMaterial({
+      map: texStriated, roughness: 0.35, transparent: true, opacity: 0.32
+    });
+    const discMat = new THREE.MeshPhysicalMaterial({
+      color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.55, roughness: 0.3
+    });
+    const nucMat = new THREE.MeshPhysicalMaterial({
+      color: 0x9333ea, emissive: 0x6b21a8, emissiveIntensity: 0.45, roughness: 0.25
+    });
+
+    const mainTrunk = makeTube([new THREE.Vector3(-1.65, -0.05, 0), new THREE.Vector3(0, 0, 0), new THREE.Vector3(1.65, 0.05, 0)], 0.38, cellMat);
+    const branchTop = makeTube([new THREE.Vector3(0.25, 0.12, 0), new THREE.Vector3(0.95, 0.62, 0.12), new THREE.Vector3(1.65, 0.78, 0.15)], 0.25, cellMat);
+    const branchBot = makeTube([new THREE.Vector3(-0.35, -0.12, 0), new THREE.Vector3(-1.05, -0.62, -0.1), new THREE.Vector3(-1.65, -0.78, -0.12)], 0.24, cellMat);
+    addPick(mainTrunk, "cardiomyocyte"); addPick(branchTop, "cardiomyocyte"); addPick(branchBot, "cardiomyocyte");
+    cellGrp.add(mainTrunk, branchTop, branchBot);
+
+    // Noyau central unique
+    const nucleus = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 16), nucMat);
+    nucleus.scale.set(1.85, 0.78, 0.78);
+    addPick(nucleus, "nucleus");
+    cellGrp.add(nucleus);
+
+    // Disques intercalaires aux extrémités + cellules voisines translucides (contexte de réseau)
+    [
+      { p: new THREE.Vector3(1.65, 0.05, 0), r: 0.39 },
+      { p: new THREE.Vector3(-1.65, -0.05, 0), r: 0.39 },
+      { p: new THREE.Vector3(1.65, 0.78, 0.15), r: 0.26 },
+      { p: new THREE.Vector3(-1.65, -0.78, -0.12), r: 0.25 }
+    ].forEach(d => {
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(d.r, d.r, 0.07, 20), discMat);
+      disc.rotation.z = Math.PI / 2;
+      disc.position.copy(d.p);
+      addPick(disc, "intercalated");
+      cellGrp.add(disc);
+    });
+    const neighborR = makeTube([new THREE.Vector3(1.68, 0.05, 0), new THREE.Vector3(2.85, 0.08, 0)], 0.37, ghostCellMat);
+    const neighborL = makeTube([new THREE.Vector3(-1.68, -0.05, 0), new THREE.Vector3(-2.85, -0.08, 0)], 0.37, ghostCellMat);
+    cellGrp.add(neighborR, neighborL);
+
+    // =====================================================================
+    // ÉCHELLE 4 : ULTRASTRUCTURE CELLULAIRE (MICROSCOPE ÉLECTRONIQUE - SCÈNE 5)
+    // =====================================================================
+    ultrastructGrp = new THREE.Group();
+    ultrastructGrp.visible = false;
+    scene.add(ultrastructGrp);
+
+    // Sarcolemme périphérique translucide
+    const sarcoTube = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.18, 1.18, 3.2, 28, 1, true),
+      new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.24, side: THREE.DoubleSide, roughness: 0.2 })
+    );
+    sarcoTube.rotation.z = Math.PI / 2;
+    addPick(sarcoTube, "sarcolemma");
+    ultrastructGrp.add(sarcoTube);
+
+    // Faisceaux de myofibrilles striées dans le sarcoplasme
+    const myoFibMat = new THREE.MeshPhysicalMaterial({ map: texStriated, roughness: 0.3, emissive: 0x881337, emissiveIntensity: 0.16 });
+    [
+      [0, 0.42, 0.1], [0, -0.35, 0.22], [0, 0.08, -0.45],
+      [0, -0.48, -0.35], [0, 0.52, -0.32], [0, -0.02, 0.52]
+    ].forEach(posArr => {
+      const mf = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 3.05, 20), myoFibMat);
+      mf.rotation.z = Math.PI / 2;
+      mf.position.set(posArr[0], posArr[1], posArr[2]);
+      addPick(mf, "myofibril");
+      ultrastructGrp.add(mf);
+    });
+
+    // Mitochondries abondantes intercalées entre les myofibrilles
+    const mitoMat = new THREE.MeshPhysicalMaterial({ color: 0xa855f7, emissive: 0x6b21a8, emissiveIntensity: 0.45, roughness: 0.25 });
+    [
+      [-0.8, -0.62, 0.25], [0.65, -0.62, 0.28], [-0.45, 0.72, 0.22],
+      [0.85, 0.68, -0.15], [-0.9, 0.18, 0.55], [0.35, 0.15, -0.68]
+    ].forEach(mPos => {
+      const mito = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 14), mitoMat);
+      mito.scale.set(2.1, 0.75, 0.75);
+      mito.position.set(mPos[0], mPos[1], mPos[2]);
+      addPick(mito, "mitochondria");
+      ultrastructGrp.add(mito);
+    });
+
+    // Tubules T et réticulum sarcoplasmique entourant les myofibrilles
+    const tubMat = new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.55, roughness: 0.25 });
+    [-0.75, 0.75].forEach(tx => {
+      const tRing = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.04, 10, 28), tubMat);
+      tRing.rotation.y = Math.PI / 2;
+      tRing.position.set(tx, 0, 0);
+      addPick(tRing, "sr_tubules");
+      ultrastructGrp.add(tRing);
+    });
+
+    // =====================================================================
+    // ÉCHELLES 5 & 6 : SARCOMÈRE & MYOFILAMENTS (SCÈNE 6)
+    // =====================================================================
+    sarcomereGrp = new THREE.Group();
+    sarcomereGrp.visible = false;
+    scene.add(sarcomereGrp);
+
+    const zMat = new THREE.MeshPhysicalMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.6, roughness: 0.25 });
+    sarcZLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.08, 24), zMat);
+    sarcZLeft.rotation.z = Math.PI / 2; sarcZLeft.position.set(-1.55, 0, 0);
+    sarcZRight = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.08, 24), zMat);
+    sarcZRight.rotation.z = Math.PI / 2; sarcZRight.position.set(1.55, 0, 0);
+    addPick(sarcZLeft, "z_line"); addPick(sarcZRight, "z_line");
+    sarcomereGrp.add(sarcZLeft, sarcZRight);
+
+    // Filaments épais centraux de myosine (Bande A)
+    const myosinMat = new THREE.MeshPhysicalMaterial({ color: 0xf43f5e, emissive: 0xbe123c, emissiveIntensity: 0.45, roughness: 0.25 });
+    const actinMat = new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.5, roughness: 0.25 });
+
+    const offsetsYZ = [
+      [0, 0], [0.42, 0], [-0.42, 0], [0, 0.42], [0, -0.42],
+      [0.30, 0.30], [-0.30, 0.30], [0.30, -0.30], [-0.30, -0.30]
+    ];
+    offsetsYZ.forEach(([oy, oz]) => {
+      const myo = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.65, 12), myosinMat);
+      myo.rotation.z = Math.PI / 2;
+      myo.position.set(0, oy, oz);
+      addPick(myo, "myosin");
+      sarcomereGrp.add(myo);
+    });
+
+    // Filaments fins d'actine ancrés sur les deux stries Z (Bande I + chevauchement Bande A)
+    sarcActinLeft = []; sarcActinRight = [];
+    [
+      [0.21, 0.21], [-0.21, 0.21], [0.21, -0.21], [-0.21, -0.21],
+      [0.58, 0], [-0.58, 0], [0, 0.58], [0, -0.58]
+    ].forEach(([ay, az]) => {
+      const actL = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.12, 10), actinMat);
+      actL.rotation.z = Math.PI / 2; actL.position.set(-0.98, ay, az);
+      addPick(actL, "actin");
+      sarcomereGrp.add(actL); sarcActinLeft.push(actL);
+
+      const actR = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.12, 10), actinMat);
+      actR.rotation.z = Math.PI / 2; actR.position.set(0.98, ay, az);
+      addPick(actR, "actin");
+      sarcomereGrp.add(actR); sarcActinRight.push(actR);
+    });
+
+    // Repère subtil de la zone H centrale
+    const hZoneMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.68, 0.68, 0.42, 20, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+    );
+    hZoneMesh.rotation.z = Math.PI / 2;
+    addPick(hZoneMesh, "h_zone");
+    sarcomereGrp.add(hZoneMesh);
+
+    // =====================================================================
+    // SCÈNE SPÉCIALE 7 : DISQUES INTERCALAIRES (3 TYPES DE JONCTIONS)
+    // =====================================================================
+    intercalatedGrp = new THREE.Group();
+    intercalatedGrp.visible = false;
+    scene.add(intercalatedGrp);
+
+    const cellLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 1.45, 24), cellMat);
+    cellLeft.rotation.z = Math.PI / 2; cellLeft.position.set(-0.85, 0, 0);
+    const cellRight = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 1.45, 24), cellMat);
+    cellRight.rotation.z = Math.PI / 2; cellRight.position.set(0.85, 0, 0);
+    intercalatedGrp.add(cellLeft, cellRight);
+
+    // Disque scalariforme central
+    const scalarDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.16, 24), discMat);
+    scalarDisc.rotation.z = Math.PI / 2;
+    addPick(scalarDisc, "intercalated");
+    intercalatedGrp.add(scalarDisc);
+
+    // Fascia adherens (haut), Desmosomes (bas) et Jonctions communicantes (centre/avant)
+    const fascia = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.26, 0.45), new THREE.MeshPhysicalMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.7 }));
+    fascia.position.set(0, 0.36, 0.25);
+    addPick(fascia, "fascia");
+
+    const desmo = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 14), new THREE.MeshPhysicalMaterial({ color: 0xa855f7, emissive: 0x7e22ce, emissiveIntensity: 0.7 }));
+    desmo.position.set(0, -0.35, 0.28);
+    addPick(desmo, "desmosome");
+
+    const gap = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.34, 16), new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.85 }));
+    gap.rotation.z = Math.PI / 2;
+    gap.position.set(0, 0.02, 0.48);
+    addPick(gap, "gap_junction");
+
+    intercalatedGrp.add(fascia, desmo, gap);
+
+    // Écouteur de sélection 3D au clic/tap
+    host.addEventListener("pointerup", e => {
+      const rect = host.getBoundingClientRect();
+      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+      const visiblePickables = pickableMeshes.filter(m => {
+        let p = m;
+        while (p) { if (!p.visible) return false; p = p.parent; }
+        return true;
+      });
+      const hits = raycaster.intersectObjects(visiblePickables, false);
+      if (hits.length > 0 && hits[0].object.userData.pickKey) {
+        const key = hits[0].object.userData.pickKey;
+        if (key === "wall_roi" && state.currentScene === 0) selectScene(2);
+        else selectStructure(key);
+      }
+    });
+  }
+
+  function applySceneContext() {
+    const sc = state.currentScene;
+    heartGrp.visible = false;
+    cellGrp.visible = false;
+    ultrastructGrp.visible = false;
+    sarcomereGrp.visible = false;
+    intercalatedGrp.visible = false;
+    wallRoiMarker.visible = false;
+    if (internalCutGrp) internalCutGrp.visible = Boolean(state.cutawayMode);
+
+    if (sc === 0 || sc === 1 || sc === 2) {
+      heartGrp.visible = true;
+      wallRoiMarker.visible = (state.wallHighlight || sc === 2);
+      myoVentMat.opacity = (sc === 1) ? 0.85 : state.myoOpacity;
+      myoAtriaMat.opacity = (sc === 1) ? 0.85 : state.myoOpacity;
+    } else if (sc === 3) {
+      cellGrp.visible = true;
+    } else if (sc === 4) {
+      ultrastructGrp.visible = true;
+    } else if (sc === 5) {
+      sarcomereGrp.visible = true;
+    } else if (sc === 6) {
+      intercalatedGrp.visible = true;
+    } else if (sc === 7) {
+      // Scène 8 : Synthèse ascendante (0..6)
+      const st = state.synthStep;
+      if (st <= 1) sarcomereGrp.visible = true;
+      else if (st === 2) ultrastructGrp.visible = true;
+      else if (st === 3) cellGrp.visible = true;
+      else {
+        heartGrp.visible = true;
+        wallRoiMarker.visible = (st === 4 || st === 5);
+      }
+    }
+  }
+
+  function update3DAnimations() {
+    const p = state.simPhase;
+    const pulse = Math.sin(p * Math.PI * 2) * 0.5 + 0.5;
+
+    if (heartGrp && heartGrp.visible) {
+      heartGrp.scale.setScalar(1 + pulse * 0.025);
+      if (wallRoiMarker.visible) {
+        wallRoiMarker.rotation.y += 0.03;
+        wallRoiMarker.scale.setScalar(1 + pulse * 0.16);
+      }
+    }
+
+    if (sarcomereGrp && sarcomereGrp.visible) {
+      const shift = state.sarcomereContracted ? 0.36 : (pulse * 0.14);
+      sarcZLeft.position.x = -1.55 + shift;
+      sarcZRight.position.x = 1.55 - shift;
+      sarcActinLeft.forEach(f => { f.position.x = -0.98 + shift; });
+      sarcActinRight.forEach(f => { f.position.x = 0.98 - shift; });
+    }
+  }
+
+  // =========================================================================
+  // 5. PANNEAU DROIT CANVAS 2D : MICROSCOPE OPTIQUE / ÉLECTRONIQUE / REPÈRE D'ÉCHELLE
+  // =========================================================================
+  function drawRightPanelCanvas() {
+    const c = document.getElementById("tracks-canvas");
+    if (!c) return;
+    const parent = c.parentElement;
+    if (c.width !== parent.clientWidth || c.height !== parent.clientHeight) {
+      c.width = parent.clientWidth || 380;
+      c.height = parent.clientHeight || 420;
+    }
+    const ctx = c.getContext("2d");
+    const w = c.width, h = c.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const sc = state.currentScene;
+
+    // --- SCÈNE 3 : SIMULATION INTERACTIVE D'UN MICROSCOPE OPTIQUE (HISTOLOGIE) ---
+    if (sc === 2) {
+      ctx.fillStyle = "#fce7f3";
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.save();
+      const cx = w / 2, cy = h / 2;
+      const rLens = Math.min(w, h) * 0.44;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rLens, 0, Math.PI * 2);
+      ctx.clip();
+
+      ctx.fillStyle = "#fdf2f8";
+      ctx.fillRect(0, 0, w, h);
+
+      const zoomFactor = state.microZoom === 1 ? 0.65 : (state.microZoom === 2 ? 1.0 : 1.55);
+      ctx.translate(cx + state.microPanX, cy + state.microPanY);
+      ctx.scale(zoomFactor, zoomFactor);
+
+      if (state.microField === 0) {
+        // Coupe longitudinale colorée HE : fibres ramifiées, noyaux centraux, striation transversale, disques intercalaires
+        for (let row = -5; row <= 5; row++) {
+          const y0 = row * 48;
+          ctx.fillStyle = row % 2 === 0 ? "#f472b6" : "#fb7185";
+          ctx.beginPath();
+          ctx.roundRect(-260, y0 - 16, 520, 32, 12);
+          ctx.fill();
+
+          // Ramifications obliques entre cellules voisines
+          ctx.strokeStyle = "#f43f5e";
+          ctx.lineWidth = 14;
+          ctx.beginPath();
+          ctx.moveTo(-80 + (row % 3) * 60, y0);
+          ctx.lineTo(-20 + (row % 3) * 60, y0 + 48);
+          ctx.stroke();
+
+          // Striation transversale visible au MO (grossissement x400 et x1000)
+          if (state.microZoom >= 2) {
+            ctx.strokeStyle = "rgba(136, 19, 55, 0.36)";
+            ctx.lineWidth = 2;
+            for (let sx = -240; sx <= 240; sx += 9) {
+              ctx.beginPath(); ctx.moveTo(sx, y0 - 15); ctx.lineTo(sx, y0 + 15); ctx.stroke();
+            }
+          }
+
+          // Disques intercalaires (stries scalariformes) visibles à fort grossissement
+          if (state.microZoom >= 2) {
+            ctx.strokeStyle = "#881337";
+            ctx.lineWidth = 3.5;
+            const dx = (row % 2 === 0) ? 45 : -65;
+            ctx.beginPath();
+            ctx.moveTo(dx, y0 - 15); ctx.lineTo(dx + 4, y0); ctx.lineTo(dx - 3, y0 + 15);
+            ctx.stroke();
+          }
+
+          // Noyau central ovale violet foncé (hématoxyline)
+          ctx.fillStyle = "#581c87";
+          ctx.beginPath();
+          ctx.ellipse((row % 3) * 55 - 20, y0, 18, 7, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        // Coupe transversale : sections polygonales avec noyau central
+        for (let gx = -4; gx <= 4; gx++) {
+          for (let gy = -4; gy <= 4; gy++) {
+            const px = gx * 58 + (gy % 2) * 26;
+            const py = gy * 52;
+            ctx.fillStyle = "#fb7185";
+            ctx.strokeStyle = "#be185d";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(px, py, 22, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = "#581c87";
+            ctx.beginPath();
+            ctx.arc(px, py, 7, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+      ctx.restore();
+
+      // Oculaire circulaire noir du microscope optique
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 28;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rLens + 12, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const magTxt = state.microZoom === 1 ? "×100 (Vue d'ensemble)" : (state.microZoom === 2 ? "×400 (Cellules & Noyaux)" : "×1000 (Stries & Disques intercalaires)");
+      ctx.fillStyle = "#0f293a";
+      ctx.fillRect(12, h - 48, w - 24, 38);
+      ctx.fillStyle = "#fde047";
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(`🔬 Simulation histologique (MO) • Grossissement : ${magTxt}`, 20, h - 32);
+      ctx.fillStyle = "#e0f2fe";
+      ctx.font = "10.5px sans-serif";
+      ctx.fillText("Glisse avec le doigt/souris pour déplacer le champ • Limite physique : pas d'actine/myosine visible", 20, h - 17);
+      return;
+    }
+
+    // --- AUTRES SCÈNES : SCHÉMA SYNCHRONISÉ DE L'ÉCHELLE & REPÈRE ANATOMIQUE ---
+    ctx.fillStyle = "#0b172a";
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = "#fde047";
+    ctx.font = "bold 12px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("🧭 OÙ SE TROUVE CETTE STRUCTURE DANS LE CŒUR ?", 16, 44);
+
+    // Cascade visuelle des 6 niveaux d'organisation (de l'organe aux myofilaments)
+    const levels = [
+      { n: "Échelle 1 : ORGANE", t: "Cœur entier (4 cavités, gros vaisseaux, paroi ventriculaire)", col: "#ef4444", active: sc <= 1 || (sc === 7 && state.synthStep >= 5) },
+      { n: "Échelle 2 : TISSU", t: "Tissu musculaire cardiaque (réseau de fibres ramifiées)", col: "#f43f5e", active: sc === 2 || (sc === 7 && state.synthStep === 4) },
+      { n: "Échelle 3 : CELLULE", t: "Cellule cardiaque (ramifiée, noyau central, disques intercalaires)", col: "#ec4899", active: sc === 3 || sc === 6 || (sc === 7 && state.synthStep === 3) },
+      { n: "Échelle 4 : MYOFIBRILLE", t: "Myofibrilles cylindriques + Mitochondries + Tubules T (ME)", col: "#a855f7", active: sc === 4 || (sc === 7 && state.synthStep === 2) },
+      { n: "Échelle 5 : SARCOMÈRE", t: "Unité contractile entre 2 stries Z (Bande A, Bande I, Zone H)", col: "#f59e0b", active: sc === 5 || (sc === 7 && state.synthStep === 1) },
+      { n: "Échelle 6 : MYOFILAMENTS", t: "Filaments fins d'actine & filaments épais de myosine", col: "#38bdf8", active: sc === 5 || (sc === 7 && state.synthStep === 0) }
+    ];
+
+    const startY = 62;
+    const boxH = Math.min(46, (h - 140) / levels.length - 6);
+    levels.forEach((lv, i) => {
+      const y = startY + i * (boxH + 7);
+      const indent = i * 10;
+      const bw = w - 32 - indent;
+      ctx.fillStyle = lv.active ? "rgba(56, 189, 248, 0.25)" : "rgba(30, 58, 95, 0.45)";
+      ctx.strokeStyle = lv.active ? "#fde047" : "rgba(148, 163, 184, 0.4)";
+      ctx.lineWidth = lv.active ? 2.4 : 1.1;
+      ctx.beginPath();
+      ctx.roundRect(16 + indent, y, bw, boxH, 8);
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = lv.active ? "#fde047" : lv.col;
+      ctx.font = "bold 11px sans-serif";
+      ctx.fillText((lv.active ? "👉 " : "") + lv.n, 24 + indent, y + 16);
+
+      ctx.fillStyle = lv.active ? "#ffffff" : "#cbd5e1";
+      ctx.font = "10.5px sans-serif";
+      ctx.fillText(lv.t, 24 + indent, y + 32);
+    });
+
+    // Encadré pédagogique spécifique à la scène en bas du panneau droit
+    const footY = h - 66;
+    ctx.fillStyle = "rgba(15, 41, 58, 0.95)";
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.roundRect(16, footY, w - 32, 54, 8); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 11px sans-serif";
+    if (sc === 1) {
+      ctx.fillText("📏 Comparaison des parois ventriculaires :", 24, footY + 18);
+      ctx.fillStyle = "#ffffff"; ctx.font = "11px sans-serif";
+      ctx.fillText("Ventricule droit (~4 mm) vs Ventricule gauche (~12 mm : 3× plus épais)", 24, footY + 36);
+    } else if (sc === 5) {
+      ctx.fillText(`🔩 État du sarcomère : ${state.sarcomereContracted ? "CONTRACTÉ (raccourcissement)" : "RELÂCHÉ (repos)"}`, 24, footY + 18);
+      ctx.fillStyle = "#ffffff"; ctx.font = "11px sans-serif";
+      ctx.fillText("Glissement de l'actine entre la myosine → rapprochement des stries Z.", 24, footY + 36);
+    } else if (sc === 6) {
+      ctx.fillText("🔗 Disque intercalaire = 3 jonctions complémentaires :", 24, footY + 18);
+      ctx.fillStyle = "#ffffff"; ctx.font = "11px sans-serif";
+      ctx.fillText("Fascia adherens + Desmosomes (mécanique) & Jonctions communicantes (électrique).", 24, footY + 36);
+    } else {
+      ctx.fillText("💡 Fil conducteur continu :", 24, footY + 18);
+      ctx.fillStyle = "#ffffff"; ctx.font = "11px sans-serif";
+      ctx.fillText("Chaque structure observée s'emboîte dans l'échelle immédiatement supérieure.", 24, footY + 36);
+    }
+  }
+
+  // =========================================================================
+  // 6. CONTRÔLES INTERACTIFS, ÉTIQUETTES 3D & NAVIGATION D'ÉCHELLES
+  // =========================================================================
+  function selectScene(idx) {
+    playClick();
+    state.currentScene = Math.max(0, Math.min(SCENES_META.length - 1, idx));
+    state.selectedStruct = null;
+    if (state.currentScene === 1) state.cutawayMode = true;
+    else if (state.currentScene === 0) state.cutawayMode = false;
+    document.getElementById("btn-cut-toggle").classList.toggle("active", state.cutawayMode);
+    applySceneContext();
+    syncAllUI();
+  }
+  function prevActivity() { selectScene(state.currentScene - 1); }
+  function nextActivity() { selectScene(state.currentScene + 1); }
+
+  function setCameraView(side) {
+    playClick();
+    state.camSide = side;
+    if (side === "ventral") {
+      state.cam.targetYaw = 0.14; state.cam.targetPitch = 0.10;
+    } else {
+      state.cam.targetYaw = Math.PI - 0.14; state.cam.targetPitch = 0.10;
+    }
+    document.getElementById("btn-cam-ventral").classList.toggle("active", side === "ventral");
+    document.getElementById("btn-cam-dorsal").classList.toggle("active", side === "dorsal");
+  }
+
+  function toggleCutaway() {
+    playClick();
+    state.cutawayMode = !state.cutawayMode;
+    document.getElementById("btn-cut-toggle").classList.toggle("active", state.cutawayMode);
+    applySceneContext();
+  }
+
+  function setMyoOpacity(val) {
+    state.myoOpacity = parseFloat(val);
+    if (myoVentMat) myoVentMat.opacity = state.myoOpacity;
+    if (myoAtriaMat) myoAtriaMat.opacity = state.myoOpacity;
+    const lbl = document.getElementById("op-val-lbl");
+    if (lbl) lbl.textContent = `${Math.round(state.myoOpacity * 100)}%`;
+  }
+
+  function setMicroZoom(z) {
+    playClick();
+    state.microZoom = z;
+    renderConsoleSubPanel();
+  }
+
+  function setMicroField(f) {
+    playClick();
+    state.microField = f;
+    state.microPanX = 0; state.microPanY = 0;
+    renderConsoleSubPanel();
+  }
+
+  function toggleSarcomereContract(val) {
+    playClick();
+    state.sarcomereContracted = val;
+    renderConsoleSubPanel();
+  }
+
+  function setSynthStep(st) {
+    playClick();
+    state.synthStep = Math.max(0, Math.min(6, st));
+    applySceneContext();
+    renderConsoleSubPanel();
+  }
+
+  function selectStructure(key) {
+    playClick();
+    state.selectedStruct = (state.selectedStruct === key) ? null : key;
+    updateStructureHighlights();
+    renderConsoleSubPanel();
+  }
+
+  function togglePauseResume() {
+    playClick();
+    state.simPaused = !state.simPaused;
+    const btnP = document.getElementById("btn-pause");
+    const btnPM = document.getElementById("btn-pause-main");
+    if (btnP) btnP.textContent = state.simPaused ? "▶" : "⏸";
+    if (btnPM) btnPM.textContent = state.simPaused ? "▶ Reprendre" : "⏸ Pause";
+  }
+
+  function resetSimulation() {
+    playClick();
+    state.simPhase = 0;
+    state.microPanX = 0; state.microPanY = 0;
+    state.sarcomereContracted = false;
+    resetCam();
+    renderConsoleSubPanel();
+  }
+  function restartSimulation() {
+    state.simPaused = false;
+    const btnP = document.getElementById("btn-pause");
+    const btnPM = document.getElementById("btn-pause-main");
+    if (btnP) btnP.textContent = "⏸";
+    if (btnPM) btnPM.textContent = "⏸ Pause";
+    resetSimulation();
+  }
+  function slowerSpeed() {
+    playClick();
+    state.speedIdx = Math.max(0, state.speedIdx - 1);
+    const btnS = document.getElementById("btn-speed");
+    if (btnS) btnS.textContent = `⏱ ${state.speeds[state.speedIdx]}×`;
+  }
+  function fasterSpeed() {
+    playClick();
+    state.speedIdx = Math.min(state.speeds.length - 1, state.speedIdx + 1);
+    const btnS = document.getElementById("btn-speed");
+    if (btnS) btnS.textContent = `⏱ ${state.speeds[state.speedIdx]}×`;
+  }
+  function cycleSpeed() {
+    playClick();
+    state.speedIdx = (state.speedIdx + 1) % state.speeds.length;
+    const btnS = document.getElementById("btn-speed");
+    if (btnS) btnS.textContent = `⏱ ${state.speeds[state.speedIdx]}×`;
+  }
+
+  function resetSimulation() {
+    playClick();
+    state.simPhase = 0;
+    state.microPanX = 0; state.microPanY = 0;
+    state.sarcomereContracted = false;
+    resetCam();
+    renderConsoleSubPanel();
+  }
+  function restartSimulation() {
+    state.simPaused = false;
+    document.getElementById("btn-pause").textContent = "⏸";
+    document.getElementById("btn-pause-main").textContent = "⏸ Pause";
+    resetSimulation();
+  }
+  function slowerSpeed() {
+    playClick();
+    state.speedIdx = Math.max(0, state.speedIdx - 1);
+    document.getElementById("btn-speed").textContent = `⏱ ${state.speeds[state.speedIdx]}×`;
+  }
+  function fasterSpeed() {
+    playClick();
+    state.speedIdx = Math.min(state.speeds.length - 1, state.speedIdx + 1);
+    document.getElementById("btn-speed").textContent = `⏱ ${state.speeds[state.speedIdx]}×`;
+  }
+  function cycleSpeed() {
+    playClick();
+    state.speedIdx = (state.speedIdx + 1) % state.speeds.length;
+    document.getElementById("btn-speed").textContent = `⏱ ${state.speeds[state.speedIdx]}×`;
+  }
+
+  function zoomCam(d) { playClick(); state.cam.targetDist = Math.max(2.3, Math.min(9.5, state.cam.targetDist + d)); }
+  function resetCam() {
+    state.cam.targetDist = 5.0;
+    setCameraView("ventral");
+  }
+
+  function bindSmoothOrbit(hostId, camState) {
+    const host = document.getElementById(hostId);
+    if (!host) return;
+    host.addEventListener("pointerdown", e => { camState.dragging = true; camState.px = e.clientX; camState.py = e.clientY; });
+    window.addEventListener("pointermove", e => {
+      if (!camState.dragging) return;
+      const dx = e.clientX - camState.px, dy = e.clientY - camState.py;
+      camState.px = e.clientX; camState.py = e.clientY;
+      camState.velYaw = -dx * 0.0085; camState.velPitch = dy * 0.0075;
+      camState.targetYaw += camState.velYaw;
+      camState.targetPitch = Math.max(-1.35, Math.min(1.35, camState.targetPitch + camState.velPitch));
+    });
+    window.addEventListener("pointerup", () => { camState.dragging = false; });
+    host.addEventListener("wheel", e => {
+      e.preventDefault();
+      camState.targetDist = Math.max(2.3, Math.min(9.5, camState.targetDist + e.deltaY * 0.004));
+    }, { passive: false });
+
+    // Déplacement interactif du champ d'observation du microscope optique (panneau droit)
+    const rightC = document.getElementById("tracks-canvas");
+    if (rightC) {
+      rightC.addEventListener("pointerdown", e => {
+        if (state.currentScene === 2) {
+          state.microDragging = true;
+          state.microPx = e.clientX; state.microPy = e.clientY;
+        }
+      });
+      window.addEventListener("pointermove", e => {
+        if (!state.microDragging || state.currentScene !== 2) return;
+        state.microPanX = Math.max(-120, Math.min(120, state.microPanX + (e.clientX - state.microPx)));
+        state.microPanY = Math.max(-120, Math.min(120, state.microPanY + (e.clientY - state.microPy)));
+        state.microPx = e.clientX; state.microPy = e.clientY;
+      });
+      window.addEventListener("pointerup", () => { state.microDragging = false; });
+    }
+  }
+
+  function updateCameraSmooth(cam, cState) {
+    if (!cState.dragging) {
+      cState.targetYaw += cState.velYaw;
+      cState.targetPitch = Math.max(-1.35, Math.min(1.35, cState.targetPitch + cState.velPitch));
+      cState.velYaw *= 0.88; cState.velPitch *= 0.88;
+    }
+    cState.yaw += (cState.targetYaw - cState.yaw) * 0.14;
+    cState.pitch += (cState.targetPitch - cState.pitch) * 0.14;
+    cState.dist += (cState.targetDist - cState.dist) * 0.14;
+    cam.position.x = Math.sin(cState.yaw) * Math.cos(cState.pitch) * cState.dist;
+    cam.position.y = Math.sin(cState.pitch) * cState.dist;
+    cam.position.z = Math.cos(cState.yaw) * Math.cos(cState.pitch) * cState.dist;
+    cam.lookAt(0, 0, 0);
+  }
+
+  function updateSyncedLabels() {
+    const ov = document.getElementById("left-labels-overlay");
+    if (!state.showLabels) { ov.innerHTML = ""; return; }
+    const host = document.getElementById("left-canvas-host");
+    const w = host.clientWidth || 380, h = host.clientHeight || 380;
+
+    const sc = state.currentScene;
+    let items = [];
+    if (sc === 0 || sc === 2 || (sc === 7 && state.synthStep >= 4)) {
+      items = [
+        { key: "ra", pos: new THREE.Vector3(-0.44, 0.44, 0.20), dx: -72, dy: -6, cls: "pink", txt: "Oreillette droite" },
+        { key: "la", pos: new THREE.Vector3(0.40, 0.46, 0.10), dx: 70, dy: -6, cls: "pink", txt: "Oreillette gauche" },
+        { key: "rv", pos: new THREE.Vector3(-0.40, -0.55, 0.35), dx: -72, dy: 12, cls: "pink", txt: "Ventricule droit" },
+        { key: "lv", pos: new THREE.Vector3(0.48, -0.65, 0.35), dx: 72, dy: 14, cls: "pink", txt: "Ventricule gauche" },
+        { key: "aorta", pos: new THREE.Vector3(0.18, 1.32, -0.08), dx: 64, dy: -16, cls: "pink", txt: "Aorte" },
+        { key: "pulm_art", pos: new THREE.Vector3(-0.02, 0.68, 0.36), dx: -68, dy: -22, cls: "blue", txt: "Artère pulmonaire" },
+        { key: "vena_cava", pos: new THREE.Vector3(-0.56, 1.25, -0.06), dx: -72, dy: -14, cls: "blue", txt: "Veine cave sup." },
+        { key: "wall_roi", pos: new THREE.Vector3(0.68, -0.42, 0.32), dx: 68, dy: -22, cls: "amber", txt: "🎯 Paroi ventriculaire" }
+      ];
+    } else if (sc === 1) {
+      items = [
+        { key: "septum", pos: new THREE.Vector3(0.04, -0.45, 0.10), dx: 0, dy: 24, cls: "pink", txt: "Cloison interventriculaire" },
+        { key: "tricuspid", pos: new THREE.Vector3(-0.34, 0.12, 0.08), dx: -74, dy: -8, cls: "amber", txt: "Valvule tricuspide" },
+        { key: "mitral", pos: new THREE.Vector3(0.32, 0.12, 0.08), dx: 74, dy: -8, cls: "amber", txt: "Valvule mitrale" },
+        { key: "sigmoid", pos: new THREE.Vector3(0.02, 0.24, 0.10), dx: 54, dy: -24, cls: "amber", txt: "Valvules sigmoïdes" },
+        { key: "chordae", pos: new THREE.Vector3(0.38, -0.45, 0.06), dx: 74, dy: 14, cls: "blue", txt: "Cordages & Piliers" },
+        { key: "lv", pos: new THREE.Vector3(0.78, -0.45, 0.08), dx: 72, dy: -22, cls: "pink", txt: "Paroi VG épaisse (12 mm)" },
+        { key: "rv", pos: new THREE.Vector3(-0.62, -0.42, 0.08), dx: -72, dy: 14, cls: "blue", txt: "Paroi VD mince (4 mm)" }
+      ];
+    } else if (sc === 3 || (sc === 7 && state.synthStep === 3)) {
+      items = [
+        { key: "cardiomyocyte", pos: new THREE.Vector3(0.85, 0.52, 0.15), dx: 56, dy: -22, cls: "pink", txt: "Ramification cellulaire" },
+        { key: "nucleus", pos: new THREE.Vector3(0, 0, 0.18), dx: 0, dy: -28, cls: "purple", txt: "Noyau central" },
+        { key: "intercalated", pos: new THREE.Vector3(1.65, 0.05, 0), dx: 54, dy: 20, cls: "amber", txt: "Disque intercalaire" }
+      ];
+    } else if (sc === 4 || (sc === 7 && state.synthStep === 2)) {
+      items = [
+        { key: "sarcolemma", pos: new THREE.Vector3(-1.3, 0.90, 0), dx: -52, dy: -16, cls: "blue", txt: "Sarcolemme" },
+        { key: "myofibril", pos: new THREE.Vector3(0.5, 0.42, 0.1), dx: 58, dy: -22, cls: "pink", txt: "Myofibrilles" },
+        { key: "mitochondria", pos: new THREE.Vector3(-0.8, -0.62, 0.25), dx: -54, dy: 20, cls: "purple", txt: "Mitochondries" },
+        { key: "sr_tubules", pos: new THREE.Vector3(0.95, 0.85, 0.2), dx: 58, dy: 18, cls: "blue", txt: "Tubules T & RS" }
+      ];
+    } else if (sc === 5 || (sc === 7 && state.synthStep <= 1)) {
+      items = [
+        { key: "z_line", pos: new THREE.Vector3(-1.55, 0.85, 0), dx: -44, dy: -16, cls: "amber", txt: "Strie Z" },
+        { key: "z_line", pos: new THREE.Vector3(1.55, 0.85, 0), dx: 44, dy: -16, cls: "amber", txt: "Strie Z" },
+        { key: "actin", pos: new THREE.Vector3(-1.10, -0.35, 0.2), dx: -48, dy: 22, cls: "blue", txt: "Actine (Bande I)" },
+        { key: "myosin", pos: new THREE.Vector3(0.0, 0.46, 0.1), dx: 0, dy: -28, cls: "pink", txt: "Myosine (Bande A)" },
+        { key: "h_zone", pos: new THREE.Vector3(0.0, -0.46, 0.1), dx: 0, dy: 26, cls: "purple", txt: "Zone H centrale" }
+      ];
+    } else if (sc === 6) {
+      items = [
+        { key: "fascia", pos: new THREE.Vector3(-0.08, 0.38, 0.35), dx: -68, dy: -22, cls: "amber", txt: "Fascia adherens" },
+        { key: "desmosome", pos: new THREE.Vector3(0.08, -0.35, 0.35), dx: -68, dy: 22, cls: "purple", txt: "Desmosomes" },
+        { key: "gap_junction", pos: new THREE.Vector3(0.0, 0.02, 0.48), dx: 74, dy: 0, cls: "blue", txt: "Jonctions communicantes" }
+      ];
+    }
+
+    let lines = "", tags = "";
+    items.forEach(it => {
+      const v = it.pos.clone().project(camera);
+      if (v.z >= 1) return;
+      const px = (v.x * 0.5 + 0.5) * w, py = (-v.y * 0.5 + 0.5) * h;
+      const lx = Math.max(68, Math.min(w - 68, px + it.dx));
+      const ly = Math.max(38, Math.min(h - 44, py + it.dy));
+      lines += `<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#ffffff" stroke-width="2" stroke-dasharray="4 2"/>`;
+      tags += `<div class="tag-3d ${it.cls} ${state.selectedStruct===it.key?'active-tag':''}" style="left:${lx.toFixed(1)}px; top:${ly.toFixed(1)}px;" onclick="selectStructure('${it.key}')">${it.txt}</div>`;
+    });
+    ov.innerHTML = `<svg class="tag-leader-svg">${lines}</svg>${tags}`;
+  }
+
+  function handleResize() {
+    const host = document.getElementById("left-canvas-host");
+    if (host && renderer && camera && host.clientWidth > 0) {
+      camera.aspect = host.clientWidth / host.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(host.clientWidth, host.clientHeight);
+    }
+  }
+
+  function setViewMode(mode) {
+    playClick();
+    state.viewMode = mode;
+    const grid = document.getElementById("dual-stage-grid");
+    const pL = document.getElementById("pane-left"), pR = document.getElementById("pane-right");
+    document.getElementById("btn-view-both").classList.toggle("active", mode === "both");
+    document.getElementById("btn-view-left").classList.toggle("active", mode === "left");
+    document.getElementById("btn-view-right").classList.toggle("active", mode === "right");
+    if (mode === "both") { grid.classList.add("split-mode"); pL.style.display = "block"; pR.style.display = "block"; }
+    else if (mode === "left") { grid.classList.remove("split-mode"); pL.style.display = "block"; pR.style.display = "none"; }
+    else { grid.classList.remove("split-mode"); pL.style.display = "none"; pR.style.display = "block"; }
+    setTimeout(handleResize, 40);
+  }
+
+  function renderScaleTrackerBar() {
+    const el = document.getElementById("scale-tracker-bar");
+    if (el) el.innerHTML = "";
+  }
+
+  function renderSceneStrip() {
+    document.getElementById("scene-strip").innerHTML = SCENES_META.map((m, idx) => `
+      <button class="scene-pill ${idx === state.currentScene ? 'active' : ''} ${state.learnChecked[idx] ? 'done' : ''}" onclick="selectScene(${idx})">
+        ${m.tab} ${state.learnChecked[idx] ? '✓' : ''}
+      </button>
+    `).join("");
+  }
+
+  function renderConsoleSubPanel() {
+    const panel = document.getElementById("console-sub-panel");
+    const sInfo = state.selectedStruct ? STRUCTURES_INFO[state.selectedStruct] : null;
+    const sc = state.currentScene;
+    let controlsHtml = "", statusHtml = "";
+
+    if (sc === 0 || sc === 1) {
+      controlsHtml = `
+        <div class="slider-header"><span>❤️ Exploration anatomique • Opacité paroi : <strong id="op-val-lbl">${Math.round(state.myoOpacity * 100)}%</strong></span></div>
+        <input type="range" class="op-slider" min="0.25" max="1.0" step="0.03" value="${state.myoOpacity}" oninput="setMyoOpacity(this.value)">
+        <div class="laws-quick-row">
+          <button class="law-chip ${sc===0?'active':''}" onclick="selectScene(0)">👁️ Vue externe (4 cavités & vaisseaux)</button>
+          <button class="law-chip ${sc===1?'active':''}" onclick="selectScene(1)">🔪 Coupe interne (Cloisons & Valvules)</button>
+          <button class="law-chip next-scale" onclick="selectScene(2)">🔬 Zoomer dans la paroi ventriculaire ➔</button>
+        </div>
+      `;
+      statusHtml = sc === 0
+        ? "Clique sur une cavité, un vaisseau ou la cible jaune 🎯 sur la paroi du ventricule gauche pour explorer sa structure interne."
+        : "Coupe anatomique : observe les 4 cavités, les cloisons étanches, les valvules (tricuspide, mitrale, sigmoïdes) et la paroi du VG (~12 mm) 3× plus épaisse que celle du VD (~4 mm).";
+    } else if (sc === 2) {
+      controlsHtml = `
+        <div class="slider-header"><span>🔬 Microscope optique (Préparation histologique)</span></div>
+        <div class="laws-quick-row">
+          <button class="law-chip ${state.microZoom===1?'active':''}" onclick="setMicroZoom(1)">🔍 ×100</button>
+          <button class="law-chip ${state.microZoom===2?'active':''}" onclick="setMicroZoom(2)">🔍 ×400</button>
+          <button class="law-chip ${state.microZoom===3?'active':''}" onclick="setMicroZoom(3)">🔍 ×1000</button>
+          <button class="law-chip ${state.microField===0?'active':''}" onclick="setMicroField(0)">↔ Coupe longitudinale</button>
+          <button class="law-chip ${state.microField===1?'active':''}" onclick="setMicroField(1)">⊙ Coupe transversale</button>
+          <button class="law-chip next-scale" onclick="selectScene(3)">🧬 Isoler une cellule en 3D ➔</button>
+        </div>
+      `;
+      statusHtml = "Au microscope optique, on distingue des cellules allongées, ramifiées en réseau, à noyau central et striation transversale (sans voir les myofilaments).";
+    } else if (sc === 3) {
+      controlsHtml = `
+        <div class="slider-header"><span>🧬 Échelle 3 : Cellule musculaire cardiaque (Cardiomyocyte)</span></div>
+        <div class="laws-quick-row">
+          <button class="law-chip" onclick="selectStructure('cardiomyocyte')">🌿 Ramifications</button>
+          <button class="law-chip" onclick="selectStructure('nucleus')">🟣 Noyau central</button>
+          <button class="law-chip" onclick="selectStructure('intercalated')">🟡 Disques intercalaires</button>
+          <button class="law-chip next-scale" onclick="selectScene(4)">⚡ Pénétrer dans les myofibrilles (ME) ➔</button>
+        </div>
+      `;
+      statusHtml = "L'isolement est uniquement visuel : en réalité, les cardiomyocytes restent reliés mécaniquement et électriquement aux cellules voisines par les disques intercalaires.";
+    } else if (sc === 4) {
+      controlsHtml = `
+        <div class="slider-header"><span>⚡ Échelle 4 : Ultrastructure cellulaire (Reconstruction ME)</span></div>
+        <div class="laws-quick-row">
+          <button class="law-chip" onclick="selectStructure('sarcolemma')">🔵 Sarcolemme</button>
+          <button class="law-chip" onclick="selectStructure('myofibril')">🔴 Myofibrilles</button>
+          <button class="law-chip" onclick="selectStructure('mitochondria')">🟣 Mitochondries</button>
+          <button class="law-chip" onclick="selectStructure('sr_tubules')">💠 Tubules T & RS</button>
+          <button class="law-chip next-scale" onclick="selectScene(5)">🔩 Zoomer sur un sarcomère ➔</button>
+        </div>
+      `;
+      statusHtml = "Le sarcoplasme est rempli de myofibrilles striées entourées de très nombreuses mitochondries (ATP) et de tubules T / réticulum sarcoplasmique (Ca²⁺).";
+    } else if (sc === 5) {
+      controlsHtml = `
+        <div class="slider-header"><span>🔩 Échelles 5 &amp; 6 : Sarcomère &amp; Myofilaments (Actine / Myosine)</span></div>
+        <div class="laws-quick-row">
+          <button class="law-chip ${!state.sarcomereContracted?'active':''}" onclick="toggleSarcomereContract(false)">↔ Sarcomère relâché</button>
+          <button class="law-chip warn ${state.sarcomereContracted?'active':''}" onclick="toggleSarcomereContract(true)">🤏 Sarcomère contracté</button>
+          <button class="law-chip" onclick="selectStructure('z_line')">🟡 Stries Z</button>
+          <button class="law-chip" onclick="selectStructure('actin')">🔵 Actine (Bande I)</button>
+          <button class="law-chip" onclick="selectStructure('myosin')">🔴 Myosine (Bande A)</button>
+          <button class="law-chip next-scale" onclick="selectScene(6)">🔗 Voir les disques intercalaires ➔</button>
+        </div>
+      `;
+      statusHtml = "Le sarcomère (entre deux stries Z) est l'unité contractile répétée le long de chaque myofibrille : lors de la contraction, l'actine glisse entre la myosine.";
+    } else if (sc === 6) {
+      controlsHtml = `
+        <div class="slider-header"><span>🔗 Scène spéciale : Disques intercalaires (Strie scalariforme)</span></div>
+        <div class="laws-quick-row">
+          <button class="law-chip" onclick="selectStructure('fascia')">🟠 Fascia adherens</button>
+          <button class="law-chip" onclick="selectStructure('desmosome')">🟣 Desmosomes</button>
+          <button class="law-chip" onclick="selectStructure('gap_junction')">🔵 Jonctions communicantes</button>
+          <button class="law-chip next-scale" onclick="selectScene(7)">🏗️ Synthèse : Reconstruire le cœur ➔</button>
+        </div>
+      `;
+      statusHtml = "Les disques intercalaires unissent mécaniquement (fascia adherens, desmosomes) et électriquement (jonctions communicantes) les cardiomyocytes pour une contraction coordonnée.";
+    } else {
+      const SYNTH_NAMES = [
+        "1. Myofilaments (Actine & Myosine)",
+        "2. Sarcomère (Unité contractile entre 2 stries Z)",
+        "3. Myofibrille & Organites (ME)",
+        "4. Cellule musculaire cardiaque (Cardiomyocyte)",
+        "5. Tissu musculaire cardiaque (Réseau ramifié)",
+        "6. Paroi cardiaque (Myocarde ventriculaire)",
+        "7. Cœur entier (Organe complet à 4 cavités)"
+      ];
+      controlsHtml = `
+        <div class="slider-header"><span>🏗️ Reconstruction ascendante : Étape ${state.synthStep + 1} / 7</span></div>
+        <div style="font-size:0.78rem; font-weight:900; color:#0284c7; margin-bottom:4px;">${SYNTH_NAMES[state.synthStep]}</div>
+        <div class="laws-quick-row">
+          <button class="law-chip" onclick="setSynthStep(${state.synthStep - 1})" ${state.synthStep===0?'disabled':''}>⬅ Échelle inférieure</button>
+          <button class="law-chip next-scale" onclick="setSynthStep(${state.synthStep + 1})" ${state.synthStep===6?'disabled':''}>Assembler l'échelle supérieure ➔</button>
+        </div>
+      `;
+      statusHtml = "Parcours le trajet inverse des myofilaments jusqu'au cœur entier pour vérifier comment chaque niveau structural s'intègre dans le niveau supérieur.";
+    }
+
+    panel.innerHTML = `
+      <div>${controlsHtml}</div>
+      <div class="obs-readout">
+        ${sInfo ? `<strong>🔍 ${sInfo.name} :</strong> ${sInfo.desc}<br>` : ""}
+        <strong>📍 Observation :</strong> ${statusHtml}
+      </div>
+    `;
+  }
+
+  function syncAllUI() {
+    const sc = state.currentScene;
+    document.getElementById("stage-title").textContent = SCENES_META[sc].title;
+    document.getElementById("badge-left").textContent = SCENES_META[sc].badge;
+    document.getElementById("badge-right").textContent = sc === 2 ? "🔬 Microscope optique (Histologie)" : "🧭 Repère continu des 6 échelles";
+    document.getElementById("btn-prev").disabled = (sc === 0);
+    document.getElementById("btn-next").disabled = (sc === SCENES_META.length - 1);
+    document.getElementById("progress-fill").style.width = `${((sc + 1) / SCENES_META.length) * 100}%`;
+    renderScaleTrackerBar();
+    renderSceneStrip();
+    renderConsoleSubPanel();
+    if (state.activeTab === "learn") { renderLearnCard(); renderActivitiesCard(); }
+  }
+
+  // =========================================================================
+  // 7. ONGLET APPRENDRE (DÉMARCHE D'INVESTIGATION EN 8 ÉTAPES)
+  // =========================================================================
+  const INQUIRY_DATA = [
+    {
+      phase: "ACTIVITÉ 1 • SCÈNE 1 : ANATOMIE EXTERNE DU CŒUR",
+      title: "Décrire l'organisation externe du cœur humain et ses gros vaisseaux",
+      situation: "Le cœur propulse le sang dans deux circulations distinctes (pulmonaire et générale). Comment est-il organisé extérieurement ?",
+      support: "Modèle 3D interactif du cœur entier (rotation 360°, vues antérieure et postérieure, repère de la paroi ventriculaire).",
+      hypoQ: "Hypothèse : Comment les vaisseaux sanguins s'organisent-ils autour des cavités du cœur ?",
+      hypoOpts: [
+        "Les veines arrivent aux oreillettes (veines caves à droite, veines pulmonaires à gauche) tandis que les artères partent des ventricules (artère pulmonaire à droite, aorte à gauche).",
+        "Tous les vaisseaux arrivent et partent uniquement du ventricule droit."
+      ],
+      protocol: "Fais tourner le cœur à 360° (vues Antérieure et Postérieure) et clique sur chaque structure : oreillettes, ventricules, aorte, artère pulmonaire, veines caves et veines pulmonaires.",
+      question: "Quel vaisseau part du ventricule gauche pour distribuer le sang oxygéné à tout l'organisme ?",
+      opts: [
+        "L'aorte (qui forme la crosse aortique au sommet du cœur).",
+        "La veine cave supérieure."
+      ],
+      ok: 0,
+      hint1: "💡 Indice 1 : Observe le gros vaisseau rouge vif qui émerge du ventricule gauche et décrit une crosse.",
+      hint2: "💡 Indice 2 : Les artères partent toujours des ventricules ; les veines arrivent aux oreillettes.",
+      conclusion: "Le cœur comprend 4 cavités externes visibles (2 oreillettes supérieures, 2 ventricules inférieurs) reliées aux veines caves, aux veines pulmonaires, à l'artère pulmonaire et à l'aorte."
+    },
+    {
+      phase: "ACTIVITÉ 1 • SCÈNE 2 : ANATOMIE INTERNE (COUPE)",
+      title: "Explorer l'organisation interne du cœur et comparer l'épaisseur des parois",
+      situation: "Comment le cœur empêche-t-il le mélange entre sang oxygéné et sang pauvre en O₂, et assure-t-il un sens unique de circulation ?",
+      support: "Coupe anatomique 3D du cœur révélant les 4 cavités, les cloisons, les valvules, les cordages tendineux et les piliers.",
+      hypoQ: "Hypothèse : Quelle différence existe entre la paroi du ventricule droit et celle du ventricule gauche ?",
+      hypoOpts: [
+        "La paroi du ventricule gauche est beaucoup plus épaisse (~12 mm) que celle du ventricule droit (~4 mm) car il propulse le sang dans tout le corps.",
+        "La paroi du ventricule droit est plus épaisse que celle du ventricule gauche."
+      ],
+      protocol: "Observe la coupe anatomique 3D et sélectionne la cloison interventriculaire, les valvules tricuspide, mitrale et sigmoïdes, les cordages tendineux et les parois ventriculaires.",
+      question: "Quel est le rôle des valvules cardiaques (tricuspide, mitrale, sigmoïdes) ?",
+      opts: [
+        "Imposer un sens unique à la circulation du sang (oreillettes → ventricules → artères) et empêcher tout reflux.",
+        "Mélanger le sang du cœur droit et du cœur gauche."
+      ],
+      ok: 0,
+      hint1: "💡 Indice 1 : Les cordages tendineux et les piliers musculaires retiennent les valvules tricuspide et mitrale pour éviter leur retournement.",
+      hint2: "💡 Indice 2 : Les cloisons interauriculaire et interventriculaire séparent hermétiquement cœur droit et cœur gauche.",
+      conclusion: "Le cœur est un double pompe cloisonnée dont les valvules imposent un sens unique au sang et dont la paroi du ventricule gauche est ~3 fois plus épaisse que celle du ventricule droit."
+    },
+    {
+      phase: "ACTIVITÉ 2 • SCÈNE 3 : MICROSCOPE OPTIQUE (TISSU)",
+      title: "Observer la structure microscopique du tissu musculaire cardiaque au microscope optique",
+      situation: "En zoomant dans la région sélectionnée de la paroi ventriculaire, quelle organisation cellulaire observe-t-on au microscope optique ?",
+      support: "Simulation histologique interactive (grossissements ×100, ×400, ×1000 et déplacement du champ).",
+      hypoQ: "Hypothèse : À quoi ressemblent les cellules du muscle cardiaque au microscope optique ?",
+      hypoOpts: [
+        "Ce sont des cellules allongées, ramifiées en réseau, possédant un noyau central et une striation transversale.",
+        "Ce sont des cellules sphériques totalement isolées les unes des autres sans striation."
+      ],
+      protocol: "Passe du grossissement ×100 à ×400 puis ×1000, déplace le champ d'observation et compare la coupe longitudinale et la coupe transversale.",
+      question: "Quels caractères permettent d'identifier les cellules musculaires cardiaques au microscope optique ?",
+      opts: [
+        "Leur forme allongée et ramifiée, leur noyau généralement central, leur striation transversale et leurs disques intercalaires.",
+        "La visibilité directe des molécules d'actine et de myosine."
+      ],
+      ok: 0,
+      hint1: "💡 Indice 1 : Au grossissement ×400 et ×1000, observe les noyaux centraux violets et les fines stries transversales.",
+      hint2: "💡 Indice 2 : Le microscope optique ne permet pas de résoudre les myofilaments individuels (réservés au microscope électronique).",
+      conclusion: "Au microscope optique, le myocarde est un tissu formé de cellules allongées, ramifiées, striées transversalement, à noyau central et reliées par des disques intercalaires."
+    },
+    {
+      phase: "ACTIVITÉ 2 • SCÈNE 4 : CELLULE CARDIAQUE EN 3D",
+      title: "Comprendre l'organisation tridimensionnelle d'un cardiomyocyte dans son réseau",
+      situation: "Comment chaque cellule cardiaque s'articule-t-elle avec ses voisines dans l'espace ?",
+      support: "Modèle 3D d'une cellule musculaire cardiaque avec ses ramifications et ses disques intercalaires.",
+      hypoQ: "Hypothèse : Les cellules cardiaques fonctionnent-elles comme des éléments indépendants ?",
+      hypoOpts: [
+        "Non, elles sont ramifiées et reliées bout à bout par des disques intercalaires assurant un fonctionnement coordonné.",
+        "Oui, chaque cellule bat indépendamment sans lien avec ses voisines."
+      ],
+      protocol: "Fais tourner la cellule 3D et clique sur ses ramifications, son noyau central et ses disques intercalaires.",
+      question: "Pourquoi les cellules cardiaques présentent-elles des ramifications et des disques intercalaires ?",
+      opts: [
+        "Pour former un réseau continu mécaniquement solidaire et électriquement couplé.",
+        "Pour empêcher le passage de l'excitation électrique."
+      ],
+      ok: 0,
+      hint1: "💡 Indice 1 : Observe les disques jaunes aux extrémités des branches reliant la cellule aux cellules voisines translucides.",
+      hint2: "💡 Indice 2 : L'isolement sur le modèle est purement pédagogique pour bien voir le volume d'une cellule.",
+      conclusion: "Le cardiomyocyte est une cellule ramifiée à noyau central intégrée dans un réseau grâce aux disques intercalaires."
+    },
+    {
+      phase: "ACTIVITÉ 2 • SCÈNE 5 : ULTRASTRUCTURE (MICROSCOPE ÉLECTRONIQUE)",
+      title: "Pénétrer dans la cellule cardiaque : myofibrilles et organites (ME)",
+      situation: "À plus fort grossissement (microscope électronique), que contient le sarcoplasme d'une cellule musculaire cardiaque ?",
+      support: "Reconstruction 3D de l'ultrastructure intracellulaire (sarcolemme, myofibrilles, mitochondries, tubules T, réticulum sarcoplasmique).",
+      hypoQ: "Hypothèse : Quels éléments remplissent le sarcoplasme pour assurer la contraction continue du cœur ?",
+      hypoOpts: [
+        "Des faisceaux de myofibrilles striées entourés de nombreuses mitochondries (énergie) et de tubules T / réticulum sarcoplasmique.",
+        "Uniquement de l'eau sans aucun organite."
+      ],
+      protocol: "Sélectionne le sarcolemme, les myofibrilles, les mitochondries et les tubules T / réticulum sarcoplasmique.",
+      question: "Pourquoi le sarcoplasme des cellules cardiaques est-il très riche en mitochondries ?",
+      opts: [
+        "Parce que le muscle cardiaque se contracte sans arrêt toute la vie et nécessite une production continue d'énergie (ATP).",
+        "Parce que les mitochondries stockent le sang."
+      ],
+      ok: 0,
+      hint1: "💡 Indice 1 : Repère les organites violets allongés (mitochondries) intercalés entre les cylindres striés (myofibrilles).",
+      hint2: "💡 Indice 2 : Les tubules T conduisent l'onde électrique vers le réticulum sarcoplasmique qui libère le calcium.",
+      conclusion: "Au microscope électronique, la cellule cardiaque renferme des myofibrilles striées entourées de nombreuses mitochondries, de tubules T et du réticulum sarcoplasmique."
+    },
+    {
+      phase: "ACTIVITÉ 2 • SCÈNE 6 : SARCOMÈRE & MYOFILAMENTS",
+      title: "Découvrir l'organisation du sarcomère et des myofilaments d'actine et de myosine",
+      situation: "Quelle est l'unité contractile élémentaire qui se répète le long de chaque myofibrille ?",
+      support: "Modèle 3D détaillé d'un sarcomère (stries Z, actine, myosine, bande A, bande I, zone H) avec simulation de contraction.",
+      hypoQ: "Hypothèse : Comment les filaments d'actine et de myosine sont-ils disposés dans le sarcomère ?",
+      hypoOpts: [
+        "Les filaments fins d'actine sont fixés aux stries Z (bande I) et chevauchent partiellement les filaments épais de myosine centraux (bande A).",
+        "L'actine et la myosine sont mélangées au hasard sans limites."
+      ],
+      protocol: "Sélectionne les stries Z, l'actine, la myosine et la zone H, puis clique sur « 🤏 Sarcomère contracté » pour observer le raccourcissement.",
+      question: "Qu'est-ce qu'un sarcomère ?",
+      opts: [
+        "L'unité structurale et fonctionnelle contractile d'une myofibrille, délimitée par deux stries Z successives.",
+        "L'ensemble de l'oreillette droite."
+      ],
+      ok: 0,
+      hint1: "💡 Indice 1 : La bande I claire contient uniquement de l'actine ; la bande A sombre correspond à la longueur de la myosine.",
+      hint2: "💡 Indice 2 : Lors de la contraction, les filaments d'actine glissent entre les filaments de myosine et rapprochent les deux stries Z.",
+      conclusion: "Chaque myofibrille est formée d'une succession de sarcomères (entre deux stries Z) où le glissement des filaments fins d'actine entre les filaments épais de myosine assure la contraction."
+    },
+    {
+      phase: "SCÈNE SPÉCIALE 7 • LES DISQUES INTERCALAIRES",
+      title: "Comprendre le double rôle mécanique et électrique des disques intercalaires",
+      situation: "Comment des millions de cellules cardiaques se contractent-elles de façon solidaire sans se déchirer ?",
+      support: "Modèle 3D d'un disque intercalaire reliant deux cardiomyocytes (fascia adherens, desmosomes, jonctions communicantes).",
+      hypoQ: "Hypothèse : Quelles jonctions composent un disque intercalaire ?",
+      hypoOpts: [
+        "Des jonctions d'ancrage mécanique (fascia adherens et desmosomes) et des jonctions communicantes permettant le passage de l'excitation électrique.",
+        "Uniquement du tissu osseux rigide."
+      ],
+      protocol: "Clique sur le fascia adherens, les desmosomes et les jonctions communicantes.",
+      question: "Quel est le rôle des jonctions communicantes (gap junctions) dans le disque intercalaire ?",
+      opts: [
+        "Permettre la communication électrique rapide d'une cellule cardiaque à la cellule voisine.",
+        "Empêcher toute communication entre les cellules."
+      ],
+      ok: 0,
+      hint1: "💡 Indice 1 : Fascia adherens et desmosomes assurent la cohésion mécanique et la résistance aux tensions.",
+      hint2: "💡 Indice 2 : Les jonctions communicantes assurent la synchronisation électrique du myocarde.",
+      conclusion: "Les disques intercalaires associent cohésion mécanique (fascia adherens, desmosomes) et couplage électrique (jonctions communicantes)."
+    },
+    {
+      phase: "SCÈNE DE SYNTHÈSE 8 • RECONSTRUIRE LE CŒUR",
+      title: "Synthèse : Reconstruire le cœur des myofilaments jusqu'à l'organe entier",
+      situation: "Peux-tu parcourir le chemin inverse pour relier chaque structure microscopique à l'organe entier ?",
+      support: "Assembleur interactif en 7 étapes (Myofilaments → Sarcomère → Myofibrille → Cellule → Tissu → Paroi → Cœur entier).",
+      hypoQ: "Hypothèse : Quelle est la hiérarchie exacte d'organisation du muscle cardiaque ?",
+      hypoOpts: [
+        "Myofilaments → Sarcomère → Myofibrille → Cellule cardiaque → Tissu musculaire → Paroi cardiaque → Cœur entier.",
+        "Cœur entier → Sarcomère → Cellule → Myofibrille."
+      ],
+      protocol: "Clique sur « Assembler l'échelle supérieure ➔ » dans la console pour remonter progressivement jusqu'au cœur entier.",
+      question: "Dans quelle structure se trouvent directement les sarcomères ?",
+      opts: [
+        "Dans les myofibrilles (qui elles-mêmes occupent le sarcoplasme des cellules musculaires cardiaques).",
+        "À l'extérieur du cœur, dans l'aorte."
+      ],
+      ok: 0,
+      hint1: "💡 Indice 1 : Les myofilaments (actine/myosine) forment le sarcomère ; les sarcomères alignés forment la myofibrille.",
+      hint2: "💡 Indice 2 : Les cellules cardiaques forment le tissu musculaire de la paroi du cœur.",
+      conclusion: "Le cœur s'organise selon une hiérarchie continue : Myofilaments → Sarcomère → Myofibrille → Cellule cardiaque → Tissu musculaire → Paroi cardiaque → Cœur entier."
+    }
+  ];
+
+  function pickHypo(actIdx, optIdx) { playClick(); state.learnHypo[actIdx] = optIdx; renderActivitiesCard(); }
+  function answerInquiry(actIdx, optIdx) {
+    state.learnInputs[actIdx] = optIdx;
+    if (optIdx === INQUIRY_DATA[actIdx].ok) { state.learnChecked[actIdx] = true; playSuccess(); }
+    else playError();
+    renderSceneStrip(); renderActivitiesCard();
+  }
+  function requestHint(actIdx) {
+    playClick(); state.learnHints[actIdx] = Math.min(2, (state.learnHints[actIdx] || 0) + 1);
+    renderActivitiesCard();
+  }
+
+  function renderLearnCard() {
+    const sc = state.currentScene, item = INQUIRY_DATA[sc];
+    document.getElementById("learn-card").innerHTML = `
+      <span class="badge-phase">${item.phase} • Scène ${sc + 1} / ${SCENES_META.length}</span>
+      <h2 style="font-size:0.98rem; font-weight:900; color:#0f293a; margin-bottom:6px;">${item.title}</h2>
+      <div class="act-block act-pb" style="margin-bottom:6px;"><span class="act-label">1. Situation de départ</span>${item.situation}</div>
+      <div class="act-block act-obs" style="margin-bottom:0;"><span class="act-label">2. Présentation du support</span>${item.support}</div>
+    `;
+  }
+
+  function renderActivitiesCard() {
+    const sc = state.currentScene, item = INQUIRY_DATA[sc];
+    const hypoPicked = state.learnHypo[sc];
+    const hintLvl = state.learnHints[sc] || 0, solved = Boolean(state.learnChecked[sc]);
+    const picked = state.learnInputs[sc];
+
+    document.getElementById("activities-container").innerHTML = `
+      <div style="background:#f1f5f9; border-bottom:1.5px solid #cbd5e1; padding:8px 12px; font-size:0.83rem; font-weight:900; color:#0f293a;">
+        🔬 Démarche d'investigation scientifique
+      </div>
+      <div style="padding:11px 12px;">
+        <div style="background:#fffbeb; border:1px solid #fcd34d; border-radius:9px; padding:9px 11px; margin-bottom:8px;">
+          <span class="act-label">3. Temps de réflexion &amp; Hypothèse</span>
+          <div style="font-weight:800; color:#78350f; font-size:0.82rem; margin-bottom:6px;">${item.hypoQ}</div>
+          ${item.hypoOpts.map((opt, idx) => `
+            <button class="opt-btn ${hypoPicked===idx ? 'ok' : ''}" style="padding:7px 10px; font-size:0.8rem;" onclick="pickHypo(${sc}, ${idx})">
+              ${hypoPicked===idx ? '📝' : '○'} ${opt}
+            </button>
+          `).join("")}
+        </div>
+        <div class="act-block act-obs"><span class="act-label">4. Observation &amp; Description des structures</span>${item.protocol}</div>
+        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:9px; padding:9px 11px; margin-bottom:8px;">
+          <span class="act-label">5. Exploitation des observations</span>
+          <div style="font-weight:800; color:#0f293a; font-size:0.83rem; margin-bottom:7px;">❓ ${item.question}</div>
+          ${item.opts.map((opt, idx) => `
+            <button class="opt-btn ${picked===idx ? (idx===item.ok?'ok':'ko') : ''}" style="padding:8px 10px; font-size:0.81rem;" onclick="answerInquiry(${sc}, ${idx})">
+              ${picked===idx ? (idx===item.ok?'✅':'❌') : '○'} ${opt}
+            </button>
+          `).join("")}
+          <button class="law-chip" onclick="requestHint(${sc})">💡 Demander un indice (${hintLvl}/2)</button>
+        </div>
+        ${hintLvl >= 1 ? `<div class="act-block act-hint">${item.hint1}${hintLvl >= 2 ? `<br><br>${item.hint2}` : ""}</div>` : ""}
+        ${solved ? `<div class="act-block act-conc"><span class="act-label">6. Explication scientifique &amp; Conclusion</span>✅ ${item.conclusion}</div>` : ""}
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 8. ONGLET QUESTIONS (24 QUESTIONS VARIÉES CORRIGÉES)
+  // =========================================================================
+  const QUIZ_24 = [
+    { sc: 0, type: "QCM", q: "Combien de cavités possède le cœur humain ?", opts: ["4 cavités : 2 oreillettes supérieures et 2 ventricules inférieurs", "2 cavités : 1 oreillette et 1 ventricule", "3 cavités : 2 oreillettes et 1 ventricule unique"], ok: 0, exp: "Le cœur des mammifères est divisé en 4 cavités : oreillette droite, oreillette gauche, ventricule droit et ventricule gauche." },
+    { sc: 0, type: "QCM", q: "Quels vaisseaux ramènent le sang pauvre en dioxygène vers l'oreillette droite ?", opts: ["Les veines caves supérieure et inférieure", "Les quatre veines pulmonaires", "L'aorte et l'artère pulmonaire"], ok: 0, exp: "Les veines caves supérieure et inférieure débouchent dans l'oreillette droite." },
+    { sc: 0, type: "QCM", q: "Quel vaisseau part du ventricule droit pour conduire le sang vers les poumons ?", opts: ["L'artère pulmonaire (tronc pulmonaire)", "L'aorte", "La veine cave inférieure"], ok: 0, exp: "L'artère pulmonaire naît du ventricule droit et se divise vers les deux poumons." },
+    { sc: 0, type: "QCM", q: "Quels vaisseaux ramènent le sang riche en dioxygène des poumons vers l'oreillette gauche ?", opts: ["Les quatre veines pulmonaires", "Les veines caves", "Les artères coronaires"], ok: 0, exp: "Les 4 veines pulmonaires débouchent dans l'oreillette gauche." },
+    { sc: 1, type: "Vrai / Faux", q: "VRAI ou FAUX : La paroi du ventricule droit est plus épaisse que celle du ventricule gauche.", opts: ["Faux : la paroi du ventricule gauche (~12 mm) est environ 3 fois plus épaisse que celle du ventricule droit (~4 mm)", "Vrai : le ventricule droit a la paroi la plus épaisse"], ok: 0, exp: "Le ventricule gauche doit propulser le sang dans toute la circulation générale, ce qui exige une paroi musculaire très épaisse." },
+    { sc: 1, type: "Identification", q: "Comment s'appelle la valvule située entre l'oreillette gauche et le ventricule gauche ?", opts: ["La valvule mitrale (ou bicuspide)", "La valvule tricuspide", "La valvule sigmoïde pulmonaire"], ok: 0, exp: "La valvule mitrale sépare l'oreillette gauche du ventricule gauche ; la tricuspide est à droite." },
+    { sc: 1, type: "Association", q: "Quel est le rôle des cordages tendineux et des piliers musculaires ?", opts: ["Retenir les valvules auriculoventriculaires pour empêcher leur retournement lors de la contraction des ventricules", "Produire l'influx électrique du cœur", "Oxygéner directement le sang"], ok: 0, exp: "Les piliers et cordages maintiennent fermées les valvules tricuspide et mitrale pendant la systole ventriculaire." },
+    { sc: 1, type: "QCM", q: "Quelle structure empêche le mélange entre le sang du cœur droit et celui du cœur gauche ?", opts: ["Les cloisons interauriculaire et interventriculaire", "Les valvules sigmoïdes", "Les veines pulmonaires"], ok: 0, exp: "La cloison cardiaque (septum) est totalement étanche chez l'individu sain." },
+    { sc: 2, type: "Microscope optique", q: "Quelle est la forme caractéristique des cellules musculaires cardiaques vues au microscope optique ?", opts: ["Allongées, cylindriques et ramifiées en réseau", "Sphériques et lisses", "Étoilées avec de longs axones"], ok: 0, exp: "Les cardiomyocytes sont allongés et présentent des ramifications qui les relient en réseau." },
+    { sc: 2, type: "Microscope optique", q: "Où est situé le noyau dans une cellule musculaire cardiaque ?", opts: ["En position généralement centrale", "Toujours collé contre la membrane plasmique", "Les cellules cardiaques n'ont aucun noyau"], ok: 0, exp: "Contrairement aux fibres squelettiques à noyaux périphériques, le cardiomyocyte possède un noyau central." },
+    { sc: 2, type: "Vrai / Faux", q: "VRAI ou FAUX : Au microscope optique, on peut voir directement les filaments d'actine et de myosine.", opts: ["Faux : on voit la striation transversale globale, mais les myofilaments ne sont visibles qu'au microscope électronique", "Vrai : on les voit dès le grossissement ×100"], ok: 0, exp: "La résolution du microscope optique ne permet pas de distinguer les myofilaments individuels." },
+    { sc: 3, type: "Complétion", q: "Complète : « Les cellules musculaires cardiaques sont reliées bout à bout par des __________. »", opts: ["disques intercalaires (stries scalariformes)", "valvules sigmoïdes", "artères coronaires"], ok: 0, exp: "Les disques intercalaires assurent la liaison mécanique et électrique entre cardiomyocytes." },
+    { sc: 4, type: "Ultrastructure", q: "Comment appelle-t-on la membrane plasmique d'une cellule musculaire cardiaque ?", opts: ["Le sarcolemme", "Le sarcomère", "La strie Z"], ok: 0, exp: "Le sarcolemme entoure le sarcoplasme et s'invagine en tubules T." },
+    { sc: 4, type: "Ultrastructure", q: "Quels organites sont particulièrement abondants entre les myofibrilles du muscle cardiaque ?", opts: ["Les mitochondries (fournissant l'ATP)", "Les chloroplastes", "Les grains d'amidon"], ok: 0, exp: "Les mitochondries occupent environ un tiers du volume de la cellule cardiaque." },
+    { sc: 4, type: "Association", q: "Quel est le rôle du réticulum sarcoplasmique et des tubules T ?", opts: ["Conduire l'excitation en profondeur et libérer les ions calcium (Ca²⁺) déclenchant la contraction", "Stocker le dioxyde de carbone", "Fabriquer les globules rouges"], ok: 0, exp: "Les tubules T transmettent la dépolarisation au réticulum sarcoplasmique qui libère le Ca²⁺." },
+    { sc: 5, type: "Ultrastructure", q: "Par quelles structures un sarcomère est-il délimité à ses deux extrémités ?", opts: ["Par deux stries Z", "Par deux noyaux centraux", "Par deux valvules mitrales"], ok: 0, exp: "Un sarcomère correspond exactement au segment d'une myofibrille compris entre deux stries Z." },
+    { sc: 5, type: "Identification", q: "Quels myofilaments sont ancrés directement sur les stries Z ?", opts: ["Les filaments fins d'actine", "Les filaments épais de myosine", "Les fibres de collagène"], ok: 0, exp: "Les filaments fins d'actine partent des stries Z et se dirigent vers le centre du sarcomère." },
+    { sc: 5, type: "Identification", q: "À quoi correspond la bande A (sombre) d'un sarcomère ?", opts: ["À la longueur des filaments épais de myosine (avec chevauchement par l'actine)", "À une zone dépourvue de tout filament", "Uniquement au noyau cellulaire"], ok: 0, exp: "La bande A sombre correspond à toute l'étendue des filaments épais de myosine." },
+    { sc: 5, type: "Identification", q: "Que contient uniquement la bande I (claire) d'un sarcomère ?", opts: ["Des filaments fins d'actine", "Des filaments épais de myosine", "Des mitochondries"], ok: 0, exp: "La bande I claire ne contient que les filaments fins d'actine de part et d'autre de la strie Z." },
+    { sc: 5, type: "QCM", q: "Que se passe-t-il au niveau des myofilaments lors de la contraction du sarcomère ?", opts: ["Les filaments fins d'actine glissent entre les filaments épais de myosine, rapprochant les stries Z", "Les filaments de myosine disparaissent", "Les stries Z s'éloignent l'une de l'autre"], ok: 0, exp: "La longueur des filaments ne change pas : c'est leur glissement relatif qui raccourcit le sarcomère." },
+    { sc: 6, type: "Association", q: "Dans un disque intercalaire, quel est le rôle des desmosomes et des fascia adherens ?", opts: ["Assurer la cohésion mécanique et la résistance aux fortes contraintes de contraction", "Produire des hormones cardiaques", "Bloquer le passage des ions"], ok: 0, exp: "Ils empêchent la séparation des cellules cardiaques lors des contractions." },
+    { sc: 6, type: "Association", q: "Dans un disque intercalaire, quelle structure permet le passage rapide de l'excitation électrique entre cellules ?", opts: ["Les jonctions communicantes (gap junctions)", "La strie Z", "La bande I"], ok: 0, exp: "Les jonctions communicantes couplent électriquement les cardiomyocytes." },
+    { sc: 7, type: "Classement", q: "Quel est l'ordre croissant exact des niveaux d'organisation du muscle cardiaque ?", opts: ["Myofilaments → Sarcomère → Myofibrille → Cellule cardiaque → Tissu musculaire → Cœur entier", "Sarcomère → Myofilaments → Cellule → Myofibrille → Tissu → Cœur", "Tissu → Cellule → Myofibrille → Sarcomère → Myofilaments → Cœur"], ok: 0, exp: "Les myofilaments forment le sarcomère, les sarcomères forment la myofibrille, les myofibrilles sont dans la cellule, les cellules forment le tissu de la paroi du cœur." },
+    { sc: 7, type: "Vrai / Faux", q: "VRAI ou FAUX : Une myofibrille et un myofilament désignent exactement la même structure.", opts: ["Faux : une myofibrille est un faisceau cylindrique composé d'une succession de sarcomères contenant des myofilaments d'actine et de myosine", "Vrai : ce sont deux synonymes"], ok: 0, exp: "Il ne faut jamais confondre cellule, myofibrille, sarcomère et myofilaments." }
+  ];
+
+  function answerQuiz(optIdx) {
+    const q = QUIZ_24[state.quizIdx];
+    state.quizAnswers[state.quizIdx] = optIdx;
+    if (optIdx === q.ok) playSuccess(); else playError();
+    renderQuizCard();
+  }
+
+  function renderQuizCard() {
+    const idx = state.quizIdx;
+    const item = QUIZ_24[idx], picked = state.quizAnswers[idx];
+    const solvedCount = QUIZ_24.filter((q, i) => state.quizAnswers[i] === q.ok).length;
+    const order = getShuffledOrder(state.quizOrders, idx, item.opts.length);
+
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+        <span class="badge-phase" style="margin:0;">Question ${idx + 1} / ${QUIZ_24.length} • ${item.type}</span>
+        <span style="font-size:0.78rem; font-weight:900; color:#16a34a;">✅ Score : ${solvedCount} / ${QUIZ_24.length}</span>
+      </div>
+      <div class="question-prompt">❓ ${item.q}</div>
+      ${order.map(origIdx => {
+        let cls = "opt-btn", ico = "○";
+        if (picked === origIdx) { cls += (origIdx === item.ok) ? " ok" : " ko"; ico = (origIdx === item.ok) ? "✅" : "❌"; }
+        else if (picked !== undefined && origIdx === item.ok) { cls += " ok"; ico = "✅"; }
+        return `<button class="${cls}" onclick="answerQuiz(${origIdx})">${ico} ${item.opts[origIdx]}</button>`;
+      }).join("")}
+      ${picked !== undefined ? `<div class="fb-box ${picked === item.ok ? 'fb-ok' : 'fb-ko'}">${picked === item.ok ? "✅ Exact ! " : "⚠️ Correction : "} ${item.exp}</div>` : ""}
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px;">
+        <button class="cmd-btn" onclick="state.quizIdx=Math.max(0, ${idx}-1); playClick(); renderQuizCard();" ${idx === 0 ? 'disabled' : ''}>⬅ Précédente</button>
+        <button class="cmd-btn active" onclick="selectScene(${item.sc}); switchTab('learn');">👁️ Voir en 3D</button>
+        <button class="cmd-btn" onclick="state.quizIdx=Math.min(${QUIZ_24.length - 1}, ${idx}+1); playClick(); renderQuizCard();" ${idx === QUIZ_24.length - 1 ? 'disabled' : ''}>Suivante ➔</button>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 9. ONGLET JEUX (3 JEUX PÉDAGOGIQUES COMPLETS /300)
+  // =========================================================================
+  const GAME2_ITEMS = [
+    { text: "Cellules allongées, ramifiées en réseau, à noyau central et striation transversale", ans: "mo" },
+    { text: "Filaments fins d'actine ancrés sur les stries Z et filaments épais de myosine", ans: "me" },
+    { text: "Disques intercalaires (stries scalariformes) reliant les cellules bout à bout", ans: "mo" },
+    { text: "Sarcomère délimité par deux stries Z avec bande A, bande I et zone H", ans: "me" },
+    { text: "Tubules T, réticulum sarcoplasmique et nombreuses mitochondries entre les myofibrilles", ans: "me" }
+  ];
+
+  const GAME3_LEVELS = [
+    "1. Cœur entier (Échelle 1 : Organe)",
+    "2. Paroi ventriculaire (Myocarde)",
+    "3. Tissu musculaire cardiaque (Échelle 2)",
+    "4. Cellule musculaire cardiaque (Échelle 3)",
+    "5. Myofibrille (Échelle 4)",
+    "6. Sarcomère (Échelle 5)",
+    "7. Myofilaments d'actine et de myosine (Échelle 6)"
+  ];
+
+  function renderGameCard() {
+    const gIdx = state.gameIdx;
+    const header = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+        <div class="laws-quick-row" style="margin:0;">
+          <button class="law-chip ${gIdx === 0 ? 'active' : ''}" onclick="state.gameIdx=0; playClick(); renderGameCard();">1. Anatomiste du cœur ${state.gameCompleted[0] ? '✓' : ''}</button>
+          <button class="law-chip ${gIdx === 1 ? 'active' : ''}" onclick="state.gameIdx=1; playClick(); renderGameCard();">2. Enquête microscopique ${state.gameCompleted[1] ? '✓' : ''}</button>
+          <button class="law-chip ${gIdx === 2 ? 'active' : ''}" onclick="state.gameIdx=2; playClick(); renderGameCard();">3. Voyage dans le cœur ${state.gameCompleted[2] ? '✓' : ''}</button>
+        </div>
+        <span style="background:#fef3c7; color:#92400e; padding:4px 9px; border-radius:7px; font-size:0.78rem; font-weight:900;">⭐ Score : ${state.gameScore} / 300</span>
+      </div>
+    `;
+
+    let body = "";
+    if (gIdx === 0) {
+      body = `
+        <div class="question-prompt">❤️ Jeu 1 — Anatomiste du cœur : Identifie les 5 structures repérées (1 à 5) sur la coupe anatomique du cœur ci-dessous.</div>
+        <svg viewBox="0 0 360 215" style="width:100%; max-width:390px; display:block; margin:0 auto 10px auto; background:#0f172a; border-radius:10px; border:1.5px solid #334155;">
+          <path d="M 185 45 L 185 18 Q 215 12 225 42 L 225 65" fill="none" stroke="#ef4444" stroke-width="14"/>
+          <path d="M 155 68 L 155 28 L 130 20" fill="none" stroke="#38bdf8" stroke-width="12"/>
+          <ellipse cx="132" cy="82" rx="28" ry="24" fill="#9f1239" stroke="#fda4af"/>
+          <ellipse cx="218" cy="82" rx="26" ry="22" fill="#9f1239" stroke="#fda4af"/>
+          <path d="M 105 98 Q 100 165 180 198 Q 252 165 245 98 Z" fill="#dc2626" stroke="#fca5a5" stroke-width="2"/>
+          <line x1="175" y1="68" x2="178" y2="192" stroke="#fda4af" stroke-width="7"/>
+          <circle cx="212" cy="18" r="11" fill="#fde047"/><text x="212" y="22" fill="#0f172a" font-size="11" font-weight="bold" text-anchor="middle">1</text>
+          <circle cx="132" cy="82" r="11" fill="#fde047"/><text x="132" y="86" fill="#0f172a" font-size="11" font-weight="bold" text-anchor="middle">2</text>
+          <circle cx="218" cy="82" r="11" fill="#fde047"/><text x="218" y="86" fill="#0f172a" font-size="11" font-weight="bold" text-anchor="middle">3</text>
+          <circle cx="142" cy="142" r="11" fill="#fde047"/><text x="142" y="146" fill="#0f172a" font-size="11" font-weight="bold" text-anchor="middle">4</text>
+          <circle cx="214" cy="142" r="11" fill="#fde047"/><text x="214" y="146" fill="#0f172a" font-size="11" font-weight="bold" text-anchor="middle">5</text>
+        </svg>
+        <div style="display:grid; gap:6px; margin-bottom:8px;">
+          ${[
+            { k: "s1", lbl: "Repère 1 (Gros vaisseau rouge) :", ok: "aorta" },
+            { k: "s2", lbl: "Repère 2 (Cavité sup. droite) :", ok: "ra" },
+            { k: "s3", lbl: "Repère 3 (Cavité sup. gauche) :", ok: "la" },
+            { k: "s4", lbl: "Repère 4 (Cavité inf. droite) :", ok: "rv" },
+            { k: "s5", lbl: "Repère 5 (Cavité inf. gauche épaisse) :", ok: "lv" }
+          ].map(r => `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:#f8fafc; padding:6px 8px; border-radius:8px; border:1px solid #cbd5e1;">
+              <span style="font-size:0.78rem; font-weight:800;">${r.lbl}</span>
+              <select class="comp-select" style="max-width:190px;" onchange="state.game1Ans.${r.k}=this.value">
+                <option value="">-- Choisir --</option>
+                <option value="aorta" ${state.game1Ans[r.k]==='aorta'?'selected':''}>Aorte</option>
+                <option value="ra" ${state.game1Ans[r.k]==='ra'?'selected':''}>Oreillette droite</option>
+                <option value="la" ${state.game1Ans[r.k]==='la'?'selected':''}>Oreillette gauche</option>
+                <option value="rv" ${state.game1Ans[r.k]==='rv'?'selected':''}>Ventricule droit</option>
+                <option value="lv" ${state.game1Ans[r.k]==='lv'?'selected':''}>Ventricule gauche</option>
+              </select>
+            </div>
+          `).join("")}
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="cmd-btn start" style="flex:1;" onclick="validateGame1()">✅ Valider les repères</button>
+          <button class="cmd-btn" onclick="state.game1Ans={s1:'',s2:'',s3:'',s4:'',s5:''}; playClick(); renderGameCard();">↺ Recommencer</button>
+        </div>
+      `;
+    } else if (gIdx === 1) {
+      body = `
+        <div class="question-prompt">🔬 Jeu 2 — Enquête microscopique : Indique pour chaque observation si elle relève du Microscope Optique (MO) ou du Microscope Électronique (ME).</div>
+        ${GAME2_ITEMS.map((it, idx) => `
+          <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:9px; padding:8px 10px; margin-bottom:7px;">
+            <div style="font-size:0.8rem; font-weight:800; color:#0f172a; margin-bottom:6px;">${idx + 1}. ${it.text}</div>
+            <div style="display:flex; gap:6px;">
+              <button class="law-chip ${state.game2Choices[idx]==='mo'?'active':''}" style="flex:1;" onclick="state.game2Choices[${idx}]='mo'; playClick(); renderGameCard();">🔬 Microscope Optique (MO)</button>
+              <button class="law-chip ${state.game2Choices[idx]==='me'?'active':''}" style="flex:1;" onclick="state.game2Choices[${idx}]='me'; playClick(); renderGameCard();">⚡ Microscope Électronique (ME)</button>
+            </div>
+          </div>
+        `).join("")}
+        <div style="display:flex; gap:6px; margin-top:8px;">
+          <button class="cmd-btn start" style="flex:1;" onclick="validateGame2()">✅ Valider l'enquête</button>
+          <button class="cmd-btn" onclick="state.game2Choices={}; playClick(); renderGameCard();">↺ Recommencer</button>
+        </div>
+      `;
+    } else {
+      body = `
+        <div class="question-prompt">🧭 Jeu 3 — Voyage dans le cœur : Remets dans l'ordre décroissant (du cœur entier jusqu'aux myofilaments) les 7 niveaux d'organisation.</div>
+        ${state.game3Order.map((si, pos) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; background:#f8fafc; padding:7px 10px; border-radius:8px; border:1px solid #cbd5e1;">
+            <span style="font-size:0.79rem; font-weight:800;">${pos + 1}. ${GAME3_LEVELS[si].replace(/^\d+\.\s*/, "")}</span>
+            <div style="display:flex; gap:4px;">
+              <button class="law-chip" onclick="moveOrder3(${pos}, -1)" ${pos===0?'disabled':''}>⬆</button>
+              <button class="law-chip" onclick="moveOrder3(${pos}, 1)" ${pos===6?'disabled':''}>⬇</button>
+            </div>
+          </div>
+        `).join("")}
+        <div style="display:flex; gap:6px; margin-top:8px;">
+          <button class="cmd-btn start" style="flex:1;" onclick="validateGame3()">✅ Vérifier la hiérarchie</button>
+          <button class="cmd-btn" onclick="state.game3Order=[3,0,5,1,6,2,4]; playClick(); renderGameCard();">↺ Recommencer</button>
+        </div>
+      `;
+    }
+    document.getElementById("game-card").innerHTML = header + body;
+  }
+
+  function awardGame(idx) {
+    if (!state.gameCompleted[idx]) { state.gameCompleted[idx] = true; state.gameScore += 100; }
+    playSuccess(); showToast(`Bravo ! Jeu ${idx + 1} validé (+100 pts)`); renderGameCard();
+  }
+  function validateGame1() {
+    const a = state.game1Ans;
+    if (a.s1 === "aorta" && a.s2 === "ra" && a.s3 === "la" && a.s4 === "rv" && a.s5 === "lv") awardGame(0);
+    else { playError(); showToast("Vérifie les cavités droites et gauches sur la coupe du cœur !"); }
+  }
+  function validateGame2() {
+    if (GAME2_ITEMS.every((it, idx) => state.game2Choices[idx] === it.ans)) awardGame(1);
+    else { playError(); showToast("Distingue bien ce qui est visible au microscope optique (MO) et au microscope électronique (ME) !"); }
+  }
+  function moveOrder3(pos, dir) {
+    playClick(); const n = pos + dir;
+    [state.game3Order[pos], state.game3Order[n]] = [state.game3Order[n], state.game3Order[pos]];
+    renderGameCard();
+  }
+  function validateGame3() {
+    if (state.game3Order.every((v, i) => v === i)) awardGame(2);
+    else { playError(); showToast("Indice : Cœur entier → Paroi → Tissu → Cellule → Myofibrille → Sarcomère → Myofilaments."); }
+  }
+
+  // =========================================================================
+  // 10. ONGLETS INFÉRIEURS & COPIE TRACE ÉCRITE
+  // =========================================================================
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    document.querySelector(".app-header").style.display = isNotes ? "none" : "flex";
+    document.getElementById("scene-strip").style.display = isNotes ? "none" : "flex";
+    document.querySelector(".progress-bar").style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    document.getElementById("legend-bar").style.display = showStage ? "flex" : "none";
+
+    if (showStage) setTimeout(handleResize, 40);
+    if (tabName === "quiz") renderQuizCard();
+    if (tabName === "game") renderGameCard();
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText
+      .replace("📋 Copier la trace écrite", "").replace("🖨️ Imprimer / PDF", "").trim();
+    const ta = document.createElement("textarea"); ta.value = text;
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); playSuccess(); showToast("Trace écrite copiée !"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  // =========================================================================
+  // 11. BOUCLE D'ANIMATION PRINCIPALE
+  // =========================================================================
+  let lastTs = 0;
+  function animateLoop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.08, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    if (!state.simPaused) {
+      state.simPhase = (state.simPhase + dt * state.speeds[state.speedIdx] * 0.75) % 1.0;
+    }
+
+    updateCameraSmooth(camera, state.cam);
+    update3DAnimations();
+    updateStructureHighlights();
+    drawRightPanelCanvas();
+    updateSyncedLabels();
+
+    renderer.render(scene, camera);
+    requestAnimationFrame(animateLoop);
+  }
+
+  window.addEventListener("resize", handleResize);
+
+  window.onload = function () {
+    build3DWorld();
+    bindSmoothOrbit("left-canvas-host", state.cam);
+    applySceneContext();
+    syncAllUI();
+    renderQuizCard();
+    renderGameCard();
+    requestAnimationFrame(animateLoop);
+  };
+</script>
+</body>
+</html>
