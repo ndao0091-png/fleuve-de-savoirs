@@ -1,0 +1,3193 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Activité 14 : L'Athérosclérose — Pathologie des Vaisseaux (SVT)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --accent: #0284c7;
+    --pink: #be185d;
+    --amber: #d97706;
+    --green: #16a34a;
+    --purple: #6d28d9;
+    --red: #dc2626;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 84px;
+  }
+
+  /* En-tête sticky */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 11px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.24);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.92rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.72rem;
+    color: #bae6fd;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  /* Barre horizontale des 7 scènes */
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scene-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 41, 58, 0.25);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: #e2e8f0;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 14%;
+    background: linear-gradient(90deg, #dc2626, #eab308, #0284c7, #16a34a);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Légende dynamique */
+  .legend-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 11px;
+    font-size: 0.71rem;
+    font-weight: 800;
+    color: #1e293b;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 1px solid rgba(15, 23, 42, 0.22);
+  }
+
+  /* Zone centrale de visualisation 3D */
+  .stage-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stage-title {
+    font-size: 0.78rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-transform: uppercase;
+  }
+
+  .stage-nav-btns {
+    display: flex;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .nav-arrow {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .nav-arrow:disabled {
+    background: #cbd5e1;
+    color: #64748b;
+  }
+
+  .stage-viewport {
+    position: relative;
+    width: 100%;
+    height: 365px;
+    background: radial-gradient(circle at 50% 42%, #f8fafc 0%, #cbd5e1 100%);
+    overflow: hidden;
+  }
+
+  @media (min-width: 640px) {
+    .stage-viewport {
+      height: 440px;
+    }
+  }
+
+  #webgl-canvas-host {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  #webgl-canvas-host:active {
+    cursor: grabbing;
+  }
+
+  #overlay-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  #overlay-layer.interactive {
+    pointer-events: auto;
+    background: #f8fafc;
+    overflow-y: auto;
+    padding: 10px;
+  }
+
+  /* Badge de mode */
+  .mode-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 16;
+    background: rgba(15, 41, 58, 0.92);
+    color: #ffffff;
+    border: 1px solid #38bdf8;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 0.67rem;
+    font-weight: 800;
+    pointer-events: none;
+  }
+
+  .mode-badge.schema {
+    background: rgba(120, 53, 15, 0.94);
+    border-color: #fbbf24;
+  }
+
+  /* HUD télémétrie en direct */
+  .physio-hud {
+    position: absolute;
+    top: 38px;
+    left: 8px;
+    z-index: 16;
+    background: rgba(15, 23, 42, 0.90);
+    color: #f8fafc;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 165px;
+  }
+
+  .hud-main {
+    color: #f87171;
+    font-size: 0.77rem;
+    font-weight: 900;
+  }
+
+  .hud-sub {
+    color: #38bdf8;
+    font-size: 0.66rem;
+  }
+
+  .hud-extra {
+    color: #facc15;
+    font-size: 0.65rem;
+  }
+
+  /* Barre de vues prédéfinies */
+  .views-bar {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 16;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+    max-width: 54%;
+  }
+
+  .view-chip {
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #94a3b8;
+    color: #0f172a;
+    border-radius: 6px;
+    padding: 4px 7px;
+    font-size: 0.67rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+  }
+
+  .view-chip:hover, .view-chip.active {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+  }
+
+  /* Étiquettes 3D projetées */
+  .tag-3d {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: rgba(255, 255, 255, 0.95);
+    border: 2px solid #0f293a;
+    color: #0f172a;
+    border-radius: 8px;
+    padding: 3px 7px;
+    font-size: 0.68rem;
+    font-weight: 900;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18);
+    pointer-events: auto;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+
+  .tag-3d:hover {
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+
+  .tag-3d.active-tag {
+    transform: translate(-50%, -50%) scale(1.09);
+    background: #fef08a;
+    border-color: #b45309;
+    color: #78350f;
+    box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.42), 0 6px 16px rgba(15, 23, 42, 0.25);
+    z-index: 14;
+  }
+
+  .tag-3d.red { border-color: #dc2626; color: #7f1d1d; background: #fef2f2; }
+  .tag-3d.blue { border-color: #0284c7; color: #075985; background: #f0f9ff; }
+  .tag-3d.amber { border-color: #d97706; color: #78350f; background: #fffbeb; }
+  .tag-3d.purple { border-color: #6d28d9; color: #4c1d95; background: #f5f3ff; }
+  .tag-3d.green { border-color: #16a34a; color: #14532d; background: #f0fdf4; }
+
+  .tag-leader-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* Contrôles caméra bas-droite */
+  .camera-controls {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 16;
+    display: flex;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid #94a3b8;
+    border-radius: 9px;
+    padding: 4px 6px;
+    align-items: center;
+  }
+
+  .zoom-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 6px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .zoom-btn.pan-active {
+    background: #d97706;
+  }
+
+  /* Barre de boutons rapides placée directement près de la vue 3D */
+  .stage-quick-bar {
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+  }
+
+  .stage-quick-bar .toggle-chip {
+    flex: 1 1 0;
+    min-width: 95px;
+    padding: 7px 8px;
+  }
+
+  /* Moniteur hémodynamique synchronisé */
+  .monitor-strip {
+    background: #0f172a;
+    border-top: 1.5px solid #334155;
+    padding: 6px 10px;
+    display: none;
+  }
+
+  .monitor-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: #94a3b8;
+    margin-bottom: 4px;
+  }
+
+  #physio-canvas {
+    width: 100%;
+    height: 82px;
+    display: block;
+    border-radius: 6px;
+    background: #020617;
+  }
+
+  /* Cartes pédagogiques */
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-phase {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .card-h2 {
+    font-size: 1.01rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .key-box {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #0c4a6e;
+    line-height: 1.48;
+    margin-bottom: 10px;
+  }
+
+  .warn-box {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-size: 0.79rem;
+    font-weight: 800;
+    color: #78350f;
+    line-height: 1.42;
+    margin-top: 8px;
+  }
+
+  .ctrl-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+    margin-top: 8px;
+  }
+
+  .ctrl-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .ctrl-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    margin-top: 8px;
+  }
+
+  .toggle-chip {
+    background: #f8fafc;
+    border: 1.5px solid #94a3b8;
+    border-radius: 9px;
+    padding: 8px 6px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+
+  .toggle-chip.active {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+  }
+
+  .toggle-chip.danger {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+  }
+
+  .toggle-chip.blue-act {
+    background: #e0f2fe;
+    border-color: #0284c7;
+    color: #0369a1;
+  }
+
+  .toggle-chip.amber-act {
+    background: #fef3c7;
+    border-color: #d97706;
+    color: #78350f;
+  }
+
+  .toggle-chip:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .sim-panel {
+    background: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 11px;
+    padding: 10px;
+    margin-top: 8px;
+  }
+
+  .sim-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 0.79rem;
+    font-weight: 900;
+    color: var(--primary);
+  }
+
+  .sim-slider {
+    width: 100%;
+    accent-color: #0284c7;
+    margin: 6px 0 8px 0;
+    cursor: pointer;
+  }
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    margin: 6px 0;
+  }
+
+  .kpi-box {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 6px 4px;
+    text-align: center;
+  }
+
+  .kpi-val {
+    font-size: 0.84rem;
+    font-weight: 900;
+    color: #0f293a;
+  }
+
+  .kpi-lbl {
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: #475569;
+  }
+
+  /* Démarche scientifique structurée par scène */
+  .demarche-card {
+    margin-top: 10px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    background: #ffffff;
+    overflow: hidden;
+  }
+
+  .demarche-header {
+    background: #f1f5f9;
+    border-bottom: 1.5px solid #cbd5e1;
+    padding: 9px 12px;
+    font-size: 0.8rem;
+    font-weight: 900;
+    color: var(--primary);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .demarche-body {
+    padding: 11px 12px;
+  }
+
+  .act-block {
+    border-radius: 9px;
+    padding: 8px 11px;
+    margin-bottom: 8px;
+    font-size: 0.83rem;
+    line-height: 1.45;
+  }
+
+  .act-pb { background: #fffbeb; border-left: 4px solid #d97706; color: #78350f; }
+  .act-obs { background: #f0f9ff; border-left: 4px solid #0284c7; color: #0c4a6e; }
+  .act-q { background: #f8fafc; border: 1px solid #cbd5e1; color: #0f172a; }
+  .act-conc { background: #f0fdf4; border-left: 4px solid #16a34a; color: #14532d; }
+
+  .act-label {
+    font-size: 0.71rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 3px;
+    display: block;
+  }
+
+  .view-panel {
+    display: none;
+  }
+
+  .view-panel.active {
+    display: block;
+  }
+
+  /* Questions & Évaluation */
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.89rem;
+    font-weight: 800;
+    color: #78350f;
+    margin-bottom: 10px;
+    line-height: 1.45;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #94a3b8;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.83rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 8px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+
+  .opt-btn.ok {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+    font-weight: 800;
+  }
+
+  .opt-btn.ko {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+  }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 0.83rem;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+
+  .fb-ok {
+    background: #f0fdf4;
+    border: 1.5px solid #22c55e;
+    color: #14532d;
+  }
+
+  .fb-ko {
+    background: #fef2f2;
+    border: 1.5px solid #ef4444;
+    color: #991b1b;
+  }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.77rem;
+    margin-top: 8px;
+    background: #ffffff;
+  }
+
+  .data-table th, .data-table td {
+    border: 1px solid #cbd5e1;
+    padding: 6px 5px;
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  .data-table th {
+    background: #0f293a;
+    color: #ffffff;
+    font-weight: 900;
+  }
+
+  .data-table select {
+    width: 100%;
+    padding: 5px;
+    border-radius: 6px;
+    border: 1.5px solid #94a3b8;
+    font-size: 0.73rem;
+    font-weight: 700;
+    background: #f8fafc;
+    color: #0f172a;
+  }
+
+  /* Trace écrite */
+  .notes-hero {
+    background: linear-gradient(135deg, #0f293a 0%, #16425b 100%);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+
+  .notes-hero h2 {
+    font-size: 1.04rem;
+    font-weight: 900;
+    margin-bottom: 3px;
+  }
+
+  .notes-hero p {
+    font-size: 0.78rem;
+    color: #bae6fd;
+    font-weight: 600;
+  }
+
+  .fiche-card {
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    border: 1.5px solid;
+    background: #ffffff;
+  }
+
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-pink { border-color: #be185d; background: #fdf2f8; }
+  .fiche-amber { border-color: #d97706; background: #fffbeb; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+  .fiche-purple { border-color: #6d28d9; background: #f5f3ff; }
+
+  .fiche-title {
+    font-size: 0.9rem;
+    font-weight: 900;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .fiche-blue .fiche-title { color: #0369a1; }
+  .fiche-pink .fiche-title { color: #9d174d; }
+  .fiche-amber .fiche-title { color: #92400e; }
+  .fiche-green .fiche-title { color: #14532d; }
+  .fiche-purple .fiche-title { color: #4c1d95; }
+
+  .fiche-body {
+    font-size: 0.84rem;
+    line-height: 1.52;
+    color: #1e293b;
+  }
+
+  .fiche-body ul {
+    padding-left: 18px;
+    margin-top: 5px;
+  }
+
+  .fiche-body li {
+    margin-bottom: 5px;
+  }
+
+  .trajet-box {
+    background: #ffffff;
+    border: 1.5px dashed #64748b;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.8rem;
+    font-weight: 900;
+    text-align: center;
+    color: #0f293a;
+    margin-top: 7px;
+  }
+
+  .export-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-export {
+    border: none;
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  /* Navigation inférieure fixe */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .tab-btn .ico {
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+
+  .tab-btn.active {
+    background: #f1f5f9;
+    color: var(--primary);
+    font-weight: 900;
+  }
+
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: #0f293a;
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    display: none;
+  }
+
+  html.is-fullscreen, body.is-fullscreen {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+  }
+
+  body.is-fullscreen .stage-viewport {
+    height: 50vh;
+    min-height: 290px;
+  }
+
+  body.is-fullscreen .container {
+    max-width: 1060px;
+  }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row {
+      display: none !important;
+    }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- En-tête sticky -->
+  <header class="app-header">
+    <div>
+      <div class="app-title">🩺 ACTIVITÉ 14 : L'ATHÉROSCLÉROSE (SVT)</div>
+      <div class="app-sub">Pathologie des vaisseaux sanguins • M. NDAO</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="btn-mini" onclick="toggleAutoPlay()">▶ Auto</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <!-- Bandeau horizontal des 7 scènes -->
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <!-- Barre de légende dynamique -->
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#dc2626"></i>Lumière artérielle & Globules rouges</span>
+      <span class="legend-item"><i class="dot" style="background:#f43f5e"></i>Endothélium</span>
+      <span class="legend-item"><i class="dot" style="background:#d97706"></i>Paroi artérielle (Média / Adventice)</span>
+      <span class="legend-item"><i class="dot" style="background:#eab308"></i>Plaque d'athérome (dépôt lipidique pariétal)</span>
+      <span class="legend-item"><i class="dot" style="background:#7f1d1d"></i>Thrombus (caillot éventuel)</span>
+    </div>
+
+    <!-- Zone centrale de visualisation 3D -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">1. DÉCOUVERTE DU SYSTÈME ARTÉRIEL</span>
+        <div class="stage-nav-btns">
+          <button id="btn-prev" class="nav-arrow" onclick="prevScene()">⬅</button>
+          <button id="btn-next" class="nav-arrow" onclick="nextScene()">➔</button>
+        </div>
+      </div>
+
+      <div id="stage-viewport" class="stage-viewport">
+        <div id="mode-badge" class="mode-badge">🧬 Modélisation 3D anatomique (Reconstruction explicative)</div>
+
+        <!-- HUD télémétrie en direct -->
+        <div id="physio-hud" class="physio-hud">
+          <div id="hud-main" class="hud-main">🩸 Lumière libre : 100%</div>
+          <div id="hud-sub" class="hud-sub">Épaisseur plaque : 0% | Débit aval : 100%</div>
+          <div id="hud-extra" class="hud-extra">État : Artère saine souple</div>
+        </div>
+
+        <!-- Vues anatomiques prédéfinies -->
+        <div id="views-bar" class="views-bar">
+          <button class="view-chip active" data-view="anterior" onclick="setAnatomicalView('anterior')">Face</button>
+          <button class="view-chip" data-view="cut" onclick="setAnatomicalView('cut')">Coupe long.</button>
+          <button class="view-chip" data-view="transverse" onclick="setAnatomicalView('transverse')">Coupe transv.</button>
+          <button class="view-chip" data-view="superior" onclick="setAnatomicalView('superior')">Dessus</button>
+        </div>
+
+        <div id="webgl-canvas-host"></div>
+        <div id="overlay-layer"></div>
+
+        <!-- Contrôles caméra -->
+        <div id="camera-controls" class="camera-controls">
+          <button id="btn-pan-mode" class="zoom-btn" onclick="togglePanMode()" title="Déplacer (Panoramique)">✥</button>
+          <button class="zoom-btn" onclick="zoomCamera(-0.75)" aria-label="Zoomer">+</button>
+          <button class="zoom-btn" onclick="zoomCamera(0.75)" aria-label="Dézoomer">−</button>
+          <button class="zoom-btn" style="font-size:0.75rem;" onclick="resetCamera()" title="Réinitialiser la vue">↺</button>
+        </div>
+      </div>
+
+      <!-- Boutons rapides placés directement près de l'image 3D -->
+      <div id="stage-quick-bar" class="stage-quick-bar"></div>
+
+      <!-- Moniteur hémodynamique synchronisé -->
+      <div id="monitor-strip" class="monitor-strip">
+        <div class="monitor-header">
+          <span id="monitor-title">📈 INDICATEUR PÉDAGOGIQUE SIMULÉ : DIAMÈTRE DE LUMIÈRE & DÉBIT EN AVAL</span>
+          <span id="monitor-status" style="color:#38bdf8;">Valeurs pédagogiques simulées</span>
+        </div>
+        <canvas id="physio-canvas"></canvas>
+      </div>
+    </section>
+
+    <!-- Onglet 1 : APPRENDRE -->
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+      <div id="demarche-container" class="demarche-card"></div>
+    </section>
+
+    <!-- Onglet 2 : QUESTIONS (28 questions variées synchronisées) -->
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 3 : JEUX (5 mini-jeux fonctionnels) -->
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 4 : TRACE ÉCRITE -->
+    <section id="view-notes" class="view-panel">
+      <div class="notes-hero">
+        <h2>📘 TRACE ÉCRITE — ACTIVITÉ 14 : L'ATHÉROSCLÉROSE</h2>
+        <p>Pathologie des vaisseaux sanguins, facteurs de risque, complications et alimentation de qualité</p>
+      </div>
+
+      <div class="fiche-card fiche-pink">
+        <div class="fiche-title">🩺 1. Définition et mécanisme de formation de l'athérosclérose</div>
+        <div class="fiche-body">
+          L'<strong>athérosclérose</strong> est une maladie chronique et évolutive de la paroi des artères de gros et moyen calibre. Elle se caractérise par l'accumulation progressive de lipides (notamment du cholestérol LDL) dans la paroi artérielle, formant une <strong>plaque d'athérome</strong> qui épaissit la paroi et fait saillie dans la lumière du vaisseau :
+          <ul>
+            <li><strong>Étape 1 — Artère saine :</strong> paroi souple, endothélium intact, lumière artérielle large permettant un écoulement fluide du sang.</li>
+            <li><strong>Étape 2 — Strie lipidique :</strong> infiltration et dépôt de lipides sous l'endothélium dans la paroi artérielle.</li>
+            <li><strong>Étape 3 — Développement de la plaque d'athérome :</strong> accumulation de lipides, de cellules et de tissu fibreux dans la paroi, formant une plaque recouverte d'une chape fibreuse.</li>
+            <li><strong>Étape 4 — Rétrécissement de la lumière (sténose) :</strong> la plaque épaissit la paroi et réduit le diamètre de la lumière artérielle, diminuant l'apport sanguin aux organes situés en aval.</li>
+            <li><strong>Étape 5 — Rupture éventuelle et thrombose :</strong> certaines plaques fragiles peuvent se fissurer ou se rompre, déclenchant la formation d'un caillot sanguin (<strong>thrombus</strong>) susceptible d'obstruer brutalement l'artère (toutes les plaques n'évoluent cependant pas vers une rupture).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">⚠️ 2. Les causes et facteurs de risque cardiovasculaire</div>
+        <div class="fiche-body">
+          L'athérosclérose est une maladie <strong>multifactorielle et progressive</strong> : aucun aliment isolé n'en est la cause unique, mais plusieurs facteurs de risque se cumulent :
+          <ul>
+            <li><strong>Facteurs modifiables (sur lesquels on peut agir) :</strong> excès de cholestérol LDL dans le sang, <strong>tabagisme</strong> (altère l'endothélium), <strong>hypertension artérielle</strong> (fragilise la paroi), <strong>diabète</strong> (excès de glucose), <strong>sédentarité</strong> (manque d'activité physique), alimentation déséquilibrée trop riche en graisses saturées/sucres/sel, surpoids et obésité.</li>
+            <li><strong>Facteurs non modifiables :</strong> le <strong>vieillissement</strong> (l'âge) et les <strong>prédispositions familiales</strong> (antécédents cardiovasculaires).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">🫀 3. Les conséquences sur les organes</div>
+        <div class="fiche-body">
+          Les complications dépendent de l'artère atteinte, du degré de rétrécissement et de la survenue éventuelle d'une thrombose :
+          <ul>
+            <li><strong>Au niveau du cœur (artères coronaires) :</strong> une diminution de l'apport sanguin au myocarde provoque une douleur thoracique à l'effort (<strong>angine de poitrine</strong>). L'obstruction aiguë d'une artère coronaire entraîne la mort d'une zone du muscle cardiaque : c'est l'<strong>infarctus du myocarde</strong>.</li>
+            <li><strong>Au niveau du cerveau (artères carotides et cérébrales) :</strong> la baisse ou l'arrêt de l'irrigation d'une région du cerveau provoque un <strong>accident vasculaire cérébral (AVC) ischémique</strong>.</li>
+            <li><strong>Au niveau des membres inférieurs (artères fémorales) :</strong> le manque d'oxygénation des muscles des jambes entraîne des douleurs crampoïdes à la marche : c'est l'<strong>artériopathie des membres inférieurs</strong>.</li>
+          </ul>
+          <div class="trajet-box">
+            Plaque d'athérome dans la paroi ➔ Rétrécissement de la lumière (ou thrombus) ➔ Baisse de l'apport de sang et d'O₂ en aval ➔ Souffrance de l'organe (Cœur, Cerveau, Membres)
+          </div>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">🥗 4. Prévention et alimentation de qualité</div>
+        <div class="fiche-body">
+          La prévention consiste à réduire les facteurs de risque modifiables dès le plus jeune âge :
+          <ul>
+            <li><strong>Hygiène de vie :</strong> pratiquer une <strong>activité physique régulière</strong>, ne pas fumer (éviter le tabagisme actif et passif), maintenir un poids favorable à la santé et surveiller régulièrement sa tension artérielle, sa glycémie et son bilan lipidique.</li>
+            <li><strong>Alimentation de qualité (adaptée aux ressources locales) :</strong> privilégier au quotidien les <strong>légumes variés</strong>, les <strong>fruits</strong>, les <strong>légumineuses</strong> (<em>niébé, haricots, lentilles</em>), les <strong>céréales complètes</strong> (mil, sorgho, riz complet, maïs), les <strong>poissons</strong>, les noix et arachides non excessivement salées, ainsi que les huiles végétales en quantité raisonnable.</li>
+            <li><strong>Aliments à limiter (quantité et fréquence) :</strong> aliments très riches en graisses saturées, excès de fritures, produits très salés, boissons et produits très sucrés, aliments ultratransformés.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier le cours</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Enregistrer PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Navigation inférieure fixe -->
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>Apprendre</span>
+    </button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>Questions</span>
+    </button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>Jeux</span>
+    </button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. LES 7 SCÈNES PÉDAGOGIQUES (ACTIVITÉ 14 — L'ATHÉROSCLÉROSE)
+  // =========================================================================
+  const SCENES = [
+    {
+      id: 0,
+      tabLabel: "1. Système artériel",
+      durationSec: 22,
+      phase: "RAPPEL ANATOMIQUE",
+      title: "1. Découverte du système artériel et structure d'une artère",
+      heading: "Rôle des artères et organisation de la paroi artérielle",
+      keyIdea: "Les artères conduisent le sang riche en dioxygène propulsé par le cœur vers tous les organes. Observe le cœur en 3D et l'artère en coupe longitudinale et transversale : sa paroi souple entoure l'endothélium et la lumière artérielle où circulent les globules rouges.",
+      demarche: {
+        start: "Pour fonctionner, chaque organe doit recevoir en permanence du sang oxygéné acheminé par les artères.",
+        obs: "L'artère saine présente une paroi régulière à trois tuniques (intima avec endothélium, média musculo-élastique, adventice) et une large lumière.",
+        pb: "Comment est organisée une artère saine pour assurer un écoulement fluide du sang ?",
+        manip: "Fais tourner le modèle à 360°, bascule entre coupe longitudinale et coupe transversale, et clique sur chaque couche.",
+        exploit: "La lumière dégagée et l'endothélium lisse permettent le passage rapide des globules rouges sans obstacle.",
+        exp: "La paroi artérielle souple amortit la pression systolique et maintient un diamètre adapté à l'irrigation des tissus.",
+        conc: "Une artère saine possède une paroi intègre et une large lumière garantissant un débit sanguin normal vers les organes."
+      }
+    },
+    {
+      id: 1,
+      tabLabel: "2. Saine vs Atteinte",
+      durationSec: 24,
+      phase: "COMPARAISON ANATOMIQUE",
+      title: "2. Comparaison entre une artère saine et une artère atteinte",
+      heading: "Modèle A (artère saine) vs Modèle B (plaque d'athérome dans la paroi)",
+      keyIdea: "Compare le Modèle A et le Modèle B en vue longitudinale et en coupe transversale : dans l'artère atteinte d'athérosclérose, la plaque d'athérome se développe à l'intérieur même de la paroi artérielle (sous l'endothélium) et fait saillie dans la lumière, rétrécissant le passage du sang.",
+      demarche: {
+        start: "Chez certains patients, l'exploration médicale révèle un rétrécissement localisé du calibre interne des artères.",
+        obs: "Dans le Modèle B, la paroi est localement épaissie par un dépôt jaunâtre (plaque d'athérome) qui réduit le diamètre de la lumière.",
+        pb: "En quoi l'anatomie d'une artère atteinte d'athérosclérose diffère-t-elle de celle d'une artère saine ?",
+        manip: "Bascule entre le Modèle A (artère saine) et le Modèle B (artère atteinte), puis observe la coupe transversale.",
+        exploit: "La plaque n'est pas un simple bouchon posé au milieu : elle s'édifie dans la paroi et réduit la section libre de la lumière.",
+        exp: "Ce rétrécissement freine l'écoulement des globules rouges et diminue le débit sanguin disponible en aval.",
+        conc: "L'athérosclérose épaissit localement la paroi artérielle par une plaque d'athérome, réduisant le diamètre de la lumière."
+      }
+    },
+    {
+      id: 2,
+      tabLabel: "3. Formation plaque",
+      durationSec: 30,
+      phase: "CŒUR SCIENTIFIQUE • SIMULATION",
+      title: "3. Formation progressive de la plaque d'athérome (5 étapes)",
+      heading: "Évolution de la paroi artérielle et simulation interactive du rétrécissement",
+      keyIdea: "Explore les 5 étapes : 1) Artère saine ➔ 2) Accumulation de lipides et strie lipidique ➔ 3) Plaque d'athérome dans la paroi ➔ 4) Épaississement et rétrécissement de la lumière ➔ 5) Rupture éventuelle et caillot (thrombus). Note : toutes les plaques n'évoluent pas obligatoirement vers une rupture.",
+      demarche: {
+        start: "L'athérosclérose ne survient pas brutalement : elle évolue silencieusement sur plusieurs années dans la paroi des artères.",
+        obs: "De l'étape 1 à l'étape 4, le dépôt lipidique pariétal grossit et comprime la lumière. À l'étape 5, une fissure peut déclencher un caillot.",
+        pb: "Comment se forme progressivement une plaque d'athérome et quelles sont ses étapes d'évolution ?",
+        manip: "Fais défiler les 5 étapes ou ajuste le curseur de rétrécissement pour observer l'écoulement des globules rouges en amont et en aval.",
+        exploit: "Plus la plaque réduit la lumière, plus les globules rouges sont freinés et plus le débit en aval chute.",
+        exp: "L'athérosclérose est une maladie évolutive de la paroi artérielle. Si la chape fibreuse se rompt, un thrombus peut obstruer l'artère.",
+        conc: "La plaque d'athérome se forme par dépôt progressif de lipides dans la paroi, rétrécissant la lumière avec un risque éventuel de thrombose."
+      }
+    },
+    {
+      id: 3,
+      tabLabel: "4. Causes & Risques",
+      durationSec: 24,
+      phase: "ÉTIOLOGIE MULTIFACTORIELLE",
+      title: "4. Les causes et les facteurs de risque de l'athérosclérose",
+      heading: "Facteurs modifiables et facteurs non modifiables",
+      keyIdea: "L'athérosclérose résulte d'un processus multifactoriel et progressif : aucun aliment isolé n'en est la cause unique. Sélectionne chaque facteur pour distinguer les facteurs modifiables (cholestérol LDL, tabagisme, hypertension, diabète, sédentarité, alimentation déséquilibrée, surpoids) des facteurs non modifiables (âge, antécédents familiaux).",
+      demarche: {
+        start: "Pourquoi certaines personnes développent-elles plus précocement des plaques d'athérome que d'autres ?",
+        obs: "L'étude épidémiologique met en évidence 9 facteurs principaux qui fragilisent l'endothélium ou favorisent les dépôts lipidiques.",
+        pb: "Quels sont les facteurs qui favorisent le développement de l'athérosclérose et sur lesquels peut-on agir ?",
+        manip: "Clique sur chacun des 9 facteurs de risque pour analyser son mécanisme d'action sur la paroi artérielle.",
+        exploit: "Sept facteurs dépendent du mode de vie et du suivi médical (modifiables), tandis que deux sont liés à l'âge et à l'hérédité.",
+        exp: "Le tabac et l'hypertension lèsent l'endothélium, facilitant la pénétration de l'excès de cholestérol LDL dans la paroi.",
+        conc: "L'athérosclérose est favorisée par l'accumulation de facteurs de risque modifiables et non modifiables."
+      }
+    },
+    {
+      id: 4,
+      tabLabel: "5. Conséquences",
+      durationSec: 26,
+      phase: "COMPLICATIONS D'ORGANES",
+      title: "5. Les conséquences de l'athérosclérose sur les organes",
+      heading: "Cœur (angine de poitrine, infarctus), Cerveau (AVC ischémique) et Membres inférieurs",
+      keyIdea: "Sélectionne un organe cible en 3D : selon l'artère atteinte, le degré de rétrécissement et la présence éventuelle d'une thrombose, la baisse d'apport sanguin provoque une angine de poitrine ou un infarctus du myocarde (cœur), un AVC ischémique (cerveau) ou une artériopathie des membres inférieurs.",
+      demarche: {
+        start: "Lorsque le débit sanguin diminue ou s'interrompt dans une artère rétrécie, les cellules situées en aval manquent de dioxygène.",
+        obs: "En activant la sténose ou la thrombose sur le cœur, le cerveau ou les membres inférieurs, la zone irriguée en aval souffre d'ischémie.",
+        pb: "Quelles sont les conséquences cliniques de l'athérosclérose selon l'artère touchée ?",
+        manip: "Choisis successivement le Cœur, le Cerveau puis les Membres inférieurs et compare la circulation normale et perturbée.",
+        exploit: "Au cœur : angine de poitrine puis infarctus ; au cerveau : AVC ischémique ; aux jambes : artériopathie avec douleurs à la marche.",
+        exp: "La gravité dépend du calibre résiduel de l'artère, de la rapidité de l'obstruction (thrombus) et de l'organe privé d'O₂.",
+        conc: "L'athérosclérose peut entraîner des complications graves : infarctus du myocarde, AVC ischémique et artériopathie des membres inférieurs."
+      }
+    },
+    {
+      id: 5,
+      tabLabel: "6. Prévention",
+      durationSec: 24,
+      phase: "SANTÉ PUBLIQUE",
+      title: "6. Prévention de l'athérosclérose et comparaison des modes de vie",
+      heading: "Mode de vie A (risque élevé) vs Mode de vie B (protecteur)",
+      keyIdea: "Compare le Mode de vie A (sédentarité, tabagisme, alimentation déséquilibrée) et le Mode de vie B (activité physique régulière, absence de tabac, alimentation variée et équilibrée, suivi médical). Adopter des habitudes saines réduit nettement les facteurs de risque cardiovasculaire.",
+      demarche: {
+        start: "Puisque la majorité des facteurs de risque sont modifiables, il est possible d'agir efficacement pour protéger ses artères.",
+        obs: "La comparaison entre le Mode de vie A et le Mode de vie B montre une nette diminution des facteurs d'agression vasculaire en Mode B.",
+        pb: "Comment les comportements quotidiens permettent-ils de prévenir l'athérosclérose ?",
+        manip: "Bascule entre le Mode de vie A et le Mode de vie B et active les leviers de prévention pour observer leur impact.",
+        exploit: "L'activité physique, l'arrêt du tabac, une alimentation équilibrée et le suivi médical réduisent fortement le risque global.",
+        exp: "La prévention agit à l'échelle statistique en réduisant la probabilité de formation et de complication des plaques d'athérome.",
+        conc: "Une hygiène de vie saine et une surveillance médicale régulière constituent les meilleurs moyens de prévention de l'athérosclérose."
+      }
+    },
+    {
+      id: 6,
+      tabLabel: "7. Alimentation",
+      durationSec: 28,
+      phase: "ATELIER NUTRITIONNEL",
+      title: "7. Alimentation de qualité et atelier « Compose ton repas équilibré »",
+      heading: "Habitudes alimentaires sénégalaises équilibrées et choix raisonnés",
+      keyIdea: "Découvre les aliments à privilégier (légumes variés, fruits, niébé, haricots, lentilles, céréales complètes, poissons, arachides non excessivement salées, huiles végétales en quantité raisonnable) et ceux à limiter (excès de fritures, graisses saturées, produits très salés ou sucrés, ultratransformés).",
+      demarche: {
+        start: "La qualité de l'alimentation dépend de la variété des repas, des quantités consommées et de la fréquence de consommation.",
+        obs: "Les repas traditionnels associant poisson ou légumineuses (niébé), légumes variés et céréales apportent fibres, protéines et acides gras insaturés.",
+        pb: "Comment composer au quotidien des repas équilibrés favorables à la santé cardiovasculaire ?",
+        manip: "Utilise l'atelier interactif « Compose ton repas équilibré » pour sélectionner tes aliments et analyser l'équilibre de ton assiette.",
+        exploit: "Une assiette variée réunit céréales complètes, protéines de qualité (poisson, niébé), légumes/fruits et matières grasses maîtrisées.",
+        exp: "Aucun aliment n'est absolument « bon » ou « mauvais » isolément : c'est l'équilibre global des habitudes alimentaires qui protège les artères.",
+        conc: "Une alimentation variée, riche en végétaux, légumineuses et poissons et modérée en graisses saturées, sel et sucres protège le système cardiovasculaire."
+      }
+    }
+  ];
+
+  // =========================================================================
+  // 2. FICHES DÉTAILLÉES DES STRUCTURES ANATOMIQUES (CLIC 3D)
+  // =========================================================================
+  const STRUCTURE_INFO = {
+    heart_pump: { title: "Cœur humain (Pompe cardiaque)", desc: "Propulse le sang oxygéné dans l'aorte et l'ensemble du réseau artériel. Les artères coronaires à sa surface nourrissent le muscle cardiaque (myocarde)." },
+    lumen: { title: "Lumière artérielle", desc: "Canal central de l'artère où circulent les globules rouges et le plasma. Son diamètre diminue lorsque la plaque d'athérome fait saillie depuis la paroi." },
+    endothelium: { title: "Endothélium (Tunique interne / Intima)", desc: "Fine couche de cellules tapissant l'intérieur de l'artère. Lorsqu'il est lésé (tabac, hypertension, excès de glucose), il laisse pénétrer les lipides dans la paroi." },
+    arterial_wall: { title: "Paroi artérielle (Média & Adventice)", desc: "Paroi souple et résistante constituée de fibres élastiques, de cellules musculaires lisses et d'une enveloppe externe. C'est à l'intérieur de cette paroi que se développe la plaque d'athérome." },
+    atheroma_plaque: { title: "Plaque d'athérome (Dépôt lipidique pariétal)", desc: "Accumulation de lipides (cholestérol LDL), de cellules et de tissu fibreux intégrée dans la paroi artérielle sous l'endothélium, réduisant la lumière vasculaire." },
+    thrombus: { title: "Caillot sanguin (Thrombus éventuel)", desc: "Si la chape fibreuse d'une plaque fragile se fissure ou se rompt, les plaquettes s'agrègent et forment un caillot qui peut obstruer brutalement l'artère." },
+    target_heart: { title: "Artères coronaires & Myocarde", desc: "Le rétrécissement d'une artère coronaire provoque l'angine de poitrine ; son obstruction aiguë par un thrombus provoque un infarctus du myocarde." },
+    target_brain: { title: "Artères cérébrales & Cerveau", desc: "La diminution ou l'arrêt de l'irrigation sanguine cérébrale entraîne un accident vasculaire cérébral (AVC) ischémique." },
+    target_legs: { title: "Artères des membres inférieurs", desc: "La baisse de perfusion des muscles des jambes provoque des douleurs à la marche (artériopathie des membres inférieurs)." }
+  };
+
+  // =========================================================================
+  // 3. DONNÉES SCÈNE 4 (FACTEURS DE RISQUE) & SCÈNE 7 (ALIMENTS SÉNÉGAL)
+  // =========================================================================
+  const RISK_FACTORS = [
+    { id: "ldl", name: "Excès de cholestérol LDL", modifiable: true, icon: "🧈", desc: "Lorsque le cholestérol LDL est en excès dans le sang, il s'infiltre sous l'endothélium et s'accumule dans la paroi artérielle, formant le cœur lipidique de la plaque d'athérome." },
+    { id: "tabac", name: "Tabagisme", modifiable: true, icon: "🚬", desc: "Les substances toxiques de la fumée du tabac abîment directement l'endothélium artériel, favorisent l'inflammation de la paroi et augmentent le risque de caillot (thrombose)." },
+    { id: "hta", name: "Hypertension artérielle", modifiable: true, icon: "📈", desc: "Une pression artérielle trop élevée exerce une contrainte mécanique excessive sur la paroi des artères, fragilisant l'endothélium et accélérant le dépôt de plaques." },
+    { id: "diabete", name: "Diabète (excès de sucre)", modifiable: true, icon: "🩸", desc: "Un excès prolongé de glucose dans le sang altère la paroi interne des vaisseaux sanguins et favorise le développement précoce de l'athérosclérose." },
+    { id: "sedentarite", name: "Sédentarité", modifiable: true, icon: "🛋️", desc: "Le manque d'activité physique régulière réduit la dépense énergétique, favorise le surpoids, l'hypertension et un profil lipidique défavorable." },
+    { id: "alim", name: "Alimentation déséquilibrée", modifiable: true, icon: "🍟", desc: "Une consommation fréquente et excessive d'aliments très riches en graisses saturées, en sel, en sucres ou ultratransformés augmente le cholestérol LDL et la tension." },
+    { id: "surpoids", name: "Surpoids et obésité", modifiable: true, icon: "⚖️", desc: "L'excès de masse grasse (notamment abdominale) favorise l'apparition conjointe de l'hypertension, du diabète et de l'excès de cholestérol." },
+    { id: "age", name: "Vieillissement (Âge)", modifiable: false, icon: "⏳", desc: "Facteur non modifiable : avec l'avancée en âge, les parois artérielles perdent progressivement de leur élasticité et les dépôts accumulés au fil des années s'accentuent." },
+    { id: "famille", name: "Prédispositions familiales", modifiable: false, icon: "🧬", desc: "Facteur non modifiable : des antécédents cardiovasculaires précoces dans la famille augmentent la sensibilité individuelle et justifient une prévention encore plus attentive." }
+  ];
+
+  const FOOD_ITEMS = [
+    { id: "poisson", name: "Poisson frais / grillé", group: "prot_qualite", category: "privilege", icon: "🐟", note: "Riche en protéines et en acides gras insaturés protecteurs." },
+    { id: "niebe", name: "Niébé / Haricots / Lentilles", group: "legumineuses", category: "privilege", icon: "🫘", note: "Excellente source de protéines végétales et de fibres solubles." },
+    { id: "legumes", name: "Légumes variés (carotte, chou, gombo)", group: "vegetaux", category: "privilege", icon: "🥬", note: "Apportent fibres, vitamines et antioxydants protecteurs des artères." },
+    { id: "fruits", name: "Fruits frais (mangue, orange, papaye)", group: "vegetaux", category: "privilege", icon: "🥭", note: "Riches en fibres et vitamines ; excellents en dessert ou petit-déjeuner." },
+    { id: "cereales", name: "Céréales complètes (mil, sorgho, riz complet)", group: "cereales", category: "privilege", icon: "🌾", note: "Fournissent une énergie progressive et des fibres bénéfiques." },
+    { id: "arachides", name: "Noix & arachides peu salées", group: "lipides_qualite", category: "privilege", icon: "🥜", note: "Apportent de bonnes graisses végétales en quantité raisonnable." },
+    { id: "huile_veg", name: "Huile végétale (quantité modérée)", group: "lipides_qualite", category: "privilege", icon: "🫒", note: "À privilégier en quantité raisonnable plutôt que les graisses animales." },
+    { id: "fritures", name: "Excès de fritures / beignets gras", group: "a_limiter", category: "limit", icon: "🍟", note: "À limiter en fréquence et quantité (riches en graisses)." },
+    { id: "charcuterie", name: "Viandes très grasses / graisses saturées", group: "a_limiter", category: "limit", icon: "🥩", note: "Un excès favorise l'élévation du cholestérol LDL." },
+    { id: "sale_sucre", name: "Produits très salés / sodas / ultratransformés", group: "a_limiter", category: "limit", icon: "🥤", note: "L'excès de sel favorise l'hypertension et l'excès de sucre le surpoids." }
+  ];
+
+  // =========================================================================
+  // 4. ÉTAT GLOBAL DE L'APPLICATION
+  // =========================================================================
+  const state = {
+    currentScene: 0,
+    activeTab: "learn",
+    autoPlay: false,
+    sceneElapsed: 0,
+    soundEnabled: true,
+
+    // Horloge simulation centrale
+    simPaused: false,
+    simTime: 0,
+    viewCrossSection: "longitudinal", // "longitudinal" ou "transverse"
+
+    // Scène 2 : Comparaison Modèle A (saine) vs Modèle B (atteinte)
+    compareModel: "B", // "A" ou "B"
+
+    // Scène 3 : 5 étapes de formation de la plaque + curseur pédagogique
+    plaqueStage: 3,    // 1 à 5
+    stenosisPct: 55,   // 0% à 85%
+
+    // Scène 4 : Facteur de risque sélectionné
+    selectedRiskId: "ldl",
+
+    // Scène 5 : Organe cible sélectionné & état
+    targetOrgan: "heart", // "heart", "brain", "legs"
+    organThrombosis: false,
+
+    // Scène 6 : Prévention Mode A vs Mode B
+    lifestyleMode: "B", // "A" ou "B"
+
+    // Scène 7 : Atelier « Compose ton repas équilibré »
+    selectedFoods: ["poisson", "legumes", "cereales"],
+
+    // Historique graphique synchronisé
+    curveLumen: Array(150).fill(1.0),
+    curveFlow: Array(150).fill(1.0),
+
+    // Caméra 3D
+    camYaw: 0.38,
+    camPitch: 0.25,
+    camDist: 6.0,
+    targetCamYaw: 0.38,
+    targetCamPitch: 0.25,
+    targetCamDist: 6.0,
+    panOffset: new THREE.Vector3(0, 0, 0),
+    targetPanOffset: new THREE.Vector3(0, 0, 0),
+    panMode: false,
+    isDragging: false,
+    isRightDrag: false,
+    prevX: 0,
+    prevY: 0,
+    downX: 0,
+    downY: 0,
+    activeViewPreset: "anterior",
+    selectedStructure: null,
+
+    // Questions & Jeux
+    quizIdx: 0,
+    quizUserAnswers: {},
+    quizValidated: {},
+    quizOrderInputs: {},
+    quizAssocInputs: {},
+    activeGame: 0
+  };
+
+  // =========================================================================
+  // 5. AUDIO & NOTIFICATIONS
+  // =========================================================================
+  let audioCtx = null;
+
+  function playTone(freq, dur = 0.08, type = "triangle", vol = 0.035) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.01);
+    } catch (e) {}
+  }
+
+  function playClick() { playTone(460, 0.05, "triangle", 0.03); }
+  function playSuccess() {
+    playTone(523.25, 0.1, "triangle", 0.05);
+    setTimeout(() => playTone(659.25, 0.13, "triangle", 0.05), 85);
+  }
+  function playError() { playTone(205, 0.15, "sawtooth", 0.04); }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  function isFullScreenActive() {
+    return Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.documentElement.classList.contains("is-fullscreen")
+    );
+  }
+
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active);
+    document.body.classList.toggle("is-fullscreen", active);
+    const btn = document.getElementById("btn-fullscreen");
+    if (btn) {
+      btn.textContent = active ? "🗗" : "⛶";
+      btn.classList.toggle("active", active);
+    }
+    setTimeout(handleResize, 60);
+  }
+
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(root);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.add("is-fullscreen");
+              document.body.classList.add("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.add("is-fullscreen");
+      document.body.classList.add("is-fullscreen");
+      syncFullScreenUI();
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          const p = exit.call(document);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.remove("is-fullscreen");
+              document.body.classList.remove("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+      syncFullScreenUI();
+    }
+  }
+
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+  document.addEventListener("webkitfullscreenchange", syncFullScreenUI);
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2400);
+  }
+
+  // =========================================================================
+  // 6. MOTEUR 3D THREE.JS (CŒUR, ARTÈRE LONG./TRANSV., PLAQUE, ORGANES CIBLES)
+  // =========================================================================
+  let scene3D, camera3D, renderer3D, raycaster, pointerNDC;
+  let arteryGroup, heartMiniGroup, arteryWallOuter, arteryWallMedia, arteryEndo, plaqueMesh, fibrousCapMesh, thrombusMesh, rbcParticles = [];
+  let organsGroup, organHeartGroup, organBrainGroup, organLegsGroup, organBloodDots = [], organIschemiaZone;
+  let interactiveMeshes = [];
+  const mats = {};
+
+  function registerInteractive(mesh, key) {
+    mesh.userData.structureKey = key;
+    interactiveMeshes.push(mesh);
+  }
+
+  function init3DScene() {
+    const host = document.getElementById("webgl-canvas-host");
+    const w = host.clientWidth || 360;
+    const h = host.clientHeight || 360;
+
+    scene3D = new THREE.Scene();
+    camera3D = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
+    camera3D.position.set(1.8, 1.3, 5.8);
+
+    renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer3D.setSize(w, h);
+    renderer3D.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer3D.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer3D.toneMappingExposure = 1.12;
+    host.appendChild(renderer3D.domElement);
+
+    raycaster = new THREE.Raycaster();
+    pointerNDC = new THREE.Vector2();
+
+    scene3D.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.45));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.85);
+    keyLight.position.set(4, 7, 6);
+    scene3D.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.9);
+    fillLight.position.set(-5, -3, -5);
+    scene3D.add(fillLight);
+
+    build3DModels();
+    setupPointerControls(host);
+    window.addEventListener("resize", handleResize);
+  }
+
+  function build3DModels() {
+    mats.adventitia = new THREE.MeshPhysicalMaterial({ color: 0xfde68a, transparent: true, opacity: 0.36, roughness: 0.45, side: THREE.DoubleSide, depthWrite: false });
+    mats.media = new THREE.MeshPhysicalMaterial({ color: 0xd97706, transparent: true, opacity: 0.65, roughness: 0.36, side: THREE.DoubleSide });
+    mats.endo = new THREE.MeshPhysicalMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.72, roughness: 0.28, side: THREE.DoubleSide });
+    mats.plaque = new THREE.MeshPhysicalMaterial({ color: 0xeab308, roughness: 0.35, clearcoat: 0.25, emissive: 0x000000, emissiveIntensity: 0 });
+    mats.cap = new THREE.MeshPhysicalMaterial({ color: 0xfef3c7, roughness: 0.3 });
+    mats.thrombus = new THREE.MeshPhysicalMaterial({ color: 0x7f1d1d, roughness: 0.42, emissive: 0x450a0a, emissiveIntensity: 0.3 });
+    mats.rbc = new THREE.MeshPhysicalMaterial({ color: 0xdc2626, roughness: 0.26, clearcoat: 0.2 });
+    mats.heart = new THREE.MeshPhysicalMaterial({ color: 0xc81e1e, roughness: 0.34, clearcoat: 0.32 });
+    mats.atrium = new THREE.MeshPhysicalMaterial({ color: 0x991b1b, roughness: 0.36, clearcoat: 0.25 });
+    mats.vein = new THREE.MeshPhysicalMaterial({ color: 0x1d4ed8, roughness: 0.36 });
+    mats.brain = new THREE.MeshPhysicalMaterial({ color: 0xf472b6, roughness: 0.42, clearcoat: 0.22 });
+    mats.cerebellum = new THREE.MeshPhysicalMaterial({ color: 0xdb2777, roughness: 0.46 });
+    mats.leg = new THREE.MeshPhysicalMaterial({ color: 0xfdba74, transparent: true, opacity: 0.42, roughness: 0.48, side: THREE.DoubleSide, depthWrite: false });
+    mats.muscleLeg = new THREE.MeshPhysicalMaterial({ color: 0xe11d48, transparent: true, opacity: 0.22, roughness: 0.5, side: THREE.DoubleSide, depthWrite: false });
+
+    // Helper : géométrie de cœur humain anatomique réaliste
+    function createAnatomicalHeart(scaleFactor) {
+      const g = new THREE.Group();
+      const ventGeom = new THREE.SphereGeometry(0.68, 34, 28);
+      const pos = ventGeom.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        let vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+        const tApex = Math.max(0, -vy / 0.68);
+        const taper = 1 - 0.58 * Math.pow(tApex, 1.25);
+        vx = vx * 0.96 * taper + 0.18 * Math.pow(tApex, 1.35);
+        vy = vy * 1.18;
+        vz = vz * 0.80 * taper;
+        pos.setXYZ(i, vx, vy, vz);
+      }
+      ventGeom.computeVertexNormals();
+      const ventMesh = new THREE.Mesh(ventGeom, mats.heart);
+      g.add(ventMesh);
+
+      const rAtrium = new THREE.Mesh(new THREE.SphereGeometry(0.30, 22, 18), mats.atrium);
+      rAtrium.scale.set(0.95, 1.12, 0.88);
+      rAtrium.position.set(-0.42, 0.42, 0.06);
+      g.add(rAtrium);
+
+      const lAtrium = new THREE.Mesh(new THREE.SphereGeometry(0.28, 22, 18), mats.atrium);
+      lAtrium.scale.set(0.95, 1.05, 0.88);
+      lAtrium.position.set(0.38, 0.44, -0.05);
+      g.add(lAtrium);
+
+      const svc = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.55, 14), mats.vein);
+      svc.position.set(-0.46, 0.78, -0.02);
+      g.add(svc);
+
+      const pulmCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.08, 0.48, 0.22),
+        new THREE.Vector3(0.08, 0.84, 0.18),
+        new THREE.Vector3(0.42, 0.94, 0.08)
+      ]);
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(pulmCurve, 18, 0.11, 12, false), mats.vein));
+
+      const aortaCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.04, 0.50, 0.0),
+        new THREE.Vector3(-0.02, 0.96, 0.02),
+        new THREE.Vector3(0.32, 1.06, -0.04),
+        new THREE.Vector3(0.48, 0.62, -0.10)
+      ]);
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(aortaCurve, 22, 0.13, 14, false), mats.rbc));
+
+      g.scale.setScalar(scaleFactor);
+      return g;
+    }
+
+    // =====================================================================
+    // A. GROUPE ARTÈRE (SCÈNES 1, 2, 3) + CŒUR ANATOMIQUE (SCÈNE 1)
+    // =====================================================================
+    arteryGroup = new THREE.Group();
+    scene3D.add(arteryGroup);
+
+    // Cœur anatomique réaliste relié à l'entrée de l'artère (visible en Scène 1)
+    heartMiniGroup = createAnatomicalHeart(0.76);
+    heartMiniGroup.position.set(-2.38, 0.08, 0);
+    heartMiniGroup.traverse(child => {
+      if (child.isMesh) registerInteractive(child, "heart_pump");
+    });
+    arteryGroup.add(heartMiniGroup);
+
+    // Coupe longitudinale ouverte (3/4 de cylindre) pour voir l'intérieur de la paroi
+    const openAngle = Math.PI * 1.48;
+    const startAngle = Math.PI * 0.26;
+
+    arteryWallOuter = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.16, 1.16, 3.8, 36, 1, true, startAngle, openAngle),
+      mats.adventitia
+    );
+    arteryWallOuter.rotation.z = Math.PI / 2;
+    registerInteractive(arteryWallOuter, "arterial_wall");
+    arteryGroup.add(arteryWallOuter);
+
+    arteryWallMedia = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.98, 0.98, 3.82, 36, 1, true, startAngle, openAngle),
+      mats.media
+    );
+    arteryWallMedia.rotation.z = Math.PI / 2;
+    registerInteractive(arteryWallMedia, "arterial_wall");
+    arteryGroup.add(arteryWallMedia);
+
+    arteryEndo = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.82, 0.82, 3.84, 36, 1, true, startAngle, openAngle),
+      mats.endo
+    );
+    arteryEndo.rotation.z = Math.PI / 2;
+    registerInteractive(arteryEndo, "endothelium");
+    arteryGroup.add(arteryEndo);
+
+    // Plaque d'athérome intégrée DANS la paroi artérielle (et non posée comme un bouchon)
+    plaqueMesh = new THREE.Mesh(new THREE.SphereGeometry(0.68, 28, 22), mats.plaque);
+    plaqueMesh.scale.set(1.55, 0.65, 0.82);
+    plaqueMesh.position.set(0.05, -0.82, -0.10);
+    registerInteractive(plaqueMesh, "atheroma_plaque");
+    arteryGroup.add(plaqueMesh);
+
+    fibrousCapMesh = new THREE.Mesh(new THREE.SphereGeometry(0.70, 24, 18), mats.cap);
+    fibrousCapMesh.scale.set(1.52, 0.22, 0.80);
+    fibrousCapMesh.position.set(0.05, -0.52, -0.10);
+    registerInteractive(fibrousCapMesh, "atheroma_plaque");
+    arteryGroup.add(fibrousCapMesh);
+
+    // Caillot sanguin éventuel (Étape 5 : rupture de plaque)
+    thrombusMesh = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 1), mats.thrombus);
+    thrombusMesh.scale.set(1.35, 0.85, 0.95);
+    thrombusMesh.position.set(0.22, -0.22, 0.02);
+    thrombusMesh.visible = false;
+    registerInteractive(thrombusMesh, "thrombus");
+    arteryGroup.add(thrombusMesh);
+
+    // Globules rouges biconcaves sculptés et animés
+    const rbcGeom = new THREE.CylinderGeometry(0.115, 0.115, 0.044, 18, 2);
+    const rPos = rbcGeom.attributes.position;
+    for (let i = 0; i < rPos.count; i++) {
+      const rx = rPos.getX(i), ry = rPos.getY(i), rz = rPos.getZ(i);
+      const radNorm = Math.min(1, Math.hypot(rx, rz) / 0.115);
+      const biconcave = 0.45 + 0.55 * Math.sin(radNorm * Math.PI * 0.85);
+      rPos.setY(i, ry * biconcave);
+    }
+    rbcGeom.computeVertexNormals();
+
+    for (let i = 0; i < 28; i++) {
+      const rbc = new THREE.Mesh(rbcGeom, mats.rbc);
+      rbc.rotation.z = Math.PI / 2;
+      rbc.userData = {
+        x: -1.85 + (i / 28) * 3.7,
+        yNorm: Math.sin(i * 2.3) * 0.65,
+        zNorm: Math.cos(i * 1.9) * 0.55
+      };
+      registerInteractive(rbc, "lumen");
+      rbcParticles.push(rbc);
+      arteryGroup.add(rbc);
+    }
+
+    // =====================================================================
+    // B. ORGANES CIBLES DES COMPLICATIONS (SCÈNE 5 : CŒUR, CERVEAU, JAMBES)
+    // =====================================================================
+    organsGroup = new THREE.Group();
+    organsGroup.visible = false;
+    scene3D.add(organsGroup);
+
+    // 1. Cœur anatomique réaliste avec réseau d'artères coronaires ramifiées
+    organHeartGroup = createAnatomicalHeart(1.42);
+    organHeartGroup.position.set(0, -0.18, 0);
+    organHeartGroup.traverse(child => {
+      if (child.isMesh) registerInteractive(child, "target_heart");
+    });
+
+    const corMainCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.08, 0.52, 0.68),
+      new THREE.Vector3(0.06, 0.05, 0.78),
+      new THREE.Vector3(0.24, -0.58, 0.52)
+    ]);
+    const corArtery = new THREE.Mesh(new THREE.TubeGeometry(corMainCurve, 24, 0.055, 10, false), new THREE.MeshPhysicalMaterial({ color: 0xfef08a }));
+    registerInteractive(corArtery, "target_heart");
+    organHeartGroup.add(corArtery);
+
+    const corBranchCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.03, 0.14, 0.77),
+      new THREE.Vector3(0.38, -0.08, 0.66),
+      new THREE.Vector3(0.55, -0.38, 0.45)
+    ]);
+    organHeartGroup.add(new THREE.Mesh(new THREE.TubeGeometry(corBranchCurve, 16, 0.038, 8, false), new THREE.MeshPhysicalMaterial({ color: 0xfef08a })));
+    organsGroup.add(organHeartGroup);
+
+    // 2. Cerveau humain anatomique réaliste (hémisphères plissés, lobes, cervelet, tronc cérébral et artères cérébrales)
+    organBrainGroup = new THREE.Group();
+    organBrainGroup.visible = false;
+
+    function createBrainHemiGeom(sideSign) {
+      const g = new THREE.SphereGeometry(0.95, 36, 28);
+      const pos = g.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        let bx = pos.getX(i), by = pos.getY(i), bz = pos.getZ(i);
+        if (sideSign < 0 && bx > 0) bx *= 0.05;
+        if (sideSign > 0 && bx < 0) bx *= 0.05;
+        // Plissements corticaux (gyri & sulci)
+        const gyri = 1 + 0.045 * Math.sin(bx * 12 + by * 9) * Math.cos(bz * 11 - by * 7);
+        bx *= 0.76 * gyri;
+        by *= 0.94 * gyri;
+        bz *= 1.28 * gyri;
+        if (by < -0.15) by *= 0.62;
+        pos.setXYZ(i, bx, by, bz);
+      }
+      g.computeVertexNormals();
+      return g;
+    }
+
+    [-0.05, 0.05].forEach((xOff, idx) => {
+      const side = idx === 0 ? -1 : 1;
+      const hemi = new THREE.Mesh(createBrainHemiGeom(side), mats.brain);
+      hemi.position.set(xOff, 0.22, 0.05);
+      registerInteractive(hemi, "target_brain");
+      organBrainGroup.add(hemi);
+    });
+
+    const cerebellumMesh = new THREE.Mesh(new THREE.SphereGeometry(0.46, 24, 18), mats.cerebellum);
+    cerebellumMesh.scale.set(1.25, 0.68, 0.78);
+    cerebellumMesh.position.set(0, -0.35, -0.68);
+    registerInteractive(cerebellumMesh, "target_brain");
+    organBrainGroup.add(cerebellumMesh);
+
+    const brainstemMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.68, 16), mats.cerebellum);
+    brainstemMesh.rotation.x = 0.22;
+    brainstemMesh.position.set(0, -0.58, -0.25);
+    organBrainGroup.add(brainstemMesh);
+
+    // Artère carotide interne & artère cérébrale moyenne
+    const brainArtCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.24, -0.85, 0.15),
+      new THREE.Vector3(0.32, -0.15, 0.28),
+      new THREE.Vector3(0.66, 0.25, 0.35),
+      new THREE.Vector3(0.72, 0.55, -0.15)
+    ]);
+    const brainArtMesh = new THREE.Mesh(new THREE.TubeGeometry(brainArtCurve, 24, 0.048, 10, false), mats.rbc);
+    registerInteractive(brainArtMesh, "target_brain");
+    organBrainGroup.add(brainArtMesh);
+    organsGroup.add(organBrainGroup);
+
+    // 3. Membres inférieurs anatomiques réalistes (cuisse, genou, mollet, cheville et artères fémorales)
+    organLegsGroup = new THREE.Group();
+    organLegsGroup.visible = false;
+
+    function createAnatomicalLegGeom() {
+      const g = new THREE.CylinderGeometry(0.42, 0.17, 2.75, 28, 24);
+      const pos = g.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        let lx = pos.getX(i), ly = pos.getY(i), lz = pos.getZ(i);
+        // t = 1 en haut de la cuisse, 0 en bas à la cheville
+        const t = (ly + 1.375) / 2.75;
+        let profile = 1.0;
+        if (t > 0.55) {
+          // Galbe de la cuisse
+          profile = 0.78 + 0.32 * Math.sin(((t - 0.55) / 0.45) * Math.PI * 0.65);
+        } else if (t > 0.44) {
+          // Articulation du genou légèrement affinée
+          profile = 0.74;
+        } else if (t > 0.15) {
+          // Galbe du mollet (surtout vers l'arrière -Z)
+          const calf = Math.sin(((t - 0.15) / 0.29) * Math.PI);
+          profile = 0.66 + 0.24 * calf;
+          if (lz < 0) lz *= (1 + 0.32 * calf);
+        } else {
+          // Affinement vers la cheville
+          profile = 0.56 + (t / 0.15) * 0.10;
+        }
+        lx *= profile;
+        lz *= profile;
+        pos.setXYZ(i, lx, ly, lz);
+      }
+      g.computeVertexNormals();
+      return g;
+    }
+
+    const sharedLegGeom = createAnatomicalLegGeom();
+    [-0.56, 0.56].forEach(xLeg => {
+      const legShell = new THREE.Mesh(sharedLegGeom, mats.leg);
+      legShell.position.set(xLeg, 0, 0);
+      registerInteractive(legShell, "target_legs");
+      organLegsGroup.add(legShell);
+
+      const femCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(xLeg * 0.88, 1.32, 0.12),
+        new THREE.Vector3(xLeg, 0.25, 0.08),
+        new THREE.Vector3(xLeg, -0.35, -0.06),
+        new THREE.Vector3(xLeg, -1.30, 0.04)
+      ]);
+      const femArt = new THREE.Mesh(new THREE.TubeGeometry(femCurve, 24, 0.052, 10, false), mats.rbc);
+      registerInteractive(femArt, "target_legs");
+      organLegsGroup.add(femArt);
+    });
+    organsGroup.add(organLegsGroup);
+
+    // Zone d'ischémie (manque d'O2 en aval)
+    organIschemiaZone = new THREE.Mesh(
+      new THREE.SphereGeometry(0.45, 20, 18),
+      new THREE.MeshBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.45 })
+    );
+    organIschemiaZone.position.set(0.22, -0.45, 0.72);
+    organsGroup.add(organIschemiaZone);
+
+    for (let i = 0; i < 10; i++) {
+      const d = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+      d.userData = { phase: i / 10 };
+      organBloodDots.push(d);
+      organsGroup.add(d);
+    }
+  }
+
+  // =========================================================================
+  // 7. SÉLECTION DES STRUCTURES, VUES & CONTRÔLES CAMÉRA
+  // =========================================================================
+  function selectStructure(key) {
+    if (!key) return;
+    playClick();
+    state.selectedStructure = (state.selectedStructure === key) ? null : key;
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  function setCrossSection(mode) {
+    playClick();
+    state.viewCrossSection = mode;
+    if (mode === "transverse") {
+      state.targetCamYaw = Math.PI / 2;
+      state.targetCamPitch = 0.02;
+      state.targetCamDist = 5.2;
+      // En coupe transversale, on affiche l'anneau complet à 360°
+      arteryWallOuter.geometry.dispose();
+      arteryWallOuter.geometry = new THREE.CylinderGeometry(1.16, 1.16, 3.8, 36, 1, true);
+      arteryWallMedia.geometry.dispose();
+      arteryWallMedia.geometry = new THREE.CylinderGeometry(0.98, 0.98, 3.82, 36, 1, true);
+      arteryEndo.geometry.dispose();
+      arteryEndo.geometry = new THREE.CylinderGeometry(0.82, 0.82, 3.84, 36, 1, true);
+    } else {
+      state.targetCamYaw = 0.35;
+      state.targetCamPitch = 0.24;
+      state.targetCamDist = 5.8;
+      const openAngle = Math.PI * 1.48;
+      const startAngle = Math.PI * 0.26;
+      arteryWallOuter.geometry.dispose();
+      arteryWallOuter.geometry = new THREE.CylinderGeometry(1.16, 1.16, 3.8, 36, 1, true, startAngle, openAngle);
+      arteryWallMedia.geometry.dispose();
+      arteryWallMedia.geometry = new THREE.CylinderGeometry(0.98, 0.98, 3.82, 36, 1, true, startAngle, openAngle);
+      arteryEndo.geometry.dispose();
+      arteryEndo.geometry = new THREE.CylinderGeometry(0.82, 0.82, 3.84, 36, 1, true, startAngle, openAngle);
+    }
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  function setAnatomicalView(viewName) {
+    playClick();
+    state.activeViewPreset = viewName;
+    document.querySelectorAll(".view-chip").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.view === viewName);
+    });
+    state.targetPanOffset.set(0, 0, 0);
+
+    if (viewName === "transverse") {
+      setCrossSection("transverse");
+    } else if (viewName === "cut") {
+      setCrossSection("longitudinal");
+      state.targetCamYaw = 0.55; state.targetCamPitch = 0.28; state.targetCamDist = 5.2;
+    } else if (viewName === "superior") {
+      if (state.viewCrossSection !== "longitudinal") setCrossSection("longitudinal");
+      state.targetCamYaw = 0; state.targetCamPitch = 1.38; state.targetCamDist = 5.8;
+    } else {
+      if (state.viewCrossSection !== "longitudinal") setCrossSection("longitudinal");
+      state.targetCamYaw = 0.35; state.targetCamPitch = 0.24; state.targetCamDist = 5.8;
+    }
+  }
+
+  function togglePanMode() {
+    playClick();
+    state.panMode = !state.panMode;
+    document.getElementById("btn-pan-mode").classList.toggle("pan-active", state.panMode);
+  }
+
+  function zoomCamera(delta) {
+    playClick();
+    state.targetCamDist = Math.max(3.2, Math.min(11.0, state.targetCamDist + delta));
+  }
+
+  function resetCamera() {
+    playClick();
+    state.targetPanOffset.set(0, 0, 0);
+    setAnatomicalView("anterior");
+  }
+
+  function setupPointerControls(host) {
+    let pinchDist = 0;
+    host.addEventListener("contextmenu", e => e.preventDefault());
+
+    host.addEventListener("pointerdown", e => {
+      state.isDragging = true;
+      state.isRightDrag = (e.button === 2);
+      state.prevX = e.clientX;
+      state.prevY = e.clientY;
+      state.downX = e.clientX;
+      state.downY = e.clientY;
+    });
+
+    window.addEventListener("pointermove", e => {
+      if (!state.isDragging) return;
+      const dx = e.clientX - state.prevX;
+      const dy = e.clientY - state.prevY;
+      state.prevX = e.clientX;
+      state.prevY = e.clientY;
+
+      if (state.panMode || state.isRightDrag) {
+        state.targetPanOffset.x = Math.max(-2.2, Math.min(2.2, state.targetPanOffset.x - dx * 0.006));
+        state.targetPanOffset.y = Math.max(-1.8, Math.min(1.8, state.targetPanOffset.y + dy * 0.006));
+      } else {
+        state.targetCamYaw -= dx * 0.009;
+        state.targetCamPitch = Math.max(-1.45, Math.min(1.45, state.targetCamPitch + dy * 0.008));
+      }
+    });
+
+    window.addEventListener("pointerup", e => {
+      if (!state.isDragging) return;
+      const moved = Math.hypot(e.clientX - state.downX, e.clientY - state.downY);
+      state.isDragging = false;
+      state.isRightDrag = false;
+
+      if (moved < 6 && ![3, 5, 6].includes(state.currentScene)) {
+        const rect = host.getBoundingClientRect();
+        pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera3D);
+        const visibleTargets = interactiveMeshes.filter(m => {
+          let obj = m;
+          while (obj) {
+            if (obj.visible === false) return false;
+            obj = obj.parent;
+          }
+          return true;
+        });
+        const hits = raycaster.intersectObjects(visibleTargets, false);
+        if (hits.length > 0 && hits[0].object.userData.structureKey) {
+          selectStructure(hits[0].object.userData.structureKey);
+        }
+      }
+    });
+
+    host.addEventListener("wheel", e => {
+      e.preventDefault();
+      state.targetCamDist = Math.max(3.2, Math.min(11.0, state.targetCamDist + e.deltaY * 0.004));
+    }, { passive: false });
+
+    host.addEventListener("touchstart", e => {
+      if (e.touches.length === 2) {
+        pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      }
+    }, { passive: true });
+
+    host.addEventListener("touchmove", e => {
+      if (e.touches.length === 2 && pinchDist > 0) {
+        e.preventDefault();
+        const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        state.targetCamDist = Math.max(3.2, Math.min(11.0, state.targetCamDist + (pinchDist - nd) * 0.016));
+        pinchDist = nd;
+      }
+    }, { passive: false });
+  }
+
+  function handleResize() {
+    const host = document.getElementById("webgl-canvas-host");
+    if (!host || !renderer3D || !camera3D) return;
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    if (w > 0 && h > 0) {
+      camera3D.aspect = w / h;
+      camera3D.updateProjectionMatrix();
+      renderer3D.setSize(w, h);
+    }
+  }
+
+  // =========================================================================
+  // 8. CALCUL DES PARAMÈTRES HÉMODYNAMIQUES PÉDAGOGIQUES & MONITEUR
+  // =========================================================================
+  function getArteryState() {
+    const s = state.currentScene;
+    let stenosis = 0;
+    let hasThrombus = false;
+    let stageLabel = "Artère saine (lumière dégagée)";
+
+    if (s === 0) {
+      stenosis = 0;
+    } else if (s === 1) {
+      stenosis = state.compareModel === "A" ? 0 : 58;
+      stageLabel = state.compareModel === "A" ? "Modèle A : Artère saine" : "Modèle B : Plaque d'athérome (sténose 58%)";
+    } else if (s === 2) {
+      stenosis = state.stenosisPct;
+      hasThrombus = (state.plaqueStage === 5);
+      const labels = [
+        "Étape 1 : Artère saine",
+        "Étape 2 : Dépôt lipidique / Strie lipidique",
+        "Étape 3 : Plaque d'athérome dans la paroi",
+        "Étape 4 : Épaississement & rétrécissement",
+        "Étape 5 : Rupture éventuelle & caillot (thrombus)"
+      ];
+      stageLabel = labels[state.plaqueStage - 1];
+    }
+
+    const effectiveObstruction = hasThrombus ? Math.min(96, stenosis + 26) : stenosis;
+    const lumenDiameterPct = Math.max(4, 100 - effectiveObstruction);
+    const downstreamFlowPct = hasThrombus ? Math.max(5, Math.round(100 - effectiveObstruction * 0.95)) : Math.max(15, Math.round(Math.pow(lumenDiameterPct / 100, 1.6) * 100));
+
+    return { stenosis, hasThrombus, effectiveObstruction, lumenDiameterPct, downstreamFlowPct, stageLabel };
+  }
+
+  function setPlaqueStage(st) {
+    playClick();
+    state.plaqueStage = Math.max(1, Math.min(5, st));
+    const presets = [0, 18, 42, 68, 72];
+    state.stenosisPct = presets[state.plaqueStage - 1];
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  function renderPhysioCanvas() {
+    const canvas = document.getElementById("physio-canvas");
+    const strip = document.getElementById("monitor-strip");
+    if (!canvas || strip.style.display === "none") return;
+
+    const w = canvas.clientWidth || 340;
+    const h = canvas.clientHeight || 82;
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
+
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.strokeStyle = "rgba(51, 65, 85, 0.45)";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < w; x += 28) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for (let y = 0; y < h; y += 20) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    // Courbe jaune : diamètre libre de la lumière
+    ctx.strokeStyle = "#facc15";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    for (let i = 0; i < state.curveLumen.length; i++) {
+      const px = (i / (state.curveLumen.length - 1)) * w;
+      const py = h - 10 - Math.max(0, Math.min(1, state.curveLumen[i])) * (h - 24);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Courbe rouge : débit sanguin en aval
+    ctx.strokeStyle = "#f43f5e";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    for (let i = 0; i < state.curveFlow.length; i++) {
+      const px = (i / (state.curveFlow.length - 1)) * w;
+      const py = h - 10 - Math.max(0, Math.min(1, state.curveFlow[i])) * (h - 24);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    const st = getArteryState();
+    ctx.font = "bold 10.5px sans-serif";
+    ctx.fillStyle = "#fde047";
+    ctx.fillText(`Jaune : Diamètre lumière (${st.lumenDiameterPct}%)`, 10, 14);
+    ctx.fillStyle = "#fda4af";
+    ctx.fillText(`Rouge : Débit en aval (${st.downstreamFlowPct}%)`, 215, 14);
+  }
+
+  // =========================================================================
+  // 9. OVERLAYS SCHÉMATIQUES (SCÈNES 4, 6, 7) & ÉTIQUETTES 3D
+  // =========================================================================
+  function projectVec3(vec3) {
+    const v = vec3.clone().project(camera3D);
+    const host = document.getElementById("webgl-canvas-host");
+    return {
+      x: (v.x * 0.5 + 0.5) * host.clientWidth,
+      y: (-v.y * 0.5 + 0.5) * host.clientHeight,
+      visible: v.z < 1
+    };
+  }
+
+  function update3DLabels() {
+    const overlay = document.getElementById("overlay-layer");
+    const host = document.getElementById("webgl-canvas-host");
+    const s = state.currentScene;
+    if (!overlay || !host || [3, 5, 6].includes(s)) return;
+
+    const w = host.clientWidth || 360;
+    const h = host.clientHeight || 360;
+    const items = [];
+    const st = getArteryState();
+
+    if (s === 0 || s === 1 || s === 2) {
+      if (s === 0) {
+        items.push({ key: "heart_pump", pos: new THREE.Vector3(-2.35, 0.5, 0), dx: -35, dy: -26, cls: "red", txt: "🫀 Cœur" });
+      }
+      items.push({ key: "arterial_wall", pos: new THREE.Vector3(-0.6, 1.08, 0), dx: -68, dy: -16, cls: "amber", txt: "Paroi artérielle" });
+      items.push({ key: "endothelium", pos: new THREE.Vector3(0.8, 0.78, 0.2), dx: 72, dy: -18, cls: "red", txt: "Endothélium" });
+      items.push({ key: "lumen", pos: new THREE.Vector3(-0.9, 0.12, 0), dx: -74, dy: 16, cls: "red", txt: "Lumière artérielle" });
+      if (st.stenosis > 5) {
+        items.push({ key: "atheroma_plaque", pos: new THREE.Vector3(0.05, -0.62, 0), dx: 72, dy: 24, cls: "amber", txt: "Plaque d'athérome (paroi)" });
+      }
+      if (st.hasThrombus) {
+        items.push({ key: "thrombus", pos: new THREE.Vector3(0.22, -0.15, 0.1), dx: 78, dy: -6, cls: "red", txt: "Caillot (Thrombus)" });
+      }
+    } else if (s === 4) {
+      if (state.targetOrgan === "heart") {
+        items.push({ key: "target_heart", pos: new THREE.Vector3(0.05, 0.15, 0.88), dx: 72, dy: -18, cls: "red", txt: "Artère coronaire" });
+      } else if (state.targetOrgan === "brain") {
+        items.push({ key: "target_brain", pos: new THREE.Vector3(0.45, 0.25, 0.6), dx: 72, dy: -18, cls: "purple", txt: "Irrigation cérébrale" });
+      } else {
+        items.push({ key: "target_legs", pos: new THREE.Vector3(0.55, 0.1, 0.2), dx: 72, dy: -18, cls: "amber", txt: "Artère fémorale" });
+      }
+    }
+
+    let svgLines = "";
+    let tagsHtml = "";
+    items.forEach(it => {
+      const p = projectVec3(it.pos);
+      if (!p.visible) return;
+      const lx = Math.max(62, Math.min(w - 62, p.x + it.dx));
+      const ly = Math.max(46, Math.min(h - 44, p.y + it.dy));
+      const isAct = (state.selectedStructure === it.key);
+      svgLines += `<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#0f293a" stroke-width="1.5" stroke-dasharray="3 2"/>`;
+      tagsHtml += `<div class="tag-3d ${it.cls} ${isAct ? 'active-tag' : ''}" style="left:${lx.toFixed(1)}px; top:${ly.toFixed(1)}px;" onclick="selectStructure('${it.key}')">${it.txt}</div>`;
+    });
+
+    overlay.innerHTML = `<svg class="tag-leader-svg">${svgLines}</svg>${tagsHtml}`;
+  }
+
+  function renderSchemaOverlay(s) {
+    const overlay = document.getElementById("overlay-layer");
+    overlay.classList.add("interactive");
+
+    if (s === 3) {
+      const rf = RISK_FACTORS.find(f => f.id === state.selectedRiskId) || RISK_FACTORS[0];
+      overlay.innerHTML = `
+        <div style="background:#ffffff; border:1.5px solid #cbd5e1; border-radius:12px; padding:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+            <span style="font-size:0.86rem; font-weight:900; color:#0f293a;">🔍 PANNEAU D'ANALYSE DES FACTEURS DE RISQUE</span>
+            <span style="background:${rf.modifiable ? '#dcfce7' : '#fee2e2'}; color:${rf.modifiable ? '#14532d' : '#7f1d1d'}; border:1px solid ${rf.modifiable ? '#16a34a' : '#dc2626'}; border-radius:6px; padding:3px 8px; font-size:0.72rem; font-weight:900;">
+              ${rf.modifiable ? '✅ Facteur MODIFIABLE (prévention possible)' : '🔒 Facteur NON MODIFIABLE (surveillance)'}
+            </span>
+          </div>
+          <div style="background:#f8fafc; border-left:4px solid ${rf.modifiable ? '#0284c7' : '#d97706'}; border-radius:8px; padding:10px 12px; margin-bottom:10px;">
+            <div style="font-size:1.05rem; font-weight:900; color:#0f172a; margin-bottom:4px;">${rf.icon} ${rf.name}</div>
+            <div style="font-size:0.84rem; font-weight:700; color:#334155; line-height:1.48;">${rf.desc}</div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:0.77rem;">
+            <div style="background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:8px;">
+              <strong style="color:#14532d;">✅ 7 Facteurs modifiables :</strong><br>
+              Cholestérol LDL élevé, tabagisme, hypertension artérielle, diabète, sédentarité, alimentation déséquilibrée, surpoids/obésité.
+            </div>
+            <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:8px;">
+              <strong style="color:#92400e;">🔒 2 Facteurs non modifiables :</strong><br>
+              Vieillissement (avancée en âge) et prédispositions familiales (hérédité).
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (s === 5) {
+      const isB = (state.lifestyleMode === "B");
+      overlay.innerHTML = `
+        <svg viewBox="0 0 760 315" style="width:100%; height:auto; background:#ffffff; border-radius:10px; border:1px solid #cbd5e1;">
+          <rect x="16" y="10" width="728" height="34" rx="8" fill="#0f293a"/>
+          <text x="380" y="32" text-anchor="middle" font-size="13.5" font-weight="900" fill="#ffffff">COMPARAISON INTERACTIVE DE DEUX MODES DE VIE</text>
+
+          <rect x="20" y="56" width="350" height="245" rx="12" fill="${!isB ? '#fee2e2' : '#f8fafc'}" stroke="#dc2626" stroke-width="${!isB ? '3' : '1.5'}"/>
+          <text x="195" y="80" text-anchor="middle" font-size="12.5" font-weight="900" fill="#7f1d1d">MODE DE VIE A (CUMUL DE RISQUES)</text>
+          <text x="195" y="104" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">• Sédentarité (absence d'activité physique)</text>
+          <text x="195" y="124" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">• Tabagisme actif ou passif</text>
+          <text x="195" y="144" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">• Alimentation riche en graisses saturées, sel et sucres</text>
+          <text x="195" y="164" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">• Absence de suivi de la tension et de la glycémie</text>
+          <rect x="38" y="184" width="314" height="98" rx="8" fill="#ffffff" stroke="#dc2626" stroke-width="1.5"/>
+          <text x="195" y="206" text-anchor="middle" font-size="11" font-weight="900" fill="#991b1b">Impact sur les facteurs de risque :</text>
+          <text x="195" y="226" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0f172a">⬆ Agression de l'endothélium + ⬆ Cholestérol LDL</text>
+          <text x="195" y="246" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0f172a">⬆ Probabilité de formation de plaques d'athérome</text>
+          <text x="195" y="266" text-anchor="middle" font-size="9.8" font-weight="700" fill="#475569">(Augmentation statistique du risque cardiovasculaire)</text>
+
+          <rect x="390" y="56" width="350" height="245" rx="12" fill="${isB ? '#dcfce7' : '#f8fafc'}" stroke="#16a34a" stroke-width="${isB ? '3' : '1.5'}"/>
+          <text x="565" y="80" text-anchor="middle" font-size="12.5" font-weight="900" fill="#14532d">MODE DE VIE B (COMPORTEMENT PROTECTEUR)</text>
+          <text x="565" y="104" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">• Activité physique régulière (marche, sport, vélo)</text>
+          <text x="565" y="124" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">• Absence totale de tabac</text>
+          <text x="565" y="144" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">• Alimentation variée (légumes, fruits, niébé, poisson)</text>
+          <text x="565" y="164" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">• Maintien du poids et surveillance médicale régulière</text>
+          <rect x="408" y="184" width="314" height="98" rx="8" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
+          <text x="565" y="206" text-anchor="middle" font-size="11" font-weight="900" fill="#14532d">Impact sur les facteurs de risque :</text>
+          <text x="565" y="226" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0f172a">✅ Préservation de la souplesse et de l'endothélium</text>
+          <text x="565" y="246" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0f172a">✅ Réduction nette des facteurs de risque modifiables</text>
+          <text x="565" y="266" text-anchor="middle" font-size="9.8" font-weight="700" fill="#475569">(Diminution du risque sans prédiction individuelle absolue)</text>
+        </svg>
+      `;
+    } else if (s === 6) {
+      const chosen = FOOD_ITEMS.filter(f => state.selectedFoods.includes(f.id));
+      const groups = new Set(chosen.map(f => f.group));
+      const hasLimit = chosen.some(f => f.category === "limit");
+      const hasVeg = groups.has("vegetaux");
+      const hasProt = groups.has("prot_qualite") || groups.has("legumineuses");
+      const hasCer = groups.has("cereales");
+
+      let verdict = "Assiette équilibrée et variée !";
+      let verdictColor = "#14532d";
+      let verdictBg = "#dcfce7";
+      let advice = "Ton repas associe des végétaux riches en fibres, une source de protéines de qualité (poisson ou légumineuses comme le niébé) et une portion de céréales.";
+
+      if (chosen.length === 0) {
+        verdict = "Assiette vide : sélectionne des aliments ci-dessous !";
+        verdictColor = "#78350f"; verdictBg = "#fef3c7";
+        advice = "Compose un repas en combinant légumes/fruits, céréales et poisson ou légumineuses.";
+      } else if (hasLimit && (!hasVeg || !hasProt)) {
+        verdict = "Déséquilibre : excès d'aliments à limiter et manque de végétaux/protéines";
+        verdictColor = "#7f1d1d"; verdictBg = "#fee2e2";
+        advice = "Réduis la fréquence des fritures, produits très salés ou sucrés, et ajoute des légumes variés, des fruits ou du niébé/poisson.";
+      } else if (!hasVeg || !hasProt || !hasCer) {
+        verdict = "Repas partiellement équilibré : peut être enrichi";
+        verdictColor = "#78350f"; verdictBg = "#fef3c7";
+        const missing = [];
+        if (!hasVeg) missing.push("des légumes ou fruits");
+        if (!hasProt) missing.push("du poisson ou des légumineuses (niébé, lentilles)");
+        if (!hasCer) missing.push("une portion raisonnable de céréales complètes");
+        advice = `Pour une meilleure variété nutritionnelle, pense à ajouter : ${missing.join(", ")}.`;
+      } else if (hasLimit) {
+        verdict = "Bonne base, avec un aliment à consommer avec modération";
+        verdictColor = "#0369a1"; verdictBg = "#e0f2fe";
+        advice = "Les principaux groupes protecteurs sont présents. Veille simplement à garder les produits gras, salés ou sucrés en petite quantité et occasionnellement.";
+      }
+
+      overlay.innerHTML = `
+        <div style="background:#ffffff; border:1.5px solid #cbd5e1; border-radius:12px; padding:11px;">
+          <div style="font-size:0.86rem; font-weight:900; color:#0f293a; margin-bottom:6px;">🍽️ ATELIER INTERACTIF : « COMPOSE TON REPAS ÉQUILIBRÉ »</div>
+          <div style="display:flex; flex-wrap:wrap; gap:5px; min-height:36px; background:#f8fafc; border:1.5px dashed #94a3b8; border-radius:9px; padding:7px; margin-bottom:8px;">
+            ${chosen.length === 0
+              ? '<span style="font-size:0.78rem; color:#64748b; font-weight:700;">Clique sur les aliments dans le panneau ci-dessous pour remplir ton assiette...</span>'
+              : chosen.map(f => `<span style="background:${f.category === 'privilege' ? '#dcfce7' : '#fee2e2'}; border:1px solid ${f.category === 'privilege' ? '#16a34a' : '#dc2626'}; border-radius:16px; padding:3px 9px; font-size:0.74rem; font-weight:800;">${f.icon} ${f.name}</span>`).join("")
+            }
+          </div>
+          <div style="background:${verdictBg}; color:${verdictColor}; border-radius:9px; padding:9px 11px; font-size:0.81rem; line-height:1.45;">
+            <strong style="display:block; margin-bottom:2px;">📊 Bilan nutritionnel : ${verdict}</strong>
+            ${advice}
+          </div>
+          <div style="margin-top:8px; font-size:0.75rem; font-weight:700; color:#334155;">
+            <strong>Exemples de repas sénégalais équilibrés :</strong><br>
+            • Déjeuner : Poisson grillé ou braisé + légumes variés (carotte, chou, gombo) + portion adaptée de riz ou de mil.<br>
+            • Plat végétal : Ragoût de niébé (haricots) accompagné de légumes et d'un fruit frais.<br>
+            • Petit-déjeuner : Bouillie de mil ou pain complet + mangue ou orange fraîche.
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  // =========================================================================
+  // 10. BOUCLE D'ANIMATION PRINCIPALE (HORLOGE CENTRALISÉE)
+  // =========================================================================
+  let lastTs = 0, uiSyncTimer = 0;
+
+  function animateLoop(ts) {
+    if (!lastTs) lastTs = ts;
+    const rawDt = Math.min(0.06, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    const s = state.currentScene;
+
+    if (state.autoPlay) {
+      state.sceneElapsed += rawDt;
+      if (state.sceneElapsed >= SCENES[s].durationSec) {
+        if (s < SCENES.length - 1) goToScene(s + 1, true);
+        else {
+          state.autoPlay = false;
+          document.getElementById("btn-auto").textContent = "▶ Auto";
+          document.getElementById("btn-auto").classList.remove("active");
+        }
+      }
+    }
+
+    const dt = state.simPaused ? 0 : rawDt;
+    state.simTime += dt;
+
+    // 1) Animation de l'artère 3D (Scènes 1, 2, 3)
+    if (arteryGroup.visible) {
+      const st = getArteryState();
+      const pulse = 1 + 0.035 * Math.sin(state.simTime * 5.2);
+      arteryWallOuter.scale.set(pulse, 1, pulse);
+      arteryWallMedia.scale.set(pulse, 1, pulse);
+      arteryEndo.scale.set(pulse, 1, pulse);
+
+      if (heartMiniGroup.visible) {
+        const hp = 1 + 0.11 * Math.sin(state.simTime * 5.2);
+        heartMiniGroup.scale.set(hp, hp, hp);
+      }
+
+      // Taille de la plaque intégrée dans la paroi artérielle
+      const plaqueScaleY = (st.stenosis / 100) * 1.38;
+      plaqueMesh.visible = (st.stenosis > 2);
+      fibrousCapMesh.visible = (st.stenosis > 15);
+      plaqueMesh.scale.set(1.55, Math.max(0.05, plaqueScaleY), 0.85);
+      plaqueMesh.position.y = -0.84 + plaqueScaleY * 0.28;
+      fibrousCapMesh.position.y = plaqueMesh.position.y + plaqueScaleY * 0.48;
+
+      thrombusMesh.visible = st.hasThrombus;
+      if (st.hasThrombus) {
+        const tp = 1 + 0.06 * Math.sin(state.simTime * 6);
+        thrombusMesh.scale.set(1.35 * tp, 0.85 * tp, 0.95 * tp);
+      }
+
+      // Animation réaliste des globules rouges (ralentissement en aval en cas de sténose/thrombus)
+      const baseSpeed = 1.45;
+      const downstreamFactor = st.downstreamFlowPct / 100;
+      rbcParticles.forEach(rbc => {
+        const inPlaqueZone = (rbc.userData.x > -0.75 && rbc.userData.x < 0.85);
+        const speed = inPlaqueZone
+          ? baseSpeed * Math.max(0.15, downstreamFactor * 1.25)
+          : (rbc.userData.x >= 0.85 ? baseSpeed * downstreamFactor : baseSpeed * Math.max(0.35, downstreamFactor));
+
+        rbc.userData.x += dt * speed;
+        if (rbc.userData.x > 1.85) rbc.userData.x = -1.85;
+
+        // Déviation vers le haut de la lumière au passage de la plaque pariétale
+        const localOcclusion = inPlaqueZone ? (st.effectiveObstruction / 100) : 0;
+        const minY = -0.62 + localOcclusion * 1.15;
+        const maxY = 0.62;
+        const yMapped = minY + ((rbc.userData.yNorm + 0.65) / 1.3) * (maxY - minY);
+        rbc.position.set(rbc.userData.x, yMapped, rbc.userData.zNorm * 0.58);
+      });
+
+      if (!state.simPaused) {
+        state.curveLumen.push(st.lumenDiameterPct / 100);
+        state.curveFlow.push(st.downstreamFlowPct / 100);
+        if (state.curveLumen.length > 150) state.curveLumen.shift();
+        if (state.curveFlow.length > 150) state.curveFlow.shift();
+      }
+    }
+
+    // 2) Animation des organes cibles des complications (Scène 5)
+    if (organsGroup.visible) {
+      const heartBeat = 1 + 0.08 * Math.sin(state.simTime * 5.0);
+      organHeartGroup.scale.set(heartBeat, heartBeat, heartBeat);
+
+      if (state.targetOrgan === "heart") organIschemiaZone.position.set(0.22, -0.45, 0.72);
+      else if (state.targetOrgan === "brain") organIschemiaZone.position.set(0.55, 0.15, 0.75);
+      else organIschemiaZone.position.set(0.55, -0.75, 0.35);
+
+      const ischPulse = 0.35 + 0.25 * Math.sin(state.simTime * 4.5);
+      organIschemiaZone.material.opacity = state.organThrombosis ? 0.78 : ischPulse;
+      organIschemiaZone.scale.setScalar(state.organThrombosis ? 1.35 : 0.95);
+
+      const dotSpeed = state.organThrombosis ? 0.12 : 0.55;
+      organBloodDots.forEach(d => {
+        if (!state.simPaused) d.userData.phase = (d.userData.phase + dt * dotSpeed) % 1.0;
+        if (state.targetOrgan === "heart") {
+          d.position.set(-0.2 + d.userData.phase * 0.45, 0.7 - d.userData.phase * 1.2, 0.88);
+        } else if (state.targetOrgan === "brain") {
+          d.position.set(-0.6 + d.userData.phase * 1.2, 0.2, 0.85);
+        } else {
+          d.position.set(0.55, 1.1 - d.userData.phase * 2.2, 0.22);
+        }
+      });
+    }
+
+    // Mise à jour HUD télémétrie
+    uiSyncTimer += rawDt;
+    if (uiSyncTimer >= 0.08) {
+      uiSyncTimer = 0;
+      const hudMain = document.getElementById("hud-main");
+      const hudSub = document.getElementById("hud-sub");
+      const hudExtra = document.getElementById("hud-extra");
+
+      if (s === 0 || s === 1 || s === 2) {
+        const st = getArteryState();
+        hudMain.textContent = `🩸 Lumière libre : ${st.lumenDiameterPct}%`;
+        hudSub.textContent = `Rétrécissement : ${st.effectiveObstruction}% | Débit aval : ${st.downstreamFlowPct}%`;
+        hudExtra.textContent = st.stageLabel;
+      } else if (s === 4) {
+        const orgNames = { heart: "Cœur (Coronaires)", brain: "Cerveau (Carotides/Cérébrales)", legs: "Membres inférieurs (Fémorales)" };
+        hudMain.textContent = `🫀 Organe : ${orgNames[state.targetOrgan]}`;
+        hudSub.textContent = state.organThrombosis ? "⛔ Obstruction aiguë par caillot (thrombus)" : "⚠️ Rétrécissement par plaque d'athérome";
+        hudExtra.textContent = state.organThrombosis ? "Risque aigu : Infarctus / AVC ischémique" : "Diminution de l'apport d'O₂ en aval";
+      }
+      renderPhysioCanvas();
+    }
+
+    // Interpolation caméra
+    state.camYaw += (state.targetCamYaw - state.camYaw) * 0.12;
+    state.camPitch += (state.targetCamPitch - state.camPitch) * 0.12;
+    state.camDist += (state.targetCamDist - state.camDist) * 0.12;
+    state.panOffset.lerp(state.targetPanOffset, 0.14);
+
+    camera3D.position.x = state.panOffset.x + Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+    camera3D.position.y = state.panOffset.y + Math.sin(state.camPitch) * state.camDist + 0.1;
+    camera3D.position.z = state.panOffset.z + Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+    camera3D.lookAt(state.panOffset);
+
+    update3DLabels();
+    renderer3D.render(scene3D, camera3D);
+    requestAnimationFrame(animateLoop);
+  }
+
+  // =========================================================================
+  // 11. CONTRÔLES INTERACTIFS DE L'ONGLET APPRENDRE (SCÈNES 1 À 7)
+  // =========================================================================
+  function toggleFoodSelection(foodId) {
+    playClick();
+    const idx = state.selectedFoods.indexOf(foodId);
+    if (idx === -1) state.selectedFoods.push(foodId);
+    else state.selectedFoods.splice(idx, 1);
+    renderSchemaOverlay(6);
+    renderLearnCard();
+  }
+
+  function renderLearnCard() {
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    const sel = state.selectedStructure;
+    let controlsHtml = "";
+
+    if (s === 0) {
+      controlsHtml = `
+        <div class="ctrl-grid-4">
+          <button class="toggle-chip ${sel === 'heart_pump' ? 'active' : ''}" onclick="selectStructure('heart_pump')">🫀 Cœur</button>
+          <button class="toggle-chip ${sel === 'lumen' ? 'active' : ''}" onclick="selectStructure('lumen')">🩸 Lumière</button>
+          <button class="toggle-chip ${sel === 'endothelium' ? 'active' : ''}" onclick="selectStructure('endothelium')">🔴 Endothélium</button>
+          <button class="toggle-chip ${sel === 'arterial_wall' ? 'active' : ''}" onclick="selectStructure('arterial_wall')">🟠 Paroi artérielle</button>
+        </div>
+      `;
+    } else if (s === 1) {
+      controlsHtml = `
+        <div class="ctrl-grid">
+          <button class="toggle-chip ${state.compareModel === 'A' ? 'active' : ''}" onclick="state.compareModel='A'; playClick(); renderLearnCard();">✅ Modèle A : Artère saine</button>
+          <button class="toggle-chip ${state.compareModel === 'B' ? 'danger' : ''}" onclick="state.compareModel='B'; playClick(); renderLearnCard();">⚠️ Modèle B : Artère atteinte</button>
+        </div>
+        <div class="ctrl-grid" style="margin-top:6px;">
+          <button class="toggle-chip ${state.viewCrossSection === 'longitudinal' ? 'blue-act' : ''}" onclick="setCrossSection('longitudinal')">📏 Vue coupe longitudinale</button>
+          <button class="toggle-chip ${state.viewCrossSection === 'transverse' ? 'blue-act' : ''}" onclick="setCrossSection('transverse')">⭕ Vue coupe transversale</button>
+        </div>
+      `;
+    } else if (s === 2) {
+      const st = getArteryState();
+      controlsHtml = `
+        <div class="sim-panel">
+          <div class="sim-header">
+            <span>🧬 ${st.stageLabel}</span>
+            <span>Étape ${state.plaqueStage} / 5</span>
+          </div>
+          <div class="ctrl-grid-4" style="margin-bottom:6px;">
+            <button class="toggle-chip" onclick="setPlaqueStage(state.plaqueStage - 1)" ${state.plaqueStage === 1 ? 'disabled' : ''}>⬅ Étape préc.</button>
+            <button class="toggle-chip active" onclick="setPlaqueStage(state.plaqueStage + 1)" ${state.plaqueStage === 5 ? 'disabled' : ''}>Étape suiv. ➔</button>
+            <button class="toggle-chip ${state.simPaused ? 'blue-act' : ''}" onclick="state.simPaused=!state.simPaused; playClick(); renderLearnCard();">${state.simPaused ? '▶ Reprendre' : '⏸ Pause'}</button>
+            <button class="toggle-chip" onclick="setPlaqueStage(1); state.simPaused=false;">↺ Initial</button>
+          </div>
+          <div style="font-size:0.75rem; font-weight:800; color:#334155;">
+            Degré de rétrécissement pédagogique simulé : <strong>${state.stenosisPct}%</strong>
+            <input class="sim-slider" type="range" min="0" max="82" value="${state.stenosisPct}" oninput="state.stenosisPct=parseInt(this.value,10); renderLearnCard();">
+          </div>
+          <div class="kpi-row">
+            <div class="kpi-box"><div class="kpi-val">${st.lumenDiameterPct}%</div><div class="kpi-lbl">Diamètre lumière</div></div>
+            <div class="kpi-box"><div class="kpi-val">${st.effectiveObstruction}%</div><div class="kpi-lbl">Obstruction</div></div>
+            <div class="kpi-box"><div class="kpi-val">${st.downstreamFlowPct}%</div><div class="kpi-lbl">Débit en aval</div></div>
+            <div class="kpi-box"><div class="kpi-val">${st.hasThrombus ? 'Thrombus' : 'Paroi'}</div><div class="kpi-lbl">État plaque</div></div>
+          </div>
+          <div class="warn-box">ℹ️ Valeurs pédagogiques simulées. L'athérosclérose est une maladie évolutive de la paroi ; toutes les plaques n'évoluent pas obligatoirement vers une rupture.</div>
+        </div>
+      `;
+    } else if (s === 3) {
+      controlsHtml = `
+        <div class="ctrl-grid-3">
+          ${RISK_FACTORS.map(rf => `
+            <button class="toggle-chip ${state.selectedRiskId === rf.id ? (rf.modifiable ? 'blue-act' : 'amber-act') : ''}" onclick="state.selectedRiskId='${rf.id}'; playClick(); renderSchemaOverlay(3); renderLearnCard();">
+              ${rf.icon} ${rf.name}
+            </button>
+          `).join("")}
+        </div>
+      `;
+    } else if (s === 4) {
+      const orgDesc = {
+        heart: "🫀 <strong>Au niveau du cœur (artères coronaires) :</strong> le rétrécissement réduit l'apport de dioxygène au myocarde (<strong>angine de poitrine</strong> à l'effort). Une obstruction aiguë par un caillot provoque la nécrose d'une zone du muscle cardiaque : l'<strong>infarctus du myocarde</strong>.",
+        brain: "🧠 <strong>Au niveau du cerveau (artères carotides et cérébrales) :</strong> la diminution ou l'interruption de l'irrigation sanguine d'un territoire cérébral entraîne un <strong>accident vasculaire cérébral (AVC) ischémique</strong>.",
+        legs: "🦵 <strong>Au niveau des membres inférieurs (artères fémorales) :</strong> le manque d'apport sanguin aux muscles des jambes provoque des douleurs crampoïdes à la marche (<strong>artériopathie des membres inférieurs</strong>)."
+      };
+      controlsHtml = `
+        <div class="ctrl-grid-3">
+          <button class="toggle-chip ${state.targetOrgan === 'heart' ? 'danger' : ''}" onclick="state.targetOrgan='heart'; playClick(); renderLearnCard();">🫀 Cœur</button>
+          <button class="toggle-chip ${state.targetOrgan === 'brain' ? 'blue-act' : ''}" onclick="state.targetOrgan='brain'; playClick(); renderLearnCard();">🧠 Cerveau</button>
+          <button class="toggle-chip ${state.targetOrgan === 'legs' ? 'amber-act' : ''}" onclick="state.targetOrgan='legs'; playClick(); renderLearnCard();">🦵 Membres inf.</button>
+        </div>
+        <div class="ctrl-grid" style="margin-top:6px;">
+          <button class="toggle-chip ${!state.organThrombosis ? 'active' : ''}" onclick="state.organThrombosis=false; playClick(); renderLearnCard();">⚠️ Sténose progressive (plaque)</button>
+          <button class="toggle-chip ${state.organThrombosis ? 'danger' : ''}" onclick="state.organThrombosis=true; playClick(); renderLearnCard();">⛔ Obstruction aiguë (thrombus)</button>
+        </div>
+        <div class="warn-box">${orgDesc[state.targetOrgan]}</div>
+      `;
+    } else if (s === 5) {
+      controlsHtml = `
+        <div class="ctrl-grid">
+          <button class="toggle-chip ${state.lifestyleMode === 'A' ? 'danger' : ''}" onclick="state.lifestyleMode='A'; playClick(); renderSchemaOverlay(5); renderLearnCard();">⚠️ Mode de vie A (Risque élevé)</button>
+          <button class="toggle-chip ${state.lifestyleMode === 'B' ? 'active' : ''}" onclick="state.lifestyleMode='B'; playClick(); renderSchemaOverlay(5); renderLearnCard();">✅ Mode de vie B (Protecteur)</button>
+        </div>
+      `;
+    } else if (s === 6) {
+      controlsHtml = `
+        <div style="font-size:0.78rem; font-weight:900; color:#0f293a; margin-bottom:5px;">🥗 Clique pour ajouter ou retirer des aliments de ton assiette :</div>
+        <div class="ctrl-grid">
+          ${FOOD_ITEMS.map(f => {
+            const isSel = state.selectedFoods.includes(f.id);
+            const cls = isSel ? (f.category === "privilege" ? "active" : "danger") : "";
+            return `<button class="toggle-chip ${cls}" onclick="toggleFoodSelection('${f.id}')">${isSel ? '✓ ' : ''}${f.icon} ${f.name}</button>`;
+          }).join("")}
+        </div>
+        <div class="ctrl-grid" style="margin-top:6px;">
+          <button class="toggle-chip blue-act" onclick="state.selectedFoods=['poisson','legumes','cereales','fruits']; playClick(); renderSchemaOverlay(6); renderLearnCard();">🇸🇳 Repas type équilibré</button>
+          <button class="toggle-chip" onclick="state.selectedFoods=[]; playClick(); renderSchemaOverlay(6); renderLearnCard();">🗑️ Vider l'assiette</button>
+        </div>
+      `;
+    }
+
+    const infoHtml = (sel && STRUCTURE_INFO[sel]) ? `
+      <div style="background:#fefce8; border:1.5px solid #eab308; border-radius:9px; padding:8px 10px; margin-top:8px; font-size:0.8rem; color:#713f12;">
+        <strong>📍 ${STRUCTURE_INFO[sel].title} :</strong> ${STRUCTURE_INFO[sel].desc}
+      </div>
+    ` : "";
+
+    renderStageQuickBar();
+
+    document.getElementById("learn-card").innerHTML = `
+      ${controlsHtml}
+      ${infoHtml}
+      <div style="margin-top:10px;">
+        <span class="badge-phase">${sc.phase} • Scène ${s + 1} / 7</span>
+        <h2 class="card-h2">${sc.heading}</h2>
+        <div class="key-box">${sc.keyIdea}</div>
+      </div>
+    `;
+
+    // Démarche scientifique structurée (7 étapes) pour la scène active
+    const d = sc.demarche;
+    document.getElementById("demarche-container").innerHTML = `
+      <div class="demarche-header">
+        <span>🔬 DÉMARCHE SCIENTIFIQUE D'INVESTIGATION</span>
+        <span>Scène ${s + 1} / 7</span>
+      </div>
+      <div class="demarche-body">
+        <div class="act-block act-pb"><span class="act-label">1. Situation de départ & Problème scientifique</span><strong>Situation :</strong> ${d.start}<br><strong>Problème :</strong> ${d.pb}</div>
+        <div class="act-block act-obs"><span class="act-label">2. Observation & Manipulation</span><strong>Observation :</strong> ${d.obs}<br><strong>Exploration :</strong> ${d.manip}</div>
+        <div class="act-block act-q"><span class="act-label">3. Exploitation & Explication scientifique</span><strong>Exploitation :</strong> ${d.exploit}<br><strong>Explication :</strong> ${d.exp}</div>
+        <div class="act-block act-conc"><span class="act-label">4. Conclusion à retenir</span>${d.conc}</div>
+      </div>
+    `;
+  }
+
+  function renderStageQuickBar() {
+    const bar = document.getElementById("stage-quick-bar");
+    if (!bar) return;
+    const s = state.currentScene;
+    let html = "";
+
+    if (s === 0) {
+      html = `
+        <button class="toggle-chip ${state.viewCrossSection === 'longitudinal' ? 'blue-act' : ''}" onclick="setCrossSection('longitudinal')">📏 Coupe longitudinale</button>
+        <button class="toggle-chip ${state.viewCrossSection === 'transverse' ? 'blue-act' : ''}" onclick="setCrossSection('transverse')">⭕ Coupe transversale</button>
+      `;
+    } else if (s === 1) {
+      html = `
+        <button class="toggle-chip ${state.compareModel === 'A' ? 'active' : ''}" onclick="state.compareModel='A'; playClick(); renderLearnCard();">✅ Modèle A : Artère saine</button>
+        <button class="toggle-chip ${state.compareModel === 'B' ? 'danger' : ''}" onclick="state.compareModel='B'; playClick(); renderLearnCard();">⚠️ Modèle B : Artère atteinte</button>
+        <button class="toggle-chip ${state.viewCrossSection === 'transverse' ? 'blue-act' : ''}" onclick="setCrossSection(state.viewCrossSection === 'transverse' ? 'longitudinal' : 'transverse')">⭕ Basculer coupe transv.</button>
+      `;
+    } else if (s === 2) {
+      html = `
+        <button class="toggle-chip" onclick="setPlaqueStage(1)">1. Saine</button>
+        <button class="toggle-chip" onclick="setPlaqueStage(2)">2. Strie lipidique</button>
+        <button class="toggle-chip" onclick="setPlaqueStage(3)">3. Plaque</button>
+        <button class="toggle-chip" onclick="setPlaqueStage(4)">4. Sténose</button>
+        <button class="toggle-chip danger" onclick="setPlaqueStage(5)">5. Rupture / Caillot</button>
+      `;
+    } else if (s === 4) {
+      html = `
+        <button class="toggle-chip ${state.targetOrgan === 'heart' ? 'danger' : ''}" onclick="state.targetOrgan='heart'; playClick(); renderLearnCard();">🫀 Cœur</button>
+        <button class="toggle-chip ${state.targetOrgan === 'brain' ? 'blue-act' : ''}" onclick="state.targetOrgan='brain'; playClick(); renderLearnCard();">🧠 Cerveau</button>
+        <button class="toggle-chip ${state.targetOrgan === 'legs' ? 'amber-act' : ''}" onclick="state.targetOrgan='legs'; playClick(); renderLearnCard();">🦵 Membres inférieurs</button>
+      `;
+    } else if (s === 5) {
+      html = `
+        <button class="toggle-chip ${state.lifestyleMode === 'A' ? 'danger' : ''}" onclick="state.lifestyleMode='A'; playClick(); renderSchemaOverlay(5); renderLearnCard();">⚠️ Mode de vie A</button>
+        <button class="toggle-chip ${state.lifestyleMode === 'B' ? 'active' : ''}" onclick="state.lifestyleMode='B'; playClick(); renderSchemaOverlay(5); renderLearnCard();">✅ Mode de vie B</button>
+      `;
+    }
+
+    bar.style.display = html ? "flex" : "none";
+    bar.innerHTML = html;
+  }
+
+  // =========================================================================
+  // 12. ONGLET QUESTIONS — 28 QUESTIONS VARIÉES SYNCHRONISÉES AUX 7 SCÈNES
+  // =========================================================================
+  const QUESTIONS_BANK = [
+    // Scène 0 : Système artériel (Q1 - Q4)
+    { scene: 0, act: "Scène 1 • Système artériel", type: "qcm", prompt: "Quel est le rôle principal des artères dans la circulation sanguine ?", options: ["Conduire le sang propulsé par le cœur vers les différents organes", "Ramener uniquement le sang des doigts vers les poumons", "Fabriquer les globules rouges", "Stocker la bile"], correct: 0, exp: "Les artères distribuent le sang oxygéné depuis le cœur jusqu'aux organes." },
+    { scene: 0, act: "Scène 1 • Système artériel", type: "qcm", prompt: "Comment appelle-t-on la couche interne tapissant l'intérieur de la paroi d'une artère au contact du sang ?", options: ["L'endothélium", "La plèvre", "Le péricarde", "L'épiderme"], correct: 0, exp: "L'endothélium forme le revêtement interne lisse de la paroi artérielle." },
+    { scene: 0, act: "Scène 1 • Système artériel", type: "vf", prompt: "Vrai ou Faux : Le canal central d'une artère dans lequel circule le sang s'appelle la lumière artérielle.", options: ["Vrai", "Faux"], correct: 0, exp: "Vrai ! La lumière est l'espace interne délimité par la paroi du vaisseau." },
+    { scene: 0, act: "Scène 1 • Système artériel", type: "select", prompt: "Complète par sélection : Une artère saine possède une paroi ________ et une lumière artérielle bien dégagée.", options: ["souple et élastique", "rigide et obstruée", "creuse et sans sang"], correct: 0, exp: "La souplesse de la paroi artérielle permet d'amortir les variations de pression." },
+
+    // Scène 1 : Comparaison artère saine vs atteinte (Q5 - Q8)
+    { scene: 1, act: "Scène 2 • Saine vs Atteinte", type: "qcm", prompt: "Où se développe la plaque d'athérome dans une artère atteinte d'athérosclérose ?", options: ["À l'intérieur même de la paroi artérielle, sous l'endothélium, en faisant saillie dans la lumière", "À l'extérieur du cœur uniquement", "Dans les alvéoles pulmonaires", "À la surface de la peau"], correct: 0, exp: "La plaque s'édifie dans la paroi artérielle et réduit progressivement le calibre de la lumière." },
+    { scene: 1, act: "Scène 2 • Saine vs Atteinte", type: "qcm", prompt: "Quelle conséquence directe a l'épaississement de la paroi par une plaque d'athérome sur le diamètre de la lumière ?", options: ["Un rétrécissement de la lumière artérielle et une diminution du débit sanguin en aval", "Une dilatation de l'artère", "Une augmentation du diamètre de passage", "Aucun changement"], correct: 0, exp: "En coupe transversale, on observe nettement la réduction de la section libre de passage du sang." },
+    { scene: 1, act: "Scène 2 • Saine vs Atteinte", type: "vf", prompt: "Vrai ou Faux : La plaque d'athérome est un simple caillot flottant librement au milieu du sang sans lien avec la paroi.", options: ["Vrai", "Faux"], correct: 1, exp: "Faux ! La plaque d'athérome se développe dans la paroi de l'artère et épaissit celle-ci." },
+    { scene: 1, act: "Scène 2 • Saine vs Atteinte", type: "assoc", prompt: "Associe chaque modèle anatomique à ses caractéristiques :", pairs: [
+      { left: "Artère saine (Modèle A)", right: "Paroi souple, lumière large, débit normal", choices: ["Paroi souple, lumière large, débit normal", "Paroi épaissie par une plaque, lumière rétrécie"] },
+      { left: "Artère atteinte (Modèle B)", right: "Paroi épaissie par une plaque, lumière rétrécie", choices: ["Paroi souple, lumière large, débit normal", "Paroi épaissie par une plaque, lumière rétrécie"] }
+    ], exp: "La comparaison des coupes transversales montre la réduction de la lumière dans le Modèle B." },
+
+    // Scène 2 : Formation progressive de la plaque (Q9 - Q12)
+    { scene: 2, act: "Scène 3 • Formation plaque", type: "order", prompt: "Remets dans l'ordre chronologique les étapes de formation de la plaque d'athérome :", items: ["Développement d'une plaque d'athérome dans la paroi", "Artère saine à paroi souple", "Rupture éventuelle de la plaque et formation d'un caillot", "Accumulation de lipides et apparition d'une strie lipidique"], correctOrder: ["Artère saine à paroi souple", "Accumulation de lipides et apparition d'une strie lipidique", "Développement d'une plaque d'athérome dans la paroi", "Rupture éventuelle de la plaque et formation d'un caillot"], exp: "Artère saine ➔ Strie lipidique ➔ Plaque d'athérome ➔ Épaississement/sténose ➔ Rupture éventuelle et thrombus." },
+    { scene: 2, act: "Scène 3 • Formation plaque", type: "qcm", prompt: "Que peut-il se produire si la chape fibreuse d'une plaque d'athérome se fissure ou se rompt ?", options: ["La formation d'un caillot sanguin (thrombus) pouvant obstruer brutalement l'artère", "La disparition immédiate de la plaque", "La transformation de l'artère en veine", "Une baisse du cholestérol"], correct: 0, exp: "La rupture met le contenu de la plaque en contact avec le sang et déclenche la coagulation (thrombose)." },
+    { scene: 2, act: "Scène 3 • Formation plaque", type: "vf", prompt: "Vrai ou Faux : Toutes les plaques d'athérome évoluent obligatoirement vers une rupture brutale.", options: ["Vrai", "Faux"], correct: 1, exp: "Faux ! Beaucoup de plaques restent stables pendant des années ; la rupture est une complication éventuelle." },
+    { scene: 2, act: "Scène 3 • Formation plaque", type: "qcm", prompt: "Qu'observe-t-on concernant le déplacement des globules rouges lorsqu'une plaque rétrécit fortement l'artère ?", options: ["Leur passage est freiné au niveau du rétrécissement et le débit sanguin diminue en aval", "Ils traversent la paroi osseuse", "Ils doublent de volume", "Ils s'arrêtent même dans une artère saine"], correct: 0, exp: "Le goulot d'étranglement limite la quantité de sang parvenant aux tissus en aval." },
+
+    // Scène 3 : Causes et facteurs de risque (Q13 - Q16)
+    { scene: 3, act: "Scène 4 • Causes & Risques", type: "qcm", prompt: "Parmi les facteurs suivants, lesquels sont des facteurs de risque NON MODIFIABLES de l'athérosclérose ?", options: ["Le vieillissement (âge) et les prédispositions familiales", "Le tabagisme et la sédentarité", "L'alimentation déséquilibrée et le surpoids", "L'excès de cholestérol LDL et le tabac"], correct: 0, exp: "On ne peut pas agir sur son âge ni sur son hérédité, mais on peut agir sur les 7 autres facteurs modifiables." },
+    { scene: 3, act: "Scène 4 • Causes & Risques", type: "qcm", prompt: "Quel type de lipides sanguins, lorsqu'il est en excès, s'accumule dans la paroi artérielle pour former la plaque d'athérome ?", options: ["Le cholestérol LDL", "L'eau minérale", "Les vitamines C", "L'oxygène"], correct: 0, exp: "L'excès de cholestérol LDL favorise les dépôts lipidiques pariétaux." },
+    { scene: 3, act: "Scène 4 • Causes & Risques", type: "vf", prompt: "Vrai ou Faux : Un seul aliment isolé est la cause directe et unique de l'athérosclérose.", options: ["Vrai", "Faux"], correct: 1, exp: "Faux ! L'athérosclérose est une maladie multifactorielle et progressive résultant de l'association de plusieurs facteurs." },
+    { scene: 3, act: "Scène 4 • Causes & Risques", type: "assoc", prompt: "Associe chaque facteur de risque à son effet sur les vaisseaux :", pairs: [
+      { left: "Tabagisme", right: "Altère l'endothélium et favorise les caillots", choices: ["Altère l'endothélium et favorise les caillots", "Augmente la pression mécanique sur la paroi", "Fournit les lipides qui s'accumulent dans la paroi"] },
+      { left: "Hypertension artérielle", right: "Augmente la pression mécanique sur la paroi", choices: ["Altère l'endothélium et favorise les caillots", "Augmente la pression mécanique sur la paroi", "Fournit les lipides qui s'accumulent dans la paroi"] },
+      { left: "Excès de cholestérol LDL", right: "Fournit les lipides qui s'accumulent dans la paroi", choices: ["Altère l'endothélium et favorise les caillots", "Augmente la pression mécanique sur la paroi", "Fournit les lipides qui s'accumulent dans la paroi"] }
+    ], exp: "Ces facteurs se renforcent mutuellement pour accélérer la maladie." },
+
+    // Scène 4 : Conséquences sur les organes (Q17 - Q20)
+    { scene: 4, act: "Scène 5 • Conséquences", type: "qcm", prompt: "Quelle complication grave survient lorsqu'une artère coronaire (irriguant le cœur) est brutalement obstruée ?", options: ["Un infarctus du myocarde", "Une entorse de la cheville", "Une carie dentaire", "Une myopie"], correct: 0, exp: "Privée de sang oxygéné, une partie du muscle cardiaque (myocarde) se nécrose." },
+    { scene: 4, act: "Scène 5 • Conséquences", type: "qcm", prompt: "Quelle est la conséquence de l'obstruction ou du fort rétrécissement d'une artère irriguant le cerveau ?", options: ["Un accident vasculaire cérébral (AVC) ischémique", "Une angine de poitrine", "Une fracture du fémur", "Une crise d'asthme"], correct: 0, exp: "L'arrêt ou la chute brutale de l'irrigation cérébrale provoque un AVC ischémique." },
+    { scene: 4, act: "Scène 5 • Conséquences", type: "assoc", prompt: "Associe chaque organe atteint à sa complication caractéristique :", pairs: [
+      { left: "Cœur (artères coronaires)", right: "Angine de poitrine / Infarctus du myocarde", choices: ["Angine de poitrine / Infarctus du myocarde", "Accident vasculaire cérébral (AVC) ischémique", "Artériopathie (douleurs à la marche)"] },
+      { left: "Cerveau (artères cérébrales)", right: "Accident vasculaire cérébral (AVC) ischémique", choices: ["Angine de poitrine / Infarctus du myocarde", "Accident vasculaire cérébral (AVC) ischémique", "Artériopathie (douleurs à la marche)"] },
+      { left: "Membres inférieurs", right: "Artériopathie (douleurs à la marche)", choices: ["Angine de poitrine / Infarctus du myocarde", "Accident vasculaire cérébral (AVC) ischémique", "Artériopathie (douleurs à la marche)"] }
+    ], exp: "Les complications dépendent de l'artère touchée et du degré d'obstruction." },
+    { scene: 4, act: "Scène 5 • Conséquences", type: "select", prompt: "Complète par sélection : Avant l'infarctus, un rétrécissement modéré d'une artère coronaire provoque une douleur thoracique à l'effort appelée ________.", options: ["angine de poitrine", "AVC ischémique", "grippe"], correct: 0, exp: "L'angine de poitrine traduit un apport sanguin insuffisant au myocarde lors d'un effort." },
+
+    // Scène 5 : Prévention (Q21 - Q24)
+    { scene: 5, act: "Scène 6 • Prévention", type: "qcm", prompt: "Quel ensemble de comportements permet de réduire efficacement les facteurs de risque de l'athérosclérose ?", options: ["Activité physique régulière, arrêt du tabac, alimentation variée et suivi médical", "Tabagisme quotidien et sédentarité", "Consommation exclusive de fritures et de boissons très sucrées", "Suppression de tous les légumes"], correct: 0, exp: "Agir sur les facteurs modifiables protège durablement la paroi des artères." },
+    { scene: 5, act: "Scène 6 • Prévention", type: "vf", prompt: "Vrai ou Faux : La surveillance de la tension artérielle, du cholestérol et de la glycémie fait partie de la prévention cardiovasculaire.", options: ["Vrai", "Faux"], correct: 0, exp: "Vrai ! Le dépistage précoce permet de corriger l'hypertension, l'hypercholestérolémie ou le diabète." },
+    { scene: 5, act: "Scène 6 • Prévention", type: "qcm", prompt: "En comparant le Mode de vie A (sédentaire, fumeur) et le Mode de vie B (actif, non-fumeur), que peut-on conclure scientifiquement ?", options: ["Le Mode de vie B réduit fortement les facteurs de risque cardiovasculaire", "Le Mode de vie A protège les artères", "Aucun comportement n'a d'effet sur la santé", "Le Mode de vie B garantit à 100 % l'immortalité"], correct: 0, exp: "La prévention diminue nettement les facteurs de risque sans prétendre prédire individuellement l'avenir." },
+    { scene: 5, act: "Scène 6 • Prévention", type: "select", prompt: "Complète par sélection : Éviter le ________ est l'une des mesures les plus efficaces pour protéger l'endothélium des artères.", options: ["tabagisme", "sommeil", "poisson"], correct: 0, exp: "L'arrêt du tabac supprime une agression majeure de la paroi artérielle." },
+
+    // Scène 6 : Alimentation de qualité (Q25 - Q28)
+    { scene: 6, act: "Scène 7 • Alimentation", type: "qcm", prompt: "Parmi ces aliments courants au Sénégal, lesquels sont à privilégier dans une alimentation favorable à la santé cardiovasculaire ?", options: ["Les légumes variés, les fruits, le niébé (légumineuses), le poisson et les céréales complètes", "Uniquement les boissons très sucrées et les fritures quotidiennes", "Les produits ultratransformés très salés à chaque repas", "Les graisses animales en excès"], correct: 0, exp: "Ces aliments apportent fibres, vitamines, protéines de qualité et acides gras bénéfiques." },
+    { scene: 6, act: "Scène 7 • Alimentation", type: "qcm", prompt: "De quoi dépend principalement la qualité nutritionnelle de l'alimentation d'une personne ?", options: ["De l'ensemble de ses habitudes alimentaires, de la variété, des quantités et de la fréquence de consommation", "D'un seul aliment miracle mangé une fois par an", "De l'interdiction totale de toute matière grasse végétale", "De la couleur de l'assiette"], correct: 0, exp: "C'est l'équilibre global, la modération et la variété des repas qui protègent l'organisme." },
+    { scene: 6, act: "Scène 7 • Alimentation", type: "assoc", prompt: "Associe chaque catégorie d'aliments à la recommandation adaptée :", pairs: [
+      { left: "Niébé, lentilles, poissons, légumes et fruits", right: "Aliments à privilégier régulièrement", choices: ["Aliments à privilégier régulièrement", "Aliments à limiter en quantité et en fréquence"] },
+      { left: "Excès de fritures, produits très salés ou très sucrés", right: "Aliments à limiter en quantité et en fréquence", choices: ["Aliments à privilégier régulièrement", "Aliments à limiter en quantité et en fréquence"] }
+    ], exp: "Privilégier les aliments bruts/peu transformés et modérer les produits riches en graisses saturées, sel et sucre." },
+    { scene: 6, act: "Scène 7 • Alimentation", type: "vf", prompt: "Vrai ou Faux : Un repas associant du poisson, des légumes variés et une portion raisonnable de mil ou de riz est un exemple de repas équilibré.", options: ["Vrai", "Faux"], correct: 0, exp: "Vrai ! Ce repas réunit tous les groupes alimentaires protecteurs." }
+  ];
+
+  function moveOrderItem(qIdx, itemIdx, dir) {
+    playClick();
+    const q = QUESTIONS_BANK[qIdx];
+    if (!state.quizOrderInputs[qIdx]) state.quizOrderInputs[qIdx] = [...q.items];
+    const arr = state.quizOrderInputs[qIdx];
+    const targetIdx = itemIdx + dir;
+    if (targetIdx < 0 || targetIdx >= arr.length) return;
+    [arr[itemIdx], arr[targetIdx]] = [arr[targetIdx], arr[itemIdx]];
+    renderQuizCard();
+  }
+
+  function validateQuestion(qIdx) {
+    const q = QUESTIONS_BANK[qIdx];
+    let isOk = false;
+
+    if (q.type === "qcm" || q.type === "vf" || q.type === "select") {
+      if (state.quizUserAnswers[qIdx] === undefined) return;
+      isOk = (state.quizUserAnswers[qIdx] === q.correct);
+    } else if (q.type === "order") {
+      const arr = state.quizOrderInputs[qIdx] || q.items;
+      isOk = arr.every((val, i) => val === q.correctOrder[i]);
+    } else if (q.type === "assoc") {
+      const ans = state.quizAssocInputs[qIdx] || {};
+      isOk = q.pairs.every((p, i) => ans[i] === p.right);
+    }
+
+    state.quizValidated[qIdx] = isOk;
+    if (isOk) playSuccess();
+    else playError();
+    renderQuizCard();
+  }
+
+  function goToQuizQuestion(targetIdx) {
+    playClick();
+    state.quizIdx = targetIdx;
+    const targetScene = QUESTIONS_BANK[targetIdx].scene;
+    if (typeof targetScene === "number" && targetScene !== state.currentScene) {
+      goToScene(targetScene, true);
+    } else {
+      renderQuizCard();
+    }
+  }
+
+  function renderQuizCard() {
+    const qIdx = state.quizIdx;
+    const q = QUESTIONS_BANK[qIdx];
+    const total = QUESTIONS_BANK.length;
+    const validatedCount = Object.values(state.quizValidated).filter(Boolean).length;
+    const status = state.quizValidated[qIdx];
+    const currentSceneObj = SCENES[state.currentScene];
+    const sceneQuestionIndices = QUESTIONS_BANK
+      .map((item, idx) => (item.scene === state.currentScene ? idx : -1))
+      .filter(idx => idx !== -1);
+
+    let bodyHtml = "";
+    if (q.type === "qcm" || q.type === "vf" || q.type === "select") {
+      const picked = state.quizUserAnswers[qIdx];
+      bodyHtml = q.options.map((opt, idx) => {
+        let cls = "opt-btn";
+        let ico = "○";
+        if (picked === idx) {
+          ico = "●";
+          if (status !== undefined) {
+            cls += (idx === q.correct) ? " ok" : " ko";
+            ico = (idx === q.correct) ? "✅" : "❌";
+          }
+        } else if (status !== undefined && idx === q.correct) {
+          cls += " ok";
+          ico = "✅";
+        }
+        return `<button class="${cls}" onclick="state.quizUserAnswers[${qIdx}]=${idx}; validateQuestion(${qIdx});">${ico} ${opt}</button>`;
+      }).join("");
+    } else if (q.type === "order") {
+      const arr = state.quizOrderInputs[qIdx] || [...q.items];
+      if (!state.quizOrderInputs[qIdx]) state.quizOrderInputs[qIdx] = arr;
+      bodyHtml = `
+        <div style="font-size:0.76rem; font-weight:800; color:#475569; margin-bottom:6px;">Utilise les flèches ⬆️ / ⬇️ pour ordonner les étapes :</div>
+        ${arr.map((txt, idx) => `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; background:#f8fafc; border:1.5px solid #94a3b8; border-radius:9px; padding:8px 10px; margin-bottom:6px; font-size:0.81rem; font-weight:800;">
+            <span><strong>${idx + 1}.</strong> ${txt}</span>
+            <div style="display:flex; gap:4px;">
+              <button class="zoom-btn" onclick="moveOrderItem(${qIdx}, ${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>⬆️</button>
+              <button class="zoom-btn" onclick="moveOrderItem(${qIdx}, ${idx}, 1)" ${idx === arr.length - 1 ? 'disabled' : ''}>⬇️</button>
+            </div>
+          </div>
+        `).join("")}
+        <button class="btn-export" style="background:#0284c7; color:#ffffff; width:100%; margin-top:4px;" onclick="validateQuestion(${qIdx})">✔️ Vérifier l'ordre</button>
+      `;
+    } else if (q.type === "assoc") {
+      const ans = state.quizAssocInputs[qIdx] || {};
+      bodyHtml = `
+        <table class="data-table" style="margin-bottom:8px;">
+          <thead><tr><th>Élément</th><th>Correspondance</th></tr></thead>
+          <tbody>
+            ${q.pairs.map((p, i) => `
+              <tr>
+                <td><strong>${p.left}</strong></td>
+                <td>
+                  <select onchange="if(!state.quizAssocInputs[${qIdx}]) state.quizAssocInputs[${qIdx}]={}; state.quizAssocInputs[${qIdx}][${i}]=this.value;">
+                    <option value="">-- Sélectionner --</option>
+                    ${p.choices.map(ch => `<option value="${ch}" ${ans[i] === ch ? 'selected' : ''}>${ch}</option>`).join("")}
+                  </select>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+        <button class="btn-export" style="background:#0284c7; color:#ffffff; width:100%;" onclick="validateQuestion(${qIdx})">✔️ Vérifier les associations</button>
+      `;
+    }
+
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="background:#f0f9ff; border:1.5px solid #0284c7; border-radius:10px; padding:8px 10px; margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+          <span style="font-size:0.76rem; font-weight:900; color:#0369a1;">🔗 Synchronisé avec : ${currentSceneObj.title}</span>
+          <button class="toggle-chip active" style="padding:4px 8px; font-size:0.72rem;" onclick="switchTab('learn')">👁️ Revoir la scène 3D</button>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:5px;">
+          ${sceneQuestionIndices.map((idx, localI) => {
+            const isCur = idx === qIdx;
+            const isDone = state.quizValidated[idx] === true;
+            return `<button class="toggle-chip ${isCur ? 'blue-act' : (isDone ? 'active' : '')}" style="padding:4px 9px; font-size:0.73rem;" onclick="state.quizIdx=${idx}; playClick(); renderQuizCard();">
+              Q${idx + 1} (${localI + 1}/${sceneQuestionIndices.length}) ${isDone ? '✓' : ''}
+            </button>`;
+          }).join("")}
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+        <span class="badge-phase" style="margin:0;">${q.act} • Question ${qIdx + 1} / ${total}</span>
+        <span style="font-size:0.79rem; font-weight:900; color:#16a34a;">🏆 Score : ${validatedCount} / ${total}</span>
+      </div>
+      <div class="progress-bar" style="margin-bottom:10px; border-radius:4px;">
+        <div class="progress-fill" style="width:${((validatedCount / total) * 100).toFixed(0)}%;"></div>
+      </div>
+
+      <div class="question-prompt">❓ ${q.prompt}</div>
+      ${bodyHtml}
+
+      ${status !== undefined ? `
+        <div class="fb-box ${status ? 'fb-ok' : 'fb-ko'}">
+          ${status ? "✅ Excellent ! " : "⚠️ Correction : "} ${q.exp}
+        </div>
+      ` : ""}
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
+        <button class="toggle-chip" onclick="goToQuizQuestion(Math.max(0, state.quizIdx-1));" ${qIdx === 0 ? 'disabled' : ''}>⬅ Question précédente</button>
+        <button class="toggle-chip active" onclick="goToQuizQuestion(Math.min(${total - 1}, state.quizIdx+1));" ${qIdx === total - 1 ? 'disabled' : ''}>Question suivante ➔</button>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 13. ONGLET JEUX — 5 MINI-JEUX SUR L'ATHÉROSCLÉROSE
+  // =========================================================================
+  const GAMES_DATA = [
+    {
+      title: "Jeu 1 — Identifier une artère atteinte",
+      subtitle: "Observe les transformations anatomiques de la paroi artérielle",
+      rounds: [
+        { q: "Sur une coupe transversale d'artère, tu observes un épaississement jaunâtre intégré dans la paroi qui réduit la lumière. De quoi s'agit-il ?", opts: ["Une plaque d'athérome (athérosclérose)", "Une artère parfaitement saine", "Une valvule veineuse"], ans: 0, exp: "La plaque d'athérome se développe dans la paroi artérielle et fait saillie dans la lumière." },
+        { q: "Comment évolue le débit sanguin en aval lorsque la lumière artérielle est fortement rétrécie par une plaque ?", opts: ["Le débit sanguin diminue", "Le débit sanguin triple", "Le sang change de couleur en vert"], ans: 0, exp: "Le rétrécissement freine les globules rouges et réduit l'apport d'O₂ aux organes en aval." },
+        { q: "Que se passe-t-il si une plaque fragile se fissure et déclenche la formation d'un thrombus ?", opts: ["L'artère peut être obstruée brutalement par un caillot sanguin", "La paroi redevient instantanément souple", "Les globules rouges disparaissent"], ans: 0, exp: "La thrombose aiguë sur plaque rompue est responsable de l'infarctus ou de l'AVC." }
+      ]
+    },
+    {
+      title: "Jeu 2 — Ordre de formation de la plaque",
+      subtitle: "Reconstitue la chronologie de l'athérosclérose",
+      rounds: [
+        { q: "Quelle est la toute première anomalie visible dans la paroi artérielle après l'état sain ?", opts: ["Accumulation de lipides sous l'endothélium (strie lipidique)", "Rupture immédiate avec thrombus", "Calcification complète du cœur"], ans: 0, exp: "Les lipides (cholestérol LDL) s'infiltrent d'abord sous l'endothélium." },
+        { q: "Que se produit-il après l'apparition de la strie lipidique ?", opts: ["Développement d'une plaque d'athérome qui épaissit la paroi et rétrécit la lumière", "Dilatation géante de l'artère", "Disparition de l'endothélium dans tout le corps"], ans: 0, exp: "La plaque grossit progressivement dans la paroi et réduit le calibre vasculaire." },
+        { q: "Quelle complication éventuelle peut survenir au stade avancé d'une plaque fragile ?", opts: ["Rupture de la plaque et formation d'un caillot (thrombus)", "Transformation en muscle squelettique", "Sécrétion d'insuline"], ans: 0, exp: "La rupture reste éventuelle (toutes les plaques ne se rompent pas)." }
+      ]
+    },
+    {
+      title: "Jeu 3 — Facteurs de risque & Conséquences",
+      subtitle: "Relie les facteurs de risque et les complications d'organes",
+      rounds: [
+        { q: "Lequel de ces facteurs est un facteur NON MODIFIABLE ?", opts: ["Les prédispositions familiales (hérédité) et l'âge", "Le tabagisme", "La sédentarité"], ans: 0, exp: "L'âge et l'hérédité ne sont pas modifiables, contrairement au tabac ou à l'activité physique." },
+        { q: "Quelle complication touche le cerveau lors de l'obstruction d'une artère cérébrale ?", opts: ["Un accident vasculaire cérébral (AVC) ischémique", "Une angine de poitrine", "Une artériopathie des orteils"], ans: 0, exp: "L'ischémie cérébrale entraîne un AVC ischémique." },
+        { q: "Quelle complication touche le muscle cardiaque lors de l'obstruction aiguë d'une artère coronaire ?", opts: ["Un infarctus du myocarde", "Une cirrhose", "Une otite"], ans: 0, exp: "L'obstruction d'une artère coronaire prive le myocarde d'oxygène." }
+      ]
+    },
+    {
+      title: "Jeu 4 — Aliments à privilégier",
+      subtitle: "Reconnais les aliments favorables à la santé cardiovasculaire",
+      rounds: [
+        { q: "Parmi ces aliments locaux, lequel est une légumineuse riche en fibres et protéines à privilégier ?", opts: ["Le niébé (haricots)", "Les sodas sucrés", "Les fritures industrielles très salées"], ans: 0, exp: "Le niébé, les lentilles et les haricots sont excellents pour la santé cardiovasculaire." },
+        { q: "Quelle source de protéines animales est particulièrement recommandée pour protéger le cœur et les artères ?", opts: ["Le poisson", "Les charcuteries très grasses quotidiennes", "Les graisses animales saturées en excès"], ans: 0, exp: "Le poisson apporte des protéines et des acides gras insaturés bénéfiques." },
+        { q: "Comment faut-il consommer les huiles végétales et les arachides ?", opts: ["En quantité raisonnable et peu salées", "En friture abondante à chaque repas", "Jamais de toute sa vie"], ans: 0, exp: "La qualité et la modération des quantités sont essentielles." }
+      ]
+    },
+    {
+      title: "Jeu 5 — Composer un repas équilibré",
+      subtitle: "Choisis l'assiette la plus favorable au système cardiovasculaire",
+      rounds: [
+        { q: "Quel menu de déjeuner est le plus équilibré et protecteur ?", opts: ["Poisson grillé + légumes variés + portion raisonnable de mil ou riz", "Frites + beignets gras + soda très sucré", "Uniquement des biscuits salés ultratransformés"], ans: 0, exp: "Ce repas associe protéines de qualité, fibres végétales et céréales." },
+        { q: "Quel petit-déjeuner varié est adapté à la prévention cardiovasculaire ?", opts: ["Céréales complètes (bouillie de mil ou pain complet) + un fruit frais", "Boisson énergisante sucrée + viennoiserie grasse", "Rien du tout suivi d'un grignotage très salé"], ans: 0, exp: "L'association céréales complètes + fruit frais fournit énergie et vitamines." },
+        { q: "Pourquoi ne classe-t-on pas un aliment isolé comme l'unique cause de l'athérosclérose ?", opts: ["Parce que la santé dépend de l'ensemble des habitudes alimentaires, des quantités et de la fréquence", "Parce que l'alimentation n'a aucun lien avec le cholestérol", "Parce que les artères ne reçoivent pas de sang"], ans: 0, exp: "C'est l'équilibre global et régulier qui compte." }
+      ]
+    }
+  ];
+
+  const gameState = { rIdx: 0, score: 0, streak: 0, answered: false, picked: null, finished: false, elapsed: 0, timer: null };
+
+  function selectMiniGame(gIdx) {
+    playClick();
+    state.activeGame = gIdx;
+    restartMiniGame();
+  }
+
+  function restartMiniGame() {
+    gameState.rIdx = 0;
+    gameState.score = 0;
+    gameState.streak = 0;
+    gameState.answered = false;
+    gameState.picked = null;
+    gameState.finished = false;
+    gameState.elapsed = 0;
+    clearInterval(gameState.timer);
+    gameState.timer = setInterval(() => {
+      if (!gameState.finished && state.activeTab === "game") {
+        gameState.elapsed++;
+        const el = document.getElementById("mg-timer");
+        if (el) el.textContent = `⏱️ ${gameState.elapsed}s`;
+      }
+    }, 1000);
+    renderGameCard();
+  }
+
+  function answerMiniGame(optIdx) {
+    if (gameState.answered || gameState.finished) return;
+    const g = GAMES_DATA[state.activeGame];
+    const r = g.rounds[gameState.rIdx];
+    gameState.answered = true;
+    gameState.picked = optIdx;
+    if (optIdx === r.ans) {
+      gameState.streak++;
+      gameState.score += 100 + (gameState.streak > 1 ? (gameState.streak - 1) * 25 : 0);
+      playSuccess();
+    } else {
+      gameState.streak = 0;
+      playError();
+    }
+    renderGameCard();
+  }
+
+  function nextMiniGameRound() {
+    playClick();
+    const g = GAMES_DATA[state.activeGame];
+    if (gameState.rIdx < g.rounds.length - 1) {
+      gameState.rIdx++;
+      gameState.answered = false;
+      gameState.picked = null;
+    } else {
+      gameState.finished = true;
+      clearInterval(gameState.timer);
+    }
+    renderGameCard();
+  }
+
+  function renderGameCard() {
+    const g = GAMES_DATA[state.activeGame];
+    const tabsHtml = `
+      <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; margin-bottom:10px;">
+        ${GAMES_DATA.map((gm, i) => `
+          <button class="toggle-chip ${i === state.activeGame ? 'active' : ''}" style="font-size:0.71rem; padding:7px 2px;" onclick="selectMiniGame(${i})">
+            Jeu ${i + 1}
+          </button>
+        `).join("")}
+      </div>
+    `;
+
+    const hudHtml = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #e2e8f0;">
+        <span style="font-size:0.79rem; font-weight:900; color:#0f293a;">${g.title}</span>
+        <div style="display:flex; gap:5px;">
+          <span id="mg-timer" style="background:#e0f2fe; color:#0369a1; padding:3px 7px; border-radius:6px; font-size:0.73rem; font-weight:900;">⏱️ ${gameState.elapsed}s</span>
+          <span style="background:#fef3c7; color:#92400e; padding:3px 7px; border-radius:6px; font-size:0.73rem; font-weight:900;">⭐ ${gameState.score} pts</span>
+          <span style="background:#dcfce7; color:#14532d; padding:3px 7px; border-radius:6px; font-size:0.73rem; font-weight:900;">🔥 ${gameState.streak}</span>
+        </div>
+      </div>
+    `;
+
+    if (gameState.finished) {
+      document.getElementById("game-card").innerHTML = `
+        ${tabsHtml}
+        ${hudHtml}
+        <div style="text-align:center; padding:12px 4px;">
+          <h3 style="font-size:1.08rem; font-weight:900; color:#0f293a; margin-bottom:6px;">🏆 Défi terminé !</h3>
+          <p style="font-size:0.88rem; color:#334155; font-weight:700; margin-bottom:14px;">Score : <strong>${gameState.score} points</strong> en <strong>${gameState.elapsed} secondes</strong></p>
+          <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%;" onclick="restartMiniGame()">🔁 Rejouer ce jeu</button>
+        </div>
+      `;
+      return;
+    }
+
+    const r = g.rounds[gameState.rIdx];
+    const isOk = gameState.answered && gameState.picked === r.ans;
+
+    document.getElementById("game-card").innerHTML = `
+      ${tabsHtml}
+      ${hudHtml}
+      <span class="badge-phase">${g.subtitle} • Manche ${gameState.rIdx + 1}/${g.rounds.length}</span>
+      <h3 style="font-size:0.93rem; font-weight:900; color:#0f172a; margin-bottom:10px; line-height:1.42;">${r.q}</h3>
+      ${r.opts.map((opt, idx) => {
+        let cls = "opt-btn";
+        if (gameState.answered) {
+          if (idx === r.ans) cls += " ok";
+          else if (idx === gameState.picked) cls += " ko";
+        }
+        return `<button class="${cls}" ${gameState.answered ? 'disabled' : ''} onclick="answerMiniGame(${idx})"><strong>${['A','B','C'][idx]}.</strong> ${opt}</button>`;
+      }).join("")}
+      ${gameState.answered ? `
+        <div class="fb-box ${isOk ? 'fb-ok' : 'fb-ko'}">
+          ${isOk ? "✅ Bravo ! " : "❌ À retenir : "} ${r.exp}
+        </div>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%; margin-top:10px;" onclick="nextMiniGameRound()">
+          ${gameState.rIdx < g.rounds.length - 1 ? "Manche suivante ➔" : "Voir le score final 🏆"}
+        </button>
+      ` : ""}
+    `;
+  }
+
+  // =========================================================================
+  // 14. NAVIGATION ENTRE LES 7 SCÈNES ET LES 4 ONGLETS
+  // =========================================================================
+  function renderSceneStrip() {
+    const strip = document.getElementById("scene-strip");
+    strip.innerHTML = SCENES.map((sc, idx) => `
+      <button class="scene-pill ${idx === state.currentScene ? 'active' : ''}" onclick="goToScene(${idx})">
+        ${sc.tabLabel}
+      </button>
+    `).join("");
+    const activePill = strip.children[state.currentScene];
+    if (activePill) activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }
+
+  function goToScene(idx, keepAuto = false) {
+    if (!keepAuto) playClick();
+    state.currentScene = Math.max(0, Math.min(SCENES.length - 1, idx));
+    state.sceneElapsed = 0;
+    state.selectedStructure = null;
+
+    const s = state.currentScene;
+    document.getElementById("stage-title").textContent = SCENES[s].title;
+    document.getElementById("btn-prev").disabled = (s === 0);
+    document.getElementById("btn-next").disabled = (s === SCENES.length - 1);
+    document.getElementById("progress-fill").style.width = `${(((s + 1) / SCENES.length) * 100).toFixed(0)}%`;
+
+    arteryGroup.visible = [0, 1, 2].includes(s);
+    heartMiniGroup.visible = (s === 0);
+    organsGroup.visible = (s === 4);
+
+    if (s === 4) {
+      organHeartGroup.visible = (state.targetOrgan === "heart");
+      organBrainGroup.visible = (state.targetOrgan === "brain");
+      organLegsGroup.visible = (state.targetOrgan === "legs");
+    }
+
+    const showMonitor = [1, 2].includes(s);
+    document.getElementById("monitor-strip").style.display = showMonitor ? "block" : "none";
+
+    const modeBadge = document.getElementById("mode-badge");
+    const viewsBar = document.getElementById("views-bar");
+    const hud = document.getElementById("physio-hud");
+    const overlay = document.getElementById("overlay-layer");
+
+    if ([3, 5, 6].includes(s)) {
+      modeBadge.textContent = "📐 Panneau pédagogique & atelier interactif";
+      modeBadge.classList.add("schema");
+      viewsBar.style.display = "none";
+      hud.style.display = "none";
+      renderSchemaOverlay(s);
+    } else {
+      modeBadge.textContent = "🧬 Modélisation 3D anatomique (Reconstruction explicative)";
+      modeBadge.classList.remove("schema");
+      viewsBar.style.display = [0, 1, 2].includes(s) ? "flex" : "none";
+      hud.style.display = "flex";
+      overlay.classList.remove("interactive");
+      overlay.innerHTML = "";
+    }
+
+    state.targetPanOffset.set(0, 0, 0);
+    state.targetCamYaw = 0.35;
+    state.targetCamPitch = 0.24;
+    state.targetCamDist = (s === 0) ? 6.4 : 5.8;
+
+    renderSceneStrip();
+    renderLearnCard();
+
+    // Synchronisation bidirectionnelle avec l'onglet Questions
+    const firstQ = QUESTIONS_BANK.findIndex(q => q.scene === s);
+    if (firstQ !== -1) state.quizIdx = firstQ;
+    renderQuizCard();
+  }
+
+  function prevScene() { goToScene(state.currentScene - 1); }
+  function nextScene() { goToScene(state.currentScene + 1); }
+
+  function toggleAutoPlay() {
+    playClick();
+    state.autoPlay = !state.autoPlay;
+    const btn = document.getElementById("btn-auto");
+    btn.textContent = state.autoPlay ? "⏸ Pause" : "▶ Auto";
+    btn.classList.toggle("active", state.autoPlay);
+    if (state.autoPlay && state.currentScene === SCENES.length - 1) goToScene(0, true);
+  }
+
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    document.querySelector(".app-header").style.display = isNotes ? "none" : "flex";
+    document.getElementById("scene-strip").style.display = isNotes ? "none" : "flex";
+    document.querySelector(".progress-bar").style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    document.getElementById("legend-bar").style.display = showStage ? "flex" : "none";
+
+    if (tabName === "quiz") {
+      if (QUESTIONS_BANK[state.quizIdx].scene !== state.currentScene) {
+        const matchedIdx = QUESTIONS_BANK.findIndex(q => q.scene === state.currentScene);
+        if (matchedIdx !== -1) state.quizIdx = matchedIdx;
+      }
+      renderQuizCard();
+    }
+
+    window.scrollTo({ top: 0, behavior: "instant" });
+    if (showStage) setTimeout(handleResize, 50);
+    if (tabName === "game" && !gameState.finished && !gameState.timer) restartMiniGame();
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText
+      .replace("📋 Copier le cours", "")
+      .replace("🖨️ Enregistrer PDF", "")
+      .trim();
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      playSuccess();
+      showToast("Trace écrite copiée !");
+    } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  // Mise à jour de visibilité des organes cibles lors du changement d'onglet organe (Scène 5)
+  const origRenderLearnCard = renderLearnCard;
+  renderLearnCard = function () {
+    if (state.currentScene === 4 && organHeartGroup) {
+      organHeartGroup.visible = (state.targetOrgan === "heart");
+      organBrainGroup.visible = (state.targetOrgan === "brain");
+      organLegsGroup.visible = (state.targetOrgan === "legs");
+    }
+    origRenderLearnCard();
+  };
+
+  window.onload = function () {
+    init3DScene();
+    renderQuizCard();
+    renderGameCard();
+    goToScene(0, true);
+    requestAnimationFrame(animateLoop);
+  };
+</script>
+</body>
+</html>
