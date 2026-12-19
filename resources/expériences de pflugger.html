@@ -1,0 +1,2803 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Les Lois de Pflüger — Laboratoire 3D SVT</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --accent: #0284c7;
+    --pink: #be185d;
+    --amber: #d97706;
+    --green: #16a34a;
+    --purple: #6d28d9;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 84px;
+  }
+
+  /* En-tête sticky */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 11px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.24);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.96rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.72rem;
+    color: #bae6fd;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  /* Bandeau horizontal des 6 niveaux / lois de Pflüger */
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scene-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 41, 58, 0.25);
+  }
+
+  .scene-pill.done {
+    border-color: var(--green);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: #e2e8f0;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 16.6%;
+    background: linear-gradient(90deg, #0284c7, #be185d, #d97706, #16a34a);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Légende dynamique */
+  .legend-bar {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px 12px;
+    font-size: 0.73rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 1.5px solid rgba(15, 23, 42, 0.35);
+  }
+
+  /* Zone centrale synchronisée (Grenouille à gauche, Moelle épinière à droite) */
+  .stage-card {
+    background: #ffffff;
+    border: 2px solid #94a3b8;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1.5px solid #cbd5e1;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stage-title {
+    font-size: 0.79rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-transform: uppercase;
+  }
+
+  .stage-nav-btns {
+    display: flex;
+    gap: 5px;
+  }
+
+  .nav-arrow {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .nav-arrow:disabled {
+    background: #cbd5e1;
+    color: #64748b;
+  }
+
+  .dual-stage-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+
+  @media (min-width: 760px) {
+    .dual-stage-grid.split-mode {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .pane-viewport {
+    position: relative;
+    width: 100%;
+    height: 350px;
+    background: radial-gradient(circle at 50% 42%, #ffffff 0%, #94a3b8 100%);
+    overflow: hidden;
+    border-bottom: 1.5px solid #64748b;
+  }
+
+  @media (min-width: 760px) {
+    .pane-viewport {
+      height: 430px;
+      border-bottom: none;
+    }
+    .dual-stage-grid.split-mode .pane-viewport:first-child {
+      border-right: 3px solid #0f293a;
+    }
+  }
+
+  .canvas-host {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .canvas-host:active {
+    cursor: grabbing;
+  }
+
+  .labels-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .pane-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 15;
+    background: rgba(15, 41, 58, 0.94);
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 0.70rem;
+    font-weight: 900;
+    pointer-events: none;
+  }
+
+  .pane-controls {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 15;
+    display: flex;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1.5px solid #64748b;
+    border-radius: 8px;
+    padding: 3px 5px;
+  }
+
+  .zoom-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 6px;
+    font-size: 0.76rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .tag-3d {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: #ffffff;
+    border: 2.5px solid #0f293a;
+    color: #0f172a;
+    border-radius: 7px;
+    padding: 3px 8px;
+    font-size: 0.70rem;
+    font-weight: 900;
+    white-space: nowrap;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.30);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .tag-3d.active-tag {
+    background: #fef08a;
+    border-color: #92400e;
+    color: #451a03;
+    z-index: 13;
+  }
+
+  .tag-3d.amber { border-color: #b45309; color: #78350f; background: #fef3c7; }
+  .tag-3d.green { border-color: #15803d; color: #052e16; background: #dcfce7; }
+  .tag-3d.pink { border-color: #9d174d; color: #500724; background: #fce7f3; }
+  .tag-3d.purple { border-color: #5b21b6; color: #2e1065; background: #ede9fe; }
+  .tag-3d.blue { border-color: #0369a1; color: #082f49; background: #e0f2fe; }
+
+  .tag-leader-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* Console de commandes placée sous les images 3D */
+  .lab-console {
+    background: #f8fafc;
+    border-top: 2px solid #cbd5e1;
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .console-top-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .cmd-btn {
+    background: #ffffff;
+    border: 1.5px solid #94a3b8;
+    color: #0f172a;
+    border-radius: 9px;
+    padding: 7px 11px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .cmd-btn.active {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+  }
+
+  .cmd-btn.start { background: #16a34a; color: #ffffff; border-color: #15803d; }
+  .cmd-btn.pause { background: #d97706; color: #ffffff; border-color: #b45309; }
+  .cmd-btn.reset { background: #0f293a; color: #ffffff; border-color: #0f293a; }
+
+  .stim-panel {
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  @media (min-width: 760px) {
+    .stim-panel {
+      grid-template-columns: 1.2fr 1fr;
+      align-items: center;
+    }
+  }
+
+  .slider-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .slider-label {
+    font-size: 0.82rem;
+    font-weight: 900;
+    color: var(--primary);
+  }
+
+  .level-badge {
+    background: #e0f2fe;
+    border: 1.5px solid #0284c7;
+    color: #0369a1;
+    border-radius: 8px;
+    padding: 4px 9px;
+    font-size: 0.77rem;
+    font-weight: 900;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: #0284c7;
+    cursor: pointer;
+    height: 7px;
+  }
+
+  .laws-quick-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 7px;
+  }
+
+  .law-chip {
+    background: #f1f5f9;
+    border: 1.5px solid #94a3b8;
+    color: #0f172a;
+    border-radius: 7px;
+    padding: 5px 8px;
+    font-size: 0.73rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .law-chip.active {
+    background: #0284c7;
+    color: #ffffff;
+    border-color: #0369a1;
+  }
+
+  .obs-readout {
+    background: #0f293a;
+    color: #ffffff;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.79rem;
+    line-height: 1.45;
+  }
+
+  .obs-readout strong {
+    color: #fde047;
+  }
+
+  .site-select {
+    background: #ffffff;
+    color: #0f172a;
+    border: 1.5px solid #38bdf8;
+    border-radius: 6px;
+    padding: 3px 6px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    margin-left: 4px;
+  }
+
+  /* Cartes pédagogiques */
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-phase {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .card-h2 {
+    font-size: 1.02rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .key-box {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #0c4a6e;
+    line-height: 1.48;
+    margin-bottom: 8px;
+  }
+
+  .act-block {
+    border-radius: 9px;
+    padding: 9px 11px;
+    margin-bottom: 8px;
+    font-size: 0.84rem;
+    line-height: 1.45;
+  }
+
+  .act-pb { background: #fffbeb; border-left: 4px solid #d97706; color: #78350f; }
+  .act-obs { background: #f0f9ff; border-left: 4px solid #0284c7; color: #0c4a6e; }
+  .act-conc { background: #f0fdf4; border-left: 4px solid #16a34a; color: #14532d; }
+
+  .act-label {
+    font-size: 0.71rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 3px;
+    display: block;
+  }
+
+  .view-panel {
+    display: none;
+  }
+
+  .view-panel.active {
+    display: block;
+  }
+
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: #78350f;
+    margin-bottom: 10px;
+    line-height: 1.45;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #94a3b8;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 8px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+
+  .opt-btn.ok {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+    font-weight: 800;
+  }
+
+  .opt-btn.ko {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+  }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+
+  .fb-ok { background: #f0fdf4; border: 1.5px solid #22c55e; color: #14532d; }
+  .fb-ko { background: #fef2f2; border: 1.5px solid #ef4444; color: #991b1b; }
+
+  /* Trace écrite */
+  .notes-hero {
+    background: linear-gradient(135deg, #0f293a 0%, #16425b 100%);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+
+  .notes-hero h2 { font-size: 1.04rem; font-weight: 900; margin-bottom: 3px; }
+  .notes-hero p { font-size: 0.78rem; color: #bae6fd; font-weight: 600; }
+
+  .fiche-card {
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    border: 1.5px solid;
+    background: #ffffff;
+  }
+
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-pink { border-color: #be185d; background: #fdf2f8; }
+  .fiche-amber { border-color: #d97706; background: #fffbeb; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+  .fiche-purple { border-color: #6d28d9; background: #f5f3ff; }
+
+  .fiche-title {
+    font-size: 0.9rem;
+    font-weight: 900;
+    margin-bottom: 6px;
+  }
+
+  .fiche-blue .fiche-title { color: #0369a1; }
+  .fiche-pink .fiche-title { color: #9d174d; }
+  .fiche-amber .fiche-title { color: #92400e; }
+  .fiche-green .fiche-title { color: #14532d; }
+  .fiche-purple .fiche-title { color: #4c1d95; }
+
+  .fiche-body { font-size: 0.85rem; line-height: 1.52; color: #1e293b; }
+  .fiche-body ul { padding-left: 18px; margin-top: 4px; }
+  .fiche-body li { margin-bottom: 5px; }
+
+  .export-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-export {
+    border: none;
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  /* Navigation inférieure fixe */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .tab-btn .ico { font-size: 1.15rem; line-height: 1; }
+  .tab-btn.active { background: #f1f5f9; color: var(--primary); font-weight: 900; }
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: #0f293a;
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    display: none;
+  }
+
+  html.is-fullscreen, body.is-fullscreen {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+  }
+
+  body.is-fullscreen .pane-viewport {
+    height: 50vh;
+    min-height: 290px;
+  }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row {
+      display: none !important;
+    }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- En-tête sticky -->
+  <header class="app-header">
+    <div>
+      <div class="app-title">⚡ LES LOIS DE PFLÜGER — LABORATOIRE 3D</div>
+      <div class="app-sub">M. NDAO</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-labels" class="btn-mini active" onclick="toggleLabels()" title="Afficher ou masquer les étiquettes 3D">🏷️ Étiquettes</button>
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()" title="Son">🔊</button>
+    </div>
+  </header>
+
+  <!-- Bandeau horizontal des 6 niveaux / lois de Pflüger -->
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <!-- Légende dynamique -->
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#f97316"></i>Neurone sensitif (afférent)</span>
+      <span class="legend-item"><i class="dot" style="background:#7c3aed"></i>Interneurone d'association</span>
+      <span class="legend-item"><i class="dot" style="background:#db2777"></i>Interneurone commissural</span>
+      <span class="legend-item"><i class="dot" style="background:#16a34a"></i>Motoneurone (efférent)</span>
+    </div>
+
+    <!-- Zone centrale synchronisée (Grenouille + Moelle épinière) -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">1. STIMULATION INFRALIMINAIRE (SEUIL D'EXCITATION)</span>
+        <div class="stage-nav-btns">
+          <button id="btn-prev" class="nav-arrow" onclick="prevLaw()">⬅</button>
+          <button id="btn-next" class="nav-arrow" onclick="nextLaw()">➔</button>
+        </div>
+      </div>
+
+      <!-- Deux vues 3D synchronisées -->
+      <div id="dual-stage-grid" class="dual-stage-grid split-mode">
+        <!-- GAUCHE : GRENOUILLE SPINALE RÉALISTE -->
+        <div id="pane-frog" class="pane-viewport">
+          <div class="pane-badge">🐸 Grenouille spinale (Observation motrice)</div>
+          <div id="frog-canvas-host" class="canvas-host"></div>
+          <div id="frog-labels-overlay" class="labels-overlay"></div>
+          <div class="pane-controls">
+            <button class="zoom-btn" onclick="zoomFrog(-0.6)" title="Zoomer">+</button>
+            <button class="zoom-btn" onclick="zoomFrog(0.6)" title="Dézoomer">−</button>
+            <button class="zoom-btn" onclick="resetFrogCam()" title="Réinitialiser vue">↺</button>
+          </div>
+        </div>
+
+        <!-- DROITE : MOELLE ÉPINIÈRE & CIRCUITS NEURONAUX -->
+        <div id="pane-cord" class="pane-viewport">
+          <div class="pane-badge">🧬 Moelle épinière 3D (Recrutement neuronal)</div>
+          <div id="cord-canvas-host" class="canvas-host"></div>
+          <div id="cord-labels-overlay" class="labels-overlay"></div>
+          <div class="pane-controls">
+            <button class="zoom-btn" onclick="zoomCord(-0.6)" title="Zoomer">+</button>
+            <button class="zoom-btn" onclick="zoomCord(0.6)" title="Dézoomer">−</button>
+            <button class="zoom-btn" onclick="resetCordCam()" title="Réinitialiser vue">↺</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Console de commandes placée sous les images 3D -->
+      <div class="lab-console">
+        <div class="console-top-row">
+          <div class="btn-group">
+            <button id="btn-view-both" class="cmd-btn active" onclick="setViewMode('both')">⏸ Grenouille + Moelle</button>
+            <button id="btn-view-frog" class="cmd-btn" onclick="setViewMode('frog')">🐸 Grenouille</button>
+            <button id="btn-view-cord" class="cmd-btn" onclick="setViewMode('cord')">🧬 Moelle</button>
+          </div>
+          <div class="btn-group">
+            <button id="btn-start" class="cmd-btn start" onclick="startStimulation()">▶ DÉMARRER</button>
+            <button id="btn-pause" class="cmd-btn pause" onclick="togglePause()">⏸ PAUSE</button>
+            <button id="btn-reset" class="cmd-btn reset" onclick="resetSimulation()">↺ RÉINITIALISER</button>
+          </div>
+        </div>
+
+        <div class="stim-panel">
+          <div>
+            <div class="slider-header">
+              <span class="slider-label">⚡ Intensité du stimulus (générateur électrique) :</span>
+              <span id="intensity-badge" class="level-badge">0.4 V (10%) — Infraliminaire</span>
+            </div>
+            <input id="intensity-slider" type="range" min="0" max="100" value="10" oninput="onIntensityInput(this.value)">
+            <div class="laws-quick-row">
+              <button class="law-chip active" data-lv="0" onclick="selectLaw(0)">1. Infraliminaire</button>
+              <button class="law-chip" data-lv="1" onclick="selectLaw(1)">2. Localisée</button>
+              <button class="law-chip" data-lv="2" onclick="selectLaw(2)">3. Unilatérale</button>
+              <button class="law-chip" data-lv="3" onclick="selectLaw(3)">4. Symétrique</button>
+              <button class="law-chip" data-lv="4" onclick="selectLaw(4)">5. Irradiation</button>
+              <button class="law-chip" data-lv="5" onclick="selectLaw(5)">6. Généralisation</button>
+            </div>
+          </div>
+
+          <div class="obs-readout">
+            <div>
+              <strong>Zone stimulée :</strong>
+              <select id="stim-site-select" class="site-select" onchange="onSiteChange(this.value)">
+                <option value="hind_right">Patte postérieure droite (orteils/peau)</option>
+                <option value="hind_left">Patte postérieure gauche (orteils/peau)</option>
+              </select>
+            </div>
+            <div style="margin-top:6px;" id="obs-motor-text">
+              <strong>Réponse motrice observée :</strong> Aucune réaction motrice (stimulus inférieur au seuil d'excitation).
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Onglet 1 : APPRENDRE -->
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 2 : QUESTIONS -->
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 3 : JEUX -->
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 4 : TRACE ÉCRITE -->
+    <section id="view-notes" class="view-panel">
+      <div class="notes-hero">
+        <h2>📘 TRACE ÉCRITE — LES LOIS DE PFLÜGER</h2>
+        <p>Synthèse scientifique des observations expérimentales et de leur interprétation neurophysiologique</p>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">1. Situation expérimentale : la grenouille spinale</div>
+        <div class="fiche-body">
+          <ul>
+            <li>Une <strong>grenouille spinale</strong> (ou médullaire) est une grenouille dont l'encéphale a été détruit mais dont la <strong>moelle épinière est intacte et fonctionnelle</strong>.</li>
+            <li>On applique sur l'extrémité d'une patte postérieure des stimulations électriques d'<strong>intensité progressivement croissante</strong> à l'aide d'un générateur relié à des électrodes.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">2. Observations expérimentales et les lois de Pflüger</div>
+        <div class="fiche-body">
+          Selon le protocole pédagogique classique (les réactions précises variant selon la préparation et le site stimulé), l'augmentation progressive de l'intensité permet d'observer :
+          <ul>
+            <li><strong>Seuil d'excitation (stimulation infraliminaire) :</strong> en dessous d'une intensité minimale (seuil), aucune réaction motrice n'est observée.</li>
+            <li><strong>Loi de localisation :</strong> pour une intensité juste efficace (liminaire), la réaction se limite à une flexion distale de la région stimulée.</li>
+            <li><strong>Loi d'unilatéralité :</strong> pour une intensité légèrement supérieure, tout le membre du côté stimulé se fléchit (réponse unilatérale).</li>
+            <li><strong>Loi de symétrie :</strong> lorsque l'intensité augmente encore, le membre homologue du côté opposé (controlatéral) réagit de façon symétrique.</li>
+            <li><strong>Loi d'irradiation :</strong> pour une forte intensité, la réaction s'étend aux autres membres (pattes antérieures et postérieures).</li>
+            <li><strong>Loi de généralisation :</strong> pour une intensité très élevée, l'ensemble des membres et des muscles axiaux du tronc entrent en contraction.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-purple">
+        <div class="fiche-title">3. Interprétation neurophysiologique : recrutement des circuits médullaires</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Rôle de la moelle épinière :</strong> la moelle épinière est le centre nerveux intégrateur qui reçoit les messages sensitifs (par les racines dorsales) et élabore les commandes motrices (par les racines ventrales).</li>
+            <li><strong>Modèle explicatif du recrutement progressif :</strong> l'augmentation de l'intensité du stimulus accroît le nombre de fibres sensitives activées et la fréquence des potentiels d'action, permettant de franchir le seuil d'excitation de réseaux de plus en plus étendus d'<strong>interneurones médullaires</strong> :
+              <br>• <em>Interneurones d'association locaux</em> ➔ recrutement des motoneurones ipsilatéraux (localisation, unilatéralité) ;
+              <br>• <em>Interneurones commissuraux</em> (traversant la ligne médiane) ➔ recrutement des motoneurones controlatéraux (symétrie) ;
+              <br>• <em>Interneurones d'association longitudinaux</em> (ascendants et descendants sur plusieurs segments) ➔ diffusion aux étages des quatre membres (irradiation) puis à l'ensemble des circuits moteurs axiaux et appendiculaires (généralisation).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">4. Conclusion générale</div>
+        <div class="fiche-body">
+          Les lois de Pflüger illustrent l'organisation fonctionnelle en réseau de la <strong>moelle épinière</strong> : grâce aux interneurones d'association et commissuraux situés dans la substance grise, la réponse réflexe s'adapte à l'intensité de la stimulation par un recrutement progressif des circuits moteurs médullaires.
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier le cours</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Imprimer / PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Navigation inférieure fixe -->
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>Apprendre</span>
+    </button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>Questions</span>
+    </button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>Jeux</span>
+    </button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. DONNÉES PÉDAGOGIQUES DES 6 NIVEAUX / LOIS DE PFLÜGER
+  // =========================================================================
+  const LAWS_DATA = [
+    {
+      level: 0,
+      defaultIntensity: 10,
+      volts: "0.4 V",
+      pillLabel: "1. Infraliminaire",
+      stageTitle: "1. STIMULATION INFRALIMINAIRE (NOTION DE SEUIL D'EXCITATION)",
+      shortLabel: "Infraliminaire",
+      motorObs: "Aucune réaction motrice observable (stimulus inférieur au seuil d'excitation).",
+      situation: "On applique sur la patte postérieure d'une grenouille spinale un courant électrique de très faible intensité (0,4 V).",
+      observation: "Les quatre membres de la grenouille demeurent totalement immobiles. Aucun mouvement de flexion n'est déclenché.",
+      neuroExplain: "L'intensité du stimulus est inférieure au seuil d'excitabilité des récepteurs sensoriels et des fibres sensitives. Aucun message nerveux efficace ne parvient à activer les motoneurones médullaires.",
+      conclusion: "Il existe un seuil d'excitation minimal en dessous duquel un stimulus est inefficace (stimulation infraliminaire)."
+    },
+    {
+      level: 1,
+      defaultIntensity: 26,
+      volts: "1.0 V",
+      pillLabel: "2. Localisée",
+      stageTitle: "2. LOI DE LOCALISATION (RÉPONSE LIMITÉE À LA RÉGION STIMULÉE)",
+      shortLabel: "Réponse localisée",
+      motorObs: "Flexion distale localisée à l'extrémité (jambe/pied) de la patte stimulée.",
+      situation: "On augmente légèrement l'intensité jusqu'au seuil efficace (1,0 V) au niveau des orteils de la patte postérieure.",
+      observation: "Seule l'extrémité distale (jambe et pied) du membre stimulé se replie brièvement ; la cuisse et les autres membres restent immobiles.",
+      neuroExplain: "Le neurone sensitif transmet un message afférent par la racine dorsale jusqu'à la substance grise médullaire, où un circuit local active uniquement les motoneurones innervant les muscles fléchisseurs distaux du même côté.",
+      conclusion: "Loi de localisation : pour une stimulation juste efficace, la réponse motrice est localisée à la région stimulée."
+    },
+    {
+      level: 2,
+      defaultIntensity: 44,
+      volts: "1.8 V",
+      pillLabel: "3. Unilatérale",
+      stageTitle: "3. LOI D'UNILATÉRALITÉ (FLEXION DE TOUT LE MEMBRE STIMULÉ)",
+      shortLabel: "Réponse unilatérale",
+      motorObs: "Flexion complète et ample de tout le membre postérieur du côté stimulé.",
+      situation: "On porte l'intensité de stimulation à 1,8 V sur la même patte postérieure.",
+      observation: "L'ensemble du membre postérieur stimulé (cuisse, jambe et pied) exécute une flexion complète, tandis que le côté opposé reste au repos.",
+      neuroExplain: "L'augmentation du message sensitif recrute des interneurones d'association locaux dans la substance grise ipsilatérale, permettant d'activer l'ensemble des motoneurones fléchisseurs du membre du côté stimulé.",
+      conclusion: "Loi d'unilatéralité : lorsque l'intensité croît, la réaction s'étend à tout le membre situé du côté stimulé."
+    },
+    {
+      level: 3,
+      defaultIntensity: 62,
+      volts: "2.5 V",
+      pillLabel: "4. Symétrique",
+      stageTitle: "4. LOI DE SYMÉTRIE (COORDINATION CONTROLATÉRALE)",
+      shortLabel: "Réponse symétrique",
+      motorObs: "Flexion bilatérale symétrique des deux pattes postérieures (côté stimulé + côté opposé).",
+      situation: "On augmente encore l'intensité de stimulation (2,5 V) sur une seule patte postérieure.",
+      observation: "En plus de la flexion de la patte stimulée, la patte postérieure homologue du côté opposé se fléchit de manière symétrique.",
+      neuroExplain: "Le signal sensitif active dans la substance grise un interneurone commissural dont l'axone traverse la ligne médiane pour exciter le motoneurone homologue dans la corne antérieure opposée.",
+      conclusion: "Loi de symétrie : pour une intensité plus élevée, le membre homologue du côté opposé réagit symétriquement grâce aux interneurones commissuraux."
+    },
+    {
+      level: 4,
+      defaultIntensity: 80,
+      volts: "3.4 V",
+      pillLabel: "5. Irradiation",
+      stageTitle: "5. LOI D'IRRADIATION (DIFFUSION AUX QUATRE MEMBRES)",
+      shortLabel: "Irradiation",
+      motorObs: "Mouvement étendu aux quatre pattes (postérieures droite et gauche + antérieures droite et gauche).",
+      situation: "On applique une stimulation de forte intensité (3,4 V) sur la patte postérieure.",
+      observation: "La réaction motrice diffuse vers l'avant de l'animal : les deux pattes postérieures ainsi que les deux pattes antérieures (vers la tête) se mettent en mouvement.",
+      neuroExplain: "Des interneurones d'association longitudinaux (ascendants et descendants) distribués le long de la moelle épinière propagent l'influx nerveux vers les étages cervicaux/brachiaux des pattes antérieures.",
+      conclusion: "Loi d'irradiation : à forte intensité, l'excitation diffuse le long de la moelle épinière par les interneurones d'association et gagne les autres membres."
+    },
+    {
+      level: 5,
+      defaultIntensity: 96,
+      volts: "4.5 V",
+      pillLabel: "6. Généralisation",
+      stageTitle: "6. LOI DE GÉNÉRALISATION (RECRUTEMENT BILATÉRAL MASSIF)",
+      shortLabel: "Généralisation",
+      motorObs: "Contraction généralisée des quatre pattes et des muscles axiaux du tronc.",
+      situation: "On applique une stimulation très intense (4,5 V) sur la préparation médullaire.",
+      observation: "Toutes les pattes sont animées d'une réponse motrice ample accompagnée d'une contraction des muscles axiaux du tronc.",
+      neuroExplain: "La colonne bilatérale d'interneurones d'association et l'ensemble des motoneurones segmentaires (des membres et du tronc) sont recrutés simultanément tout au long de la moelle épinière.",
+      conclusion: "Loi de généralisation : pour une stimulation très intense, le recrutement des circuits moteurs s'étend à l'ensemble de la moelle épinière (membres et tronc). Remarque : ces lois décrivent un modèle pédagogique classique dépendant des conditions expérimentales."
+    }
+  ];
+
+  // =========================================================================
+  // 2. FICHES ANATOMIQUES INTERACTIVES (CLIC SUR LA MOELLE ÉPINIÈRE)
+  // =========================================================================
+  const CORD_STRUCTURE_INFO = {
+    white_matter: {
+      title: "Substance blanche périphérique",
+      role: "Entoure la substance grise ; constituée d'axones myélinisés formant des faisceaux longitudinaux ascendants et descendants.",
+      reflex: "Permet aux interneurones d'association de relier différents étages de la moelle épinière lors de l'irradiation et de la généralisation."
+    },
+    grey_matter: {
+      title: "Substance grise centrale (en forme de H / papillon)",
+      role: "Contient les corps cellulaires des neurones (motoneurones et interneurones) et les synapses.",
+      reflex: "Siège de l'intégration réflexe et du recrutement progressif des circuits excitateurs, commissuraux et associatifs."
+    },
+    central_canal: {
+      title: "Canal central (épendymaire)",
+      role: "Canal axial situé au centre de la commissure grise, rempli de liquide céphalorachidien.",
+      reflex: "Repère anatomique central séparant les moitiés droite et gauche de la moelle épinière."
+    },
+    dorsal_root: {
+      title: "Racine dorsale & Ganglion spinal",
+      role: "Voie d'entrée des fibres sensitives (afférentes) ; le ganglion spinal abrite les corps cellulaires des neurones sensitifs.",
+      reflex: "Achemine le message sensitif né au niveau de l'électrode jusqu'à la corne postérieure de la moelle épinière."
+    },
+    sensory_neuron: {
+      title: "Neurone sensitif (voie afférente)",
+      role: "Conduit l'influx nerveux depuis les récepteurs périphériques vers la substance grise médullaire.",
+      reflex: "Plus l'intensité du stimulus augmente, plus la fréquence des potentiels d'action et le nombre de fibres recrutées augmentent."
+    },
+    assoc_interneuron: {
+      title: "Interneurone d'association (substance grise & trajet longitudinal)",
+      role: "Relie les neurones sensitifs aux motoneurones d'un même segment ou d'étages médullaires voisins.",
+      reflex: "Explique la flexion unilatérale (circuit local) puis l'irradiation et la généralisation le long de la moelle épinière."
+    },
+    comm_interneuron: {
+      title: "Interneurone commissural (traverse la ligne médiane)",
+      role: "Son axone franchit la commissure grise pour atteindre la moitié opposée (controlatérale) de la moelle épinière.",
+      reflex: "Permet la loi de symétrie en activant les motoneurones du membre homologue opposé."
+    },
+    motoneuron: {
+      title: "Motoneurone (corne antérieure & racine ventrale)",
+      role: "Son corps cellulaire est situé dans la corne antérieure ; son axone sort par la racine ventrale vers les muscles.",
+      reflex: "Transmet la commande motrice finale déclenchant la contraction des muscles fléchisseurs."
+    }
+  };
+
+  // =========================================================================
+  // 3. ÉTAT GLOBAL DE L'APPLICATION
+  // =========================================================================
+  const state = {
+    currentLevel: 0,
+    intensity: 10,
+    stimSite: "hind_right",
+    viewMode: "both",
+    isPlaying: true,
+    paused: false,
+    pulsePhase: 0,
+    activeTab: "learn",
+    soundEnabled: true,
+    showLabels: true,
+    selectedCordPart: null,
+
+    // Caméras indépendantes pour Grenouille et Moelle épinière (avec cibles interpolées pour un mouvement ultra-fluide)
+    frogCam: {
+      yaw: -0.45, pitch: 0.42, dist: 5.8, panX: 0, panY: 0.1,
+      targetYaw: -0.45, targetPitch: 0.42, targetDist: 5.8, targetPanX: 0, targetPanY: 0.1,
+      velYaw: 0, velPitch: 0,
+      dragging: false, panDragging: false, px: 0, py: 0
+    },
+    cordCam: {
+      yaw: -0.52, pitch: 0.34, dist: 6.2, panX: 0, panY: 0.1,
+      targetYaw: -0.52, targetPitch: 0.34, targetDist: 6.2, targetPanX: 0, targetPanY: 0.1,
+      velYaw: 0, velPitch: 0,
+      dragging: false, panDragging: false, px: 0, py: 0
+    },
+
+    // QCM & Jeux
+    quizIdx: 0,
+    quizAnswers: {},
+    quizOrders: {},
+    quizScore: 0,
+    gameIdx: 0,
+    gameScore: 0,
+    gameOrders: {},
+    gameAnswered: false,
+    gamePicked: null
+  };
+
+  function getShuffledIndices(cache, key, len) {
+    if (!cache[key] || cache[key].length !== len) {
+      const arr = Array.from({ length: len }, (_, i) => i);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      cache[key] = arr;
+    }
+    return cache[key];
+  }
+
+  let audioCtx = null;
+
+  function playTone(freq, dur = 0.1, type = "sine", vol = 0.04) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
+
+  function playClick() { playTone(460, 0.05, "triangle", 0.035); }
+  function playSuccess() {
+    playTone(523.25, 0.10, "triangle", 0.055);
+    setTimeout(() => playTone(659.25, 0.13, "triangle", 0.055), 85);
+  }
+  function playError() { playTone(210, 0.15, "sawtooth", 0.04); }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  function toggleLabels() {
+    playClick();
+    state.showLabels = !state.showLabels;
+    const btn = document.getElementById("btn-labels");
+    if (btn) {
+      btn.classList.toggle("active", state.showLabels);
+      btn.textContent = state.showLabels ? "🏷️ Étiquettes" : "🏷️ Masquées";
+    }
+    if (!state.showLabels) {
+      const fOv = document.getElementById("frog-labels-overlay");
+      const cOv = document.getElementById("cord-labels-overlay");
+      if (fOv) fOv.innerHTML = "";
+      if (cOv) cOv.innerHTML = "";
+    } else {
+      updateSyncedLabels();
+    }
+  }
+
+  function isFullScreenActive() {
+    return Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.documentElement.classList.contains("is-fullscreen")
+    );
+  }
+
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active);
+    document.body.classList.toggle("is-fullscreen", active);
+    const btn = document.getElementById("btn-fullscreen");
+    if (btn) {
+      btn.textContent = active ? "🗗" : "⛶";
+      btn.classList.toggle("active", active);
+    }
+    setTimeout(handleResize, 60);
+  }
+
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(root);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.add("is-fullscreen");
+              document.body.classList.add("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.add("is-fullscreen");
+      document.body.classList.add("is-fullscreen");
+      syncFullScreenUI();
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          const p = exit.call(document);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.remove("is-fullscreen");
+              document.body.classList.remove("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+      syncFullScreenUI();
+    }
+  }
+
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+  document.addEventListener("webkitfullscreenchange", syncFullScreenUI);
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2200);
+  }
+
+  // =========================================================================
+  // 5. SCÈNE 3D GAUCHE : GRENOUILLE SPINALE RÉALISTE & DISPOSITIF ÉLECTRIQUE
+  // =========================================================================
+  let frogScene, frogCamera, frogRenderer;
+  let frogRootGroup, frogBodyMesh, frogElectrodeTip, frogSparkMesh;
+  let rightHindThigh, rightHindCalf, leftHindThigh, leftHindCalf;
+  let rightForeArm, leftForeArm;
+
+  function createFrogSkinTexture() {
+    const c = document.createElement("canvas");
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext("2d");
+
+    const grad = ctx.createLinearGradient(0, 0, 512, 0);
+    grad.addColorStop(0, "#84cc16");
+    grad.addColorStop(0.25, "#22c55e");
+    grad.addColorStop(0.5, "#15803d");
+    grad.addColorStop(0.75, "#22c55e");
+    grad.addColorStop(1, "#84cc16");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 512);
+
+    ctx.fillStyle = "rgba(254, 240, 138, 0.72)";
+    ctx.fillRect(247, 0, 18, 512);
+
+    const spots = [
+      [110, 90, 26, 18], [165, 160, 32, 22], [95, 250, 28, 20], [155, 340, 34, 24], [120, 430, 25, 18],
+      [395, 85, 28, 19], [345, 175, 30, 21], [410, 265, 26, 19], [355, 355, 33, 22], [385, 440, 24, 17],
+      [205, 115, 18, 14], [305, 125, 19, 14], [195, 280, 21, 15], [315, 295, 20, 15], [210, 405, 17, 13]
+    ];
+    spots.forEach(([x, y, rx, ry], idx) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate((idx % 5) * 0.35);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(5, 46, 22, 0.78)";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(217, 249, 157, 0.75)";
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  function createFrogBumpTexture() {
+    const c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#808080";
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 400; i++) {
+      const x = (i * 53) % 256;
+      const y = (i * 97) % 256;
+      ctx.fillStyle = i % 3 === 0 ? "#b8b8b8" : "#585858";
+      ctx.beginPath();
+      ctx.arc(x, y, 1.5 + (i % 3), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  function createSculptedFrogBodyGeometry() {
+    const geom = new THREE.SphereGeometry(1, 52, 40);
+    const pos = geom.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      let x = pos.getX(i);
+      let y = pos.getY(i);
+      let z = pos.getZ(i);
+
+      // Z: -1 = tête/museau (vers l'avant), +1 = bassin/urostyle (vers l'arrière)
+      const zNorm = -z;
+      let widthFactor = 0.88;
+      let heightFactor = 0.56;
+
+      if (zNorm > 0.28) {
+        const t = (zNorm - 0.28) / 0.72;
+        widthFactor *= (1 - 0.46 * Math.pow(t, 1.55));
+        heightFactor *= (1 - 0.34 * t);
+      } else if (zNorm < -0.22) {
+        const t = (-zNorm - 0.22) / 0.78;
+        widthFactor *= (1 - 0.34 * t * t);
+        heightFactor *= (1 - 0.20 * t);
+      } else {
+        widthFactor *= 1.12;
+      }
+
+      if (y > 0) {
+        const sacralBump = Math.exp(-Math.pow((zNorm + 0.32) / 0.34, 2)) * 0.16;
+        const neckDip = Math.exp(-Math.pow((zNorm - 0.36) / 0.18, 2)) * 0.05;
+        const dorsalGroove = Math.exp(-Math.pow(x / 0.15, 2)) * 0.045;
+        y = y * heightFactor + sacralBump - neckDip - dorsalGroove;
+      } else {
+        const bellyBulge = Math.exp(-Math.pow((zNorm + 0.05) / 0.45, 2)) * 0.06;
+        y = y * (heightFactor * 0.54) - bellyBulge;
+      }
+
+      x *= widthFactor;
+      z *= 1.68;
+      pos.setXYZ(i, x, y, z);
+    }
+    geom.computeVertexNormals();
+    geom.computeBoundingSphere();
+    return geom;
+  }
+
+  function buildOrganicLimbSegment(rTop, rBot, length, mat) {
+    const geom = new THREE.CylinderGeometry(rTop, rBot, length, 24, 10);
+    const pos = geom.attributes.position;
+    const safeLen = Math.max(length, 1e-6);
+    for (let i = 0; i < pos.count; i++) {
+      let x = pos.getX(i);
+      let y = pos.getY(i);
+      let z = pos.getZ(i);
+      const t = Math.max(0, Math.min(1, (y + length * 0.5) / safeLen));
+      const muscleBulge = 1 + 0.30 * Math.sin(Math.pow(t, 0.85) * Math.PI);
+      x *= muscleBulge;
+      z *= muscleBulge * 0.86;
+      pos.setXYZ(i, x, y, z);
+    }
+    geom.computeVertexNormals();
+    geom.computeBoundingSphere();
+    return new THREE.Mesh(geom, mat);
+  }
+
+  function buildWebbedFootGroup(mat, isRightSide) {
+    const footGroup = new THREE.Group();
+    const s = isRightSide ? 1 : -1;
+    const webShape = new THREE.Shape();
+    webShape.moveTo(0, 0);
+    webShape.lineTo(s * -0.24, 0.48);
+    webShape.lineTo(s * 0.02, 0.56);
+    webShape.lineTo(s * 0.25, 0.46);
+    webShape.closePath();
+
+    const webGeom = new THREE.ExtrudeGeometry(webShape, { depth: 0.012, bevelEnabled: false });
+    const webMat = new THREE.MeshPhysicalMaterial({
+      color: 0xa3e635, transparent: true, opacity: 0.68, roughness: 0.3
+    });
+    const webMesh = new THREE.Mesh(webGeom, webMat);
+    webMesh.rotation.x = Math.PI / 2;
+    footGroup.add(webMesh);
+
+    [-0.36, -0.12, 0.12, 0.34].forEach((angle, idx) => {
+      const toeLen = idx === 1 || idx === 2 ? 0.54 : 0.44;
+      const toe = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.013, toeLen, 10), mat);
+      toe.rotation.x = Math.PI / 2;
+      toe.rotation.z = -angle;
+      const tx = Math.sin(angle) * toeLen * 0.48;
+      const tz = Math.cos(angle) * toeLen * 0.48;
+      toe.position.set(tx, 0.01, tz);
+      footGroup.add(toe);
+
+      const pad = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), mat);
+      pad.scale.set(1.1, 0.7, 1.2);
+      pad.position.set(Math.sin(angle) * toeLen * 0.96, 0.01, Math.cos(angle) * toeLen * 0.96);
+      footGroup.add(pad);
+    });
+
+    return footGroup;
+  }
+
+  function buildFrogViewport() {
+    const host = document.getElementById("frog-canvas-host");
+    const w = host.clientWidth || 360;
+    const h = host.clientHeight || 350;
+
+    frogScene = new THREE.Scene();
+    frogCamera = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
+    frogRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    frogRenderer.setSize(w, h);
+    frogRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    frogRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+    frogRenderer.toneMappingExposure = 1.18;
+    host.appendChild(frogRenderer.domElement);
+
+    frogScene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.55));
+    const dir = new THREE.DirectionalLight(0xffffff, 1.9);
+    dir.position.set(4, 7, 5);
+    frogScene.add(dir);
+
+    frogRootGroup = new THREE.Group();
+    frogScene.add(frogRootGroup);
+
+    const tray = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.65, 2.75, 0.12, 36),
+      new THREE.MeshPhysicalMaterial({ color: 0xcbd5e1, roughness: 0.45 })
+    );
+    tray.position.y = -0.26;
+    frogRootGroup.add(tray);
+
+    const skinTex = createFrogSkinTexture();
+    const skinBump = createFrogBumpTexture();
+    const dorsalSkin = new THREE.MeshPhysicalMaterial({
+      map: skinTex, bumpMap: skinBump, bumpScale: 0.014, color: 0xffffff,
+      transparent: true, opacity: 0.84, roughness: 0.28, clearcoat: 0.65, clearcoatRoughness: 0.16
+    });
+    const limbSkin = new THREE.MeshPhysicalMaterial({
+      map: skinTex, bumpMap: skinBump, bumpScale: 0.012, color: 0xbef264, roughness: 0.30, clearcoat: 0.55
+    });
+    const bellyMat = new THREE.MeshPhysicalMaterial({ color: 0xfef9c3, roughness: 0.42, clearcoat: 0.25 });
+    const eyeGold = new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.25, roughness: 0.12, clearcoat: 0.95 });
+    const tympanMat = new THREE.MeshPhysicalMaterial({ color: 0x1a2e05, roughness: 0.40 });
+
+    // Corps sculpté (tête orientée vers -Z, bassin vers +Z)
+    frogBodyMesh = new THREE.Mesh(createSculptedFrogBodyGeometry(), dorsalSkin);
+    frogBodyMesh.position.set(0, 0.24, -0.12);
+    frogRootGroup.add(frogBodyMesh);
+
+    const lowerJaw = new THREE.Mesh(new THREE.SphereGeometry(0.56, 24, 18), bellyMat);
+    lowerJaw.scale.set(0.84, 0.24, 1.15);
+    lowerJaw.position.set(0, 0.11, -1.02);
+    frogRootGroup.add(lowerJaw);
+
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.76, 26, 20), bellyMat);
+    belly.scale.set(0.86, 0.24, 1.45);
+    belly.position.set(0, 0.04, -0.05);
+    frogRootGroup.add(belly);
+
+    // Yeux dorsaux, pupilles horizontales, tympans & narines
+    [-0.38, 0.38].forEach(ex => {
+      const brow = new THREE.Mesh(new THREE.SphereGeometry(0.20, 18, 14), limbSkin);
+      brow.scale.set(0.95, 0.72, 1.15);
+      brow.position.set(ex, 0.48, -1.05);
+      frogRootGroup.add(brow);
+
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 16), eyeGold);
+      eye.position.set(ex * 1.04, 0.51, -1.09);
+      frogRootGroup.add(eye);
+
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 12), new THREE.MeshBasicMaterial({ color: 0x090d16 }));
+      pupil.scale.set(0.68, 0.58, 1.32);
+      pupil.position.set(ex * 1.19, 0.52, -1.13);
+      frogRootGroup.add(pupil);
+
+      const tympan = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.02, 20), tympanMat);
+      tympan.rotation.z = Math.PI / 2;
+      tympan.position.set(ex * 1.38, 0.34, -0.78);
+      frogRootGroup.add(tympan);
+
+      const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 8), tympanMat);
+      nostril.position.set(ex * 0.38, 0.34, -1.65);
+      frogRootGroup.add(nostril);
+    });
+
+    // Moelle épinière intacte visible par transparence (grenouille spinale)
+    const spinalAxis = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.088, 0.065, 1.85, 14),
+      new THREE.MeshPhysicalMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.72 })
+    );
+    spinalAxis.rotation.x = Math.PI / 2;
+    spinalAxis.position.set(0, 0.34, 0.20);
+    frogRootGroup.add(spinalAxis);
+
+    // Membres antérieurs articulés (droit = +X, gauche = -X)
+    rightForeArm = new THREE.Group();
+    rightForeArm.position.set(0.66, 0.14, -0.58);
+    const rArm = buildOrganicLimbSegment(0.10, 0.08, 0.56, limbSkin);
+    rArm.rotation.set(-0.42, 0, -0.45);
+    rArm.position.set(0.22, -0.18, -0.12);
+    rightForeArm.add(rArm);
+    frogRootGroup.add(rightForeArm);
+
+    leftForeArm = new THREE.Group();
+    leftForeArm.position.set(-0.66, 0.14, -0.58);
+    const lArm = buildOrganicLimbSegment(0.10, 0.08, 0.56, limbSkin);
+    lArm.rotation.set(-0.42, 0, 0.45);
+    lArm.position.set(-0.22, -0.18, -0.12);
+    leftForeArm.add(lArm);
+    frogRootGroup.add(leftForeArm);
+
+    // Membre postérieur droit (+X)
+    rightHindThigh = new THREE.Group();
+    rightHindThigh.position.set(0.48, 0.12, 1.05);
+    const rThigh = buildOrganicLimbSegment(0.21, 0.15, 1.08, limbSkin);
+    rThigh.rotation.set(Math.PI / 2 + 0.12, 0, -0.72);
+    rThigh.position.set(0.38, -0.02, 0.34);
+    rightHindThigh.add(rThigh);
+
+    rightHindCalf = new THREE.Group();
+    rightHindCalf.position.set(0.72, -0.05, 0.66);
+    const rCalf = buildOrganicLimbSegment(0.16, 0.10, 1.12, limbSkin);
+    rCalf.rotation.set(Math.PI / 2 - 0.08, 0, 0.68);
+    rCalf.position.set(-0.30, -0.04, 0.32);
+    rightHindCalf.add(rCalf);
+
+    const rFoot = buildWebbedFootGroup(limbSkin, true);
+    rFoot.position.set(-0.48, -0.12, 0.86);
+    rightHindCalf.add(rFoot);
+
+    rightHindThigh.add(rightHindCalf);
+    frogRootGroup.add(rightHindThigh);
+
+    // Membre postérieur gauche (-X)
+    leftHindThigh = new THREE.Group();
+    leftHindThigh.position.set(-0.48, 0.12, 1.05);
+    const lThigh = buildOrganicLimbSegment(0.21, 0.15, 1.08, limbSkin);
+    lThigh.rotation.set(Math.PI / 2 + 0.12, 0, 0.72);
+    lThigh.position.set(-0.38, -0.02, 0.34);
+    leftHindThigh.add(lThigh);
+
+    leftHindCalf = new THREE.Group();
+    leftHindCalf.position.set(-0.72, -0.05, 0.66);
+    const lCalf = buildOrganicLimbSegment(0.16, 0.10, 1.12, limbSkin);
+    lCalf.rotation.set(Math.PI / 2 - 0.08, 0, -0.68);
+    lCalf.position.set(0.30, -0.04, 0.32);
+    leftHindCalf.add(lCalf);
+
+    const lFoot = buildWebbedFootGroup(limbSkin, false);
+    lFoot.position.set(0.48, -0.12, 0.86);
+    leftHindCalf.add(lFoot);
+
+    leftHindThigh.add(leftHindCalf);
+    frogRootGroup.add(leftHindThigh);
+
+    // Électrode de stimulation & étincelle
+    frogElectrodeTip = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.032, 0.032, 0.85, 12),
+      new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, metalness: 0.6, roughness: 0.25 })
+    );
+    frogElectrodeTip.rotation.x = -0.65;
+    frogElectrodeTip.position.set(0.35, 0.25, 2.55);
+    frogRootGroup.add(frogElectrodeTip);
+
+    frogSparkMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.11, 14, 12),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+    );
+    frogSparkMesh.position.set(0.30, 0.02, 2.25);
+    frogSparkMesh.visible = false;
+    frogRootGroup.add(frogSparkMesh);
+  }
+
+  // =========================================================================
+  // 6. SCÈNE 3D DROITE : MOELLE ÉPINIÈRE & RECRUTEMENT DES CIRCUITS
+  // =========================================================================
+  let cordScene, cordCamera, cordRenderer, cordRaycaster, cordPointerNDC;
+  let cordInteractiveMeshes = [];
+  let cordRootGroup, cordCrossSectionGroup;
+  let whiteMatterMesh, greyMatterMesh, centralCanalMesh, dorsalRootMesh;
+  let sensoryNeuronGroup, assocInterneuronGroup, commInterneuronGroup, motoneuronGroup;
+  let irradiationAssocGroup, generalizationAssocGroup;
+
+  // Courbes géométriques exactes pour le flux lumineux des influx nerveux
+  let curveSensory, curveAssocLocal, curveComm, curveMotorRight, curveMotorLeft;
+  let curveIrradRightLong, curvesIrradSegMotors, curveForeOppBridge, curveForeOppMotor;
+  let curveGenLeftLong, curvesGenSegMotors, curvesGenTrunkMotors;
+  let pulseDots = [];
+
+  function registerCordPick(mesh, key) {
+    mesh.userData.cordKey = key;
+    cordInteractiveMeshes.push(mesh);
+  }
+
+  function buildCordViewport() {
+    const host = document.getElementById("cord-canvas-host");
+    const w = host.clientWidth || 360;
+    const h = host.clientHeight || 350;
+
+    cordScene = new THREE.Scene();
+    cordCamera = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
+    cordRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    cordRenderer.setSize(w, h);
+    cordRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    cordRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+    cordRenderer.toneMappingExposure = 1.18;
+    host.appendChild(cordRenderer.domElement);
+
+    cordRaycaster = new THREE.Raycaster();
+    cordPointerNDC = new THREE.Vector2();
+
+    cordScene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.55));
+    const dir = new THREE.DirectionalLight(0xffffff, 1.9);
+    dir.position.set(4, 7, 5);
+    cordScene.add(dir);
+
+    cordRootGroup = new THREE.Group();
+    cordScene.add(cordRootGroup);
+
+    // Colonne médullaire longitudinale pluri-segmentaire translucide
+    const cordSegmentTube = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.18, 1.18, 3.2, 32, 1, true),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x7dd3fc, transparent: true, opacity: 0.28, roughness: 0.22, side: THREE.DoubleSide, depthWrite: false
+      })
+    );
+    cordSegmentTube.rotation.x = Math.PI / 2;
+    cordSegmentTube.scale.set(1.18, 1.0, 0.88);
+    cordSegmentTube.position.set(0, 0.15, -0.22);
+    cordRootGroup.add(cordSegmentTube);
+
+    [-1.45, -0.65, 0.16, 0.95].forEach(zRing => {
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(1.18, 0.024, 10, 36),
+        new THREE.MeshBasicMaterial({ color: 0x0369a1, transparent: true, opacity: 0.65 })
+      );
+      ring.scale.set(1.18, 0.88, 1.0);
+      ring.position.set(0, 0.15, zRing);
+      cordRootGroup.add(ring);
+    });
+
+    cordCrossSectionGroup = new THREE.Group();
+    cordRootGroup.add(cordCrossSectionGroup);
+
+    // Substance blanche périphérique
+    const whiteShape = new THREE.Shape();
+    whiteShape.absellipse(0, 0, 1.32, 0.98, 0, Math.PI * 2, false, 0);
+    const whiteGeom = new THREE.ExtrudeGeometry(whiteShape, { depth: 0.26, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03 });
+    whiteMatterMesh = new THREE.Mesh(
+      whiteGeom,
+      new THREE.MeshPhysicalMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.45, roughness: 0.30, depthWrite: false })
+    );
+    whiteMatterMesh.position.set(0, 0.15, 0.0);
+    registerCordPick(whiteMatterMesh, "white_matter");
+    cordCrossSectionGroup.add(whiteMatterMesh);
+
+    const whiteRim = new THREE.Mesh(
+      new THREE.TorusGeometry(1.32, 0.028, 12, 48),
+      new THREE.MeshBasicMaterial({ color: 0x0f293a })
+    );
+    whiteRim.scale.set(1.0, 0.74, 1.0);
+    whiteRim.position.set(0, 0.15, 0.26);
+    cordCrossSectionGroup.add(whiteRim);
+
+    // Substance grise en H
+    const greyShape = new THREE.Shape();
+    greyShape.moveTo(-0.62, 0.56);
+    greyShape.quadraticCurveTo(-0.22, 0.22, 0, 0.22);
+    greyShape.quadraticCurveTo(0.22, 0.22, 0.62, 0.56);
+    greyShape.quadraticCurveTo(0.42, 0.04, 0.72, -0.50);
+    greyShape.quadraticCurveTo(0.28, -0.24, 0, -0.24);
+    greyShape.quadraticCurveTo(-0.28, -0.24, -0.72, -0.50);
+    greyShape.quadraticCurveTo(-0.42, 0.04, -0.62, 0.56);
+
+    const greyGeom = new THREE.ExtrudeGeometry(greyShape, { depth: 0.30, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02 });
+    greyMatterMesh = new THREE.Mesh(
+      greyGeom,
+      new THREE.MeshPhysicalMaterial({ color: 0x475569, transparent: true, opacity: 0.62, roughness: 0.40, depthWrite: false })
+    );
+    greyMatterMesh.position.set(0, 0.15, -0.02);
+    registerCordPick(greyMatterMesh, "grey_matter");
+    cordCrossSectionGroup.add(greyMatterMesh);
+
+    const greyOutline = new THREE.LineSegments(
+      new THREE.EdgesGeometry(greyGeom, 25),
+      new THREE.LineBasicMaterial({ color: 0x0f172a })
+    );
+    greyOutline.position.copy(greyMatterMesh.position);
+    cordCrossSectionGroup.add(greyOutline);
+
+    centralCanalMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.068, 0.068, 0.38, 14),
+      new THREE.MeshBasicMaterial({ color: 0x0284c7 })
+    );
+    centralCanalMesh.rotation.x = Math.PI / 2;
+    centralCanalMesh.position.set(0, 0.15, 0.13);
+    registerCordPick(centralCanalMesh, "central_canal");
+    cordCrossSectionGroup.add(centralCanalMesh);
+
+    // 1. Neurone sensitif & racine dorsale + ganglion spinal (Orange vif)
+    sensoryNeuronGroup = new THREE.Group();
+    const sensMat = new THREE.MeshPhysicalMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.72, roughness: 0.22 });
+    curveSensory = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(1.55, 0.82, 0.12),
+      new THREE.Vector3(1.05, 0.72, 0.12),
+      new THREE.Vector3(0.45, 0.56, 0.12)
+    ]);
+    dorsalRootMesh = new THREE.Mesh(new THREE.TubeGeometry(curveSensory, 24, 0.056, 10, false), sensMat);
+    registerCordPick(dorsalRootMesh, "dorsal_root");
+    sensoryNeuronGroup.add(dorsalRootMesh);
+
+    const ganglionRight = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 14), sensMat);
+    ganglionRight.scale.set(1.3, 0.85, 0.85);
+    ganglionRight.position.set(1.55, 0.82, 0.12);
+    registerCordPick(ganglionRight, "sensory_neuron");
+    sensoryNeuronGroup.add(ganglionRight);
+    cordCrossSectionGroup.add(sensoryNeuronGroup);
+
+    // 2. Interneurones d'association locaux ipsilatéraux (Violet électrique dans la substance grise)
+    assocInterneuronGroup = new THREE.Group();
+    const assocMat = new THREE.MeshPhysicalMaterial({ color: 0x7c3aed, emissive: 0x5b21b6, emissiveIntensity: 0.88, roughness: 0.20 });
+    curveAssocLocal = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.45, 0.56, 0.14),
+      new THREE.Vector3(0.32, 0.22, 0.18),
+      new THREE.Vector3(0.48, -0.18, 0.14)
+    ]);
+    const assocTube = new THREE.Mesh(new THREE.TubeGeometry(curveAssocLocal, 18, 0.055, 10, false), assocMat);
+    registerCordPick(assocTube, "assoc_interneuron");
+    assocInterneuronGroup.add(assocTube);
+
+    const assocSoma = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 14), assocMat);
+    assocSoma.position.set(0.32, 0.22, 0.18);
+    registerCordPick(assocSoma, "assoc_interneuron");
+    assocInterneuronGroup.add(assocSoma);
+
+    const assocSoma2 = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 14), assocMat);
+    assocSoma2.position.set(0.46, 0.18, 0.20);
+    registerCordPick(assocSoma2, "assoc_interneuron");
+    assocInterneuronGroup.add(assocSoma2);
+
+    const assocBranch2 = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.45, 0.56, 0.15),
+        new THREE.Vector3(0.46, 0.18, 0.20),
+        new THREE.Vector3(0.48, -0.18, 0.15)
+      ]), 18, 0.050, 10, false),
+      assocMat
+    );
+    registerCordPick(assocBranch2, "assoc_interneuron");
+    assocInterneuronGroup.add(assocBranch2);
+    cordCrossSectionGroup.add(assocInterneuronGroup);
+
+    // 2b. Interneurones d'association intersegmentaires (IRRADIATION — niveau 5)
+    irradiationAssocGroup = new THREE.Group();
+    const irradMat = new THREE.MeshPhysicalMaterial({ color: 0x6d28d9, emissive: 0x4c1d95, emissiveIntensity: 0.92, roughness: 0.20 });
+    curveIrradRightLong = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.34, 0.24, -1.45),
+      new THREE.Vector3(0.34, 0.24, -0.65),
+      new THREE.Vector3(0.32, 0.22, 0.16),
+      new THREE.Vector3(0.34, 0.24, 0.95)
+    ]);
+    const irradLongTube = new THREE.Mesh(new THREE.TubeGeometry(curveIrradRightLong, 28, 0.048, 10, false), irradMat);
+    registerCordPick(irradLongTube, "assoc_interneuron");
+    irradiationAssocGroup.add(irradLongTube);
+
+    curvesIrradSegMotors = [];
+    [-1.45, -0.65, 0.95].forEach(zPos => {
+      const soma = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 12), irradMat);
+      soma.position.set(0.34, 0.24, zPos);
+      registerCordPick(soma, "assoc_interneuron");
+      irradiationAssocGroup.add(soma);
+
+      const mCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.34, 0.24, zPos),
+        new THREE.Vector3(0.48, -0.18, zPos),
+        new THREE.Vector3(1.10, -0.34, zPos),
+        new THREE.Vector3(1.55, -0.40, zPos)
+      ]);
+      curvesIrradSegMotors.push(mCurve);
+
+      const mTube = new THREE.Mesh(
+        new THREE.TubeGeometry(mCurve, 18, 0.044, 8, false),
+        new THREE.MeshPhysicalMaterial({ color: 0x16a34a, emissive: 0x15803d, emissiveIntensity: 0.65 })
+      );
+      irradiationAssocGroup.add(mTube);
+    });
+
+    // Liaison vers la patte antérieure opposée (z = -1.45)
+    curveForeOppBridge = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.34, 0.24, -1.45),
+      new THREE.Vector3(0.0, 0.16, -1.45),
+      new THREE.Vector3(-0.34, 0.24, -1.45),
+      new THREE.Vector3(-0.48, -0.18, -1.45)
+    ]);
+    const foreBridgeTube = new THREE.Mesh(new THREE.TubeGeometry(curveForeOppBridge, 20, 0.046, 10, false), irradMat);
+    registerCordPick(foreBridgeTube, "assoc_interneuron");
+    irradiationAssocGroup.add(foreBridgeTube);
+
+    curveForeOppMotor = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.48, -0.18, -1.45),
+      new THREE.Vector3(-1.10, -0.34, -1.45),
+      new THREE.Vector3(-1.55, -0.40, -1.45)
+    ]);
+    const foreOppMotoTube = new THREE.Mesh(
+      new THREE.TubeGeometry(curveForeOppMotor, 18, 0.046, 10, false),
+      new THREE.MeshPhysicalMaterial({ color: 0x16a34a, emissive: 0x15803d, emissiveIntensity: 0.72 })
+    );
+    irradiationAssocGroup.add(foreOppMotoTube);
+    irradiationAssocGroup.visible = false;
+    cordRootGroup.add(irradiationAssocGroup);
+
+    // 2c. Réseau bilatéral étendu + motoneurones axiaux du tronc (GÉNÉRALISATION — niveau 6)
+    generalizationAssocGroup = new THREE.Group();
+    const genMat = new THREE.MeshPhysicalMaterial({ color: 0x9333ea, emissive: 0x7e22ce, emissiveIntensity: 0.95, roughness: 0.20 });
+    curveGenLeftLong = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.34, 0.24, -1.45),
+      new THREE.Vector3(-0.34, 0.24, -0.65),
+      new THREE.Vector3(-0.34, 0.22, 0.16),
+      new THREE.Vector3(-0.34, 0.24, 0.95)
+    ]);
+    const genLongAxon = new THREE.Mesh(new THREE.TubeGeometry(curveGenLeftLong, 28, 0.046, 10, false), genMat);
+    registerCordPick(genLongAxon, "assoc_interneuron");
+    generalizationAssocGroup.add(genLongAxon);
+
+    curvesGenSegMotors = [];
+    [-1.45, -0.65, 0.95].forEach(zPos => {
+      const genSoma = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 14), genMat);
+      genSoma.position.set(-0.34, 0.24, zPos);
+      registerCordPick(genSoma, "assoc_interneuron");
+      generalizationAssocGroup.add(genSoma);
+
+      const mCurveL = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.46, -0.16, zPos),
+        new THREE.Vector3(-1.05, -0.32, zPos),
+        new THREE.Vector3(-1.55, -0.40, zPos)
+      ]);
+      curvesGenSegMotors.push(mCurveL);
+
+      const genMoto = new THREE.Mesh(
+        new THREE.TubeGeometry(mCurveL, 18, 0.044, 8, false),
+        new THREE.MeshPhysicalMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 0.65 })
+      );
+      generalizationAssocGroup.add(genMoto);
+    });
+
+    curvesGenTrunkMotors = [];
+    [-1, 1].forEach(side => {
+      [-1.05, -0.25, 0.55].forEach(zAxial => {
+        const tCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(side * 0.44, -0.22, zAxial),
+          new THREE.Vector3(side * 0.98, -0.40, zAxial),
+          new THREE.Vector3(side * 1.48, -0.52, zAxial)
+        ]);
+        curvesGenTrunkMotors.push(tCurve);
+
+        const trunkAxon = new THREE.Mesh(
+          new THREE.TubeGeometry(tCurve, 16, 0.040, 8, false),
+          new THREE.MeshPhysicalMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.68 })
+        );
+        generalizationAssocGroup.add(trunkAxon);
+      });
+    });
+    generalizationAssocGroup.visible = false;
+    cordRootGroup.add(generalizationAssocGroup);
+
+    // 3. Interneurone commissural traversant la ligne médiane vers la gauche (Magenta vif)
+    commInterneuronGroup = new THREE.Group();
+    const commMat = new THREE.MeshPhysicalMaterial({ color: 0xdb2777, emissive: 0xbe185d, emissiveIntensity: 0.85, roughness: 0.20 });
+    curveComm = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.32, 0.22, 0.18),
+      new THREE.Vector3(0.0, 0.12, 0.18),
+      new THREE.Vector3(-0.34, 0.18, 0.18),
+      new THREE.Vector3(-0.48, -0.18, 0.18)
+    ]);
+    const commBridge = new THREE.Mesh(new THREE.TubeGeometry(curveComm, 22, 0.052, 10, false), commMat);
+    registerCordPick(commBridge, "comm_interneuron");
+    commInterneuronGroup.add(commBridge);
+
+    const commSoma = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 14), commMat);
+    commSoma.position.set(-0.34, 0.18, 0.18);
+    registerCordPick(commSoma, "assoc_interneuron");
+    commInterneuronGroup.add(commSoma);
+    cordCrossSectionGroup.add(commInterneuronGroup);
+
+    // Voie sensitive côté opposé (gauche)
+    const oppSensMat = new THREE.MeshPhysicalMaterial({ color: 0xf97316, emissive: 0xd97706, emissiveIntensity: 0.45, roughness: 0.28 });
+    const curveSensoryLeft = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-1.55, 0.82, 0.12),
+      new THREE.Vector3(-1.05, 0.72, 0.12),
+      new THREE.Vector3(-0.45, 0.56, 0.12)
+    ]);
+    const dorsalRootLeft = new THREE.Mesh(new THREE.TubeGeometry(curveSensoryLeft, 24, 0.048, 10, false), oppSensMat);
+    registerCordPick(dorsalRootLeft, "dorsal_root");
+    cordCrossSectionGroup.add(dorsalRootLeft);
+
+    const ganglionLeft = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 14), oppSensMat);
+    ganglionLeft.scale.set(1.3, 0.85, 0.85);
+    ganglionLeft.position.set(-1.55, 0.82, 0.12);
+    registerCordPick(ganglionLeft, "dorsal_root");
+    cordCrossSectionGroup.add(ganglionLeft);
+
+    // 4. Motoneurones & racines ventrales (Vert émeraude intense) — Droit (ipsilatéral) et Gauche (controlatéral)
+    motoneuronGroup = new THREE.Group();
+    const motorMat = new THREE.MeshPhysicalMaterial({ color: 0x16a34a, emissive: 0x15803d, emissiveIntensity: 0.75, roughness: 0.22 });
+
+    const motorSomaRight = new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 14), motorMat);
+    motorSomaRight.position.set(0.48, -0.18, 0.12);
+    registerCordPick(motorSomaRight, "motoneuron");
+    motoneuronGroup.add(motorSomaRight);
+
+    curveMotorRight = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.48, -0.18, 0.12),
+      new THREE.Vector3(1.10, -0.34, 0.12),
+      new THREE.Vector3(1.55, -0.40, 0.12)
+    ]);
+    const ventralRight = new THREE.Mesh(new THREE.TubeGeometry(curveMotorRight, 22, 0.056, 10, false), motorMat);
+    registerCordPick(ventralRight, "motoneuron");
+    motoneuronGroup.add(ventralRight);
+
+    const motorSomaLeft = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 14), motorMat);
+    motorSomaLeft.position.set(-0.48, -0.18, 0.12);
+    registerCordPick(motorSomaLeft, "motoneuron");
+    motoneuronGroup.add(motorSomaLeft);
+
+    curveMotorLeft = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.48, -0.18, 0.12),
+      new THREE.Vector3(-1.10, -0.34, 0.12),
+      new THREE.Vector3(-1.55, -0.40, 0.12)
+    ]);
+    const ventralLeft = new THREE.Mesh(new THREE.TubeGeometry(curveMotorLeft, 22, 0.052, 10, false), motorMat);
+    registerCordPick(ventralLeft, "motoneuron");
+    motoneuronGroup.add(ventralLeft);
+
+    cordCrossSectionGroup.add(motoneuronGroup);
+
+    // Pool de sphères lumineuses pour la propagation des potentiels d'action
+    for (let i = 0; i < 16; i++) {
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.095, 12, 10),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+      );
+      dot.visible = false;
+      cordRootGroup.add(dot);
+      pulseDots.push(dot);
+    }
+
+    // Clic sur une structure anatomique de la moelle épinière
+    host.addEventListener("pointerup", e => {
+      if (cordInteractiveMeshes.length === 0) return;
+      const rect = host.getBoundingClientRect();
+      cordPointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      cordPointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      cordRaycaster.setFromCamera(cordPointerNDC, cordCamera);
+      const hits = cordRaycaster.intersectObjects(cordInteractiveMeshes, false);
+      if (hits.length > 0 && hits[0].object.userData.cordKey) {
+        selectCordStructure(hits[0].object.userData.cordKey);
+      }
+    });
+  }
+
+  function selectCordStructure(key) {
+    playClick();
+    state.selectedCordPart = (state.selectedCordPart === key) ? null : key;
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  // =========================================================================
+  // 7. CONTRÔLES INTERACTIFS, SYNCHRONISATION & CAMÉRAS
+  // =========================================================================
+  function getLevelFromIntensity(val) {
+    const v = Number(val);
+    if (v < 18) return 0;
+    if (v < 35) return 1;
+    if (v < 53) return 2;
+    if (v < 71) return 3;
+    if (v < 88) return 4;
+    return 5;
+  }
+
+  function onIntensityInput(val) {
+    state.intensity = Number(val);
+    state.currentLevel = getLevelFromIntensity(state.intensity);
+    state.pulsePhase = 0;
+    syncUIState();
+  }
+
+  function selectLaw(lv) {
+    playClick();
+    state.currentLevel = Math.max(0, Math.min(LAWS_DATA.length - 1, lv));
+    state.intensity = LAWS_DATA[state.currentLevel].defaultIntensity;
+    state.pulsePhase = 0;
+    state.isPlaying = true;
+    state.paused = false;
+    syncUIState();
+  }
+
+  function prevLaw() {
+    if (state.currentLevel > 0) selectLaw(state.currentLevel - 1);
+  }
+
+  function nextLaw() {
+    if (state.currentLevel < LAWS_DATA.length - 1) selectLaw(state.currentLevel + 1);
+  }
+
+  function setViewMode(mode) {
+    playClick();
+    state.viewMode = mode;
+    const grid = document.getElementById("dual-stage-grid");
+    const paneFrog = document.getElementById("pane-frog");
+    const paneCord = document.getElementById("pane-cord");
+
+    document.getElementById("btn-view-both").classList.toggle("active", mode === "both");
+    document.getElementById("btn-view-frog").classList.toggle("active", mode === "frog");
+    document.getElementById("btn-view-cord").classList.toggle("active", mode === "cord");
+
+    if (mode === "both") {
+      grid.classList.add("split-mode");
+      paneFrog.style.display = "block";
+      paneCord.style.display = "block";
+    } else if (mode === "frog") {
+      grid.classList.remove("split-mode");
+      paneFrog.style.display = "block";
+      paneCord.style.display = "none";
+    } else if (mode === "cord") {
+      grid.classList.remove("split-mode");
+      paneFrog.style.display = "none";
+      paneCord.style.display = "block";
+    }
+    setTimeout(handleResize, 40);
+  }
+
+  function startStimulation() {
+    playClick();
+    state.isPlaying = true;
+    state.paused = false;
+    state.pulsePhase = 0;
+    document.getElementById("btn-pause").textContent = "⏸ PAUSE";
+  }
+
+  function togglePause() {
+    playClick();
+    state.paused = !state.paused;
+    document.getElementById("btn-pause").textContent = state.paused ? "▶ REPRENDRE" : "⏸ PAUSE";
+  }
+
+  function resetSimulation() {
+    playClick();
+    state.currentLevel = 0;
+    state.intensity = LAWS_DATA[0].defaultIntensity;
+    state.pulsePhase = 0;
+    state.isPlaying = true;
+    state.paused = false;
+    state.selectedCordPart = null;
+    document.getElementById("btn-pause").textContent = "⏸ PAUSE";
+    resetFrogCam();
+    resetCordCam();
+    syncUIState();
+  }
+
+  function onSiteChange(site) {
+    playClick();
+    state.stimSite = site;
+    state.pulsePhase = 0;
+    const isRight = (site === "hind_right");
+    if (frogElectrodeTip && frogSparkMesh) {
+      frogElectrodeTip.position.x = isRight ? 0.35 : -0.35;
+      frogSparkMesh.position.x = isRight ? 0.30 : -0.30;
+    }
+    syncUIState();
+  }
+
+  function syncUIState() {
+    const lv = state.currentLevel;
+    const d = LAWS_DATA[lv];
+
+    document.getElementById("stage-title").textContent = d.stageTitle;
+    document.getElementById("btn-prev").disabled = (lv === 0);
+    document.getElementById("btn-next").disabled = (lv === LAWS_DATA.length - 1);
+    document.getElementById("progress-fill").style.width = `${(((lv + 1) / LAWS_DATA.length) * 100).toFixed(1)}%`;
+
+    const slider = document.getElementById("intensity-slider");
+    if (slider) slider.value = state.intensity;
+
+    const voltsEst = (0.2 + (state.intensity / 100) * 4.5).toFixed(1);
+    document.getElementById("intensity-badge").textContent = `${voltsEst} V (${state.intensity}%) — ${d.shortLabel}`;
+    document.getElementById("obs-motor-text").innerHTML = `<strong>Réponse motrice observée :</strong> ${d.motorObs}`;
+
+    document.querySelectorAll(".law-chip").forEach(btn => {
+      btn.classList.toggle("active", Number(btn.dataset.lv) === lv);
+    });
+
+    // Mise à jour des réseaux recrutés dans la moelle épinière 3D
+    if (assocInterneuronGroup) assocInterneuronGroup.visible = (lv >= 2);
+    if (commInterneuronGroup) commInterneuronGroup.visible = (lv >= 3);
+    if (irradiationAssocGroup) irradiationAssocGroup.visible = (lv >= 4);
+    if (generalizationAssocGroup) generalizationAssocGroup.visible = (lv >= 5);
+
+    renderSceneStrip();
+    renderLearnCard();
+    renderQuizCard();
+  }
+
+  function zoomFrog(d) {
+    playClick();
+    state.frogCam.targetDist = Math.max(3.0, Math.min(10.5, state.frogCam.targetDist + d));
+  }
+  function resetFrogCam() {
+    playClick();
+    state.frogCam.targetYaw = -0.45;
+    state.frogCam.targetPitch = 0.42;
+    state.frogCam.targetDist = 5.8;
+    state.frogCam.targetPanX = 0;
+    state.frogCam.targetPanY = 0.1;
+    state.frogCam.velYaw = 0;
+    state.frogCam.velPitch = 0;
+  }
+  function zoomCord(d) {
+    playClick();
+    state.cordCam.targetDist = Math.max(3.0, Math.min(10.5, state.cordCam.targetDist + d));
+  }
+  function resetCordCam() {
+    playClick();
+    state.cordCam.targetYaw = -0.52;
+    state.cordCam.targetPitch = 0.34;
+    state.cordCam.targetDist = 6.2;
+    state.cordCam.targetPanX = 0;
+    state.cordCam.targetPanY = 0.1;
+    state.cordCam.velYaw = 0;
+    state.cordCam.velPitch = 0;
+  }
+
+  function bindOrbitControls(hostId, camObj) {
+    const host = document.getElementById(hostId);
+    if (!host) return;
+    let pinchDist = 0;
+    let pinchMidX = 0;
+    let pinchMidY = 0;
+
+    host.addEventListener("contextmenu", e => e.preventDefault());
+
+    host.addEventListener("pointerdown", e => {
+      if (e.pointerType === "touch") return; // géré finement via touch events pour le multi-touch
+      camObj.dragging = true;
+      camObj.panDragging = (e.button === 2 || e.shiftKey);
+      camObj.px = e.clientX;
+      camObj.py = e.clientY;
+      camObj.velYaw = 0;
+      camObj.velPitch = 0;
+      if (host.setPointerCapture) {
+        try { host.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+    });
+
+    host.addEventListener("pointermove", e => {
+      if (e.pointerType === "touch" || !camObj.dragging) return;
+      const dx = e.clientX - camObj.px;
+      const dy = e.clientY - camObj.py;
+      camObj.px = e.clientX;
+      camObj.py = e.clientY;
+
+      if (camObj.panDragging) {
+        const panScale = camObj.targetDist * 0.0014;
+        camObj.targetPanX = Math.max(-2.6, Math.min(2.6, camObj.targetPanX - dx * panScale));
+        camObj.targetPanY = Math.max(-1.8, Math.min(1.8, camObj.targetPanY + dy * panScale));
+      } else {
+        const dYaw = -dx * 0.0085;
+        const dPitch = dy * 0.0075;
+        camObj.targetYaw += dYaw;
+        camObj.targetPitch = Math.max(-1.38, Math.min(1.38, camObj.targetPitch + dPitch));
+        camObj.velYaw = dYaw * 0.55;
+        camObj.velPitch = dPitch * 0.55;
+      }
+    });
+
+    const endPointer = e => {
+      if (e.pointerType === "touch") return;
+      camObj.dragging = false;
+      camObj.panDragging = false;
+    };
+    host.addEventListener("pointerup", endPointer);
+    host.addEventListener("pointercancel", endPointer);
+
+    // Support tactile fluide (1 doigt = rotation avec inertie, 2 doigts = pinch-to-zoom + panoramique)
+    host.addEventListener("touchstart", e => {
+      camObj.velYaw = 0;
+      camObj.velPitch = 0;
+      if (e.touches.length === 1) {
+        camObj.dragging = true;
+        camObj.px = e.touches[0].clientX;
+        camObj.py = e.touches[0].clientY;
+      } else if (e.touches.length === 2) {
+        camObj.dragging = false;
+        pinchDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        pinchMidX = (e.touches[0].clientX + e.touches[1].clientX) * 0.5;
+        pinchMidY = (e.touches[0].clientY + e.touches[1].clientY) * 0.5;
+      }
+    }, { passive: true });
+
+    host.addEventListener("touchmove", e => {
+      if (e.touches.length === 1 && camObj.dragging) {
+        e.preventDefault();
+        const dx = e.touches[0].clientX - camObj.px;
+        const dy = e.touches[0].clientY - camObj.py;
+        camObj.px = e.touches[0].clientX;
+        camObj.py = e.touches[0].clientY;
+        const dYaw = -dx * 0.009;
+        const dPitch = dy * 0.008;
+        camObj.targetYaw += dYaw;
+        camObj.targetPitch = Math.max(-1.38, Math.min(1.38, camObj.targetPitch + dPitch));
+        camObj.velYaw = dYaw * 0.55;
+        camObj.velPitch = dPitch * 0.55;
+      } else if (e.touches.length === 2 && pinchDist > 0) {
+        e.preventDefault();
+        const nd = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        const midX = (e.touches[0].clientX + e.touches[1].clientX) * 0.5;
+        const midY = (e.touches[0].clientY + e.touches[1].clientY) * 0.5;
+        camObj.targetDist = Math.max(3.0, Math.min(10.5, camObj.targetDist + (pinchDist - nd) * 0.015));
+        const panScale = camObj.targetDist * 0.0014;
+        camObj.targetPanX = Math.max(-2.6, Math.min(2.6, camObj.targetPanX - (midX - pinchMidX) * panScale));
+        camObj.targetPanY = Math.max(-1.8, Math.min(1.8, camObj.targetPanY + (midY - pinchMidY) * panScale));
+        pinchDist = nd;
+        pinchMidX = midX;
+        pinchMidY = midY;
+      }
+    }, { passive: false });
+
+    host.addEventListener("touchend", e => {
+      if (e.touches.length === 0) {
+        camObj.dragging = false;
+        pinchDist = 0;
+      } else if (e.touches.length === 1) {
+        camObj.dragging = true;
+        camObj.px = e.touches[0].clientX;
+        camObj.py = e.touches[0].clientY;
+        pinchDist = 0;
+      }
+    }, { passive: true });
+
+    host.addEventListener("wheel", e => {
+      e.preventDefault();
+      camObj.targetDist = Math.max(3.0, Math.min(10.5, camObj.targetDist + e.deltaY * 0.0042));
+    }, { passive: false });
+  }
+
+  function handleResize() {
+    const fHost = document.getElementById("frog-canvas-host");
+    if (fHost && frogRenderer && frogCamera && fHost.clientWidth > 0) {
+      frogCamera.aspect = fHost.clientWidth / fHost.clientHeight;
+      frogCamera.updateProjectionMatrix();
+      frogRenderer.setSize(fHost.clientWidth, fHost.clientHeight);
+    }
+    const cHost = document.getElementById("cord-canvas-host");
+    if (cHost && cordRenderer && cordCamera && cHost.clientWidth > 0) {
+      cordCamera.aspect = cHost.clientWidth / cHost.clientHeight;
+      cordCamera.updateProjectionMatrix();
+      cordRenderer.setSize(cHost.clientWidth, cHost.clientHeight);
+    }
+  }
+
+  // =========================================================================
+  // 8. ÉTIQUETTES 3D SYNCHRONISÉES & BOUCLE D'ANIMATION PRINCIPALE
+  // =========================================================================
+  function projectToOverlay(vec3, camera, host) {
+    const v = vec3.clone().project(camera);
+    return {
+      x: (v.x * 0.5 + 0.5) * host.clientWidth,
+      y: (-v.y * 0.5 + 0.5) * host.clientHeight,
+      visible: v.z < 1
+    };
+  }
+
+  function updateSyncedLabels() {
+    const fOv = document.getElementById("frog-labels-overlay");
+    const cOv = document.getElementById("cord-labels-overlay");
+    if (!state.showLabels) {
+      if (fOv && fOv.innerHTML !== "") fOv.innerHTML = "";
+      if (cOv && cOv.innerHTML !== "") cOv.innerHTML = "";
+      return;
+    }
+
+    const lv = state.currentLevel;
+    const isRight = (state.stimSite === "hind_right");
+
+    // Étiquettes Grenouille
+    const fHost = document.getElementById("frog-canvas-host");
+    if (fHost && fOv && fHost.clientWidth > 0) {
+      const fItems = [
+        { pos: new THREE.Vector3(0, 0.38, 0.15), dx: -68, dy: -20, cls: "blue", txt: "🦴 Moelle épinière" },
+        { pos: new THREE.Vector3(isRight ? 0.35 : -0.35, 0.15, 2.35), dx: 55, dy: 18, cls: "amber", txt: "⚡ Électrode" }
+      ];
+      if (lv >= 1) {
+        fItems.push({ pos: new THREE.Vector3(isRight ? 0.65 : -0.65, 0.05, 1.45), dx: isRight ? 62 : -62, dy: -16, cls: "green", txt: lv === 1 ? "Flexion distale" : "Flexion membre" });
+      }
+      if (lv >= 3) {
+        fItems.push({ pos: new THREE.Vector3(isRight ? -0.65 : 0.65, 0.05, 1.45), dx: isRight ? -62 : 62, dy: -16, cls: "pink", txt: "Symétrie opposé" });
+      }
+      if (lv >= 4) {
+        fItems.push({ pos: new THREE.Vector3(0, 0.25, -0.65), dx: 64, dy: -18, cls: "purple", txt: "Pattes antérieures" });
+      }
+      let lines = "", tags = "";
+      fItems.forEach(it => {
+        const p = projectToOverlay(it.pos, frogCamera, fHost);
+        if (!p.visible) return;
+        const lx = Math.max(58, Math.min(fHost.clientWidth - 58, p.x + it.dx));
+        const ly = Math.max(38, Math.min(fHost.clientHeight - 44, p.y + it.dy));
+        lines += `<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#0f293a" stroke-width="1.5" stroke-dasharray="3 2"/>`;
+        tags += `<div class="tag-3d ${it.cls}" style="left:${lx.toFixed(1)}px; top:${ly.toFixed(1)}px;">${it.txt}</div>`;
+      });
+      fOv.innerHTML = `<svg class="tag-leader-svg">${lines}</svg>${tags}`;
+    }
+
+    // Étiquettes Moelle épinière
+    const cHost = document.getElementById("cord-canvas-host");
+    if (cHost && cOv && cHost.clientWidth > 0) {
+      const cItems = [
+        { key: "sensory_neuron", pos: new THREE.Vector3(1.55, 0.82, 0.12), dx: 40, dy: -22, cls: "amber", txt: "Neurone sensitif" },
+        { key: "grey_matter", pos: new THREE.Vector3(0.0, 0.45, 0.12), dx: -52, dy: -26, cls: "", txt: "Substance grise" },
+        { key: "motoneuron", pos: new THREE.Vector3(1.25, -0.35, 0.12), dx: 45, dy: 22, cls: "green", txt: "Motoneurone droit" }
+      ];
+      if (lv >= 2) {
+        cItems.push({ key: "assoc_interneuron", pos: new THREE.Vector3(0.38, 0.20, 0.18), dx: 64, dy: -8, cls: "purple", txt: "Interneurone d'assoc." });
+      }
+      if (lv >= 3) {
+        cItems.push({ key: "comm_interneuron", pos: new THREE.Vector3(-0.15, 0.14, 0.18), dx: -68, dy: 18, cls: "pink", txt: "Commissural + Opp." });
+      }
+      if (lv >= 4) {
+        cItems.push({ key: "assoc_interneuron", pos: new THREE.Vector3(-0.95, -0.25, -1.45), dx: -54, dy: -18, cls: "purple", txt: "Patte ant. opposée" });
+      }
+      if (lv >= 5) {
+        cItems.push({ key: "assoc_interneuron", pos: new THREE.Vector3(-0.34, 0.24, 0.75), dx: -66, dy: 20, cls: "purple", txt: "Colonne bilatérale" });
+      }
+      let lines = "", tags = "";
+      cItems.forEach(it => {
+        const p = projectToOverlay(it.pos, cordCamera, cHost);
+        if (!p.visible) return;
+        const lx = Math.max(62, Math.min(cHost.clientWidth - 62, p.x + it.dx));
+        const ly = Math.max(38, Math.min(cHost.clientHeight - 44, p.y + it.dy));
+        const act = (state.selectedCordPart === it.key) ? "active-tag" : "";
+        lines += `<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#0f293a" stroke-width="1.5" stroke-dasharray="3 2"/>`;
+        tags += `<div class="tag-3d ${it.cls} ${act}" style="left:${lx.toFixed(1)}px; top:${ly.toFixed(1)}px;" onclick="selectCordStructure('${it.key}')">${it.txt}</div>`;
+      });
+      cOv.innerHTML = `<svg class="tag-leader-svg">${lines}</svg>${tags}`;
+    }
+  }
+
+  function placePulseDot(idx, curve, t, colorHex) {
+    if (!curve || idx >= pulseDots.length) return;
+    const clamped = Math.max(0, Math.min(1, t));
+    const pt = curve.getPointAt(clamped);
+    const dot = pulseDots[idx];
+    dot.visible = true;
+    dot.material.color.setHex(colorHex);
+    dot.position.copy(pt);
+  }
+
+  let lastFrameTs = 0;
+
+  function animateLoop(ts) {
+    if (!lastFrameTs) lastFrameTs = ts;
+    const dt = Math.min(0.08, (ts - lastFrameTs) / 1000);
+    lastFrameTs = ts;
+
+    // Interpolation fluide + inertie douce sur les deux caméras 3D
+    const smooth = 1 - Math.exp(-16 * dt);
+
+    if (!state.frogCam.dragging) {
+      state.frogCam.targetYaw += state.frogCam.velYaw;
+      state.frogCam.targetPitch = Math.max(-1.38, Math.min(1.38, state.frogCam.targetPitch + state.frogCam.velPitch));
+      state.frogCam.velYaw *= 0.86;
+      state.frogCam.velPitch *= 0.86;
+    }
+    state.frogCam.yaw += (state.frogCam.targetYaw - state.frogCam.yaw) * smooth;
+    state.frogCam.pitch += (state.frogCam.targetPitch - state.frogCam.pitch) * smooth;
+    state.frogCam.dist += (state.frogCam.targetDist - state.frogCam.dist) * smooth;
+    state.frogCam.panX += (state.frogCam.targetPanX - state.frogCam.panX) * smooth;
+    state.frogCam.panY += (state.frogCam.targetPanY - state.frogCam.panY) * smooth;
+
+    if (!state.cordCam.dragging) {
+      state.cordCam.targetYaw += state.cordCam.velYaw;
+      state.cordCam.targetPitch = Math.max(-1.38, Math.min(1.38, state.cordCam.targetPitch + state.cordCam.velPitch));
+      state.cordCam.velYaw *= 0.86;
+      state.cordCam.velPitch *= 0.86;
+    }
+    state.cordCam.yaw += (state.cordCam.targetYaw - state.cordCam.yaw) * smooth;
+    state.cordCam.pitch += (state.cordCam.targetPitch - state.cordCam.pitch) * smooth;
+    state.cordCam.dist += (state.cordCam.targetDist - state.cordCam.dist) * smooth;
+    state.cordCam.panX += (state.cordCam.targetPanX - state.cordCam.panX) * smooth;
+    state.cordCam.panY += (state.cordCam.targetPanY - state.cordCam.panY) * smooth;
+
+    // Positionnement des caméras
+    if (frogCamera) {
+      frogCamera.position.x = state.frogCam.panX + Math.sin(state.frogCam.yaw) * Math.cos(state.frogCam.pitch) * state.frogCam.dist;
+      frogCamera.position.y = state.frogCam.panY + Math.sin(state.frogCam.pitch) * state.frogCam.dist + 0.05;
+      frogCamera.position.z = 0.25 + Math.cos(state.frogCam.yaw) * Math.cos(state.frogCam.pitch) * state.frogCam.dist;
+      frogCamera.lookAt(state.frogCam.panX, state.frogCam.panY, 0.25);
+    }
+
+    if (cordCamera) {
+      cordCamera.position.x = state.cordCam.panX + Math.sin(state.cordCam.yaw) * Math.cos(state.cordCam.pitch) * state.cordCam.dist;
+      cordCamera.position.y = state.cordCam.panY + Math.sin(state.cordCam.pitch) * state.cordCam.dist + 0.05;
+      cordCamera.position.z = -0.15 + Math.cos(state.cordCam.yaw) * Math.cos(state.cordCam.pitch) * state.cordCam.dist;
+      cordCamera.lookAt(state.cordCam.panX, state.cordCam.panY, -0.15);
+    }
+
+    if (state.isPlaying && !state.paused) {
+      state.pulsePhase = (state.pulsePhase + dt * 0.55) % 1.0;
+    }
+
+    const p = state.pulsePhase;
+    const lv = state.currentLevel;
+    const isRight = (state.stimSite === "hind_right");
+
+    // Réinitialiser les sphères lumineuses
+    pulseDots.forEach(d => { d.visible = false; });
+
+    // Étincelle à l'électrode
+    frogSparkMesh.visible = (p < 0.22);
+
+    // --- SYNCHRONISATION MOTRICE GRENOUILLE + FLUX INFLUX MOELLE ÉPINIÈRE ---
+    const motorWave = (lv >= 1 && p >= 0.42) ? Math.sin(((p - 0.42) / 0.58) * Math.PI) : 0;
+
+    // Réinitialisation membres grenouille
+    rightHindThigh.rotation.y = 0;
+    rightHindCalf.rotation.y = 0;
+    leftHindThigh.rotation.y = 0;
+    leftHindCalf.rotation.y = 0;
+    rightForeArm.rotation.z = 0;
+    leftForeArm.rotation.z = 0;
+    frogBodyMesh.scale.set(1, 1, 1);
+
+    if (lv === 0) {
+      // Niveau 1 : infraliminaire (début d'influx sensitif non propagé)
+      if (p < 0.35 && curveSensory) {
+        placePulseDot(0, curveSensory, (p / 0.35) * 0.45, 0xf97316);
+      }
+    } else if (lv === 1) {
+      // Niveau 2 : réponse localisée (distale uniquement sur la patte stimulée)
+      if (p < 0.45) {
+        placePulseDot(0, curveSensory, p / 0.45, 0xf97316);
+      } else {
+        placePulseDot(1, curveMotorRight, (p - 0.45) / 0.55, 0x22c55e);
+      }
+      if (isRight) rightHindCalf.rotation.y = 0.52 * motorWave;
+      else leftHindCalf.rotation.y = -0.52 * motorWave;
+    } else if (lv === 2) {
+      // Niveau 3 : réponse unilatérale (tout le membre stimulé + interneurone d'association local)
+      if (p < 0.34) {
+        placePulseDot(0, curveSensory, p / 0.34, 0xf97316);
+      } else if (p < 0.62) {
+        placePulseDot(1, curveAssocLocal, (p - 0.34) / 0.28, 0xa855f7);
+      } else {
+        placePulseDot(2, curveMotorRight, (p - 0.62) / 0.38, 0x22c55e);
+      }
+      if (isRight) {
+        rightHindThigh.rotation.y = -0.55 * motorWave;
+        rightHindCalf.rotation.y = 0.85 * motorWave;
+      } else {
+        leftHindThigh.rotation.y = 0.55 * motorWave;
+        leftHindCalf.rotation.y = -0.85 * motorWave;
+      }
+    } else if (lv === 3) {
+      // Niveau 4 : symétrique (bilatérale postérieure + interneurone commissural)
+      if (p < 0.32) {
+        placePulseDot(0, curveSensory, p / 0.32, 0xf97316);
+      } else if (p < 0.62) {
+        const t = (p - 0.32) / 0.30;
+        placePulseDot(1, curveAssocLocal, t, 0xa855f7);
+        placePulseDot(2, curveComm, t, 0xec4899);
+      } else {
+        const t = (p - 0.62) / 0.38;
+        placePulseDot(3, curveMotorRight, t, 0x22c55e);
+        placePulseDot(4, curveMotorLeft, t, 0x22c55e);
+      }
+      rightHindThigh.rotation.y = -0.58 * motorWave;
+      rightHindCalf.rotation.y = 0.88 * motorWave;
+      leftHindThigh.rotation.y = 0.58 * motorWave;
+      leftHindCalf.rotation.y = -0.88 * motorWave;
+    } else if (lv === 4) {
+      // Niveau 5 : irradiation (diffusion longitudinale aux 4 pattes)
+      if (p < 0.28) {
+        placePulseDot(0, curveSensory, p / 0.28, 0xf97316);
+      } else if (p < 0.62) {
+        const t = (p - 0.28) / 0.34;
+        placePulseDot(1, curveIrradRightLong, 1 - t, 0x8b5cf6);
+        placePulseDot(2, curveComm, t, 0xec4899);
+        placePulseDot(3, curveForeOppBridge, t, 0x8b5cf6);
+      } else {
+        const t = (p - 0.62) / 0.38;
+        placePulseDot(4, curveMotorRight, t, 0x22c55e);
+        placePulseDot(5, curveMotorLeft, t, 0x22c55e);
+        if (curvesIrradSegMotors[0]) placePulseDot(6, curvesIrradSegMotors[0], t, 0x22c55e);
+        placePulseDot(7, curveForeOppMotor, t, 0x22c55e);
+      }
+      rightHindThigh.rotation.y = -0.62 * motorWave;
+      rightHindCalf.rotation.y = 0.90 * motorWave;
+      leftHindThigh.rotation.y = 0.62 * motorWave;
+      leftHindCalf.rotation.y = -0.90 * motorWave;
+      rightForeArm.rotation.z = -0.45 * motorWave;
+      leftForeArm.rotation.z = 0.45 * motorWave;
+    } else if (lv === 5) {
+      // Niveau 6 : généralisation (4 pattes + colonne bilatérale + muscles axiaux du tronc)
+      if (p < 0.26) {
+        placePulseDot(0, curveSensory, p / 0.26, 0xf97316);
+      } else if (p < 0.58) {
+        const t = (p - 0.26) / 0.32;
+        placePulseDot(1, curveIrradRightLong, 1 - t, 0x8b5cf6);
+        placePulseDot(2, curveGenLeftLong, 1 - t, 0xc084fc);
+        placePulseDot(3, curveComm, t, 0xec4899);
+      } else {
+        const t = (p - 0.58) / 0.42;
+        placePulseDot(4, curveMotorRight, t, 0x22c55e);
+        placePulseDot(5, curveMotorLeft, t, 0x22c55e);
+        if (curvesIrradSegMotors[0]) placePulseDot(6, curvesIrradSegMotors[0], t, 0x22c55e);
+        if (curvesGenSegMotors[0]) placePulseDot(7, curvesGenSegMotors[0], t, 0x22c55e);
+        if (curvesGenTrunkMotors[1]) placePulseDot(8, curvesGenTrunkMotors[1], t, 0x10b981);
+        if (curvesGenTrunkMotors[4]) placePulseDot(9, curvesGenTrunkMotors[4], t, 0x10b981);
+      }
+      rightHindThigh.rotation.y = -0.72 * motorWave;
+      rightHindCalf.rotation.y = 1.02 * motorWave;
+      leftHindThigh.rotation.y = 0.72 * motorWave;
+      leftHindCalf.rotation.y = -1.02 * motorWave;
+      rightForeArm.rotation.z = -0.62 * motorWave;
+      leftForeArm.rotation.z = 0.62 * motorWave;
+      frogBodyMesh.scale.set(1 + 0.08 * motorWave, 1 + 0.06 * motorWave, 1 - 0.05 * motorWave);
+    }
+
+    updateSyncedLabels();
+    if (frogRenderer && frogScene && frogCamera) frogRenderer.render(frogScene, frogCamera);
+    if (cordRenderer && cordScene && cordCamera) cordRenderer.render(cordScene, cordCamera);
+    requestAnimationFrame(animateLoop);
+  }
+
+  // =========================================================================
+  // 9. PANNEAU APPRENDRE
+  // =========================================================================
+  function renderLearnCard() {
+    const lv = state.currentLevel;
+    const d = LAWS_DATA[lv];
+    const sel = state.selectedCordPart;
+    const info = sel ? CORD_STRUCTURE_INFO[sel] : null;
+
+    document.getElementById("learn-card").innerHTML = `
+      ${info ? `
+        <div style="background:#fefce8; border:1.5px solid #eab308; border-radius:10px; padding:9px 11px; margin-bottom:10px; font-size:0.82rem; color:#713f12;">
+          <strong>📍 ${info.title}</strong>
+          <div style="margin-top:3px;"><strong>Rôle physiologique :</strong> ${info.role}</div>
+          <div style="margin-top:2px;"><strong>Participation au réflexe :</strong> ${info.reflex}</div>
+        </div>
+      ` : ""}
+      <span class="badge-phase">Étape ${lv + 1} / 6 • Analyse expérimentale &amp; neurophysiologique</span>
+      <h2 class="card-h2">${d.stageTitle}</h2>
+      <div class="act-block act-pb">
+        <span class="act-label">1. Situation expérimentale</span>
+        ${d.situation}
+      </div>
+      <div class="act-block act-obs">
+        <span class="act-label">2. Observation motrice (Grenouille spinale)</span>
+        ${d.observation}
+      </div>
+      <div class="key-box">
+        <strong>3. Interprétation neurophysiologique (Moelle épinière) :</strong> ${d.neuroExplain}
+      </div>
+      <div class="act-block act-conc">
+        <span class="act-label">4. Conclusion scientifique</span>
+        ${d.conclusion}
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 10. ONGLET QUESTIONS (15 QUESTIONS INTERACTIVES)
+  // =========================================================================
+  const QUIZ_QUESTIONS = [
+    { lv: 0, q: "1. Qu'est-ce qu'une grenouille spinale (ou médullaire) ?", opts: ["Une grenouille dont l'encéphale est détruit mais dont la moelle épinière est intacte", "Une grenouille dont la moelle épinière est détruite"], ok: 0, fb: "La grenouille spinale conserve une moelle épinière intacte, ce qui permet d'étudier les réflexes médullaires." },
+    { lv: 0, q: "2. Que se passe-t-il lorsque l'intensité de stimulation est inférieure au seuil d'excitation ?", opts: ["Aucune réaction motrice n'est observée (stimulation infraliminaire)", "Toutes les pattes se contractent"], ok: 0, fb: "En dessous du seuil d'excitation, le stimulus est inefficace." },
+    { lv: 1, q: "3. Quelle réaction correspond à la loi de localisation ?", opts: ["Une flexion limitée à la région stimulée (extrémité de la patte)", "La contraction des quatre membres"], ok: 0, fb: "Pour une intensité juste efficace, la réponse reste localisée à la zone stimulée." },
+    { lv: 2, q: "4. Quelle différence observe-t-on entre l'étape de localisation et l'étape unilatérale ?", opts: ["À l'étape unilatérale, tout le membre du côté stimulé se fléchit", "À l'étape unilatérale, seul le côté opposé bouge"], ok: 0, fb: "La loi d'unilatéralité correspond à l'extension de la flexion à tout le membre du côté stimulé." },
+    { lv: 3, q: "5. Que décrit la loi de symétrie de Pflüger ?", opts: ["La flexion du membre homologue du côté opposé lorsque l'intensité augmente", "L'immobilité totale de l'animal"], ok: 0, fb: "Le membre homologue controlatéral réagit de façon symétrique au membre stimulé." },
+    { lv: 3, q: "6. Quels neurones permettent la transmission du message vers le côté opposé lors de la loi de symétrie ?", opts: ["Les interneurones commissuraux traversant la ligne médiane de la moelle épinière", "Uniquement les récepteurs cutanés"], ok: 0, fb: "Les interneurones commissuraux franchissent la commissure grise pour recruter les motoneurones opposés." },
+    { lv: 4, q: "7. Que se passe-t-il lors de la loi d'irradiation ?", opts: ["La réaction motrice s'étend aux quatre pattes (postérieures et antérieures)", "La réaction disparaît"], ok: 0, fb: "Les interneurones d'association longitudinaux diffusent l'excitation vers les étages des pattes antérieures." },
+    { lv: 4, q: "8. Comment explique-t-on neurophysiologiquement l'irradiation ?", opts: ["Par le recrutement d'interneurones d'association longitudinaux le long de la moelle épinière", "Par l'action volontaire de l'encéphale"], ok: 0, fb: "Les interneurones d'association ascendants et descendants relient plusieurs segments médullaires." },
+    { lv: 5, q: "9. Quelle différence distingue la généralisation de l'irradiation ?", opts: ["La généralisation recrute massivement les circuits bilatéraux et les muscles axiaux du tronc", "La généralisation ne concerne qu'un seul orteil"], ok: 0, fb: "À très forte intensité, le recrutement s'étend à l'ensemble des circuits moteurs des membres et du tronc." },
+    { lv: 1, q: "10. Par quelle racine le message nerveux sensitif pénètre-t-il dans la moelle épinière ?", opts: ["Par la racine dorsale (postérieure) portant le ganglion spinal", "Par la racine ventrale"], ok: 0, fb: "Les fibres sensitives entrent toujours par la racine dorsale." },
+    { lv: 1, q: "11. Où se situent les corps cellulaires des motoneurones ?", opts: ["Dans les cornes antérieures (ventrales) de la substance grise", "Dans le ganglion spinal"], ok: 0, fb: "Les corps cellulaires des motoneurones sont localisés dans la corne antérieure de la substance grise." },
+    { lv: 1, q: "12. Par quelle racine la commande motrice quitte-t-elle la moelle épinière ?", opts: ["Par la racine ventrale (antérieure)", "Par le canal central"], ok: 0, fb: "Les axones des motoneurones sortent par la racine ventrale." },
+    { lv: 2, q: "13. Quel est le rôle de la substance grise de la moelle épinière ?", opts: ["Elle assure l'intégration synaptique et le recrutement des interneurones et motoneurones", "Elle produit l'électricité de l'électrode"], ok: 0, fb: "La substance grise contient les corps cellulaires et les synapses des réseaux réflexes." },
+    { lv: 5, q: "14. Pourquoi les lois de Pflüger doivent-elles être présentées avec prudence scientifique ?", opts: ["Parce que les réactions précises dépendent de la préparation, du site stimulé et du protocole", "Parce que la moelle épinière n'intervient pas"], ok: 0, fb: "Il s'agit d'un modèle pédagogique classique dont les manifestations dépendent des conditions expérimentales." },
+    { lv: 4, q: "15. Quel lien existe-t-il entre l'intensité du stimulus et le recrutement neuronal ?", opts: ["Plus l'intensité augmente, plus le nombre de fibres et d'interneurones recrutés est élevé", "L'intensité n'a aucun effet sur les neurones"], ok: 0, fb: "L'augmentation d'intensité permet de franchir le seuil d'excitation de réseaux neuronaux de plus en plus étendus." }
+  ];
+
+  function goToSceneFromQuiz(lv) {
+    selectLaw(lv);
+    switchTab("learn");
+  }
+
+  function answerQuiz(qIdx, optIdx) {
+    state.quizAnswers[qIdx] = optIdx;
+    if (optIdx === QUIZ_QUESTIONS[qIdx].ok) playSuccess();
+    else playError();
+    renderQuizCard();
+  }
+
+  function renderQuizCard() {
+    const q = QUIZ_QUESTIONS[state.quizIdx];
+    const picked = state.quizAnswers[state.quizIdx];
+    const score = Object.keys(state.quizAnswers).filter(k => state.quizAnswers[k] === QUIZ_QUESTIONS[k].ok).length;
+    const targetLaw = LAWS_DATA[q.lv];
+    const order = getShuffledIndices(state.quizOrders, state.quizIdx, q.opts.length);
+
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span class="badge-phase" style="margin:0;">Question ${state.quizIdx + 1} / ${QUIZ_QUESTIONS.length}</span>
+        <span style="font-size:0.8rem; font-weight:900; color:#16a34a;">✅ Score : ${score} / ${QUIZ_QUESTIONS.length}</span>
+      </div>
+      <div class="question-prompt">${q.q}</div>
+      ${order.map(origIdx => {
+        const opt = q.opts[origIdx];
+        let cls = "opt-btn";
+        let ico = "○";
+        if (picked !== undefined) {
+          if (origIdx === q.ok) { cls += " ok"; ico = "✅"; }
+          else if (origIdx === picked) { cls += " ko"; ico = "❌"; }
+        }
+        return `<button class="${cls}" onclick="answerQuiz(${state.quizIdx}, ${origIdx})">${ico} ${opt}</button>`;
+      }).join("")}
+      ${picked !== undefined ? `<div class="fb-box ${picked === q.ok ? 'fb-ok' : 'fb-ko'}">${q.fb}</div>` : ""}
+      <div style="display:grid; grid-template-columns:1fr 1.2fr 1fr; gap:6px; margin-top:10px;">
+        <button class="cmd-btn" onclick="state.quizIdx=Math.max(0, state.quizIdx-1); playClick(); renderQuizCard();" ${state.quizIdx === 0 ? 'disabled' : ''}>⬅ Précédente</button>
+        <button class="cmd-btn start" onclick="goToSceneFromQuiz(${q.lv})" title="Retourner à la scène ${targetLaw.pillLabel} dans Apprendre">👁️ Scène (${targetLaw.pillLabel})</button>
+        <button class="cmd-btn active" onclick="state.quizIdx=Math.min(${QUIZ_QUESTIONS.length - 1}, state.quizIdx+1); playClick(); renderQuizCard();" ${state.quizIdx === QUIZ_QUESTIONS.length - 1 ? 'disabled' : ''}>Suivante ➔</button>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 11. ONGLET JEUX (ASSOCIATIONS & TRAJET DU MESSAGE NERVEUX)
+  // =========================================================================
+  const GAME_ITEMS = [
+    { badge: "Activité 1 • Associer observation et loi", q: "Lorsqu'on stimule la patte postérieure droite à 2,5 V, les deux pattes postérieures se fléchissent simultanément. Quelle loi est illustrée ?", opts: ["Loi de localisation", "Loi de symétrie", "Stimulation infraliminaire", "Loi de généralisation"], ok: 1, fb: "La flexion bilatérale des deux membres homologues illustre la loi de symétrie." },
+    { badge: "Activité 2 • Structure médullaire et fonction", q: "Quel élément de la moelle épinière permet de relier les étages postérieurs (pattes arrière) aux étages antérieurs (pattes avant) ?", opts: ["Le canal central", "Les interneurones d'association longitudinaux", "La racine ventrale seule", "L'électrode"], ok: 1, fb: "Les interneurones d'association longitudinaux assurent la liaison intersegmentaire lors de l'irradiation." },
+    { badge: "Activité 3 • Reconstituer le trajet", q: "Quel est l'ordre exact du trajet lors d'une réponse symétrique ?", opts: ["Récepteur ➔ Neurone sensitif ➔ Interneurone commissural ➔ Motoneurone controlatéral ➔ Muscle opposé", "Muscle opposé ➔ Racine dorsale ➔ Ganglion spinal ➔ Électrode"], ok: 0, fb: "Le message passe par le neurone sensitif, traverse la ligne médiane via l'interneurone commissural puis active le motoneurone opposé." },
+    { badge: "Activité 4 • Identifier la partie de la moelle", q: "Quelle zone centrale en forme de H contient les corps cellulaires des motoneurones et des interneurones ?", opts: ["La substance blanche", "La substance grise", "La membrane plasmique externe"], ok: 1, fb: "La substance grise centrale regroupe les corps cellulaires et les synapses." },
+    { badge: "Activité 5 • Classer selon l'intensité", q: "Classement croissant : quel ordre respecte la progression des réactions lorsque l'intensité augmente ?", opts: ["Infraliminaire ➔ Localisée ➔ Unilatérale ➔ Symétrique ➔ Irradiation ➔ Généralisation", "Généralisation ➔ Symétrique ➔ Localisée ➔ Infraliminaire"], ok: 0, fb: "C'est l'ordre progressif classique des lois de Pflüger." }
+  ];
+
+  function answerGame(idx) {
+    if (state.gameAnswered) return;
+    state.gameAnswered = true;
+    state.gamePicked = idx;
+    if (idx === GAME_ITEMS[state.gameIdx].ok) {
+      state.gameScore += 100;
+      playSuccess();
+    } else {
+      playError();
+    }
+    renderGameCard();
+  }
+
+  function renderGameCard() {
+    const g = GAME_ITEMS[state.gameIdx];
+    const isOk = state.gameAnswered && state.gamePicked === g.ok;
+    const order = getShuffledIndices(state.gameOrders, state.gameIdx, g.opts.length);
+    document.getElementById("game-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span class="badge-phase" style="margin:0;">${g.badge} (${state.gameIdx + 1}/${GAME_ITEMS.length})</span>
+        <span style="font-size:0.8rem; font-weight:900; color:#d97706;">⭐ ${state.gameScore} pts</span>
+      </div>
+      <div class="question-prompt">${g.q}</div>
+      ${order.map(origIdx => {
+        const opt = g.opts[origIdx];
+        let cls = "opt-btn";
+        if (state.gameAnswered) {
+          if (origIdx === g.ok) cls += " ok";
+          else if (origIdx === state.gamePicked) cls += " ko";
+        }
+        return `<button class="${cls}" ${state.gameAnswered ? "disabled" : ""} onclick="answerGame(${origIdx})">${opt}</button>`;
+      }).join("")}
+      ${state.gameAnswered ? `
+        <div class="fb-box ${isOk ? 'fb-ok' : 'fb-ko'}">${g.fb}</div>
+        <button class="cmd-btn active" style="width:100%; margin-top:8px;" onclick="state.gameIdx=(state.gameIdx+1)%${GAME_ITEMS.length}; state.gameAnswered=false; state.gamePicked=null; playClick(); renderGameCard();">
+          Défi suivant ➔
+        </button>
+      ` : ""}
+    `;
+  }
+
+  // =========================================================================
+  // 12. NAVIGATION BANDEAU & ONGLETS
+  // =========================================================================
+  function renderSceneStrip() {
+    const strip = document.getElementById("scene-strip");
+    if (!strip) return;
+    strip.innerHTML = LAWS_DATA.map((d, idx) => `
+      <button class="scene-pill ${idx === state.currentLevel ? 'active' : ''}" onclick="selectLaw(${idx})">
+        ${d.pillLabel}
+      </button>
+    `).join("");
+    const activePill = strip.children[state.currentLevel];
+    if (activePill) activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }
+
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    document.querySelector(".app-header").style.display = isNotes ? "none" : "flex";
+    const strip = document.getElementById("scene-strip");
+    if (strip) strip.style.display = isNotes ? "none" : "flex";
+    document.querySelector(".progress-bar").style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    document.getElementById("legend-bar").style.display = showStage ? "flex" : "none";
+
+    window.scrollTo({ top: 0, behavior: "instant" });
+    if (showStage) setTimeout(handleResize, 50);
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText
+      .replace("📋 Copier le cours", "")
+      .replace("🖨️ Imprimer / PDF", "")
+      .trim();
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      playSuccess();
+      showToast("Trace écrite copiée !");
+    } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  window.onload = function () {
+    buildFrogViewport();
+    buildCordViewport();
+    bindOrbitControls("frog-canvas-host", state.frogCam);
+    bindOrbitControls("cord-canvas-host", state.cordCam);
+    window.addEventListener("resize", handleResize);
+    renderGameCard();
+    syncUIState();
+    requestAnimationFrame(animateLoop);
+  };
+</script>
+</body>
+</html>
