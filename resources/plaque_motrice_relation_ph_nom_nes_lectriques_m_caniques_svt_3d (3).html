@@ -1,0 +1,1916 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Plaque Motrice &amp; Relation Phénomènes Électriques / Mécaniques — SVT 3D</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --accent: #0284c7;
+    --pink: #be185d;
+    --amber: #d97706;
+    --green: #16a34a;
+    --purple: #6d28d9;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body { padding-bottom: 84px; }
+
+  /* En-tête sticky fidèle au format de référence */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 11px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.24);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title { font-size: 0.90rem; font-weight: 900; line-height: 1.2; letter-spacing: 0.01em; }
+  .app-sub { font-size: 0.72rem; color: #bae6fd; font-weight: 600; margin-top: 2px; }
+  .header-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .btn-mini.active { background: #0f766e; border-color: #5eead4; }
+
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .scene-strip::-webkit-scrollbar { display: none; }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .scene-pill.active { background: var(--primary); color: #ffffff; box-shadow: 0 2px 6px rgba(15, 41, 58, 0.25); }
+  .scene-pill.done { border-color: var(--green); }
+
+  .progress-bar { height: 4px; background: #e2e8f0; width: 100%; }
+  .progress-fill { height: 100%; width: 50%; background: linear-gradient(90deg, #0284c7, #d97706, #16a34a); transition: width 0.25s ease; }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .legend-bar {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px 12px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 1.5px solid rgba(15, 23, 42, 0.35); }
+
+  /* Zone centrale de visualisation 3D + Tableau de bord synchronisé */
+  .stage-card {
+    background: #ffffff;
+    border: 2px solid #94a3b8;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1.5px solid #cbd5e1;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .stage-title { font-size: 0.77rem; font-weight: 900; color: var(--primary); text-transform: uppercase; }
+  .stage-nav-btns { display: flex; gap: 5px; }
+  .nav-arrow { background: var(--primary); color: #ffffff; border: none; border-radius: 7px; padding: 5px 10px; font-size: 0.78rem; font-weight: 900; cursor: pointer; }
+  .nav-arrow:disabled { background: #cbd5e1; color: #64748b; }
+
+  .dual-stage-grid { display: grid; grid-template-columns: 1fr; width: 100%; }
+  @media (min-width: 760px) {
+    .dual-stage-grid.split-mode { grid-template-columns: 1.05fr 0.95fr; }
+  }
+
+  .pane-viewport {
+    position: relative;
+    width: 100%;
+    height: 390px;
+    background: radial-gradient(circle at 50% 42%, #1e3a5f 0%, #091322 100%);
+    overflow: hidden;
+    touch-action: none;
+    border-bottom: 1.5px solid #64748b;
+  }
+  @media (min-width: 760px) {
+    .pane-viewport { height: 445px; border-bottom: none; }
+    .dual-stage-grid.split-mode .pane-viewport:first-child { border-right: 3px solid #0f293a; }
+  }
+
+  .canvas-host { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  .canvas-host:active { cursor: grabbing; }
+  .plot-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
+  .labels-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+
+  .pane-badge {
+    position: absolute; top: 8px; left: 8px; z-index: 15;
+    background: rgba(15, 41, 58, 0.94); color: #ffffff;
+    border: 1.5px solid #38bdf8; border-radius: 7px;
+    padding: 4px 8px; font-size: 0.70rem; font-weight: 900; pointer-events: none;
+  }
+
+  .pane-controls {
+    position: absolute; bottom: 8px; right: 8px; z-index: 15;
+    display: flex; gap: 4px; background: rgba(255, 255, 255, 0.95);
+    border: 1.5px solid #64748b; border-radius: 8px; padding: 3px 5px;
+  }
+
+  .sim-bar-left {
+    position: absolute; bottom: 8px; left: 8px; z-index: 15;
+    display: flex; gap: 4px; background: rgba(255, 255, 255, 0.95);
+    border: 1.5px solid #64748b; border-radius: 8px; padding: 3px 5px; align-items: center;
+  }
+
+  .zoom-btn {
+    background: var(--primary); color: #ffffff; border: none; border-radius: 6px;
+    min-width: 26px; height: 26px; padding: 0 6px; font-size: 0.75rem; font-weight: 900; cursor: pointer;
+  }
+
+  .tag-3d {
+    position: absolute; transform: translate(-50%, -50%);
+    background: #ffffff; border: 2.5px solid #0284c7; color: #090d16;
+    border-radius: 7px; padding: 3px 8px; font-size: 0.68rem; font-weight: 900;
+    white-space: nowrap; box-shadow: 0 3px 14px rgba(0, 0, 0, 0.55);
+    pointer-events: auto; cursor: pointer;
+  }
+  .tag-3d.active-tag { background: #fef08a; border-color: #ca8a04; color: #451a03; z-index: 13; }
+  .tag-3d.amber { border-color: #f59e0b; color: #451a03; background: #fef3c7; }
+  .tag-3d.green { border-color: #16a34a; color: #052e16; background: #dcfce7; }
+  .tag-3d.pink { border-color: #e11d48; color: #4c0519; background: #ffe4e6; }
+  .tag-3d.purple { border-color: #7c3aed; color: #2e1065; background: #ede9fe; }
+  .tag-3d.blue { border-color: #0284c7; color: #082f49; background: #e0f2fe; }
+  .tag-leader-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+  /* Console temporelle unifiée sous les vues */
+  .lab-console {
+    background: #f8fafc;
+    border-top: 2px solid #cbd5e1;
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .console-top-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+  .btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .cmd-btn {
+    background: #ffffff; border: 1.5px solid #94a3b8; color: #0f172a;
+    border-radius: 9px; padding: 7px 10px; font-size: 0.75rem; font-weight: 800; cursor: pointer;
+  }
+  .cmd-btn.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+  .cmd-btn.start { background: #16a34a; color: #ffffff; border-color: #15803d; }
+  .cmd-btn.pause { background: #d97706; color: #ffffff; border-color: #b45309; }
+  .cmd-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .stim-panel {
+    background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 12px;
+    padding: 10px 12px; display: grid; grid-template-columns: 1fr; gap: 10px;
+  }
+  @media (min-width: 760px) {
+    .stim-panel { grid-template-columns: 1.35fr 1fr; align-items: center; }
+  }
+
+  .slider-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; font-weight: 900; color: var(--primary); margin-bottom: 5px; gap: 6px; flex-wrap: wrap; }
+
+  input[type="range"].stim-slider {
+    width: 100%; height: 10px; border-radius: 6px;
+    background: linear-gradient(90deg, #94a3b8 0%, #38bdf8 25%, #f59e0b 60%, #dc2626 100%);
+    outline: none; cursor: pointer;
+  }
+
+  .laws-quick-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .law-chip {
+    background: #f1f5f9; border: 1.5px solid #94a3b8; color: #0f172a;
+    border-radius: 7px; padding: 5px 8px; font-size: 0.72rem; font-weight: 800; cursor: pointer;
+  }
+  .law-chip.active { background: #0284c7; color: #ffffff; border-color: #0369a1; }
+
+  .obs-readout { background: #0f293a; color: #ffffff; border-radius: 10px; padding: 10px 12px; font-size: 0.78rem; line-height: 1.44; }
+  .obs-readout strong { color: #fde047; }
+
+  /* Cartes pédagogiques */
+  .card { background: #ffffff; border: 1.5px solid var(--border); border-radius: 14px; padding: 13px 14px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05); }
+  .activity-card { background: #ffffff; border: 1.5px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05); }
+  .badge-phase { display: inline-block; background: #e0f2fe; color: #0369a1; font-size: 0.7rem; font-weight: 900; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; margin-bottom: 5px; }
+
+  .act-block { border-radius: 9px; padding: 9px 11px; margin-bottom: 8px; font-size: 0.83rem; line-height: 1.45; }
+  .act-pb { background: #fffbeb; border-left: 4px solid #d97706; color: #78350f; }
+  .act-obs { background: #f0f9ff; border-left: 4px solid #0284c7; color: #0c4a6e; }
+  .act-hint { background: #f5f3ff; border-left: 4px solid #7c3aed; color: #4c1d95; }
+  .act-conc { background: #f0fdf4; border-left: 4px solid #16a34a; color: #14532d; }
+  .act-label { font-size: 0.71rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 3px; display: block; }
+
+  .comp-select { width: 100%; padding: 6px; border-radius: 6px; border: 1.5px solid #94a3b8; font-size: 0.76rem; font-weight: 700; background: #f8fafc; }
+  .view-panel { display: none; }
+  .view-panel.active { display: block; }
+
+  .question-prompt { background: #fffbeb; border-left: 4px solid #d97706; border-radius: 8px; padding: 10px 12px; font-size: 0.88rem; font-weight: 800; color: #78350f; margin-bottom: 9px; line-height: 1.45; }
+  .opt-btn { width: 100%; text-align: left; background: #f8fafc; border: 1.8px solid #94a3b8; border-radius: 10px; padding: 10px 12px; font-size: 0.83rem; font-weight: 700; color: #0f172a; margin-bottom: 8px; cursor: pointer; line-height: 1.4; }
+  .opt-btn.ok { background: #dcfce7; border-color: #16a34a; color: #14532d; font-weight: 800; }
+  .opt-btn.ko { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+
+  .fb-box { border-radius: 9px; padding: 10px 12px; font-size: 0.83rem; font-weight: 800; line-height: 1.45; margin-top: 6px; }
+  .fb-ok { background: #f0fdf4; border: 1.5px solid #22c55e; color: #14532d; }
+  .fb-ko { background: #fef2f2; border: 1.5px solid #ef4444; color: #991b1b; }
+
+  /* Trace écrite */
+  .notes-hero { background: linear-gradient(135deg, #0f293a 0%, #16425b 100%); color: #ffffff; border-radius: 14px; padding: 14px; margin-bottom: 10px; }
+  .notes-hero h2 { font-size: 1.0rem; font-weight: 900; margin-bottom: 3px; }
+  .notes-hero p { font-size: 0.78rem; color: #bae6fd; font-weight: 600; }
+
+  .fiche-card { border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; border: 1.5px solid; background: #ffffff; }
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-pink { border-color: #be185d; background: #fdf2f8; }
+  .fiche-amber { border-color: #d97706; background: #fffbeb; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+  .fiche-title { font-size: 0.88rem; font-weight: 900; margin-bottom: 5px; }
+  .fiche-blue .fiche-title { color: #0369a1; }
+  .fiche-pink .fiche-title { color: #9d174d; }
+  .fiche-amber .fiche-title { color: #92400e; }
+  .fiche-green .fiche-title { color: #14532d; }
+  .fiche-body { font-size: 0.83rem; line-height: 1.48; color: #1e293b; }
+  .fiche-body ul { padding-left: 18px; margin-top: 4px; }
+  .fiche-body li { margin-bottom: 4px; }
+
+  .export-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .btn-export { border: none; border-radius: 10px; padding: 11px; font-size: 0.84rem; font-weight: 900; cursor: pointer; text-align: center; }
+
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+    background: #ffffff; border-top: 2px solid var(--border);
+    display: grid; grid-template-columns: repeat(4, 1fr); padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+  .tab-btn { background: transparent; border: none; border-radius: 10px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; color: #475569; font-size: 0.72rem; font-weight: 800; }
+  .tab-btn .ico { font-size: 1.15rem; line-height: 1; }
+  .tab-btn.active { background: #f1f5f9; color: var(--primary); font-weight: 900; }
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 100; background: #0f293a; color: #ffffff; border: 1.5px solid #38bdf8; border-radius: 10px; padding: 8px 14px; font-size: 0.8rem; font-weight: 800; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25); display: none; }
+
+  html.is-fullscreen, body.is-fullscreen { width: 100%; height: 100%; overflow-y: auto; }
+  body.is-fullscreen .pane-viewport { height: 50vh; min-height: 290px; }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row { display: none !important; }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div>
+      <div class="app-title">⚡ PLAQUE MOTRICE &amp; PHÉNOMÈNES ÉLECTRIQUES / MÉCANIQUES</div>
+      <div class="app-sub">M. NDAO • Simulation physiologique synchronisée 3D</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="btn-mini" onclick="toggleAutoPlay()">▶ Auto</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()" title="Son">🔊</button>
+    </div>
+  </header>
+
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#f59e0b"></i>Neurone moteur / PA nerveux / ACh</span>
+      <span class="legend-item"><i class="dot" style="background:#38bdf8"></i>Sarcolemme / Tubules T / PAM</span>
+      <span class="legend-item"><i class="dot" style="background:#16a34a"></i>Calcium (Ca²⁺) / Réticulum sarcoplasmique</span>
+      <span class="legend-item"><i class="dot" style="background:#ef4444"></i>Sarcomère / Réponse mécanique</span>
+    </div>
+
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">ACTIVITÉ 1 : FONCTIONNEMENT DE LA PLAQUE MOTRICE</span>
+        <div class="stage-nav-btns">
+          <button id="btn-prev" class="nav-arrow" onclick="prevActivity()">⬅</button>
+          <button id="btn-next" class="nav-arrow" onclick="nextActivity()">➔</button>
+        </div>
+      </div>
+
+      <div id="dual-stage-grid" class="dual-stage-grid split-mode">
+        <!-- VUE GAUCHE : SCÈNE ANATOMIQUE 3D PILOTEÉ PAR L'HORLOGE UNIQUE -->
+        <div id="pane-left" class="pane-viewport">
+          <div id="badge-left" class="pane-badge">🧬 Scène 3D : Jonction neuromusculaire &amp; Fibre</div>
+          <div id="left-canvas-host" class="canvas-host"></div>
+          <div id="left-labels-overlay" class="labels-overlay"></div>
+          <div class="sim-bar-left">
+            <button id="btn-pause" class="zoom-btn" onclick="togglePauseResume()" title="Pause / Reprendre">⏸</button>
+            <button id="btn-speed" class="zoom-btn" onclick="cycleSpeed()" title="Vitesse">⏱ 1×</button>
+            <button class="zoom-btn" onclick="resetSimulationToStart()" title="Retour au début">⏮</button>
+          </div>
+          <div class="pane-controls">
+            <button id="btn-labels" class="zoom-btn" onclick="toggleLabels()" title="Étiquettes">🏷️</button>
+            <button class="zoom-btn" onclick="zoomLeft(-0.55)" title="Zoomer">+</button>
+            <button class="zoom-btn" onclick="zoomLeft(0.55)" title="Dézoomer">−</button>
+            <button class="zoom-btn" onclick="resetLeftCam()" title="Réinitialiser caméra">⟲</button>
+          </div>
+        </div>
+
+        <!-- VUE DROITE : TABLEAU DE BORD 4 PISTES SYNCHRONISÉES -->
+        <div id="pane-right" class="pane-viewport">
+          <div id="badge-right" class="pane-badge">📊 4 Pistes synchronisées (Horloge commune 0–120 ms)</div>
+          <canvas id="tracks-canvas" class="plot-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- CONSOLE TEMPORELLE OBLIGATOIRE -->
+      <div class="lab-console">
+        <div class="console-top-row">
+          <div class="btn-group">
+            <button id="btn-trigger" class="cmd-btn start" onclick="triggerStimulation()">⚡ DÉCLENCHER LA STIMULATION</button>
+            <button id="btn-pause-main" class="cmd-btn pause" onclick="togglePauseResume()">⏸ Pause</button>
+            <button class="cmd-btn" onclick="slowerSpeed()">🐢 Ralentir</button>
+            <button class="cmd-btn" onclick="fasterSpeed()">🚀 Accélérer</button>
+            <button class="cmd-btn" onclick="resetSimulationToStart()">⏮ Début</button>
+            <button class="cmd-btn" onclick="triggerStimulation()">↺ Recommencer</button>
+          </div>
+          <div class="btn-group">
+            <button id="btn-view-both" class="cmd-btn active" onclick="setViewMode('both')">⏸ Double vue</button>
+            <button id="btn-view-left" class="cmd-btn" onclick="setViewMode('left')">◀ Scène 3D</button>
+            <button id="btn-view-right" class="cmd-btn" onclick="setViewMode('right')">▶ 4 Pistes</button>
+          </div>
+        </div>
+
+        <div id="console-sub-panel" class="stim-panel"></div>
+      </div>
+    </section>
+
+    <!-- Onglet 1 : APPRENDRE -->
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+      <div id="activities-container" class="activity-card"></div>
+    </section>
+
+    <!-- Onglet 2 : QUESTIONS -->
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 3 : JEUX -->
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 4 : TRACE ÉCRITE -->
+    <section id="view-notes" class="view-panel">
+      <div class="notes-hero">
+        <h2>📘 TRACE ÉCRITE — PLAQUE MOTRICE &amp; COUPLAGE EXCITATION-CONTRACTION</h2>
+        <p>Synthèse construite à partir de l'expérience synchronisée (valeurs temporelles illustratives du modèle)</p>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">I. La plaque motrice (jonction neuromusculaire)</div>
+        <div class="fiche-body">
+          <ul>
+            <li>Synapse chimique reliant un <strong>neurone moteur</strong> au <strong>sarcolemme</strong> plissé d'une fibre musculaire.</li>
+            <li><strong>Transmission :</strong> PA nerveux → ouverture des canaux <strong>Ca²⁺</strong> présynaptiques → libération d'<strong>acétylcholine (ACh)</strong> → fixation sur les <strong>récepteurs nicotiniques</strong> → naissance du <strong>PPM</strong> puis du <strong>PA musculaire (PAM)</strong>.</li>
+            <li><strong>Arrêt du signal :</strong> dégradation de l'ACh dans la fente synaptique par l'<strong>acétylcholinestérase (AChE)</strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">II. Phénomène électrique et couplage excitation-contraction</div>
+        <div class="fiche-body">
+          <ul>
+            <li>Le <strong>PPM</strong> (dépolarisation locale) déclenche, dès le seuil atteint, le <strong>PAM</strong> qui se propage le long du <strong>sarcolemme</strong> et dans les <strong>tubules T</strong>.</li>
+            <li>Cette onde électrique provoque la libération de <strong>Ca²⁺</strong> par le <strong>réticulum sarcoplasmique</strong> (couplage excitation-contraction).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-pink">
+        <div class="fiche-title">III. Phénomène mécanique et relation temporelle</div>
+        <div class="fiche-body">
+          <ul>
+            <li>Le <strong>Ca²⁺</strong> se fixe sur la <strong>troponine</strong>, déplace la <strong>tropomyosine</strong> et permet le glissement actine-myosine grâce à l'<strong>ATP</strong> (contraction du sarcomère).</li>
+            <li>Le phénomène électrique <strong>précède toujours</strong> la contraction mécanique (délai lié à la libération du Ca²⁺ et à la formation des ponts).</li>
+            <li>La <strong>relaxation</strong> résulte de la recapture active du <strong>Ca²⁺</strong> par le réticulum sarcoplasmique.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">IV. Secousse musculaire et tétanos</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Secousse isolée :</strong> réponse à un stimulus unique, dont l'amplitude augmente avec l'<strong>intensité</strong> jusqu'au plateau de recrutement.</li>
+            <li><strong>Tétanos imparfait :</strong> à fréquence moyenne, sommation des secousses avec relaxation partielle (courbe en dents de scie).</li>
+            <li><strong>Tétanos parfait :</strong> à haute fréquence, le <strong>Ca²⁺</strong> reste élevé et les secousses fusionnent en un <strong>plateau lisse maximal</strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <svg viewBox="0 0 740 120" style="width:100%; height:auto; background:#ffffff; border-radius:10px; border:1px solid #cbd5e1; margin-top:8px;">
+        <rect x="8" y="8" width="724" height="24" rx="6" fill="#0f293a"/>
+        <text x="370" y="24" text-anchor="middle" font-size="10.5" font-weight="900" fill="#ffffff">CHAÎNE CAUSALE : DU MESSAGE NERVEUX À LA CONTRACTION MUSCULAIRE</text>
+        <g font-size="9" font-weight="900" text-anchor="middle">
+          <rect x="14" y="46" width="88" height="44" rx="7" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+          <text x="58" y="65" fill="#92400e">Message</text><text x="58" y="78" fill="#92400e">nerveux</text>
+          <text x="111" y="71" fill="#0f293a" font-size="13">➔</text>
+
+          <rect x="120" y="46" width="88" height="44" rx="7" fill="#ffedd5" stroke="#ea580c" stroke-width="1.5"/>
+          <text x="164" y="65" fill="#9a3412">Plaque</text><text x="164" y="78" fill="#9a3412">motrice (ACh)</text>
+          <text x="217" y="71" fill="#0f293a" font-size="13">➔</text>
+
+          <rect x="226" y="46" width="88" height="44" rx="7" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+          <text x="270" y="65" fill="#0369a1">PA</text><text x="270" y="78" fill="#0369a1">musculaire</text>
+          <text x="323" y="71" fill="#0f293a" font-size="13">➔</text>
+
+          <rect x="332" y="46" width="82" height="44" rx="7" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/>
+          <text x="373" y="65" fill="#4c1d95">Tubules T</text><text x="373" y="78" fill="#4c1d95">(Sarcolemme)</text>
+          <text x="423" y="71" fill="#0f293a" font-size="13">➔</text>
+
+          <rect x="432" y="46" width="88" height="44" rx="7" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+          <text x="476" y="65" fill="#14532d">Libération</text><text x="476" y="78" fill="#14532d">de Ca²⁺ (RS)</text>
+          <text x="529" y="71" fill="#0f293a" font-size="13">➔</text>
+
+          <rect x="538" y="46" width="88" height="44" rx="7" fill="#fae8ff" stroke="#a21caf" stroke-width="1.5"/>
+          <text x="582" y="65" fill="#701a75">Activation</text><text x="582" y="78" fill="#701a75">myofilaments</text>
+          <text x="635" y="71" fill="#0f293a" font-size="13">➔</text>
+
+          <rect x="644" y="46" width="84" height="44" rx="7" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.5"/>
+          <text x="686" y="65" fill="#881337">Contraction</text><text x="686" y="78" fill="#881337">musculaire</text>
+        </g>
+      </svg>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier la trace écrite</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Imprimer / PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')"><span class="ico">🟢</span><span>Apprendre</span></button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')"><span class="ico">🔵</span><span>Questions</span></button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')"><span class="ico">🟠</span><span>Jeux</span></button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')"><span class="ico">🔴</span><span>Trace écrite</span></button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. MODÈLE PHYSIOLOGIQUE TEMPOREL UNIQUE (0 à 120 ms)
+  // =========================================================================
+  const SIM_DURATION_MS = 120;
+  function getSimDurationMs() {
+    return state.currentActivity === 2 ? 300 : SIM_DURATION_MS;
+  }
+
+  function getAct3StimTimes() {
+    if (state.tetFreqHz <= 4) return [20]; // Secousse isolée
+    const period = 1000 / state.tetFreqHz;
+    const times = [];
+    for (let t = 20; t <= 240; t += period) times.push(t);
+    return times;
+  }
+
+  function getAct3RecruitFactor() {
+    if (state.tetIntensityV < 1.2) return 0;
+    return Math.min(1.0, Math.pow((state.tetIntensityV - 1.2) / 3.8, 0.75));
+  }
+
+  const STRUCTURES_INFO = {
+    axon: { name: "Neurone moteur & Axone", desc: "Propage le potentiel d'action nerveux jusqu'à l'arborisation terminale." },
+    bouton: { name: "Bouton synaptique & Canaux Ca²⁺", desc: "L'arrivée du PA nerveux ouvre les canaux Ca²⁺ voltage-dépendants, provoquant l'entrée de Ca²⁺." },
+    vesicles: { name: "Vésicules d'acétylcholine (ACh)", desc: "Fusionnent avec la membrane présynaptique sous l'effet du Ca²⁺ pour libérer l'ACh par exocytose." },
+    cleft: { name: "Fente synaptique & Acétylcholinestérase", desc: "Espace séparant le neurone de la fibre ; l'AChE y dégrade rapidement l'ACh pour stopper le signal." },
+    receptors: { name: "Replis jonctionnels & Récepteurs nicotiniques", desc: "Portent les récepteurs-canaux à l'ACh dont l'ouverture génère le potentiel de plaque motrice (PPM)." },
+    sarcolemma: { name: "Sarcolemme & Tubules T", desc: "Conduisent le potentiel d'action musculaire (PAM) de la surface vers l'intérieur de la fibre." },
+    sr: { name: "Réticulum sarcoplasmique (Ca²⁺)", desc: "Libère massivement le Ca²⁺ dans le sarcoplasme lors du couplage excitation-contraction, puis le repompe lors de la relaxation." },
+    sarcomere: { name: "Myofibrilles & Sarcomères (Actine / Myosine)", desc: "Le Ca²⁺ déplace la troponine/tropomyosine ; avec l'ATP, les têtes de myosine font glisser l'actine." }
+  };
+
+  // État global piloté par une HORLOGE UNIQUE (state.simTimeMs)
+  const state = {
+    currentActivity: 0, // 0: Plaque motrice, 1: Relation électrique/mécanique, 2: Secousse & Tétanos
+    activeTab: "learn",
+    tetFreqHz: 15, // 2 Hz (secousse), 15 Hz (tétanos imparfait), 45 Hz (tétanos parfait)
+    tetIntensityV: 4.5, // 0 à 6 V (seuil 1.2 V)
+    viewMode: "both",
+    soundEnabled: true,
+    showLabels: true,
+    autoPlay: false,
+
+    // Horloge centrale unique (0..120 ms)
+    simTimeMs: 0,
+    simRunning: false,
+    simPaused: false,
+    speedIdx: 1,
+    speeds: [0.2, 0.5, 1.0, 2.0], // vitesses en temps réel ralenti/accéléré
+
+    // Visibilité des 4 pistes du tableau de bord
+    trackVisible: [true, true, true, true],
+    selectedStruct: null,
+    camFocus: "global", // "global" | "nmj" | "sarcomere"
+
+    // Pédagogie d'investigation
+    learnInputs: {},
+    learnHints: {},
+    learnChecked: {},
+    act2AnalysisInputs: {},
+    act2AnalysisChecked: false,
+
+    // Questions (26) & Jeux (5)
+    quizIdx: 0,
+    quizPosByAct: { 0: 0, 1: 0, 2: 0 },
+    quizAnswers: {},
+    quizOrders: {},
+    gameIdx: 0,
+    gameScore: 0,
+    gameCompleted: {},
+    game1Slots: {},
+    game2Order: [3, 0, 5, 1, 4, 2],
+    game3Choices: {},
+    game4Order: [2, 0, 4, 1, 3],
+    game5Choices: {},
+
+    leftCam: {
+      yaw: -0.35, pitch: 0.22, dist: 5.5, panX: 0, panY: 0,
+      targetYaw: -0.35, targetPitch: 0.22, targetDist: 5.5, targetPanX: 0, targetPanY: 0,
+      velYaw: 0, velPitch: 0, dragging: false, panDragging: false, px: 0, py: 0
+    }
+  };
+
+  // Fonctions mathématiques continues du modèle physiologique en fonction de t (ms)
+  function evalNeuronPA(t) {
+    if (state.currentActivity === 2) {
+      if (state.tetIntensityV < 1.2) return -70;
+      const stims = getAct3StimTimes();
+      let best = -70;
+      for (const s of stims) {
+        const dt = t - (s + 4);
+        if (Math.abs(dt) < 6) {
+          const val = -70 + 100 * Math.exp(-Math.pow(dt / 1.4, 2));
+          if (val > best) best = val;
+        }
+      }
+      return best;
+    }
+    // PA nerveux : pic à 7.5 ms (+30 mV), arrivée au bouton à 10 ms
+    const dt = t - 7.5;
+    if (t < 4 || t > 14) return -70;
+    if (dt < 0) return -70 + 100 * Math.exp(-Math.pow(dt / 1.4, 2));
+    return -70 + 100 * Math.exp(-Math.pow(dt / 1.6, 2)) - 12 * Math.exp(-Math.pow((t - 10.5) / 1.8, 2));
+  }
+
+  function evalMuscleElectric(t) {
+    if (state.currentActivity === 2) {
+      const rf = getAct3RecruitFactor();
+      if (rf === 0) return { totalMv: -70, ppmMv: -70 };
+      const stims = getAct3StimTimes();
+      let best = -70;
+      for (const s of stims) {
+        const d = t - (s + 14);
+        if (Math.abs(d) < 7) {
+          const val = -70 + 98 * Math.exp(-Math.pow(d / 1.4, 2));
+          if (val > best) best = val;
+        }
+      }
+      return { totalMv: best, ppmMv: -70 };
+    }
+    // PPM local gradué débute à 14 ms (-70 -> -50 mV), PAM déclenché à 17.5 ms (pic +30 mV à 19 ms)
+    let ppm = 0;
+    if (t >= 13.5 && t <= 36) {
+      const u = (t - 13.5);
+      ppm = 24 * (u / 4.5) * Math.exp(1 - u / 4.5);
+    }
+    let pam = 0;
+    if (t >= 16.5 && t <= 26) {
+      const d = t - 19.0;
+      pam = 95 * Math.exp(-Math.pow(d / 1.35, 2)) - 10 * Math.exp(-Math.pow((t - 21.8) / 1.6, 2));
+    }
+    return {
+      totalMv: Math.max(-82, Math.min(35, -70 + ppm + pam)),
+      ppmMv: -70 + ppm
+    };
+  }
+
+  function evalCaCytosol(t) {
+    if (state.currentActivity === 2) {
+      const rf = getAct3RecruitFactor();
+      if (rf === 0) return 0.05;
+      const stims = getAct3StimTimes();
+      let sum = 0;
+      for (const s of stims) {
+        const dt = t - (s + 16);
+        if (dt > 0) {
+          const pulse = (1 - Math.exp(-dt / 5)) * Math.exp(-Math.max(0, dt - 8) / 36);
+          sum += pulse * 0.65;
+        }
+      }
+      return Math.min(1.0, 0.05 + 0.95 * Math.min(1.0, sum) * (0.45 + 0.55 * rf));
+    }
+    // Libération par le RS à partir de 21 ms (après PAM dans tubules T), pic à ~38 ms, recapture jusqu'à 115 ms
+    if (t < 20.5) return 0.05;
+    const dt = t - 20.5;
+    const rise = 1 - Math.exp(-dt / 6.5);
+    const decay = Math.exp(-Math.max(0, dt - 12) / 26);
+    return Math.min(1.0, 0.05 + 0.95 * rise * (dt > 12 ? decay : 1));
+  }
+
+  function evalMechanical(t) {
+    if (state.currentActivity === 2) {
+      const rf = getAct3RecruitFactor();
+      if (rf === 0) return 0;
+      const stims = getAct3StimTimes();
+      let sum = 0;
+      for (const s of stims) {
+        const dt = t - (s + 21);
+        if (dt > 0) {
+          const tau = 24;
+          const raw = Math.pow(dt / tau, 2.1) * Math.exp(2.1 * (1 - dt / tau));
+          sum += raw * 0.42;
+        }
+      }
+      return Math.min(100, 100 * Math.min(1.0, sum) * rf);
+    }
+    // Délai excitation-contraction : début à 26 ms (strictement après PA et Ca2+), pic à 56 ms, relaxation jusqu'à 118 ms
+    if (t < 26) return 0;
+    const dt = t - 26;
+    const tau = 28;
+    const raw = Math.pow(dt / tau, 2.3) * Math.exp(2.3 * (1 - dt / tau));
+    return Math.max(0, Math.min(100, 100 * raw));
+  }
+
+  function getActivePhaseDescription(t) {
+    if (state.currentActivity === 2) {
+      if (state.tetIntensityV < 1.2) return "Intensité sous-liminaire (< 1,2 V) : aucune réponse musculaire.";
+      if (state.tetFreqHz <= 4) return "Secousse musculaire isolée : un stimulus unique produit une contraction suivie d'une relaxation complète.";
+      if (state.tetFreqHz < 30) return "Tétanos imparfait (incomplet) : les stimuli rapprochés provoquent une sommation avec oscillations (relaxation partielle entre les chocs).";
+      return "Tétanos parfait (complet) : à haute fréquence, le Ca²⁺ reste élevé et les secousses fusionnent en un plateau lisse maximal.";
+    }
+    if (t < 4) return "Repos : potentiel de membrane à -70 mV, vésicules d'ACh en réserve, sarcomère relâché.";
+    if (t < 10.5) return "⚡ 4–10 ms : Propagation du potentiel d'action nerveux le long de l'axone jusqu'au bouton synaptique.";
+    if (t < 14) return "🟢 10–14 ms : Ouverture des canaux Ca²⁺ présynaptiques, entrée de Ca²⁺ et exocytose d'ACh dans la fente.";
+    if (t < 17.5) return "🟣 14–17.5 ms : Fixation de l'ACh sur les récepteurs nicotiniques ➔ naissance du potentiel de plaque motrice (PPM).";
+    if (t < 21.5) return "⚡ 17.5–21.5 ms : Seuil atteint ➔ Potentiel d'action musculaire (PAM) propagé sur le sarcolemme et les tubules T.";
+    if (t < 26) return "🟢 21.5–26 ms : Couplage excitation-contraction ➔ libération massive de Ca²⁺ par le réticulum sarcoplasmique (pas encore de force !).";
+    if (t < 58) return "💪 26–58 ms : Fixation du Ca²⁺ sur la troponine, glissement actine-myosine (ATP) ➔ montée de la tension et raccourcissement.";
+    return "🔄 58–120 ms : Dégradation de l'ACh par l'AChE, recapture active du Ca²⁺ par le RS ➔ relaxation musculaire.";
+  }
+
+  // =========================================================================
+  // 2. AUDIO & UTILITAIRES INTERFACE
+  // =========================================================================
+  let audioCtx = null;
+  function playTone(freq, dur = 0.08, type = "sine", vol = 0.035) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
+  function playClick() { playTone(460, 0.05, "triangle", 0.035); }
+  function playSuccess() { playTone(523.25, 0.10, "triangle", 0.05); setTimeout(() => playTone(659.25, 0.13, "triangle", 0.05), 85); }
+  function playError() { playTone(210, 0.15, "sawtooth", 0.04); }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  function toggleLabels() {
+    playClick();
+    state.showLabels = !state.showLabels;
+    document.getElementById("btn-labels").classList.toggle("active", state.showLabels);
+    if (!state.showLabels) document.getElementById("left-labels-overlay").innerHTML = "";
+  }
+
+  function toggleAutoPlay() {
+    playClick();
+    state.autoPlay = !state.autoPlay;
+    const btn = document.getElementById("btn-auto");
+    btn.textContent = state.autoPlay ? "⏸ Pause" : "▶ Auto";
+    btn.classList.toggle("active", state.autoPlay);
+    if (state.autoPlay && !state.simRunning) triggerStimulation();
+  }
+
+  function isFullScreenActive() {
+    return Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.documentElement.classList.contains("is-fullscreen"));
+  }
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active);
+    document.body.classList.toggle("is-fullscreen", active);
+    document.getElementById("btn-fullscreen").textContent = active ? "🗗" : "⛶";
+    setTimeout(handleResize, 60);
+  }
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) try { req.call(root).catch(() => {}); } catch (e) {}
+      root.classList.add("is-fullscreen"); document.body.classList.add("is-fullscreen"); syncFullScreenUI();
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && document.fullscreenElement) try { exit.call(document).catch(() => {}); } catch (e) {}
+      root.classList.remove("is-fullscreen"); document.body.classList.remove("is-fullscreen"); syncFullScreenUI();
+    }
+  }
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg; t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2200);
+  }
+
+  function getShuffledOrder(cache, key, len) {
+    if (!cache[key] || cache[key].length !== len) {
+      const arr = Array.from({ length: len }, (_, i) => i);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      cache[key] = arr;
+    }
+    return cache[key];
+  }
+
+  // =========================================================================
+  // 3. SCÈNE ANATOMIQUE 3D COMPLÈTE (PILOTÉE PAR state.simTimeMs)
+  // =========================================================================
+  let leftScene, leftCamera, leftRenderer, leftRaycaster, leftPointerNDC;
+  let leftPickables = [];
+
+  // Objets 3D pilotés par state.simTimeMs
+  let axonPulse, preCaIons = [], achVesicles = [], achMols = [], acheEnzymes = [], nicReceptors = [];
+  let sarcolemmaPulse, tTubulePulse, srSac, srCaIons = [];
+  let sarcoZLeft, sarcoZRight, sarcoActinL, sarcoActinR, sarcoMyosinHeads = [];
+
+  function registerPick(mesh, key) {
+    mesh.userData.pickKey = key;
+    leftPickables.push(mesh);
+  }
+
+  function buildLeftScene() {
+    const host = document.getElementById("left-canvas-host");
+    const w = host.clientWidth || 380, h = host.clientHeight || 380;
+    leftScene = new THREE.Scene();
+    leftCamera = new THREE.PerspectiveCamera(38, w / h, 0.1, 100);
+    leftRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    leftRenderer.setSize(w, h);
+    leftRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    host.appendChild(leftRenderer.domElement);
+    leftRaycaster = new THREE.Raycaster();
+    leftPointerNDC = new THREE.Vector2();
+
+    leftScene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.45));
+    const dl = new THREE.DirectionalLight(0xffffff, 1.7);
+    dl.position.set(4, 7, 6);
+    leftScene.add(dl);
+
+    // 1. Neurone moteur & Axone (en haut)
+    const axonTube = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.22, 1.15, 20),
+      new THREE.MeshPhysicalMaterial({ color: 0xfde047, roughness: 0.35 })
+    );
+    axonTube.position.set(-0.35, 1.45, 0);
+    registerPick(axonTube, "axon");
+    leftScene.add(axonTube);
+
+    axonPulse = new THREE.Mesh(
+      new THREE.SphereGeometry(0.24, 16, 14),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
+    axonPulse.visible = false;
+    leftScene.add(axonPulse);
+
+    // 2. Bouton synaptique + Canaux Ca2+ présynaptiques
+    const bouton = new THREE.Mesh(
+      new THREE.SphereGeometry(0.75, 24, 20),
+      new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.65, roughness: 0.3 })
+    );
+    bouton.scale.set(1.35, 0.55, 0.9);
+    bouton.position.set(-0.35, 0.78, 0);
+    registerPick(bouton, "bouton");
+    leftScene.add(bouton);
+
+    for (let i = 0; i < 4; i++) {
+      const ca = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
+      ca.userData.idx = i;
+      leftScene.add(ca);
+      preCaIons.push(ca);
+    }
+
+    // 3. Vésicules d'acétylcholine
+    for (let i = 0; i < 5; i++) {
+      const ves = new THREE.Mesh(
+        new THREE.SphereGeometry(0.095, 14, 12),
+        new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.4 })
+      );
+      ves.userData.base = new THREE.Vector3(-0.78 + i * 0.21, 0.68 + (i % 2) * 0.12, 0.08);
+      ves.position.copy(ves.userData.base);
+      registerPick(ves, "vesicles");
+      leftScene.add(ves);
+      achVesicles.push(ves);
+    }
+
+    // 4. Fente synaptique : Molécules d'ACh + Acétylcholinestérase (AChE)
+    for (let i = 0; i < 12; i++) {
+      const ach = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+      ach.userData.idx = i;
+      leftScene.add(ach);
+      achMols.push(ach);
+    }
+    [-0.75, -0.35, 0.05].forEach(ex => {
+      const ache = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.065, 0),
+        new THREE.MeshPhysicalMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.35 })
+      );
+      ache.position.set(ex, 0.26, 0.18);
+      registerPick(ache, "cleft");
+      leftScene.add(ache);
+      acheEnzymes.push(ache);
+    });
+
+    // 5. Sarcolemme + Replis jonctionnels + Récepteurs nicotiniques
+    const sarcolemma = new THREE.Mesh(
+      new THREE.BoxGeometry(3.4, 0.14, 1.4),
+      new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72, roughness: 0.3 })
+    );
+    sarcolemma.position.set(0.1, 0.04, 0);
+    registerPick(sarcolemma, "sarcolemma");
+    leftScene.add(sarcolemma);
+
+    sarcolemmaPulse = new THREE.Mesh(
+      new THREE.SphereGeometry(0.16, 14, 12),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a })
+    );
+    sarcolemmaPulse.visible = false;
+    leftScene.add(sarcolemmaPulse);
+
+    for (let r = -2; r <= 2; r++) {
+      const rec = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.06, 0.06, 0.15, 12),
+        new THREE.MeshPhysicalMaterial({ color: 0xc084fc, emissive: 0x7c3aed, emissiveIntensity: 0.45 })
+      );
+      rec.position.set(-0.35 + r * 0.24, 0.13, 0.1);
+      registerPick(rec, "receptors");
+      leftScene.add(rec);
+      nicReceptors.push(rec);
+    }
+
+    // 6. Tubule T (invagination du sarcolemme) + Réticulum sarcoplasmique (RS)
+    const tTubule = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.075, 0.075, 1.05, 14),
+      new THREE.MeshPhysicalMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.4 })
+    );
+    tTubule.position.set(1.15, -0.45, 0.15);
+    registerPick(tTubule, "sarcolemma");
+    leftScene.add(tTubule);
+
+    tTubulePulse = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+    tTubulePulse.visible = false;
+    leftScene.add(tTubulePulse);
+
+    srSac = new THREE.Mesh(
+      new THREE.BoxGeometry(1.15, 0.34, 0.75),
+      new THREE.MeshPhysicalMaterial({ color: 0x16a34a, emissive: 0x15803d, emissiveIntensity: 0.3, transparent: true, opacity: 0.78 })
+    );
+    srSac.position.set(0.35, -0.42, 0.18);
+    registerPick(srSac, "sr");
+    leftScene.add(srSac);
+
+    for (let i = 0; i < 14; i++) {
+      const ca = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
+      ca.userData.idx = i;
+      leftScene.add(ca);
+      srCaIons.push(ca);
+    }
+
+    // 7. Myofibrille / Sarcomère (en bas, actine + myosine + stries Z)
+    const zMat = new THREE.MeshPhysicalMaterial({ color: 0xfde047, emissive: 0xca8a04, emissiveIntensity: 0.35 });
+    const thinMat = new THREE.MeshPhysicalMaterial({ color: 0x38bdf8 });
+    const thickMat = new THREE.MeshPhysicalMaterial({ color: 0xff3b5c, emissive: 0xdc2626, emissiveIntensity: 0.3 });
+
+    const zGeo = new THREE.BoxGeometry(0.06, 0.72, 0.55);
+    sarcoZLeft = new THREE.Mesh(zGeo, zMat);
+    sarcoZLeft.position.set(-1.35, -1.08, 0);
+    registerPick(sarcoZLeft, "sarcomere");
+    leftScene.add(sarcoZLeft);
+
+    sarcoZRight = new THREE.Mesh(zGeo, zMat);
+    sarcoZRight.position.set(1.35, -1.08, 0);
+    registerPick(sarcoZRight, "sarcomere");
+    leftScene.add(sarcoZRight);
+
+    sarcoActinL = new THREE.Group();
+    sarcoActinR = new THREE.Group();
+    [-0.18, 0.18].forEach(ay => {
+      const aL = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.05, 10), thinMat);
+      aL.rotation.z = Math.PI / 2; aL.position.set(0.525, ay, 0);
+      registerPick(aL, "sarcomere");
+      sarcoActinL.add(aL);
+
+      const aR = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.05, 10), thinMat);
+      aR.rotation.z = Math.PI / 2; aR.position.set(-0.525, ay, 0);
+      registerPick(aR, "sarcomere");
+      sarcoActinR.add(aR);
+    });
+    sarcoActinL.position.set(-1.35, -1.08, 0);
+    sarcoActinR.position.set(1.35, -1.08, 0);
+    leftScene.add(sarcoActinL);
+    leftScene.add(sarcoActinR);
+
+    const thickRod = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.45, 14), thickMat);
+    thickRod.rotation.z = Math.PI / 2;
+    thickRod.position.set(0, -1.08, 0);
+    registerPick(thickRod, "sarcomere");
+    leftScene.add(thickRod);
+
+    [-0.45, -0.25, 0.25, 0.45].forEach(hx => {
+      const hd = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
+      hd.position.set(hx, -1.00, 0);
+      leftScene.add(hd);
+      sarcoMyosinHeads.push(hd);
+    });
+
+    host.addEventListener("pointerup", e => {
+      const rect = host.getBoundingClientRect();
+      leftPointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      leftPointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      leftRaycaster.setFromCamera(leftPointerNDC, leftCamera);
+      const hits = leftRaycaster.intersectObjects(leftPickables, false);
+      if (hits.length > 0 && hits[0].object.userData.pickKey) {
+        selectStructure(hits[0].object.userData.pickKey);
+      }
+    });
+  }
+
+  function selectStructure(key) {
+    playClick();
+    state.selectedStruct = key;
+    renderConsoleSubPanel();
+  }
+
+  // =========================================================================
+  // 4. MISE À JOUR SYNCHRONISÉE DE LA SCÈNE 3D SELON state.simTimeMs
+  // =========================================================================
+  function update3DFromClock(t) {
+    // 1. Propagation PA nerveux (4 -> 10.5 ms)
+    if (t >= 4 && t <= 10.5) {
+      axonPulse.visible = true;
+      const frac = (t - 4) / 6.5;
+      axonPulse.position.set(-0.35, 1.95 - frac * 1.15, 0);
+    } else {
+      axonPulse.visible = false;
+    }
+
+    // 2. Entrée Ca2+ présynaptique (10 -> 15 ms)
+    preCaIons.forEach(ca => {
+      if (t >= 10 && t <= 16) {
+        ca.visible = true;
+        const f = Math.min(1, (t - 10) / 4);
+        const side = ca.userData.idx % 2 === 0 ? -1 : 1;
+        ca.position.set(-0.35 + side * (1.15 - f * 0.65), 0.78 - (ca.userData.idx > 1 ? 0.1 : 0), 0.15);
+      } else {
+        ca.visible = false;
+      }
+    });
+
+    // 3. Exocytose vésicules (11.5 -> 16 ms)
+    const vesDrop = (t >= 11.5 && t <= 18) ? Math.min(1, (t - 11.5) / 3) * 0.18 : 0;
+    achVesicles.forEach(v => { v.position.y = v.userData.base.y - vesDrop; });
+
+    // 4. Diffusion ACh dans fente (12.5 -> 24 ms) puis dégradation par AChE (20 -> 30 ms)
+    achMols.forEach(m => {
+      if (t >= 12.5 && t <= 28) {
+        m.visible = true;
+        const f = Math.min(1, (t - 12.5) / 3.5);
+        const idx = m.userData.idx;
+        const x = -0.82 + (idx % 6) * 0.19;
+        const y = 0.52 - f * 0.34 - Math.floor(idx / 6) * 0.05;
+        m.position.set(x, y, 0.12);
+        m.scale.setScalar(t > 21 ? Math.max(0.1, 1 - (t - 21) / 7) : 1);
+      } else {
+        m.visible = false;
+      }
+    });
+
+    // Activation visuelle des récepteurs nicotiniques (14 -> 22 ms)
+    const recActive = (t >= 14 && t <= 22);
+    nicReceptors.forEach(r => {
+      r.material.emissiveIntensity = recActive ? 1.15 : 0.45;
+      r.scale.set(recActive ? 1.25 : 1, 1, recActive ? 1.25 : 1);
+    });
+
+    // 5. Propagation PA musculaire sur sarcolemme (17 -> 21 ms) & Tubule T (19 -> 23 ms)
+    if (t >= 17 && t <= 21) {
+      sarcolemmaPulse.visible = true;
+      const f = (t - 17) / 4;
+      sarcolemmaPulse.position.set(-0.35 + f * 1.50, 0.04, 0.22);
+    } else {
+      sarcolemmaPulse.visible = false;
+    }
+
+    if (t >= 19 && t <= 23.5) {
+      tTubulePulse.visible = true;
+      const f = (t - 19) / 4.5;
+      tTubulePulse.position.set(1.15, 0.04 - f * 0.92, 0.22);
+    } else {
+      tTubulePulse.visible = false;
+    }
+
+    // 5b. En Activité 3 (multi-stimulations), faire pulser l'axone à chaque stimulus
+    if (state.currentActivity === 2 && state.tetIntensityV >= 1.2) {
+      const stims = getAct3StimTimes();
+      for (const s of stims) {
+        if (t >= s && t <= s + 8) {
+          axonPulse.visible = true;
+          axonPulse.position.set(-0.35, 1.95 - ((t - s) / 8) * 1.15, 0);
+        }
+      }
+    }
+
+    // 6. Libération et recapture de Ca2+ par le Réticulum sarcoplasmique (evalCaCytosol)
+    const caLevel = evalCaCytosol(t);
+    srSac.material.emissiveIntensity = 0.25 + caLevel * 0.7;
+    srCaIons.forEach(ca => {
+      const idx = ca.userData.idx;
+      if (caLevel > 0.08) {
+        ca.visible = true;
+        const spread = caLevel;
+        ca.position.set(-0.85 + (idx % 7) * 0.28, -0.45 - spread * (0.45 + Math.floor(idx / 7) * 0.18), 0.15);
+      } else {
+        ca.visible = false;
+      }
+    });
+
+    // 7. Contraction & relaxation du sarcomère (evalMechanical)
+    const mech = evalMechanical(t) / 100;
+    const zX = 1.35 - mech * 0.36;
+    sarcoZLeft.position.x = -zX;
+    sarcoZRight.position.x = zX;
+    sarcoActinL.position.x = -zX;
+    sarcoActinR.position.x = zX;
+    sarcoMyosinHeads.forEach(hd => {
+      hd.position.y = -1.00 - mech * 0.04;
+    });
+  }
+
+  // =========================================================================
+  // 5. TABLEAU DE BORD 4 PISTES SYNCHRONISÉES (Canvas 2D HiDPI)
+  // =========================================================================
+  function draw4TracksDashboard() {
+    const c = document.getElementById("tracks-canvas");
+    if (!c) return;
+    const parent = c.parentElement;
+    if (c.width !== parent.clientWidth || c.height !== parent.clientHeight) {
+      c.width = parent.clientWidth || 380;
+      c.height = parent.clientHeight || 420;
+    }
+    const ctx = c.getContext("2d");
+    const w = c.width, h = c.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#091322";
+    ctx.fillRect(0, 0, w, h);
+
+    const tracks = [
+      { id: 0, title: "1. Neurone moteur : PA nerveux (mV)", color: "#f59e0b", evalFn: t => (evalNeuronPA(t) + 80) / 120 },
+      { id: 1, title: "2. Fibre musculaire : PPM (pointillé) & PAM (trait plein)", color: "#38bdf8", evalFn: t => (evalMuscleElectric(t).totalMv + 85) / 125 },
+      { id: 2, title: "3. Calcium intracellulaire [Ca²⁺] sarcoplasmique", color: "#4ade80", evalFn: t => evalCaCytosol(t) },
+      { id: 3, title: "4. Réponse mécanique : Tension / Raccourcissement (%)", color: "#fb7185", evalFn: t => evalMechanical(t) / 105 }
+    ];
+
+    const visibleTracks = tracks.filter(tr => state.trackVisible[tr.id]);
+    const n = Math.max(1, visibleTracks.length);
+    const padL = 34, padR = 14, padT = 36, padB = 26;
+    const totalH = h - padT - padB;
+    const bandH = totalH / n;
+    const gw = w - padL - padR;
+
+    // Axe temporel commun en bas
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "bold 9.5px sans-serif";
+    ctx.textAlign = "center";
+    const durMs = getSimDurationMs(); const stepMs = durMs > 150 ? 50 : 20; for (let t = 0; t <= durMs; t += stepMs) {
+      const x = padL + (t / durMs) * gw;
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, h - padB); ctx.stroke();
+      ctx.fillText(`${t} ms`, x, h - 8);
+    }
+
+    visibleTracks.forEach((tr, idx) => {
+      const yTop = padT + idx * bandH + 6;
+      const yBot = padT + (idx + 1) * bandH - 8;
+      const plotH = Math.max(24, yBot - yTop - 14);
+
+      // Fond piste
+      ctx.fillStyle = "rgba(30, 58, 95, 0.35)";
+      ctx.fillRect(padL, yTop, gw, yBot - yTop);
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.3)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(padL, yTop, gw, yBot - yTop);
+
+      // Titre piste
+      ctx.fillStyle = tr.color;
+      ctx.font = "bold 10px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(tr.title, padL + 6, yTop + 12);
+
+      // Courbe PPM séparée en pointillé sur la piste 2
+      if (tr.id === 1 && state.simTimeMs > 13) {
+        ctx.strokeStyle = "#c084fc";
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        for (let t = 0; t <= state.simTimeMs; t += 0.5) {
+          const x = padL + (t / durMs) * gw;
+          const norm = (evalMuscleElectric(t).ppmMv + 85) / 125;
+          const y = yBot - norm * plotH;
+          if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Courbe principale tracée jusqu'à state.simTimeMs
+      ctx.strokeStyle = tr.color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      const maxT = Math.max(0.5, state.simTimeMs);
+      for (let t = 0; t <= maxT; t += 0.5) {
+        const x = padL + (t / durMs) * gw;
+        const norm = Math.max(0, Math.min(1, tr.evalFn(t)));
+        const y = yBot - norm * plotH;
+        if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    });
+
+    // Curseur temporel vertical commun
+    const curX = padL + (state.simTimeMs / durMs) * gw;
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(curX, padT); ctx.lineTo(curX, h - padB); ctx.stroke();
+
+    ctx.fillStyle = "#fde047";
+    ctx.font = "bold 10.5px sans-serif";
+    ctx.textAlign = curX > w - 70 ? "right" : "left";
+    ctx.fillText(`t = ${state.simTimeMs.toFixed(1)} ms`, curX + (curX > w - 70 ? -5 : 5), padT + 12);
+  }
+
+  // =========================================================================
+  // 6. CONTRÔLES TEMPORELS & NAVIGATION
+  // =========================================================================
+  function triggerStimulation() {
+    playClick();
+    state.simTimeMs = 0;
+    state.simRunning = true;
+    state.simPaused = false;
+    document.getElementById("btn-pause").textContent = "⏸";
+    document.getElementById("btn-pause-main").textContent = "⏸ Pause";
+  }
+
+  function togglePauseResume() {
+    playClick();
+    if (!state.simRunning && state.simTimeMs === 0) {
+      triggerStimulation();
+      return;
+    }
+    state.simPaused = !state.simPaused;
+    document.getElementById("btn-pause").textContent = state.simPaused ? "▶" : "⏸";
+    document.getElementById("btn-pause-main").textContent = state.simPaused ? "▶ Reprendre" : "⏸ Pause";
+  }
+
+  function resetSimulationToStart() {
+    playClick();
+    state.simTimeMs = 0;
+    state.simRunning = false;
+    state.simPaused = false;
+    document.getElementById("btn-pause").textContent = "⏸";
+    document.getElementById("btn-pause-main").textContent = "⏸ Pause";
+    renderConsoleSubPanel();
+  }
+
+  function slowerSpeed() {
+    playClick();
+    state.speedIdx = Math.max(0, state.speedIdx - 1);
+    document.getElementById("btn-speed").textContent = `⏱ ${state.speeds[state.speedIdx]}×`;
+  }
+  function fasterSpeed() {
+    playClick();
+    state.speedIdx = Math.min(state.speeds.length - 1, state.speedIdx + 1);
+    document.getElementById("btn-speed").textContent = `⏱ ${state.speeds[state.speedIdx]}×`;
+  }
+  function cycleSpeed() {
+    playClick();
+    state.speedIdx = (state.speedIdx + 1) % state.speeds.length;
+    document.getElementById("btn-speed").textContent = `⏱ ${state.speeds[state.speedIdx]}×`;
+  }
+
+  function scrubTime(ms) {
+    state.simTimeMs = Math.max(0, Math.min(getSimDurationMs(), parseFloat(ms)));
+    state.simRunning = false;
+    state.simPaused = true;
+    document.getElementById("btn-pause").textContent = "▶";
+    document.getElementById("btn-pause-main").textContent = "▶ Reprendre";
+    renderConsoleSubPanel();
+  }
+
+  function setCamFocus(mode) {
+    playClick();
+    state.camFocus = mode;
+    if (mode === "global") {
+      state.leftCam.targetDist = 5.5; state.leftCam.targetPanY = 0; state.leftCam.targetYaw = -0.35;
+    } else if (mode === "nmj") {
+      state.leftCam.targetDist = 3.2; state.leftCam.targetPanY = 0.55; state.leftCam.targetYaw = -0.15;
+    } else {
+      state.leftCam.targetDist = 3.4; state.leftCam.targetPanY = -0.75; state.leftCam.targetYaw = 0.0;
+    }
+    renderConsoleSubPanel();
+  }
+
+  function bindSmoothOrbit(hostId, camState) {
+    const host = document.getElementById(hostId);
+    if (!host) return;
+    host.addEventListener("pointerdown", e => { camState.dragging = true; camState.px = e.clientX; camState.py = e.clientY; });
+    window.addEventListener("pointermove", e => {
+      if (!camState.dragging) return;
+      const dx = e.clientX - camState.px, dy = e.clientY - camState.py;
+      camState.px = e.clientX; camState.py = e.clientY;
+      camState.velYaw = -dx * 0.0085; camState.velPitch = dy * 0.0075;
+      camState.targetYaw += camState.velYaw;
+      camState.targetPitch = Math.max(-1.4, Math.min(1.4, camState.targetPitch + camState.velPitch));
+    });
+    window.addEventListener("pointerup", () => { camState.dragging = false; });
+    host.addEventListener("wheel", e => {
+      e.preventDefault();
+      camState.targetDist = Math.max(2.2, Math.min(9.5, camState.targetDist + e.deltaY * 0.004));
+    }, { passive: false });
+  }
+
+  function updateCameraSmooth(cam, cState) {
+    if (!cState.dragging) {
+      cState.targetYaw += cState.velYaw;
+      cState.targetPitch = Math.max(-1.4, Math.min(1.4, cState.targetPitch + cState.velPitch));
+      cState.velYaw *= 0.88; cState.velPitch *= 0.88;
+    }
+    cState.yaw += (cState.targetYaw - cState.yaw) * 0.14;
+    cState.pitch += (cState.targetPitch - cState.pitch) * 0.14;
+    cState.dist += (cState.targetDist - cState.dist) * 0.14;
+    cState.panX += (cState.targetPanX - cState.panX) * 0.14;
+    cState.panY += (cState.targetPanY - cState.panY) * 0.14;
+
+    cam.position.x = cState.panX + Math.sin(cState.yaw) * Math.cos(cState.pitch) * cState.dist;
+    cam.position.y = cState.panY + Math.sin(cState.pitch) * cState.dist;
+    cam.position.z = Math.cos(cState.yaw) * Math.cos(cState.pitch) * cState.dist;
+    cam.lookAt(cState.panX, cState.panY, 0);
+  }
+
+  function zoomLeft(d) { playClick(); state.leftCam.targetDist = Math.max(2.2, Math.min(9.5, state.leftCam.targetDist + d)); }
+  function resetLeftCam() { setCamFocus("global"); }
+
+  function handleResize() {
+    const lHost = document.getElementById("left-canvas-host");
+    if (lHost && leftRenderer && leftCamera && lHost.clientWidth > 0) {
+      leftCamera.aspect = lHost.clientWidth / lHost.clientHeight;
+      leftCamera.updateProjectionMatrix();
+      leftRenderer.setSize(lHost.clientWidth, lHost.clientHeight);
+    }
+  }
+
+  function setViewMode(mode) {
+    playClick();
+    state.viewMode = mode;
+    const grid = document.getElementById("dual-stage-grid");
+    const pL = document.getElementById("pane-left"), pR = document.getElementById("pane-right");
+    document.getElementById("btn-view-both").classList.toggle("active", mode === "both");
+    document.getElementById("btn-view-left").classList.toggle("active", mode === "left");
+    document.getElementById("btn-view-right").classList.toggle("active", mode === "right");
+    if (mode === "both") { grid.classList.add("split-mode"); pL.style.display = "block"; pR.style.display = "block"; }
+    else if (mode === "left") { grid.classList.remove("split-mode"); pL.style.display = "block"; pR.style.display = "none"; }
+    else { grid.classList.remove("split-mode"); pL.style.display = "none"; pR.style.display = "block"; }
+    setTimeout(handleResize, 40);
+  }
+
+  function selectActivity(idx) {
+    playClick();
+    state.currentActivity = idx;
+    state.simTimeMs = 0;
+    state.simRunning = false;
+    state.simPaused = false;
+    syncAllUI();
+  }
+  function prevActivity() { selectActivity(Math.max(0, state.currentActivity - 1)); }
+  function nextActivity() { selectActivity(Math.min(2, state.currentActivity + 1)); }
+
+  const ACTIVITY_META = [
+    { tab: "1. Plaque motrice", title: "ACTIVITÉ 1 : ÉTAPES DU FONCTIONNEMENT DE LA PLAQUE MOTRICE" },
+    { tab: "2. Électrique ↔ Mécanique", title: "ACTIVITÉ 2 : RELATION ENTRE PHÉNOMÈNES ÉLECTRIQUES ET MÉCANIQUES" },
+    { tab: "3. Secousse & Tétanos", title: "ACTIVITÉ 3 : SECOUSSE MUSCULAIRE, TÉTANOS IMPARFAIT & TÉTANOS PARFAIT" }
+  ];
+
+  function renderSceneStrip() {
+    document.getElementById("scene-strip").innerHTML = ACTIVITY_META.map((m, idx) => `
+      <button class="scene-pill ${idx === state.currentActivity ? 'active' : ''} ${state.learnChecked[idx] ? 'done' : ''}" onclick="selectActivity(${idx})">
+        ${m.tab} ${state.learnChecked[idx] ? '✓' : ''}
+      </button>
+    `).join("");
+  }
+
+  function syncAllUI() {
+    const act = state.currentActivity;
+    document.getElementById("stage-title").textContent = ACTIVITY_META[act].title;
+    document.getElementById("btn-prev").disabled = (act === 0);
+    document.getElementById("btn-next").disabled = (act === 2);
+    document.getElementById("progress-fill").style.width = `${((act + 1) / 3) * 100}%`;
+    renderSceneStrip();
+    renderConsoleSubPanel();
+    if (state.activeTab === "learn") { renderLearnCard(); renderActivitiesCard(); }
+    else if (state.activeTab === "quiz") renderQuizCard();
+  }
+
+  function renderConsoleSubPanel() {
+    const panel = document.getElementById("console-sub-panel");
+    const sInfo = state.selectedStruct ? STRUCTURES_INFO[state.selectedStruct] : null;
+    const durMs = getSimDurationMs();
+    const act3Controls = state.currentActivity === 2 ? `
+      <div style="margin-bottom:8px; padding-bottom:8px; border-bottom:1px solid #e2e8f0;">
+        <div class="slider-header">
+          <span>⚡ Intensité : ${state.tetIntensityV.toFixed(1)} V • Fréquence : ${state.tetFreqHz} Hz</span>
+          <span style="color:#0284c7;">${state.tetIntensityV < 1.2 ? 'Sous-liminaire' : (state.tetFreqHz <= 4 ? 'Secousse isolée' : (state.tetFreqHz < 30 ? 'Tétanos imparfait' : 'Tétanos parfait'))}</span>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div>
+            <div style="font-size:0.7rem; font-weight:800; color:#475569;">Intensité (0–6 V)</div>
+            <input type="range" class="stim-slider" min="0" max="6" step="0.5" value="${state.tetIntensityV}" oninput="state.tetIntensityV=parseFloat(this.value); renderConsoleSubPanel();">
+          </div>
+          <div>
+            <div style="font-size:0.7rem; font-weight:800; color:#475569;">Fréquence (2–50 Hz)</div>
+            <input type="range" class="stim-slider" min="2" max="50" step="1" value="${state.tetFreqHz}" oninput="state.tetFreqHz=parseInt(this.value,10); renderConsoleSubPanel();">
+          </div>
+        </div>
+        <div class="laws-quick-row">
+          <button class="law-chip ${state.tetFreqHz<=4?'active':''}" onclick="state.tetFreqHz=2; state.tetIntensityV=4.5; playClick(); triggerStimulation();">Secousse isolée (2 Hz)</button>
+          <button class="law-chip ${state.tetFreqHz>4 && state.tetFreqHz<30?'active':''}" onclick="state.tetFreqHz=15; state.tetIntensityV=4.5; playClick(); triggerStimulation();">Tétanos imparfait (15 Hz)</button>
+          <button class="law-chip ${state.tetFreqHz>=30?'active':''}" onclick="state.tetFreqHz=45; state.tetIntensityV=4.5; playClick(); triggerStimulation();">Tétanos parfait (45 Hz)</button>
+        </div>
+      </div>
+    ` : "";
+
+    panel.innerHTML = `
+      <div>
+        ${act3Controls}
+        <div class="slider-header">
+          <span>⏱️ Curseur temporel commun : <strong>${state.simTimeMs.toFixed(1)} ms</strong> / ${durMs} ms</span>
+          <span>Vitesse : ${state.speeds[state.speedIdx]}×</span>
+        </div>
+        <input type="range" class="stim-slider" min="0" max="${durMs}" step="0.5" value="${state.simTimeMs}" oninput="scrubTime(this.value)">
+        <div class="laws-quick-row">
+          <button class="law-chip ${state.camFocus==='global'?'active':''}" onclick="setCamFocus('global')">👁️ Vue globale</button>
+          <button class="law-chip ${state.camFocus==='nmj'?'active':''}" onclick="setCamFocus('nmj')">🔍 Plaque motrice</button>
+          <button class="law-chip ${state.camFocus==='sarcomere'?'active':''}" onclick="setCamFocus('sarcomere')">🧬 Tubule T &amp; Sarcomère</button>
+          ${["P1", "P2", "P3", "P4"].map((lbl, i) => `
+            <button class="law-chip ${state.trackVisible[i]?'active':''}" onclick="state.trackVisible[${i}]=!state.trackVisible[${i}]; playClick(); renderConsoleSubPanel();">${lbl} ${state.trackVisible[i]?'✓':'✕'}</button>
+          `).join("")}
+        </div>
+      </div>
+      <div class="obs-readout">
+        ${sInfo ? `<strong>🔍 ${sInfo.name} :</strong> ${sInfo.desc}<br>` : ""}
+        <strong>📍 État à t = ${state.simTimeMs.toFixed(1)} ms :</strong> ${getActivePhaseDescription(state.simTimeMs)}
+      </div>
+    `;
+  }
+
+  function updateSyncedLabels() {
+    const ov = document.getElementById("left-labels-overlay");
+    if (!state.showLabels) { ov.innerHTML = ""; return; }
+    const host = document.getElementById("left-canvas-host");
+    const w = host.clientWidth || 380, h = host.clientHeight || 380;
+    const items = [
+      { key: "axon", pos: new THREE.Vector3(-0.35, 1.45, 0), dx: -55, dy: -10, cls: "amber", txt: "Neurone moteur" },
+      { key: "vesicles", pos: new THREE.Vector3(-0.35, 0.78, 0.2), dx: 65, dy: -16, cls: "blue", txt: "Bouton & Vésicules ACh" },
+      { key: "cleft", pos: new THREE.Vector3(-0.35, 0.30, 0.2), dx: -75, dy: 0, cls: "pink", txt: "Fente & AChE" },
+      { key: "receptors", pos: new THREE.Vector3(-0.35, 0.12, 0.2), dx: 70, dy: 14, cls: "purple", txt: "Récepteurs nicotiniques" },
+      { key: "sarcolemma", pos: new THREE.Vector3(1.15, -0.35, 0.2), dx: 35, dy: -12, cls: "blue", txt: "Sarcolemme & Tubule T" },
+      { key: "sr", pos: new THREE.Vector3(0.35, -0.42, 0.25), dx: -30, dy: -18, cls: "green", txt: "Réticulum (Ca²⁺)" },
+      { key: "sarcomere", pos: new THREE.Vector3(0, -1.08, 0.2), dx: 0, dy: 24, cls: "pink", txt: "Sarcomère (Actine/Myosine)" }
+    ];
+    let lines = "", tags = "";
+    items.forEach(it => {
+      const v = it.pos.clone().project(leftCamera);
+      if (v.z >= 1) return;
+      const px = (v.x * 0.5 + 0.5) * w, py = (-v.y * 0.5 + 0.5) * h;
+      const lx = Math.max(62, Math.min(w - 62, px + it.dx));
+      const ly = Math.max(36, Math.min(h - 44, py + it.dy));
+      lines += `<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#f8fafc" stroke-width="1.5" stroke-dasharray="4 2"/>`;
+      tags += `<div class="tag-3d ${it.cls} ${state.selectedStruct===it.key?'active-tag':''}" style="left:${lx.toFixed(1)}px; top:${ly.toFixed(1)}px;" onclick="selectStructure('${it.key}')">${it.txt}</div>`;
+    });
+    ov.innerHTML = `<svg class="tag-leader-svg">${lines}</svg>${tags}`;
+  }
+
+  // =========================================================================
+  // 7. ONGLET APPRENDRE (DÉMARCHE D'INVESTIGATION + ANALYSE DES COURBES)
+  // =========================================================================
+  const INQUIRY_DATA = [
+    {
+      phase: "ACTIVITÉ 1 • PLAQUE MOTRICE",
+      title: "Comment le message nerveux transmis par un neurone moteur provoque-t-il une réponse de la fibre musculaire ?",
+      situation: "Le neurone moteur et la fibre musculaire sont séparés par un espace (la fente synaptique). Comment l'information électrique franchit-elle cette fente ?",
+      protocol: "Clique sur « ⚡ DÉCLENCHER LA STIMULATION », zoome sur la plaque motrice, ralentis l'horloge ou déplace le curseur entre 4 et 22 ms pour observer les pistes 1 et 2.",
+      question: "Quelle suite exacte permet le passage du message nerveux à la fibre musculaire ?",
+      opts: [
+        "PA nerveux ➔ entrée de Ca²⁺ présynaptique ➔ libération d'ACh ➔ fixation sur récepteurs nicotiniques ➔ PPM puis PAM (et arrêt par l'AChE).",
+        "Le neurone injecte directement ses filaments de myosine dans le muscle."
+      ],
+      ok: 0,
+      hint1: "💡 Indice 1 : Observe les billes vertes (Ca²⁺) à t = 10 ms, puis les billes jaunes (ACh) dans la fente à t = 13 ms.",
+      hint2: "💡 Indice 2 : Sur la piste 2, repère la petite bosse pointillée (PPM) qui déclenche le grand pic bleu (PAM) quand le seuil est atteint.",
+      conclusion: "La plaque motrice est une synapse chimique : le PA nerveux déclenche l'exocytose d'ACh (via le Ca²⁺), générant un PPM puis un PAM. L'acétylcholinestérase interrompt ensuite le signal."
+    },
+    {
+      phase: "ACTIVITÉ 2 • RELATION ÉLECTRIQUE ↔ MÉCANIQUE",
+      title: "Comment un signal électrique sur la membrane d'une fibre musculaire provoque-t-il une contraction ?",
+      situation: "Sur les 4 pistes synchronisées, la courbe mécanique (piste 4) ne démarre pas en même temps que le potentiel d'action musculaire (piste 2).",
+      protocol: "Déplace le curseur temporel entre 17 ms et 60 ms. Compare l'instant du PAM (piste 2), la montée du Ca²⁺ (piste 3) et le début de la contraction (piste 4).",
+      question: "Pourquoi existe-t-il un décalage temporel entre le phénomène électrique (PAM) et la contraction mécanique ?",
+      opts: [
+        "Parce que le PAM doit se propager dans les tubules T, déclencher la libération de Ca²⁺ par le réticulum sarcoplasmique (piste 3), puis activer les ponts actine-myosine avant que la tension ne monte.",
+        "Parce que la contraction mécanique commence toujours avant le signal électrique."
+      ],
+      ok: 0,
+      hint1: "💡 Indice 1 : Regarde l'ordre chronologique des pistes : Piste 1 (4 ms) ➔ Piste 2 (14–19 ms) ➔ Piste 3 (21 ms) ➔ Piste 4 (26 ms).",
+      hint2: "💡 Indice 2 : Entre 21 ms et 26 ms, le Ca²⁺ est libéré dans le sarcoplasme (couplage excitation-contraction) avant le début de la montée mécanique.",
+      conclusion: "Le phénomène électrique (PAM propagé par les tubules T) précède toujours le phénomène mécanique : le Ca²⁺ libéré par le réticulum sarcoplasmique assure le couplage excitation-contraction, et sa recapture provoque la relaxation."
+    },
+    {
+      phase: "ACTIVITÉ 3 • SECOUSSE, TÉTANOS IMPARFAIT & PARFAIT",
+      title: "Comment la fréquence et l'intensité des stimulations transforment-elles la secousse musculaire en tétanos ?",
+      situation: "Dans l'organisme, un muscle ne produit pas qu'une seule secousse isolée : il reçoit des trains de potentiels d'action d'intensité et de fréquence variables.",
+      protocol: "Teste successivement les 3 boutons (Secousse isolée 2 Hz, Tétanos imparfait 15 Hz, Tétanos parfait 45 Hz), puis fais varier l'intensité (V). Observe les pistes 3 (Ca²⁺) et 4 (Mécanique).",
+      question: "Quelle différence distingue le tétanos imparfait du tétanos parfait ?",
+      opts: [
+        "Dans le tétanos imparfait (fréquence moyenne), une relaxation partielle persiste (courbe en dents de scie) ; dans le tétanos parfait (haute fréquence), les secousses fusionnent en un plateau lisse car le Ca²⁺ reste élevé.",
+        "Dans le tétanos parfait, l'amplitude tombe à zéro dès la deuxième stimulation."
+      ],
+      ok: 0,
+      hint1: "💡 Indice 1 : Compare l'aspect de la piste 4 à 15 Hz (oscillations) et à 45 Hz (plateau lisse) ; observe aussi le niveau de Ca²⁺ sur la piste 3.",
+      hint2: "💡 Indice 2 : Plus l'intensité (V) augmente au-dessus du seuil, plus de fibres sont recrutées (amplitude plus forte) ; plus la fréquence (Hz) augmente, plus les secousses fusionnent.",
+      conclusion: "Une stimulation unique donne une secousse isolée. Des stimulations répétées provoquent une sommation : tétanos imparfait (fusion incomplète avec oscillations) puis tétanos parfait (plateau lisse à haute fréquence, Ca²⁺ maintenu élevé)."
+    }
+  ];
+
+  function answerInquiry(actIdx, optIdx) {
+    state.learnInputs[actIdx] = optIdx;
+    if (optIdx === INQUIRY_DATA[actIdx].ok) { state.learnChecked[actIdx] = true; playSuccess(); }
+    else playError();
+    renderSceneStrip(); renderActivitiesCard();
+  }
+  function requestHint(actIdx) {
+    playClick(); state.learnHints[actIdx] = Math.min(2, (state.learnHints[actIdx] || 0) + 1);
+    renderActivitiesCard();
+  }
+
+  function renderLearnCard() {
+    const act = state.currentActivity, item = INQUIRY_DATA[act];
+    document.getElementById("learn-card").innerHTML = `
+      <span class="badge-phase">${item.phase} • Activité ${act + 1} / 3</span>
+      <h2 style="font-size:1rem; font-weight:900; color:#0f293a; margin-bottom:6px;">${item.title}</h2>
+      <div class="act-block act-pb" style="margin-bottom:0;"><span class="act-label">1. Situation-problème</span>${item.situation}</div>
+    `;
+  }
+
+  function renderActivitiesCard() {
+    const act = state.currentActivity, item = INQUIRY_DATA[act];
+    const hintLvl = state.learnHints[act] || 0, solved = Boolean(state.learnChecked[act]);
+    const picked = state.learnInputs[act];
+    document.getElementById("activities-container").innerHTML = `
+      <div style="background:#f1f5f9; border-bottom:1.5px solid #cbd5e1; padding:8px 12px; font-size:0.83rem; font-weight:900; color:#0f293a;">
+        🔬 Démarche d'investigation synchronisée
+      </div>
+      <div style="padding:11px 12px;">
+        <div class="act-block act-obs"><span class="act-label">2 &amp; 3. Manipulation &amp; Observation</span>${item.protocol}</div>
+        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:9px; padding:9px 11px; margin-bottom:8px;">
+          <span class="act-label">4. Interprétation (avant explication)</span>
+          <div style="font-weight:800; color:#0f293a; font-size:0.83rem; margin-bottom:7px;">❓ ${item.question}</div>
+          ${item.opts.map((opt, idx) => `
+            <button class="opt-btn ${picked===idx ? (idx===item.ok?'ok':'ko') : ''}" style="padding:8px 10px; font-size:0.81rem;" onclick="answerInquiry(${act}, ${idx})">
+              ${picked===idx ? (idx===item.ok?'✅':'❌') : '○'} ${opt}
+            </button>
+          `).join("")}
+          <button class="law-chip" onclick="requestHint(${act})">💡 Demander un indice (${hintLvl}/2)</button>
+        </div>
+        ${hintLvl >= 1 ? `<div class="act-block act-hint">${item.hint1}${hintLvl >= 2 ? `<br><br>${item.hint2}` : ""}</div>` : ""}
+        ${solved ? `<div class="act-block act-conc"><span class="act-label">5. Conclusion</span>✅ ${item.conclusion}</div>` : ""}
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 8. ONGLET QUESTIONS (26 QUESTIONS FILTRÉES PAR ACTIVITÉ ACTIVE)
+  // =========================================================================
+  const QUIZ_26 = [
+    // Activité 1 : Plaque motrice (13 questions)
+    { act: 0, q: "Qu'est-ce que la plaque motrice ?", opts: ["La zone de contact synaptique entre un neurone moteur et une fibre musculaire", "Le centre du sarcomère", "Un vaisseau sanguin"], ok: 0, exp: "La plaque motrice (jonction neuromusculaire) relie le bouton synaptique du motoneurone au sarcolemme plissé." },
+    { act: 0, q: "Quel événement déclenche l'entrée de calcium (Ca²⁺) dans le bouton synaptique ?", opts: ["L'arrivée du potentiel d'action nerveux", "La contraction du sarcomère", "L'action de l'acétylcholinestérase"], ok: 0, exp: "La dépolarisation du PA nerveux ouvre les canaux Ca²⁺ voltage-dépendants présynaptiques." },
+    { act: 0, q: "Quel est le rôle du calcium présynaptique dans la terminaison nerveuse ?", opts: ["Déclencher l'exocytose des vésicules d'acétylcholine", "Dégrader l'acétylcholine", "Raccourcir l'axone"], ok: 0, exp: "Le Ca²⁺ permet la fusion des vésicules synaptiques avec la membrane présynaptique." },
+    { act: 0, q: "Quel neurotransmetteur est libéré dans la fente synaptique de la plaque motrice ?", opts: ["L'acétylcholine (ACh)", "La troponine", "L'ATP"], ok: 0, exp: "Toutes les plaques motrices squelettiques libèrent de l'acétylcholine." },
+    { act: 0, q: "Sur quelles structures postsynaptiques l'acétylcholine se fixe-t-elle ?", opts: ["Les récepteurs nicotiniques portés par les replis jonctionnels", "Les filaments de myosine", "Les noyaux périphériques"], ok: 0, exp: "Les récepteurs nicotiniques sont des récepteurs-canaux situés sur le sarcolemme postsynaptique." },
+    { act: 0, q: "Quelle est la première réponse électrique produite dans la membrane musculaire après fixation de l'ACh ?", opts: ["Le potentiel de plaque motrice (PPM), dépolarisation locale graduée", "Le potentiel d'action nerveux", "La relaxation musculaire"], ok: 0, exp: "L'ouverture des récepteurs nicotiniques crée une dépolarisation locale : le PPM." },
+    { act: 0, q: "À quelle condition le PPM déclenche-t-il un potentiel d'action musculaire (PAM) ?", opts: ["Lorsque le PPM atteint le seuil de dépolarisation du sarcolemme", "Uniquement lorsque le Ca²⁺ est repompé", "Jamais"], ok: 0, exp: "Si le PPM dépasse le seuil d'excitabilité, les canaux Na⁺ voltage-dépendants génèrent un PAM." },
+    { act: 0, q: "Quel est le rôle de l'acétylcholinestérase (AChE) dans la fente synaptique ?", opts: ["Dégrader l'acétylcholine pour interrompre la stimulation", "Ouvrir les canaux Ca²⁺ présynaptiques", "Produire l'ATP"], ok: 0, exp: "Sans dégradation rapide de l'ACh par l'AChE, le muscle resterait continuellement excité." },
+    { act: 0, q: "À quoi servent les replis jonctionnels du sarcolemme ?", opts: ["À augmenter la surface membranaire et concentrer les récepteurs nicotiniques", "À stocker le glycogène", "À bloquer le PA nerveux"], ok: 0, exp: "Ces replis optimisent la sensibilité de la fibre musculaire à l'ACh." },
+    { act: 0, q: "Sur la piste 2 du tableau de bord, comment distingue-t-on le PPM du PAM ?", opts: ["Le PPM est une petite dépolarisation locale graduée qui précède le grand pic tout-ou-rien du PAM", "Le PPM a une amplitude plus grande que le PAM", "Ils sont rigoureusement identiques"], ok: 0, exp: "Le PPM (~20 mV de dépolarisation locale) amène la membrane au seuil du PAM (+30 mV)." },
+    { act: 0, q: "Quel élément suit immédiatement l'entrée de Ca²⁺ présynaptique ?", opts: ["La libération d'acétylcholine par exocytose", "La relaxation du sarcomère", "L'hydrolyse de l'ATP par la myosine"], ok: 0, exp: "Chronologie : PA nerveux ➔ Ca²⁺ présynaptique ➔ exocytose ACh ➔ fixation sur récepteurs." },
+    { act: 0, q: "Que se passerait-il si une toxine bloquait les récepteurs nicotiniques ?", opts: ["L'ACh ne pourrait plus dépolariser la fibre : aucune contraction n'aurait lieu", "Le PAM deviendrait deux fois plus rapide", "L'axone libérerait de la myosine"], ok: 0, exp: "C'est le principe d'action du curare : le blocage des récepteurs nicotiniques empêche le PPM et paralyse le muscle." },
+    { act: 0, q: "Quel événement apparaît en tout premier sur les 4 pistes lors d'une stimulation ?", opts: ["Le potentiel d'action nerveux (Piste 1)", "La montée du calcium intracellulaire (Piste 3)", "La tension mécanique (Piste 4)"], ok: 0, exp: "Le signal part d'abord du neurone moteur (Piste 1) avant de déclencher les réponses musculaires." },
+
+    // Activité 2 : Relation électrique <-> mécanique (13 questions)
+    { act: 1, q: "Comment le potentiel d'action musculaire atteint-il l'intérieur profond de la fibre ?", opts: ["En se propageant sur le sarcolemme puis dans les tubules T", "En traversant directement les tendons", "Par diffusion de l'ACh dans le sang"], ok: 0, exp: "Les tubules T sont des invaginations du sarcolemme qui conduisent l'onde électrique au cœur de la fibre." },
+    { act: 1, q: "Quel organite libère le calcium (Ca²⁺) dans le sarcoplasme en réponse au signal des tubules T ?", opts: ["Le réticulum sarcoplasmique", "Le bouton synaptique", "La ligne M"], ok: 0, exp: "Le réticulum sarcoplasmique stocke le Ca²⁺ et le libère lors du couplage excitation-contraction." },
+    { act: 1, q: "Quel phénomène relie directement l'excitation électrique (PAM) à la contraction mécanique ?", opts: ["Le couplage excitation-contraction via la libération de Ca²⁺ par le réticulum sarcoplasmique", "La dégradation de l'ACh", "La division des noyaux"], ok: 0, exp: "Le Ca²⁺ libéré par le RS est le messager intracellulaire qui active les myofilaments." },
+    { act: 1, q: "Dans l'ordre chronologique réel, quel est l'enchaînement exact ?", opts: ["PAM (Piste 2) ➔ Augmentation du Ca²⁺ (Piste 3) ➔ Réponse mécanique (Piste 4)", "Réponse mécanique ➔ PAM ➔ Ca²⁺", "Ca²⁺ ➔ PA nerveux ➔ PAM"], ok: 0, exp: "La mécanique suit toujours l'électrique et le pic calcique." },
+    { act: 1, q: "Pourquoi la contraction mécanique commence-t-elle après le potentiel d'action musculaire ?", opts: ["Il faut le temps de libérer le Ca²⁺, de démasquer l'actine et de former les ponts actine-myosine", "Le muscle dort pendant 20 ms", "L'ATP est fabriqué uniquement après la contraction"], ok: 0, exp: "Ce délai correspond au couplage excitation-contraction (période de latence mécanique)." },
+    { act: 1, q: "Que fait le Ca²⁺ libéré dans le sarcoplasme ?", opts: ["Il se fixe sur la troponine et déplace la tropomyosine pour exposer l'actine", "Il détruit les filaments de myosine", "Il bloque les tubules T"], ok: 0, exp: "La fixation du Ca²⁺ sur la troponine lève l'inhibition exercée par la tropomyosine." },
+    { act: 1, q: "Quel est le rôle de l'ATP dans la contraction et la relaxation ?", opts: ["Détacher/réarmer les têtes de myosine ET permettre le repompage du Ca²⁺ dans le RS", "Ouvrir les récepteurs nicotiniques", "Remplacer le neurone moteur"], ok: 0, exp: "L'ATP est indispensable à la fois au cycle actine-myosine et au retour du Ca²⁺ dans le réticulum sarcoplasmique." },
+    { act: 1, q: "Comment évolue le calcium intracellulaire (Piste 3) pendant la relaxation musculaire ?", opts: ["Il diminue progressivement grâce à sa recapture active par le réticulum sarcoplasmique", "Il augmente indéfiniment", "Il reste bloqué à 100%"], ok: 0, exp: "La baisse du [Ca²⁺] cytosolique permet à la tropomyosine de remasquer l'actine." },
+    { act: 1, q: "Une contraction mécanique peut-elle débuter avant le potentiel d'action musculaire ?", opts: ["Non, jamais : le phénomène électrique déclenche le couplage excitation-contraction", "Oui, dans un muscle frais", "Oui, si le curseur est au ralenti"], ok: 0, exp: "Par principe de causalité physiologique, l'excitation électrique précède toujours la réponse mécanique." },
+    { act: 1, q: "Que se passe-t-il au niveau du sarcomère lorsque la tension mécanique (Piste 4) atteint son pic ?", opts: ["Les stries Z sont rapprochées par le glissement maximal des filaments d'actine", "Les filaments de myosine ont raccourci de moitié", "La bande A a disparu"], ok: 0, exp: "Le glissement relatif des filaments rapproche les stries Z sans modifier la longueur des filaments." },
+    { act: 1, q: "Comment appelle-t-on la phase de retour de la courbe mécanique (Piste 4) vers zéro ?", opts: ["La relaxation musculaire", "La période de latence", "Le potentiel de plaque motrice"], ok: 0, exp: "La relaxation suit la baisse du calcium cytosolique et la rupture des ponts actine-myosine." },
+    { act: 1, q: "Que mesure la Piste 4 du tableau de bord ?", opts: ["L'évolution du phénomène mécanique (tension / raccourcissement)", "L'activité électrique du neurone", "La concentration d'ACh"], ok: 0, exp: "La Piste 4 traduit la réponse mécanique développée par les sarcomères." },
+    { act: 1, q: "Si l'on bloque expérimentalement les canaux de libération du Ca²⁺ du réticulum sarcoplasmique :", opts: ["Le PAM a bien lieu sur le sarcolemme, mais aucune contraction mécanique n'apparaît", "Le neurone ne peut plus conduire de PA", "L'ACh n'est plus libérée"], ok: 0, exp: "Sans Ca²⁺ libéré par le RS, le couplage excitation-contraction est rompu." },
+
+    // Activité 3 : Secousse & Tétanos (8 questions)
+    { act: 2, q: "Qu'obtient-on lorsqu'on applique une seule stimulation électrique efficace (au-dessus du seuil) ?", opts: ["Une secousse musculaire isolée (latence, contraction, relaxation complète)", "Un tétanos parfait", "Une absence totale de Ca²⁺"], ok: 0, exp: "Un stimulus unique déclenche un seul cycle contraction-relaxation : la secousse isolée." },
+    { act: 2, q: "À quoi reconnaît-on un tétanos imparfait sur la piste mécanique ?", opts: ["À une courbe en plateau oscillant (dents de scie) due à une relaxation partielle entre les stimuli", "À une ligne parfaitement plate à zéro", "À une seule secousse isolée"], ok: 0, exp: "À fréquence moyenne (~15 Hz), le muscle commence à se relâcher entre deux chocs avant d'être restimulé." },
+    { act: 2, q: "Comment obtient-on un tétanos parfait (fusion complète en un plateau lisse) ?", opts: ["En augmentant la fréquence des stimulations pour empêcher toute relaxation entre les chocs", "En réduisant l'intensité à 0 V", "En coupant les électrodes"], ok: 0, exp: "À haute fréquence (~45 Hz), le Ca²⁺ reste continuellement élevé dans le sarcoplasme et les secousses fusionnent." },
+    { act: 2, q: "Quel est l'effet d'une augmentation de l'intensité de stimulation (au-dessus du seuil) ?", opts: ["Elle augmente l'amplitude de la secousse ou du tétanos par recrutement de fibres supplémentaires", "Elle transforme la secousse en relaxation", "Elle supprime le potentiel d'action"], ok: 0, exp: "Une intensité plus élevée recrute davantage d'unités motrices jusqu'au plateau maximal." },
+    { act: 2, q: "Pourquoi le tétanos parfait développe-t-il une tension supérieure à celle d'une secousse isolée ?", opts: ["Le Ca²⁺ reste abondant dans le sarcoplasme, maintenant un nombre maximal de ponts actine-myosine actifs", "Les filaments d'actine s'allongent", "Le muscle n'utilise plus d'ATP"], ok: 0, exp: "La sommation mécanique maintient les ponts actine-myosine activés en continu." },
+    { act: 2, q: "Que montre la Piste 3 ([Ca²⁺]) pendant un tétanos parfait ?", opts: ["Une concentration en Ca²⁺ qui reste élevée en plateau sans revenir au niveau de repos", "Une chute immédiate à zéro dès 20 ms", "Une disparition du Ca²⁺"], ok: 0, exp: "Chaque nouveau PAM libère du Ca²⁺ avant que la recapture par le RS ne soit terminée." },
+    { act: 2, q: "Que se passe-t-il si l'intensité reste inférieure au seuil (< 1,2 V), même à haute fréquence ?", opts: ["Aucune réponse mécanique n'apparaît (pas de secousse ni de tétanos)", "Un tétanos parfait immédiat", "Une relaxation sans contraction"], ok: 0, exp: "Sous le seuil d'excitabilité, aucun potentiel d'action musculaire n'est déclenché." },
+    { act: 2, q: "Dans quel ordre observe-t-on ces réponses lorsque la fréquence des stimuli efficaces augmente ?", opts: ["Secousse isolée ➔ Tétanos imparfait ➔ Tétanos parfait", "Tétanos parfait ➔ Secousse isolée ➔ Tétanos imparfait", "Tétanos imparfait ➔ Secousse isolée ➔ Tétanos parfait"], ok: 0, exp: "L'élévation de la fréquence fusionne progressivement les secousses en tétanos imparfait puis parfait." }
+  ];
+
+  function getFilteredQuizIndices() {
+    const out = [];
+    for (let i = 0; i < QUIZ_26.length; i++) if (QUIZ_26[i].act === state.currentActivity) out.push(i);
+    return out;
+  }
+
+  function answerQuiz(optIdx) {
+    const q = QUIZ_26[state.quizIdx];
+    state.quizAnswers[state.quizIdx] = optIdx;
+    if (optIdx === q.ok) playSuccess(); else playError();
+    renderQuizCard();
+  }
+
+  function renderQuizCard() {
+    const filtered = getFilteredQuizIndices();
+    const act = state.currentActivity;
+    const pos = Math.max(0, Math.min(filtered.length - 1, state.quizPosByAct[act] || 0));
+    state.quizPosByAct[act] = pos;
+    const idx = filtered[pos];
+    state.quizIdx = idx;
+    const item = QUIZ_26[idx], picked = state.quizAnswers[idx];
+    const solvedCount = filtered.filter(k => state.quizAnswers[k] === QUIZ_26[k].ok).length;
+    const order = getShuffledOrder(state.quizOrders, idx, item.opts.length);
+
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+        <span class="badge-phase" style="margin:0;">Question ${pos + 1} / ${filtered.length} • Activité ${item.act + 1}</span>
+        <span style="font-size:0.78rem; font-weight:900; color:#16a34a;">✅ Score (Activité ${act + 1}) : ${solvedCount} / ${filtered.length}</span>
+      </div>
+      <div class="question-prompt">❓ ${item.q}</div>
+      ${order.map(origIdx => {
+        let cls = "opt-btn", ico = "○";
+        if (picked === origIdx) { cls += (origIdx === item.ok) ? " ok" : " ko"; ico = (origIdx === item.ok) ? "✅" : "❌"; }
+        else if (picked !== undefined && origIdx === item.ok) { cls += " ok"; ico = "✅"; }
+        return `<button class="${cls}" onclick="answerQuiz(${origIdx})">${ico} ${item.opts[origIdx]}</button>`;
+      }).join("")}
+      ${picked !== undefined ? `<div class="fb-box ${picked === item.ok ? 'fb-ok' : 'fb-ko'}">${picked === item.ok ? "✅ Exact ! " : "⚠️ Raisonnement : "} ${item.exp}</div>` : ""}
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px;">
+        <button class="cmd-btn" onclick="state.quizPosByAct[${act}]=Math.max(0, ${pos}-1); playClick(); renderQuizCard();" ${pos === 0 ? 'disabled' : ''}>⬅ Précédente</button>
+        <button class="cmd-btn active" onclick="selectActivity(${item.act}); switchTab('learn');">👁️ Voir en 3D</button>
+        <button class="cmd-btn" onclick="state.quizPosByAct[${act}]=Math.min(${filtered.length - 1}, ${pos}+1); playClick(); renderQuizCard();" ${pos === filtered.length - 1 ? 'disabled' : ''}>Suivante ➔</button>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 9. ONGLET JEUX (5 ATELIERS INTERACTIFS)
+  // =========================================================================
+  const GAME2_STEPS = [
+    "1. Arrivée du PA nerveux au bouton synaptique",
+    "2. Entrée de Ca²⁺ dans la terminaison présynaptique",
+    "3. Exocytose et diffusion de l'acétylcholine (ACh)",
+    "4. Fixation sur les récepteurs nicotiniques ➔ PPM",
+    "5. Déclenchement du potentiel d'action musculaire (PAM)",
+    "6. Dégradation de l'ACh par l'acétylcholinestérase"
+  ];
+  const GAME4_STEPS = [
+    "1. Propagation du PAM dans les tubules T",
+    "2. Libération de Ca²⁺ par le réticulum sarcoplasmique",
+    "3. Fixation du Ca²⁺ sur la troponine",
+    "4. Déplacement de la tropomyosine & glissement actine-myosine",
+    "5. Recapture du Ca²⁺ par le RS ➔ relaxation"
+  ];
+
+  function renderGameCard() {
+    const gIdx = state.gameIdx;
+    const header = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+        <div class="laws-quick-row" style="margin:0;">
+          ${["1. Plaque motrice", "2. Ordre synapse", "3. Molécules", "4. Excitation-Contraction", "5. Électrique ↔ Méca"].map((lbl, i) => `
+            <button class="law-chip ${gIdx === i ? 'active' : ''}" onclick="state.gameIdx=${i}; playClick(); renderGameCard();">${lbl} ${state.gameCompleted[i] ? '✓' : ''}</button>
+          `).join("")}
+        </div>
+        <span style="background:#fef3c7; color:#92400e; padding:4px 9px; border-radius:7px; font-size:0.78rem; font-weight:900;">⭐ Score : ${state.gameScore} / 500</span>
+      </div>
+    `;
+
+    let body = "";
+    if (gIdx === 0) {
+      const items = [
+        { k: "bouton", t: "Contient les vésicules d'ACh et les canaux Ca²⁺" },
+        { k: "cleft", t: "Espace où diffuse l'ACh et agit l'AChE" },
+        { k: "receptors", t: "Récepteurs-canaux sur les replis jonctionnels" },
+        { k: "tubules", t: "Invaginations du sarcolemme conduisant le PAM" }
+      ];
+      body = `
+        <div class="question-prompt">🧩 Jeu 1 : Reconstituer la plaque motrice en associant chaque description à sa structure.</div>
+        ${items.map(it => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px; background:#f8fafc; padding:8px; border-radius:8px; border:1px solid #cbd5e1;">
+            <span style="font-size:0.8rem; font-weight:700;">${it.t}</span>
+            <select class="comp-select" style="max-width:195px;" onchange="state.game1Slots['${it.k}']=this.value">
+              <option value="">-- Structure --</option>
+              <option value="bouton" ${state.game1Slots[it.k]==='bouton'?'selected':''}>Bouton synaptique</option>
+              <option value="cleft" ${state.game1Slots[it.k]==='cleft'?'selected':''}>Fente synaptique</option>
+              <option value="receptors" ${state.game1Slots[it.k]==='receptors'?'selected':''}>Récepteurs nicotiniques</option>
+              <option value="tubules" ${state.game1Slots[it.k]==='tubules'?'selected':''}>Tubules T</option>
+            </select>
+          </div>
+        `).join("")}
+        <button class="cmd-btn start" style="width:100%;" onclick="validateGame1()">✅ Valider la plaque motrice</button>
+      `;
+    } else if (gIdx === 1) {
+      body = `
+        <div class="question-prompt">⏱️ Jeu 2 : Remettre les 6 étapes de la transmission neuromusculaire dans l'ordre chronologique.</div>
+        ${state.game2Order.map((si, pos) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; background:#f8fafc; padding:7px 10px; border-radius:8px; border:1px solid #cbd5e1;">
+            <span style="font-size:0.8rem; font-weight:800;">${pos + 1}. ${GAME2_STEPS[si].replace(/^\d+\.\s*/, "")}</span>
+            <div style="display:flex; gap:4px;">
+              <button class="law-chip" onclick="moveOrder(state.game2Order, ${pos}, -1)" ${pos===0?'disabled':''}>⬆</button>
+              <button class="law-chip" onclick="moveOrder(state.game2Order, ${pos}, 1)" ${pos===5?'disabled':''}>⬇</button>
+            </div>
+          </div>
+        `).join("")}
+        <button class="cmd-btn start" style="width:100%; margin-top:6px;" onclick="validateOrder(state.game2Order, 1)">✅ Vérifier l'ordre</button>
+      `;
+    } else if (gIdx === 2) {
+      const mols = [
+        { k: "ach", t: "Neurotransmetteur libéré par le motoneurone" },
+        { k: "ache", t: "Enzyme qui dégrade l'ACh dans la fente" },
+        { k: "ca", t: "Ion libéré par le RS qui se fixe sur la troponine" },
+        { k: "atp", t: "Molécule indispensable au détachement de la myosine et à la recapture du Ca²⁺" }
+      ];
+      body = `
+        <div class="question-prompt">🧪 Jeu 3 : Identifier les molécules clés.</div>
+        ${mols.map(m => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px; background:#f8fafc; padding:8px; border-radius:8px; border:1px solid #cbd5e1;">
+            <span style="font-size:0.8rem; font-weight:700;">${m.t}</span>
+            <select class="comp-select" style="max-width:175px;" onchange="state.game3Choices['${m.k}']=this.value">
+              <option value="">-- Molécule --</option>
+              <option value="ach" ${state.game3Choices[m.k]==='ach'?'selected':''}>Acétylcholine (ACh)</option>
+              <option value="ache" ${state.game3Choices[m.k]==='ache'?'selected':''}>Acétylcholinestérase</option>
+              <option value="ca" ${state.game3Choices[m.k]==='ca'?'selected':''}>Calcium (Ca²⁺)</option>
+              <option value="atp" ${state.game3Choices[m.k]==='atp'?'selected':''}>ATP</option>
+            </select>
+          </div>
+        `).join("")}
+        <button class="cmd-btn start" style="width:100%;" onclick="validateGame3()">✅ Valider les molécules</button>
+      `;
+    } else if (gIdx === 3) {
+      body = `
+        <div class="question-prompt">🧬 Jeu 4 : Reconstituer la chaîne excitation-contraction dans l'ordre.</div>
+        ${state.game4Order.map((si, pos) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; background:#f8fafc; padding:7px 10px; border-radius:8px; border:1px solid #cbd5e1;">
+            <span style="font-size:0.8rem; font-weight:800;">${pos + 1}. ${GAME4_STEPS[si].replace(/^\d+\.\s*/, "")}</span>
+            <div style="display:flex; gap:4px;">
+              <button class="law-chip" onclick="moveOrder(state.game4Order, ${pos}, -1)" ${pos===0?'disabled':''}>⬆</button>
+              <button class="law-chip" onclick="moveOrder(state.game4Order, ${pos}, 1)" ${pos===4?'disabled':''}>⬇</button>
+            </div>
+          </div>
+        `).join("")}
+        <button class="cmd-btn start" style="width:100%; margin-top:6px;" onclick="validateOrder(state.game4Order, 3)">✅ Vérifier la chaîne</button>
+      `;
+    } else {
+      const pairs = [
+        { k: "p1", t: "t = 14–17 ms : Fixation d'ACh sur récepteurs nicotiniques", ok: "ppm" },
+        { k: "p2", t: "t = 18–21 ms : Onde électrique sur sarcolemme et tubules T", ok: "pam" },
+        { k: "p3", t: "t = 26–56 ms : Glissement actine-myosine après pic de Ca²⁺", ok: "contraction" },
+        { k: "p4", t: "t = 60–115 ms : Recapture du Ca²⁺ par le réticulum sarcoplasmique", ok: "relaxation" }
+      ];
+      body = `
+        <div class="question-prompt">📈 Jeu 5 : Associer chaque événement temporel à sa manifestation électrique ou mécanique.</div>
+        ${pairs.map(p => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px; background:#f8fafc; padding:8px; border-radius:8px; border:1px solid #cbd5e1;">
+            <span style="font-size:0.8rem; font-weight:700;">${p.t}</span>
+            <select class="comp-select" style="max-width:190px;" onchange="state.game5Choices['${p.k}']=this.value">
+              <option value="">-- Manifestation --</option>
+              <option value="ppm" ${state.game5Choices[p.k]==='ppm'?'selected':''}>Potentiel de plaque motrice (PPM)</option>
+              <option value="pam" ${state.game5Choices[p.k]==='pam'?'selected':''}>Potentiel d'action musculaire (PAM)</option>
+              <option value="contraction" ${state.game5Choices[p.k]==='contraction'?'selected':''}>Montée de tension / Contraction</option>
+              <option value="relaxation" ${state.game5Choices[p.k]==='relaxation'?'selected':''}>Relaxation musculaire</option>
+            </select>
+          </div>
+        `).join("")}
+        <button class="cmd-btn start" style="width:100%;" onclick="validateGame5()">✅ Valider les associations</button>
+      `;
+    }
+    document.getElementById("game-card").innerHTML = header + body;
+  }
+
+  function awardGame(idx) {
+    if (!state.gameCompleted[idx]) { state.gameCompleted[idx] = true; state.gameScore += 100; }
+    playSuccess(); showToast(`Bravo ! Atelier ${idx + 1} validé (+100 pts)`); renderGameCard();
+  }
+  function validateGame1() {
+    const s = state.game1Slots;
+    if (s.bouton === "bouton" && s.cleft === "cleft" && s.receptors === "receptors" && s.tubules === "tubules") awardGame(0);
+    else { playError(); showToast("Vérifie le rôle de chaque structure de la jonction !"); }
+  }
+  function moveOrder(arr, pos, dir) {
+    playClick(); const n = pos + dir; [arr[pos], arr[n]] = [arr[n], arr[pos]]; renderGameCard();
+  }
+  function validateOrder(arr, gIdx) {
+    if (arr.every((v, i) => v === i)) awardGame(gIdx);
+    else { playError(); showToast("L'ordre chronologique n'est pas encore exact !"); }
+  }
+  function validateGame3() {
+    const c = state.game3Choices;
+    if (c.ach === "ach" && c.ache === "ache" && c.ca === "ca" && c.atp === "atp") awardGame(2);
+    else { playError(); showToast("Vérifie le rôle de l'ACh, de l'AChE, du Ca²⁺ et de l'ATP !"); }
+  }
+  function validateGame5() {
+    const c = state.game5Choices;
+    if (c.p1 === "ppm" && c.p2 === "pam" && c.p3 === "contraction" && c.p4 === "relaxation") awardGame(4);
+    else { playError(); showToast("Relie bien chaque fenêtre temporelle à son événement !"); }
+  }
+
+  // =========================================================================
+  // 10. ONGLETS INFÉRIEURS & COPIE TRACE ÉCRITE
+  // =========================================================================
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    document.querySelector(".app-header").style.display = isNotes ? "none" : "flex";
+    document.getElementById("scene-strip").style.display = isNotes ? "none" : "flex";
+    document.querySelector(".progress-bar").style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    document.getElementById("legend-bar").style.display = showStage ? "flex" : "none";
+
+    if (showStage) setTimeout(handleResize, 40);
+    if (tabName === "quiz") renderQuizCard();
+    if (tabName === "game") renderGameCard();
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText
+      .replace("📋 Copier la trace écrite", "").replace("🖨️ Imprimer / PDF", "").trim();
+    const ta = document.createElement("textarea"); ta.value = text;
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); playSuccess(); showToast("Trace écrite copiée !"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  // =========================================================================
+  // 11. BOUCLE PRINCIPALE PILOTÉE PAR L'HORLOGE UNIQUE
+  // =========================================================================
+  let lastTs = 0;
+  function mainAnimateLoop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.08, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    if (state.simRunning && !state.simPaused) {
+      const prevT = state.simTimeMs;
+      state.simTimeMs += dt * 16 * state.speeds[state.speedIdx];
+      if (prevT < 4 && state.simTimeMs >= 4) playTone(660, 0.05, "square", 0.025);
+      if (state.simTimeMs >= getSimDurationMs()) {
+        state.simTimeMs = getSimDurationMs();
+        state.simRunning = false;
+      }
+      renderConsoleSubPanel();
+    }
+
+    updateCameraSmooth(leftCamera, state.leftCam);
+    update3DFromClock(state.simTimeMs);
+    draw4TracksDashboard();
+    updateSyncedLabels();
+
+    leftRenderer.render(leftScene, leftCamera);
+    requestAnimationFrame(mainAnimateLoop);
+  }
+
+  window.addEventListener("resize", handleResize);
+
+  window.onload = function () {
+    buildLeftScene();
+    bindSmoothOrbit("left-canvas-host", state.leftCam);
+    syncAllUI();
+    renderQuizCard();
+    renderGameCard();
+    requestAnimationFrame(mainAnimateLoop);
+  };
+</script>
+</body>
+</html>
