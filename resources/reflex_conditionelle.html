@@ -1,0 +1,2935 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Les Réflexes Conditionnels (Pavlovien & Skinnérien) — SVT 3D</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --accent: #0284c7;
+    --pink: #be185d;
+    --amber: #d97706;
+    --green: #16a34a;
+    --purple: #6d28d9;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 82px;
+  }
+
+  /* En-tête sticky */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 11px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.24);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.94rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.72rem;
+    color: #bae6fd;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  /* Bandeau des modules */
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scene-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.77rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 41, 58, 0.25);
+  }
+
+  .scene-pill.done {
+    border-color: var(--green);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: #e2e8f0;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 20%;
+    background: linear-gradient(90deg, #0284c7, #be185d, #d97706, #16a34a);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Légende dynamique */
+  .legend-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px 12px;
+    font-size: 0.71rem;
+    font-weight: 800;
+    color: #1e293b;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 1px solid rgba(15, 23, 42, 0.2);
+  }
+
+  /* Fenêtre centrale 3D */
+  .stage-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stage-title {
+    font-size: 0.8rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-transform: uppercase;
+  }
+
+  .stage-nav-btns {
+    display: flex;
+    gap: 5px;
+  }
+
+  .nav-arrow {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .nav-arrow:disabled {
+    background: #cbd5e1;
+    color: #64748b;
+  }
+
+  .stage-viewport {
+    position: relative;
+    width: 100%;
+    height: 370px;
+    background: radial-gradient(circle at 50% 42%, #f8fafc 0%, #cbd5e1 100%);
+    overflow: hidden;
+  }
+
+  @media (min-width: 640px) {
+    .stage-viewport {
+      height: 440px;
+    }
+  }
+
+  #webgl-canvas-host {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  #webgl-canvas-host:active {
+    cursor: grabbing;
+  }
+
+  #overlay-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  #overlay-layer.interactive {
+    pointer-events: auto;
+    background: #f8fafc;
+    overflow-y: auto;
+    padding: 10px;
+  }
+
+  .mode-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 16;
+    background: rgba(15, 41, 58, 0.92);
+    color: #ffffff;
+    border: 1px solid #38bdf8;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    pointer-events: none;
+  }
+
+  .views-bar {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 16;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+    max-width: 62%;
+  }
+
+  .view-chip {
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #94a3b8;
+    color: #0f172a;
+    border-radius: 6px;
+    padding: 4px 7px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+  }
+
+  .view-chip:hover, .view-chip.active {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+  }
+
+  /* Étiquettes 3D */
+  .tag-3d {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: rgba(255, 255, 255, 0.95);
+    border: 2px solid #0f293a;
+    color: #0f172a;
+    border-radius: 8px;
+    padding: 3px 8px;
+    font-size: 0.7rem;
+    font-weight: 900;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .tag-3d.active-tag {
+    background: #fef08a;
+    border-color: #b45309;
+    color: #78350f;
+    z-index: 14;
+  }
+
+  .tag-3d.pink { border-color: #be185d; color: #831843; background: #fdf2f8; }
+  .tag-3d.blue { border-color: #0284c7; color: #075985; background: #f0f9ff; }
+  .tag-3d.amber { border-color: #d97706; color: #78350f; background: #fffbeb; }
+  .tag-3d.purple { border-color: #6d28d9; color: #4c1d95; background: #f5f3ff; }
+  .tag-3d.green { border-color: #16a34a; color: #14532d; background: #f0fdf4; }
+
+  .tag-leader-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* Contrôles caméra et simulation */
+  .camera-controls {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 16;
+    display: flex;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid #94a3b8;
+    border-radius: 9px;
+    padding: 4px 6px;
+    align-items: center;
+  }
+
+  .zoom-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    min-width: 27px;
+    height: 27px;
+    padding: 0 6px;
+    font-size: 0.8rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .zoom-btn.pan-active {
+    background: #d97706;
+  }
+
+  /* Bannière statut simulation */
+  .status-hud {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    z-index: 16;
+    background: rgba(15, 23, 42, 0.88);
+    color: #f8fafc;
+    border: 1px solid #38bdf8;
+    border-radius: 9px;
+    padding: 5px 9px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    max-width: 55%;
+    pointer-events: none;
+  }
+
+  /* Cartes pédagogiques */
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-phase {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .card-h2 {
+    font-size: 1.02rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .key-box {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #0c4a6e;
+    line-height: 1.48;
+    margin-bottom: 10px;
+  }
+
+  .ctrl-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+    margin-top: 8px;
+  }
+
+  .ctrl-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .ctrl-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    margin-top: 8px;
+  }
+
+  .toggle-chip {
+    background: #f8fafc;
+    border: 1.5px solid #94a3b8;
+    border-radius: 9px;
+    padding: 8px 6px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .toggle-chip:hover {
+    border-color: var(--primary);
+  }
+
+  .toggle-chip.active {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+  }
+
+  .toggle-chip.warn {
+    background: #fef3c7;
+    border-color: #d97706;
+    color: #78350f;
+  }
+
+  .toggle-chip.primary-btn {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+  }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+    font-size: 0.78rem;
+  }
+
+  .data-table th, .data-table td {
+    border: 1px solid #cbd5e1;
+    padding: 6px 8px;
+    text-align: left;
+  }
+
+  .data-table th {
+    background: #f1f5f9;
+    color: var(--primary);
+    font-weight: 900;
+  }
+
+  .meter-bar {
+    height: 10px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+
+  .meter-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #0284c7, #16a34a);
+    transition: width 0.25s ease;
+  }
+
+  .view-panel {
+    display: none;
+  }
+
+  .view-panel.active {
+    display: block;
+  }
+
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: #78350f;
+    margin-bottom: 10px;
+    line-height: 1.45;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #94a3b8;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 8px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+
+  .opt-btn.ok {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+    font-weight: 800;
+  }
+
+  .opt-btn.ko {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+  }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+
+  .fb-ok { background: #f0fdf4; border: 1.5px solid #22c55e; color: #14532d; }
+  .fb-ko { background: #fef2f2; border: 1.5px solid #ef4444; color: #991b1b; }
+
+  /* Trace écrite */
+  .notes-hero {
+    background: linear-gradient(135deg, #0f293a 0%, #16425b 100%);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+
+  .fiche-card {
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    border: 1.5px solid;
+    background: #ffffff;
+  }
+
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-pink { border-color: #be185d; background: #fdf2f8; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+
+  .fiche-title {
+    font-size: 0.92rem;
+    font-weight: 900;
+    margin-bottom: 6px;
+  }
+
+  .fiche-body {
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: #1e293b;
+  }
+
+  .export-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-export {
+    border: none;
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  /* Barre de navigation inférieure */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .tab-btn .ico {
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+
+  .tab-btn.active {
+    background: #f1f5f9;
+    color: var(--primary);
+    font-weight: 900;
+  }
+
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: #0f293a;
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    display: none;
+  }
+
+  html.is-fullscreen, body.is-fullscreen {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+  }
+
+  body.is-fullscreen .stage-viewport {
+    height: 52vh;
+    min-height: 290px;
+  }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row {
+      display: none !important;
+    }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- En-tête sticky -->
+  <header class="app-header">
+    <div>
+      <div class="app-title">🧠 LES RÉFLEXES CONDITIONNELS : PAVLOVIEN & SKINNÉRIEN</div>
+      <div class="app-sub">M. NDAO — Laboratoire Virtuel SVT 3D</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="btn-mini" onclick="toggleAutoPlay()">▶ Auto</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <!-- Bandeau horizontal des 6 modules -->
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <!-- Barre de légende dynamique -->
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#d97706"></i>Stimulus neutre / conditionnel (Clochette)</span>
+      <span class="legend-item"><i class="dot" style="background:#16a34a"></i>Stimulus inconditionnel / Récompense</span>
+      <span class="legend-item"><i class="dot" style="background:#0284c7"></i>Réponse salivaire / Levier opérant</span>
+      <span class="legend-item"><i class="dot" style="background:#be185d"></i>Sujet d'expérience (Chien / Rat)</span>
+    </div>
+
+    <!-- Fenêtre centrale de visualisation 3D -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">1. INTRODUCTION</span>
+        <div class="stage-nav-btns">
+          <button id="btn-prev" class="nav-arrow" onclick="prevScene()">⬅</button>
+          <button id="btn-next" class="nav-arrow" onclick="nextScene()">➔</button>
+        </div>
+      </div>
+
+      <div id="stage-viewport" class="stage-viewport">
+        <div id="mode-badge" class="mode-badge">🔬 Laboratoire Virtuel 3D Interactif</div>
+
+        <!-- Vues caméra prédéfinies -->
+        <div id="views-bar" class="views-bar">
+          <button class="view-chip" data-view="front" onclick="setCameraPreset('front')">Face</button>
+          <button class="view-chip" data-view="top" onclick="setCameraPreset('top')">Dessus</button>
+          <button class="view-chip" data-view="closeup" onclick="setCameraPreset('closeup')">Gros plan</button>
+        </div>
+
+        <div id="webgl-canvas-host"></div>
+        <div id="overlay-layer"></div>
+
+        <!-- Indicateur d'état temps réel -->
+        <div id="status-hud" class="status-hud">Prêt pour l'expérimentation</div>
+
+        <!-- Contrôles caméra et vitesse -->
+        <div id="camera-controls" class="camera-controls">
+          <button id="btn-sim-pause" class="zoom-btn" onclick="toggleSimPause()" title="Lecture / Pause">⏸</button>
+          <button id="btn-sim-speed" class="zoom-btn" onclick="cycleSimSpeed()" title="Vitesse">1×</button>
+          <button id="btn-labels-toggle" class="zoom-btn" onclick="toggleLabels()" title="Afficher/Masquer les légendes">🏷️</button>
+          <button id="btn-pan-mode" class="zoom-btn" onclick="togglePanMode()" title="Déplacer la caméra">✥</button>
+          <button class="zoom-btn" onclick="zoomCamera(-0.7)" title="Zoomer">+</button>
+          <button class="zoom-btn" onclick="zoomCamera(0.7)" title="Dézoomer">−</button>
+          <button class="zoom-btn" onclick="resetCamera()" title="Réinitialiser la vue">↺</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Onglet 1 : APPRENDRE -->
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 2 : QUESTIONS -->
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 3 : JEUX -->
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 4 : TRACE ÉCRITE -->
+    <section id="view-notes" class="view-panel">
+      <div class="notes-hero">
+        <h2 style="font-size:1.05rem; font-weight:900; margin-bottom:3px;">📘 TRACE ÉCRITE — LES RÉFLEXES CONDITIONNELS</h2>
+        <p style="font-size:0.78rem; color:#bae6fd; font-weight:600;">Conditionnement de type pavlovien et conditionnement de type skinnérien</p>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title" style="color:#0369a1;">🔔 1. Le réflexe conditionnel de type pavlovien (Conditionnement classique)</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Définition :</strong> Réaction réflexe nouvelle acquise individuellement par <strong>association répétée</strong> entre un stimulus initialement neutre et un stimulus inconditionnel.</li>
+            <li><strong>Les 4 étapes de l'expérience de Pavlov :</strong>
+              <br>1. <em>Nourriture seule</em> (<strong>Stimulus Inconditionnel — SI</strong>) $\rightarrow$ Salivation naturelle (<strong>Réponse Inconditionnelle — RI</strong>).
+              <br>2. <em>Clochette seule avant apprentissage</em> (<strong>Stimulus Neutre — SN</strong>) $\rightarrow$ Absence de salivation conditionnée.
+              <br>3. <em>Associations répétées</em> : Clochette (SN) suivie immédiatement de Nourriture (SI) $\rightarrow$ Salivation.
+              <br>4. <em>Test final (clochette seule, sans nourriture)</em> : la clochette est devenue un <strong>Stimulus Conditionnel (SC)</strong> déclenchant la salivation (<strong>Réponse Conditionnelle — RC</strong>).</li>
+            <li><strong>Propriétés :</strong> La réponse conditionnelle peut s'atténuer si le SC est répété sans nourriture (<strong>extinction</strong>), réapparaître après repos (<strong>récupération spontanée</strong>), s'étendre à des sons voisins (<strong>généralisation</strong>) ou se limiter à un son précis (<strong>discrimination</strong>).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-pink">
+        <div class="fiche-title" style="color:#9d174d;">🐀 2. Le réflexe conditionnel de type skinnérien (Conditionnement opérant)</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Définition :</strong> Apprentissage au cours duquel la fréquence d'un comportement émis par l'organisme est modifiée par les <strong>conséquences</strong> qui le suivent immédiatement.</li>
+            <li><strong>Expérience de la boîte de Skinner :</strong> Un rat explore librement sa cage et appuie par hasard sur un levier (comportement opérant). Lorsque chaque pression délivre un granulé de nourriture (<strong>renforcement positif</strong>), la fréquence d'appui sur le levier augmente fortement.</li>
+            <li><strong>Conséquences sur le comportement :</strong>
+              <br>• <strong>Renforcement positif</strong> (ajout d'une récompense) et <strong>renforcement négatif</strong> (retrait d'un stimulus désagréable) : <em>augmentent</em> la probabilité du comportement.
+              <br>• <strong>Punition</strong> : <em>diminue</em> la probabilité du comportement.
+              <br>• <strong>Extinction</strong> : arrêt de la distribution de nourriture $\rightarrow$ diminution progressive des pressions sur le levier.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title" style="color:#14532d;">⚖️ 3. Tableau comparatif Pavlovien vs Skinnérien</div>
+        <div class="fiche-body">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Critères</th>
+                <th>Conditionnement pavlovien</th>
+                <th>Conditionnement skinnérien</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Nature de l'apprentissage</strong></td>
+                <td>Association entre deux stimuli ($SN + SI$)</td>
+                <td>Association entre un comportement et ses conséquences</td>
+              </tr>
+              <tr>
+                <td><strong>Situation expérimentale</strong></td>
+                <td>Chien, clochette et nourriture</td>
+                <td>Rat, levier et distributeur de granulés</td>
+              </tr>
+              <tr>
+                <td><strong>Événement déterminant</strong></td>
+                <td>Répétition de l'association des stimuli</td>
+                <td>Conséquence immédiate (renforcement / punition)</td>
+              </tr>
+              <tr>
+                <td><strong>Réponse étudiée</strong></td>
+                <td>Réaction involontaire déclenchée (salivation)</td>
+                <td>Comportement actif émis par l'animal (appui levier)</td>
+              </tr>
+              <tr>
+                <td><strong>Rôle de la nourriture</strong></td>
+                <td>Stimulus inconditionnel ($SI$)</td>
+                <td>Agent de renforcement positif</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier le cours</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Enregistrer PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Navigation inférieure fixe -->
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>Apprendre</span>
+    </button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>Questions</span>
+    </button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>Jeux</span>
+    </button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. DONNÉES DES 5 MODULES PÉDAGOGIQUES (1, 2, 3, 4 ET 6)
+  // =========================================================================
+  const MODULES = [
+    {
+      id: 0,
+      tabLabel: "1. Introduction",
+      durationSec: 22,
+      title: "1. Introduction",
+      phase: "SITUATION DE DÉPART",
+      heading: "Découvrir comment l'expérience modifie les réponses d'un organisme",
+      keyIdea: "Observe côte à côte les deux dispositifs : à gauche le laboratoire de Pavlov (association entre une clochette et de la nourriture) et à droite la boîte de Skinner (modification de l'appui sur un levier selon ses conséquences).",
+      question: "Quelle idée clé résume l'existence d'un réflexe conditionnel ?",
+      options: [
+        "C'est une réponse acquise individuellement par apprentissage (association de stimuli ou conséquences d'un comportement), contrairement au réflexe inné héréditaire.",
+        "C'est une réaction purement innée qui existe dès la naissance sans aucune expérience."
+      ],
+      correct: 0,
+      feedbackOk: "Exact ! Le réflexe conditionnel s'acquiert par apprentissage au cours de la vie.",
+      feedbackKo: "Le réflexe inné est héréditaire ; le réflexe conditionnel s'acquiert par apprentissage."
+    },
+    {
+      id: 1,
+      tabLabel: "2. Labo de Pavlov",
+      durationSec: 32,
+      title: "2. Labo de Pavlov",
+      phase: "CONDITIONNEMENT PAVLOVIEN",
+      heading: "Les 4 étapes, la comparaison avant/après et les phénomènes associés",
+      keyIdea: "Enchaîne les 4 étapes : (1) Nourriture seule (SI → RI), (2) Clochette seule avant apprentissage (SN → pas de salivation), (3) Associations répétées Cloche + Nourriture, puis (4) Test décisif : Clochette seule sans aucune nourriture (SC → RC). Teste aussi généralisation, discrimination, extinction et récupération.",
+      question: "À l'étape 4 (test : cloche seule après conditionnement), pourquoi le chien salive-t-il en l'absence de nourriture ?",
+      options: [
+        "Parce que la clochette, initialement stimulus neutre, est devenue un stimulus conditionnel (SC) déclenchant une réponse conditionnelle (RC).",
+        "Parce que la nourriture est toujours présente dans la gamelle pendant l'étape 4."
+      ],
+      correct: 0,
+      feedbackOk: "Bravo ! Après acquisition à 100%, la clochette seule déclenche la salivation conditionnelle sans nourriture.",
+      feedbackKo: "À l'étape 4, la gamelle est absente : c'est la clochette seule (SC) qui provoque la salivation."
+    },
+    {
+      id: 2,
+      tabLabel: "3. Labo de Skinner",
+      durationSec: 32,
+      title: "3. Labo de Skinner",
+      phase: "CONDITIONNEMENT SKINNÉRIEN",
+      heading: "Comportement opérant, renforcement, conséquences et extinction",
+      keyIdea: "Observe d'abord le comportement spontané du rat, puis active le renforcement (granulé délivré après pression sur le levier). Explore ensuite les 4 conséquences (renforcements positif/négatif, punitions positive/négative) et l'extinction sans récompense.",
+      question: "Dans la boîte de Skinner, que provoque l'extinction (arrêt de la distribution de nourriture après appui sur le levier) ?",
+      options: [
+        "Une diminution progressive de la fréquence d'appui sur le levier lorsque le renforcement attendu n'est plus fourni.",
+        "Une augmentation infinie de la taille des granulés."
+      ],
+      correct: 0,
+      feedbackOk: "Exact ! En l'absence de renforcement, la fréquence du comportement conditionné diminue progressivement.",
+      feedbackKo: "L'extinction correspond à la diminution progressive du comportement lorsque le renforcement cesse."
+    },
+    {
+      id: 3,
+      tabLabel: "4. Comparaison",
+      durationSec: 26,
+      title: "4. Comparaison",
+      phase: "PAVLOVIEN VS SKINNÉRIEN",
+      heading: "Distinguer l'association de stimuli et l'association comportement-conséquence",
+      keyIdea: "Compare les deux dispositifs côte à côte et révèle chaque critère du tableau pour vérifier ce qui distingue le conditionnement pavlovien du conditionnement skinnérien.",
+      question: "Quel critère distingue le conditionnement pavlovien du conditionnement skinnérien ?",
+      options: [
+        "Pavlov repose sur l'association entre deux stimuli (clochette + nourriture), tandis que Skinner repose sur la relation entre un comportement émis et ses conséquences.",
+        "Pavlov n'utilise jamais de stimulus et Skinner n'utilise jamais de comportement."
+      ],
+      correct: 0,
+      feedbackOk: "Parfait ! Pavlov associe des stimuli ; Skinner associe un comportement actif à ses conséquences.",
+      feedbackKo: "Compare les deux colonnes : Pavlov = association de stimuli ; Skinner = comportement et conséquences."
+    },
+    {
+      id: 4,
+      tabLabel: "6. Bilan",
+      durationSec: 24,
+      title: "6. Bilan",
+      phase: "SYNTHÈSE GÉNÉRALE",
+      heading: "Vérifier l'ensemble des notions et consolider la trace écrite",
+      keyIdea: "Fais le point sur l'ensemble du chapitre : réflexe conditionnel pavlovien, réflexe conditionnel skinnérien, différences essentielles, puis passe aux Jeux ou à la Trace écrite.",
+      question: "Quel énoncé est exact pour faire le bilan des deux types de conditionnement ?",
+      options: [
+        "La nourriture est un stimulus inconditionnel (SI) chez Pavlov, alors qu'elle agit comme un renforcement positif après l'action sur le levier chez Skinner.",
+        "Le renforcement négatif et la punition augmentent tous deux la fréquence d'un comportement."
+      ],
+      correct: 0,
+      feedbackOk: "Félicitations ! Tu maîtrises les notions clés du bilan sur les réflexes conditionnels.",
+      feedbackKo: "Chez Pavlov, la nourriture est le stimulus inconditionnel (SI) ; chez Skinner, elle renforce positivement le comportement."
+    }
+  ];
+
+  // =========================================================================
+  // 2. ÉTAT GLOBAL DE L'APPLICATION
+  // =========================================================================
+  const state = {
+    currentModule: 0,
+    activeTab: "learn",
+    autoPlay: false,
+    moduleElapsed: 0,
+    soundEnabled: true,
+    simPaused: false,
+    simSpeed: 1.0,
+    showLabels: true,
+
+    // Caméra orbitale & panoramique
+    camYaw: 0.0,
+    camPitch: 0.32,
+    camDist: 7.4,
+    targetCamYaw: 0.0,
+    targetCamPitch: 0.32,
+    targetCamDist: 7.4,
+    panOffset: new THREE.Vector3(0, 0.3, 0),
+    targetPanOffset: new THREE.Vector3(0, 0.3, 0),
+    panMode: false,
+    isDragging: false,
+    isRightDrag: false,
+    prevX: 0,
+    prevY: 0,
+    downX: 0,
+    downY: 0,
+    activeViewPreset: "",
+
+    // État Pavlov
+    pavlovStep: 1, // 1: Nourriture seule, 2: Cloche avant, 3: Association, 4: Cloche après
+    pavlovTrials: 0,
+    pavlovAcquisition: 0, // 0..1
+    pavlovSalivaLevel: 0,
+    pavlovAnimating: false,
+    pavlovAnimTime: 0,
+    pavlovExtra: "none", // none | generalization | discrimination | extinction | recovery
+    pavlovCompareMode: "both", // both | before | after
+    pavlovLogs: [],
+
+    // État Skinner
+    skinnerPhase: "spontaneous", // spontaneous | reinforcement | consequences | extinction | schedules
+    skinnerConsequence: "pos_reinf", // pos_reinf | neg_reinf | pos_punish | neg_punish
+    skinnerSchedule: "continuous", // continuous | fi | vi | fr | vr
+    skinnerPresses: 0,
+    skinnerRewards: 0,
+    skinnerRate: 15, // pressions / min simulées
+    skinnerHistory: [12],
+    skinnerPressing: false,
+    skinnerAnimTime: 0,
+    skinnerPelletVisible: false,
+    skinnerDistressLight: false,
+
+    // Tableau comparatif dévoilé
+    revealedCriteria: {},
+
+    // Quiz & Jeux
+    quizAnswers: {},
+    quizCorrect: {},
+    shuffledQuizOrders: {}
+  };
+
+  function getShuffledOrder(cacheObj, key, len) {
+    if (!cacheObj[key] || cacheObj[key].length !== len) {
+      const order = Array.from({ length: len }, (_, i) => i);
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      cacheObj[key] = order;
+    }
+    return cacheObj[key];
+  }
+
+  // =========================================================================
+  // 3. AUDIO SYNTHÉTISÉ (CLOCHETTE, RÉCOMPENSE, FEEDBACK)
+  // =========================================================================
+  let audioCtx = null;
+
+  function playTone(freq, dur = 0.12, type = "sine", vol = 0.04) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
+
+  function playBellSound(pitchFactor = 1.0) {
+    playTone(1318.5 * pitchFactor, 0.35, "sine", 0.06);
+    setTimeout(() => playTone(2637 * pitchFactor, 0.25, "sine", 0.03), 40);
+  }
+
+  function playClick() { playTone(460, 0.05, "triangle", 0.035); }
+  function playSuccess() {
+    playTone(523.25, 0.11, "triangle", 0.06);
+    setTimeout(() => playTone(659.25, 0.14, "triangle", 0.06), 90);
+  }
+  function playError() { playTone(210, 0.16, "sawtooth", 0.045); }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  function isFullScreenActive() {
+    return Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.documentElement.classList.contains("is-fullscreen")
+    );
+  }
+
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active);
+    document.body.classList.toggle("is-fullscreen", active);
+    const btn = document.getElementById("btn-fullscreen");
+    if (btn) {
+      btn.textContent = active ? "🗗" : "⛶";
+      btn.classList.toggle("active", active);
+    }
+    setTimeout(handleResize, 60);
+  }
+
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(root);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.add("is-fullscreen");
+              document.body.classList.add("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.add("is-fullscreen");
+      document.body.classList.add("is-fullscreen");
+      syncFullScreenUI();
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          const p = exit.call(document);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.remove("is-fullscreen");
+              document.body.classList.remove("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+      syncFullScreenUI();
+    }
+  }
+
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+  document.addEventListener("webkitfullscreenchange", syncFullScreenUI);
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2200);
+  }
+
+  // =========================================================================
+  // 4. INITIALISATION THREE.JS & MODÈLES 3D (CHIEN DE PAVLOV & RAT DE SKINNER)
+  // =========================================================================
+  let scene3D, camera3D, renderer3D;
+
+  // Groupe Pavlov
+  let pavlovGroup, dogRoot, dogNeck, dogHeadGroup, dogEarL, dogEarR, dogJaw, dogTongue, dogTail;
+  let bellPivot, bellWaveRing1, bellWaveRing2;
+  let bowlGroup, foodMoundMesh, salivaDrops = [], salivaTubeLiquid;
+
+  // Groupe Skinner
+  let skinnerGroup, ratRoot, ratHead, ratBody, ratTail, ratFrontPawL, ratFrontPawR;
+  let leverPivot, pelletMesh, ledRed, ledPurple;
+
+  function createFurTexture(baseHex, spotHex, darkPatchHex = null) {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Variation organique du sous-poil
+    const grad = ctx.createRadialGradient(256, 256, 30, 256, 256, 280);
+    grad.addColorStop(0, "rgba(255,255,255,0.08)");
+    grad.addColorStop(1, "rgba(0,0,0,0.14)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Selle dorsale sombre optionnelle (type Beagle)
+    if (darkPatchHex) {
+      ctx.fillStyle = darkPatchHex;
+      ctx.beginPath();
+      ctx.ellipse(256, 210, 175, 110, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Brins de poils fins directionnels
+    for (let i = 0; i < 6500; i++) {
+      const x = (i * 73) % 512;
+      const y = (i * 137) % 512;
+      const isDark = (darkPatchHex && Math.hypot((x - 256) / 175, (y - 210) / 110) < 0.95);
+      ctx.strokeStyle = isDark
+        ? (i % 2 === 0 ? "#1e293b" : "#0f172a")
+        : (i % 3 === 0 ? spotHex : "rgba(255,248,235,0.16)");
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + 2, y + 6, x + 5, y + 12);
+      ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  function createBumpFurTexture() {
+    const c = document.createElement("canvas");
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#808080";
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 3200; i++) {
+      const x = (i * 47) % 256;
+      const y = (i * 89) % 256;
+      ctx.strokeStyle = i % 2 === 0 ? "#b8b8b8" : "#4a4a4a";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + 3, y + 7);
+      ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  function init3DScene() {
+    const host = document.getElementById("webgl-canvas-host");
+    const w = host.clientWidth || 360;
+    const h = host.clientHeight || 360;
+
+    scene3D = new THREE.Scene();
+    camera3D = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
+    camera3D.position.set(0, 2.4, 7.2);
+
+    renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer3D.setSize(w, h);
+    renderer3D.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer3D.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer3D.toneMappingExposure = 1.1;
+    host.appendChild(renderer3D.domElement);
+
+    scene3D.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.45));
+    const dir1 = new THREE.DirectionalLight(0xffffff, 1.75);
+    dir1.position.set(5, 9, 7);
+    scene3D.add(dir1);
+    const dir2 = new THREE.DirectionalLight(0xe0f2fe, 0.85);
+    dir2.position.set(-6, 4, -5);
+    scene3D.add(dir2);
+
+    // Plateau de laboratoire
+    const bench = new THREE.Mesh(
+      new THREE.BoxGeometry(9.6, 0.24, 4.4),
+      new THREE.MeshPhysicalMaterial({ color: 0xe2e8f0, roughness: 0.45 })
+    );
+    bench.position.set(0, -0.12, 0);
+    scene3D.add(bench);
+
+    buildPavlovLab();
+    buildSkinnerLab();
+    setupPointerControls(host);
+    window.addEventListener("resize", handleResize);
+  }
+
+  function buildPavlovLab() {
+    pavlovGroup = new THREE.Group();
+    scene3D.add(pavlovGroup);
+
+    const furBump = createBumpFurTexture();
+    const dogBodyTex = createFurTexture("#b45c2a", "#7c3712", "#1e242b");
+    const dogHeadTex = createFurTexture("#ba602c", "#833b14", null);
+    const furBodyMat = new THREE.MeshPhysicalMaterial({
+      map: dogBodyTex, bumpMap: furBump, bumpScale: 0.022, roughness: 0.62
+    });
+    const furHeadMat = new THREE.MeshPhysicalMaterial({
+      map: dogHeadTex, bumpMap: furBump, bumpScale: 0.018, roughness: 0.58
+    });
+    const furWhite = new THREE.MeshPhysicalMaterial({
+      color: 0xf8fafc, bumpMap: furBump, bumpScale: 0.012, roughness: 0.55
+    });
+    const noseMat = new THREE.MeshPhysicalMaterial({ color: 0x090d16, roughness: 0.14, clearcoat: 0.9 });
+    const clawMat = new THREE.MeshPhysicalMaterial({ color: 0x334155, roughness: 0.3 });
+
+    // --- CHIEN DE PAVLOV ANATOMIQUEMENT SCULPTÉ ---
+    dogRoot = new THREE.Group();
+    dogRoot.position.set(0.65, 0, 0);
+
+    // Cage thoracique & abdomen assis galbés
+    const chestThorax = new THREE.Mesh(new THREE.SphereGeometry(0.54, 32, 26), furBodyMat);
+    chestThorax.scale.set(1.12, 1.24, 0.88);
+    chestThorax.position.set(0.08, 0.76, 0);
+    dogRoot.add(chestThorax);
+
+    const pelvis = new THREE.Mesh(new THREE.SphereGeometry(0.48, 28, 22), furBodyMat);
+    pelvis.scale.set(1.15, 0.98, 0.86);
+    pelvis.position.set(0.34, 0.46, 0);
+    dogRoot.add(pelvis);
+
+    // Plastron blanc naturel
+    const chestBlaze = new THREE.Mesh(new THREE.SphereGeometry(0.35, 22, 18), furWhite);
+    chestBlaze.scale.set(0.68, 1.18, 0.74);
+    chestBlaze.position.set(-0.30, 0.74, 0);
+    dogRoot.add(chestBlaze);
+
+    // Pattes antérieures musclées avec coudes, métacarpes et doigts
+    [-0.24, 0.24].forEach(zPos => {
+      const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.16, 18, 16), furHeadMat);
+      shoulder.scale.set(1.1, 1.25, 0.85);
+      shoulder.position.set(-0.18, 0.66, zPos);
+      dogRoot.add(shoulder);
+
+      const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.075, 0.54, 18), furHeadMat);
+      forearm.rotation.z = 0.08;
+      forearm.position.set(-0.24, 0.34, zPos);
+      dogRoot.add(forearm);
+
+      const paw = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 14), furWhite);
+      paw.scale.set(1.42, 0.55, 0.96);
+      paw.position.set(-0.30, 0.055, zPos);
+      dogRoot.add(paw);
+
+      [-0.045, -0.015, 0.015, 0.045].forEach(dz => {
+        const toe = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), furWhite);
+        toe.scale.set(1.4, 0.75, 0.85);
+        toe.position.set(-0.41, 0.04, zPos + dz);
+        dogRoot.add(toe);
+      });
+    });
+
+    // Pattes postérieures repliées avec cuisses galbées et jarrets
+    [-0.31, 0.31].forEach(zPos => {
+      const thigh = new THREE.Mesh(new THREE.SphereGeometry(0.30, 22, 18), furBodyMat);
+      thigh.scale.set(1.28, 0.92, 0.72);
+      thigh.rotation.z = -0.25;
+      thigh.position.set(0.32, 0.34, zPos);
+      dogRoot.add(thigh);
+
+      const hock = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.068, 0.36, 16), furHeadMat);
+      hock.rotation.z = Math.PI / 2 - 0.14;
+      hock.position.set(0.24, 0.09, zPos);
+      dogRoot.add(hock);
+
+      const hindPaw = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 14), furWhite);
+      hindPaw.scale.set(1.45, 0.54, 0.95);
+      hindPaw.position.set(0.06, 0.055, zPos);
+      dogRoot.add(hindPaw);
+    });
+
+    // Queue courbée effilée à pointe blanche
+    dogTail = new THREE.Group();
+    dogTail.position.set(0.72, 0.30, 0);
+    const tailCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0.18, 0.16, 0),
+      new THREE.Vector3(0.32, 0.38, 0)
+    ]);
+    const tailGeo = new THREE.TubeGeometry(tailCurve, 18, 0.062, 12, false);
+    const tailPos = tailGeo.attributes.position;
+    for (let i = 0; i < tailPos.count; i++) {
+      const y = tailPos.getY(i);
+      const taper = Math.max(0.35, 1 - y * 1.4);
+      tailPos.setZ(i, tailPos.getZ(i) * taper);
+    }
+    tailGeo.computeVertexNormals();
+    const tailMesh = new THREE.Mesh(tailGeo, furHeadMat);
+    dogTail.add(tailMesh);
+    const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), furWhite);
+    tailTip.position.set(0.32, 0.39, 0);
+    dogTail.add(tailTip);
+    dogRoot.add(dogTail);
+
+    // Cou musclé articulé avec collier cuir et médaille
+    dogNeck = new THREE.Group();
+    dogNeck.position.set(-0.08, 1.05, 0);
+    const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.37, 0.54, 24), furHeadMat);
+    neckMesh.rotation.z = 0.28;
+    neckMesh.position.set(-0.06, 0.20, 0);
+    dogNeck.add(neckMesh);
+
+    const collar = new THREE.Mesh(
+      new THREE.TorusGeometry(0.30, 0.03, 12, 32),
+      new THREE.MeshPhysicalMaterial({ color: 0x7f1d1d, roughness: 0.38 })
+    );
+    collar.rotation.set(Math.PI / 2 - 0.28, 0, 0);
+    collar.position.set(-0.06, 0.19, 0);
+    dogNeck.add(collar);
+    dogRoot.add(dogNeck);
+
+    // Tête expressive attachée au cou
+    dogHeadGroup = new THREE.Group();
+    dogHeadGroup.position.set(-0.16, 0.45, 0);
+
+    // Crâne avec stop frontal marqué
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.35, 28, 24), furHeadMat);
+    cranium.scale.set(1.10, 1.04, 0.95);
+    dogHeadGroup.add(cranium);
+
+    // Liste blanche frontale
+    const blaze = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), furWhite);
+    blaze.scale.set(1.65, 0.42, 0.48);
+    blaze.rotation.z = 0.52;
+    blaze.position.set(-0.27, 0.16, 0);
+    dogHeadGroup.add(blaze);
+
+    // Museau sculpté avec babines souples
+    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.21, 24, 18), furWhite);
+    muzzle.scale.set(1.52, 0.80, 0.88);
+    muzzle.position.set(-0.35, -0.055, 0);
+    dogHeadGroup.add(muzzle);
+
+    [-0.085, 0.085].forEach(zLip => {
+      const flews = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 14), furWhite);
+      flews.scale.set(1.45, 0.72, 0.65);
+      flews.position.set(-0.42, -0.09, zLip);
+      dogHeadGroup.add(flews);
+    });
+
+    // Truffe humide détaillée avec narines
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.072, 18, 14), noseMat);
+    nose.scale.set(0.85, 0.78, 1.12);
+    nose.position.set(-0.63, -0.005, 0);
+    dogHeadGroup.add(nose);
+
+    // Yeux expressifs (sclère, iris ambré, pupille noire et reflet cornéen)
+    const irisMat = new THREE.MeshPhysicalMaterial({ color: 0x78350f, roughness: 0.12, clearcoat: 0.95 });
+    const pupilMat = new THREE.MeshBasicMaterial({ color: 0x050505 });
+    const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    [-0.175, 0.175].forEach(zPos => {
+      const eyeGroup = new THREE.Group();
+      eyeGroup.position.set(-0.26, 0.11, zPos);
+      eyeGroup.rotation.y = zPos > 0 ? -0.35 : 0.35;
+
+      const eyeball = new THREE.Mesh(new THREE.SphereGeometry(0.056, 16, 14), irisMat);
+      eyeGroup.add(eyeball);
+
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 10), pupilMat);
+      pupil.position.set(-0.034, 0.004, 0);
+      eyeGroup.add(pupil);
+
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 8), glintMat);
+      glint.position.set(-0.048, 0.022, zPos > 0 ? 0.016 : -0.016);
+      eyeGroup.add(glint);
+
+      // Arcade sourcilière expressive
+      const brow = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), furHeadMat);
+      brow.scale.set(1.2, 0.55, 1.35);
+      brow.position.set(-0.01, 0.058, 0);
+      eyeGroup.add(brow);
+
+      dogHeadGroup.add(eyeGroup);
+    });
+
+    // Oreilles tombantes souples et galbées (type Beagle)
+    function createDogEar(side) {
+      const g = new THREE.Group();
+      g.position.set(0.02, 0.13, side * 0.33);
+      const earUpper = new THREE.Mesh(new THREE.SphereGeometry(0.18, 20, 16), furHeadMat);
+      earUpper.scale.set(0.82, 1.55, 0.28);
+      earUpper.rotation.z = -0.12;
+      earUpper.position.set(-0.02, -0.21, side * 0.04);
+      g.add(earUpper);
+
+      const earTip = new THREE.Mesh(new THREE.SphereGeometry(0.15, 18, 14), furHeadMat);
+      earTip.scale.set(0.88, 1.15, 0.25);
+      earTip.position.set(-0.05, -0.38, side * 0.045);
+      g.add(earTip);
+      return g;
+    }
+    dogEarL = createDogEar(1);
+    dogHeadGroup.add(dogEarL);
+    dogEarR = createDogEar(-1);
+    dogHeadGroup.add(dogEarR);
+
+    // Mâchoire inférieure articulée & langue rosée
+    dogJaw = new THREE.Group();
+    dogJaw.position.set(-0.22, -0.14, 0);
+    const jawMesh = new THREE.Mesh(new THREE.SphereGeometry(0.17, 18, 14), furWhite);
+    jawMesh.scale.set(1.48, 0.45, 0.76);
+    jawMesh.position.set(-0.15, -0.02, 0);
+    dogJaw.add(jawMesh);
+
+    dogTongue = new THREE.Mesh(
+      new THREE.SphereGeometry(0.11, 16, 12),
+      new THREE.MeshPhysicalMaterial({ color: 0xf43f5e, roughness: 0.22, clearcoat: 0.5 })
+    );
+    dogTongue.scale.set(1.6, 0.24, 0.72);
+    dogTongue.position.set(-0.25, 0.022, 0);
+    dogTongue.visible = false;
+    dogJaw.add(dogTongue);
+    dogHeadGroup.add(dogJaw);
+
+    dogNeck.add(dogHeadGroup);
+    pavlovGroup.add(dogRoot);
+
+    // --- CLOCHETTE DORÉE & ONDES SONORES ---
+    bellPivot = new THREE.Group();
+    bellPivot.position.set(-1.15, 1.95, 0);
+
+    const handle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.04, 0.05, 0.34, 14),
+      new THREE.MeshPhysicalMaterial({ color: 0x78350f, roughness: 0.45 })
+    );
+    handle.position.set(0, 0.22, 0);
+    bellPivot.add(handle);
+
+    const bellMat = new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, metalness: 0.65, roughness: 0.22 });
+    const bellCup = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.26, 0.34, 24), bellMat);
+    bellPivot.add(bellCup);
+
+    const clapper = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), bellMat);
+    clapper.position.set(0, -0.18, 0);
+    bellPivot.add(clapper);
+
+    const waveMat = new THREE.MeshBasicMaterial({ color: 0xd97706, side: THREE.DoubleSide, transparent: true, opacity: 0.75 });
+    bellWaveRing1 = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.37, 28), waveMat);
+    bellWaveRing1.rotation.y = Math.PI / 2;
+    bellWaveRing1.visible = false;
+    bellPivot.add(bellWaveRing1);
+
+    bellWaveRing2 = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.51, 28), waveMat);
+    bellWaveRing2.rotation.y = Math.PI / 2;
+    bellWaveRing2.visible = false;
+    bellPivot.add(bellWaveRing2);
+
+    pavlovGroup.add(bellPivot);
+
+    // --- GAMELLE BLEUE & NOURRITURE ---
+    bowlGroup = new THREE.Group();
+    bowlGroup.position.set(-0.78, 0, 0);
+
+    const bowlMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.36, 0.46, 0.22, 28),
+      new THREE.MeshPhysicalMaterial({ color: 0x0284c7, roughness: 0.3 })
+    );
+    bowlMesh.position.set(0, 0.11, 0);
+    bowlGroup.add(bowlMesh);
+
+    foodMoundMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.32, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshPhysicalMaterial({ color: 0x92400e, roughness: 0.65 })
+    );
+    foodMoundMesh.scale.set(1.0, 0.58, 1.0);
+    foodMoundMesh.position.set(0, 0.21, 0);
+    bowlGroup.add(foodMoundMesh);
+    pavlovGroup.add(bowlGroup);
+
+    // --- ÉPROUVETTE GRADUÉE DE MESURE SALIVAIRE ---
+    const tubeGroup = new THREE.Group();
+    tubeGroup.position.set(0.15, 0, 0.88);
+    const glass = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.12, 0.12, 0.95, 20, 1, true),
+      new THREE.MeshPhysicalMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.38, side: THREE.DoubleSide })
+    );
+    glass.position.set(0, 0.48, 0);
+    tubeGroup.add(glass);
+
+    salivaTubeLiquid = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.105, 0.105, 0.9, 18),
+      new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, roughness: 0.15 })
+    );
+    salivaTubeLiquid.scale.y = 0.04;
+    salivaTubeLiquid.position.set(0, 0.03, 0);
+    tubeGroup.add(salivaTubeLiquid);
+    pavlovGroup.add(tubeGroup);
+
+    // Gouttelettes de salive animées
+    const dropMat = new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, roughness: 0.1, transparent: true, opacity: 0.9 });
+    for (let i = 0; i < 6; i++) {
+      const d = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), dropMat);
+      d.scale.set(0.8, 1.45, 0.8);
+      d.visible = false;
+      pavlovGroup.add(d);
+      salivaDrops.push(d);
+    }
+  }
+
+  function buildSkinnerLab() {
+    skinnerGroup = new THREE.Group();
+    scene3D.add(skinnerGroup);
+
+    // Plancher à grille métallique
+    const floorPlate = new THREE.Mesh(
+      new THREE.BoxGeometry(2.6, 0.1, 2.0),
+      new THREE.MeshPhysicalMaterial({ color: 0x64748b, metalness: 0.5, roughness: 0.4 })
+    );
+    floorPlate.position.set(0, 0.05, 0);
+    skinnerGroup.add(floorPlate);
+
+    for (let x = -1.15; x <= 1.15; x += 0.14) {
+      const bar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.014, 0.014, 1.9, 8),
+        new THREE.MeshPhysicalMaterial({ color: 0xcbd5e1, metalness: 0.8, roughness: 0.25 })
+      );
+      bar.rotation.x = Math.PI / 2;
+      bar.position.set(x, 0.11, 0);
+      skinnerGroup.add(bar);
+    }
+
+    // Parois vitrées de la boîte expérimentale
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe0f2fe, transparent: true, opacity: 0.22, roughness: 0.15, side: THREE.DoubleSide, depthWrite: false
+    });
+    const wallLeft = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, 1.85, 2.0),
+      new THREE.MeshPhysicalMaterial({ color: 0xfde68a, roughness: 0.5 })
+    );
+    wallLeft.position.set(-1.3, 0.95, 0);
+    skinnerGroup.add(wallLeft);
+
+    const wallBack = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.85, 0.06), glassMat);
+    wallBack.position.set(0, 0.95, -1.0);
+    skinnerGroup.add(wallBack);
+
+    const wallFront = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.85, 0.06), glassMat);
+    wallFront.position.set(0, 0.95, 1.0);
+    skinnerGroup.add(wallFront);
+
+    // Haut-parleur circulaire sur la paroi gauche
+    const speaker = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.18, 0.05, 24),
+      new THREE.MeshPhysicalMaterial({ color: 0xcbd5e1, metalness: 0.4, roughness: 0.35 })
+    );
+    speaker.rotation.z = Math.PI / 2;
+    speaker.position.set(-1.24, 1.28, -0.25);
+    skinnerGroup.add(speaker);
+
+    // Voyants lumineux de signalisation (rouge et violet)
+    ledRed = new THREE.Mesh(
+      new THREE.SphereGeometry(0.065, 16, 14),
+      new THREE.MeshPhysicalMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.15, roughness: 0.2 })
+    );
+    ledRed.position.set(-1.24, 0.95, -0.35);
+    skinnerGroup.add(ledRed);
+
+    ledPurple = new THREE.Mesh(
+      new THREE.SphereGeometry(0.065, 16, 14),
+      new THREE.MeshPhysicalMaterial({ color: 0xa855f7, emissive: 0xa855f7, emissiveIntensity: 0.4, roughness: 0.2 })
+    );
+    ledPurple.position.set(-1.24, 0.85, 0.25);
+    skinnerGroup.add(ledPurple);
+
+    // Levier opérant bleu articulé
+    leverPivot = new THREE.Group();
+    leverPivot.position.set(-1.25, 0.56, 0.0);
+    const leverBar = new THREE.Mesh(
+      new THREE.BoxGeometry(0.46, 0.055, 0.32),
+      new THREE.MeshPhysicalMaterial({ color: 0x0284c7, roughness: 0.25, metalness: 0.2 })
+    );
+    leverBar.position.set(0.22, 0, 0);
+    leverPivot.add(leverBar);
+    skinnerGroup.add(leverPivot);
+
+    // Distributeur externe de granulés et réceptacle alimentaire
+    const hopper = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.22, 0.14, 0.45, 20),
+      new THREE.MeshPhysicalMaterial({ color: 0x94a3b8, metalness: 0.45, roughness: 0.35 })
+    );
+    hopper.position.set(-1.55, 1.05, 0.56);
+    skinnerGroup.add(hopper);
+
+    const dispenserBase = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.32, 0.34),
+      new THREE.MeshPhysicalMaterial({ color: 0x64748b, roughness: 0.4 })
+    );
+    dispenserBase.position.set(-1.52, 0.42, 0.56);
+    skinnerGroup.add(dispenserBase);
+
+    const tray = new THREE.Mesh(
+      new THREE.BoxGeometry(0.26, 0.08, 0.28),
+      new THREE.MeshPhysicalMaterial({ color: 0x334155, roughness: 0.4 })
+    );
+    tray.position.set(-1.14, 0.24, 0.56);
+    skinnerGroup.add(tray);
+
+    pelletMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.055, 14, 12),
+      new THREE.MeshPhysicalMaterial({ color: 0x65a30d, roughness: 0.35 })
+    );
+    pelletMesh.scale.set(1.3, 0.7, 1.3);
+    pelletMesh.position.set(-1.12, 0.31, 0.56);
+    pelletMesh.visible = false;
+    skinnerGroup.add(pelletMesh);
+
+    // --- RAT DE LABORATOIRE ANATOMIQUEMENT RÉALISTE ---
+    const ratBump = createBumpFurTexture();
+    const ratFur = createFurTexture("#1e293b", "#090d16");
+    const ratMat = new THREE.MeshPhysicalMaterial({
+      map: ratFur, bumpMap: ratBump, bumpScale: 0.016, roughness: 0.48
+    });
+    const ratBellyMat = new THREE.MeshPhysicalMaterial({ color: 0x475569, roughness: 0.5 });
+    const ratPink = new THREE.MeshPhysicalMaterial({ color: 0xf472b6, roughness: 0.36, clearcoat: 0.25 });
+    const whiskerMat = new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.85 });
+
+    ratRoot = new THREE.Group();
+    ratRoot.position.set(-0.35, 0.05, 0.05);
+
+    // Corps piriforme arqué (croupe large, thorax effilé, abdomen clair)
+    ratBody = new THREE.Mesh(new THREE.SphereGeometry(0.31, 26, 20), ratMat);
+    ratBody.scale.set(1.52, 0.88, 0.92);
+    ratBody.position.set(0.04, 0.32, 0);
+    ratRoot.add(ratBody);
+
+    const ratThorax = new THREE.Mesh(new THREE.SphereGeometry(0.24, 22, 18), ratMat);
+    ratThorax.scale.set(1.35, 0.84, 0.84);
+    ratThorax.position.set(-0.26, 0.31, 0);
+    ratRoot.add(ratThorax);
+
+    const ratBelly = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 16), ratBellyMat);
+    ratBelly.scale.set(1.45, 0.65, 0.82);
+    ratBelly.position.set(-0.04, 0.24, 0);
+    ratRoot.add(ratBelly);
+
+    // Pattes postérieures plantigrades puissantes
+    [-0.21, 0.21].forEach(zPos => {
+      const haunch = new THREE.Mesh(new THREE.SphereGeometry(0.18, 18, 16), ratMat);
+      haunch.scale.set(1.25, 0.92, 0.72);
+      haunch.position.set(0.18, 0.24, zPos);
+      ratRoot.add(haunch);
+
+      const hindFoot = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 12), ratPink);
+      hindFoot.scale.set(1.85, 0.42, 0.72);
+      hindFoot.position.set(0.06, 0.085, zPos * 1.05);
+      ratRoot.add(hindFoot);
+    });
+
+    // Tête conique de rongeur avec vibrisses (moustaches) et oreilles translucides
+    ratHead = new THREE.Group();
+    ratHead.position.set(-0.48, 0.35, 0);
+
+    const rCranium = new THREE.Mesh(new THREE.SphereGeometry(0.18, 22, 18), ratMat);
+    rCranium.scale.set(1.32, 0.86, 0.86);
+    ratHead.add(rCranium);
+
+    const rSnout = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.24, 18), ratMat);
+    rSnout.rotation.z = Math.PI / 2;
+    rSnout.position.set(-0.21, -0.02, 0);
+    ratHead.add(rSnout);
+
+    const rNose = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), ratPink);
+    rNose.scale.set(1.1, 0.85, 1.05);
+    rNose.position.set(-0.33, -0.02, 0);
+    ratHead.add(rNose);
+
+    // Vibrisses fines rayonnantes des deux côtés du museau
+    [-1, 1].forEach(side => {
+      [-0.02, 0, 0.02].forEach((wy, idx) => {
+        const wGeo = new THREE.CylinderGeometry(0.0025, 0.001, 0.22, 6);
+        const whisker = new THREE.Mesh(wGeo, whiskerMat);
+        whisker.rotation.set(0, side * (0.35 + idx * 0.14), Math.PI / 2 + wy * 4);
+        whisker.position.set(-0.26, -0.025 + wy, side * 0.11);
+        ratHead.add(whisker);
+      });
+
+      // Œil noir proéminent avec reflet
+      const rEye = new THREE.Mesh(
+        new THREE.SphereGeometry(0.034, 14, 12),
+        new THREE.MeshPhysicalMaterial({ color: 0x090d16, roughness: 0.1, clearcoat: 0.95 })
+      );
+      rEye.position.set(-0.13, 0.065, side * 0.125);
+      ratHead.add(rEye);
+
+      // Oreille ronde fine pavillonnée
+      const rEar = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.088, 0.016, 18), ratPink);
+      rEar.rotation.set(side * 0.22, side * -0.25, Math.PI / 2 - 0.18);
+      rEar.position.set(0.04, 0.145, side * 0.135);
+      ratHead.add(rEar);
+    });
+    ratRoot.add(ratHead);
+
+    // Pattes antérieures articulées avec bras et doigts fins
+    ratFrontPawL = new THREE.Group();
+    ratFrontPawL.position.set(-0.55, 0.34, 0.14);
+    const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.026, 0.14, 10), ratMat);
+    armL.rotation.z = Math.PI / 2 - 0.3;
+    armL.position.set(0.06, -0.02, 0);
+    ratFrontPawL.add(armL);
+    const palmL = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 10), ratPink);
+    palmL.scale.set(1.35, 0.52, 0.85);
+    ratFrontPawL.add(palmL);
+    [-0.025, -0.008, 0.008, 0.025].forEach(fz => {
+      const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.006, 0.058, 8), ratPink);
+      finger.rotation.z = Math.PI / 2;
+      finger.position.set(-0.062, -0.004, fz);
+      ratFrontPawL.add(finger);
+    });
+    ratRoot.add(ratFrontPawL);
+
+    ratFrontPawR = ratFrontPawL.clone();
+    ratFrontPawR.position.set(-0.55, 0.34, -0.14);
+    ratRoot.add(ratFrontPawR);
+
+    // Longue queue effilée et annelée de rongeur
+    const ratTailCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.46, 0.24, 0),
+      new THREE.Vector3(0.84, 0.15, 0.14),
+      new THREE.Vector3(1.22, 0.11, -0.08),
+      new THREE.Vector3(1.52, 0.10, 0.05)
+    ]);
+    const ratTailGeo = new THREE.TubeGeometry(ratTailCurve, 28, 0.032, 10, false);
+    const rtPos = ratTailGeo.attributes.position;
+    for (let i = 0; i < rtPos.count; i++) {
+      const x = rtPos.getX(i);
+      const tFactor = Math.max(0.22, 1 - (x - 0.46) * 0.72);
+      const cy = 0.15;
+      rtPos.setY(i, cy + (rtPos.getY(i) - cy) * tFactor);
+    }
+    ratTailGeo.computeVertexNormals();
+    ratTail = new THREE.Mesh(ratTailGeo, ratPink);
+    ratRoot.add(ratTail);
+
+    skinnerGroup.add(ratRoot);
+  }
+
+  // =========================================================================
+  // 5. ACTIONS EXPÉRIMENTALES PAVLOV & SKINNER
+  // =========================================================================
+  function runPavlovTrial(stepOverride = null) {
+    if (stepOverride !== null) state.pavlovStep = stepOverride;
+    state.pavlovExtra = "none";
+    state.pavlovAnimating = true;
+    state.pavlovAnimTime = 0;
+
+    const st = state.pavlovStep;
+    let stimTxt = "", stimNat = "", respTxt = "", respNat = "";
+
+    if (st === 1) {
+      // Nourriture seule
+      state.pavlovSalivaLevel = 0.85;
+      stimTxt = "Nourriture seule";
+      stimNat = "Stimulus inconditionnel (SI)";
+      respTxt = "Salivation abondante";
+      respNat = "Réponse inconditionnelle (RI)";
+      playSuccess();
+    } else if (st === 2) {
+      // Clochette seule avant conditionnement
+      state.pavlovSalivaLevel = 0.02;
+      stimTxt = "Clochette seule (avant)";
+      stimNat = "Stimulus neutre (SN)";
+      respTxt = "Orientation auditive, pas de salivation";
+      respNat = "Absence de réponse conditionnée";
+      playBellSound(1.0);
+    } else if (st === 3) {
+      // Association répétée Cloche + Nourriture
+      state.pavlovTrials++;
+      state.pavlovAcquisition = Math.min(1.0, state.pavlovTrials / 4);
+      state.pavlovSalivaLevel = 0.92;
+      stimTxt = `Clochette + Nourriture (Essai #${state.pavlovTrials})`;
+      stimNat = "Association SN + SI";
+      respTxt = "Salivation + Prise alimentaire";
+      respNat = `Acquisition : ${Math.round(state.pavlovAcquisition * 100)}%`;
+      playBellSound(1.0);
+    } else if (st === 4) {
+      // Test décisif : Clochette seule après conditionnement (uniquement si acquisition == 100%)
+      if (state.pavlovAcquisition < 1.0) {
+        state.pavlovSalivaLevel = 0.0;
+        stimTxt = "Clochette seule (Conditionnement incomplet)";
+        stimNat = `Acquisition : ${Math.round(state.pavlovAcquisition * 100)}% (< 100%)`;
+        respTxt = "Pas encore de salivation conditionnée";
+        respNat = "Répéter l'étape 3 jusqu'à 100%";
+        playBellSound(1.0);
+        showToast("⚠️ Répète d'abord l'étape 3 (Cloche + Nourriture) jusqu'à 100% !");
+      } else {
+        state.pavlovSalivaLevel = 0.85;
+        stimTxt = "Clochette seule (Nourriture ABSENTE)";
+        stimNat = "Stimulus conditionnel (SC)";
+        respTxt = "Salivation conditionnée";
+        respNat = "Réponse conditionnelle (RC)";
+        playBellSound(1.0);
+      }
+    }
+
+    state.pavlovLogs.unshift({ stimTxt, stimNat, respTxt, respNat });
+    if (state.pavlovLogs.length > 5) state.pavlovLogs.pop();
+
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  function runPavlovExtra(mode) {
+    state.pavlovExtra = mode;
+    state.pavlovAnimating = true;
+    state.pavlovAnimTime = 0;
+
+    if (mode === "generalization") {
+      state.pavlovSalivaLevel = 0.58;
+      playBellSound(1.12);
+    } else if (mode === "discrimination") {
+      state.pavlovSalivaLevel = 0.04;
+      playTone(320, 0.28, "sawtooth", 0.04);
+    } else if (mode === "extinction") {
+      state.pavlovAcquisition = Math.max(0.05, state.pavlovAcquisition - 0.35);
+      state.pavlovSalivaLevel = 0.8 * state.pavlovAcquisition;
+      playBellSound(1.0);
+    } else if (mode === "recovery") {
+      state.pavlovAcquisition = 0.55;
+      state.pavlovSalivaLevel = 0.52;
+      playBellSound(1.0);
+    }
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  function resetPavlov() {
+    playClick();
+    state.pavlovStep = 1;
+    state.pavlovTrials = 0;
+    state.pavlovAcquisition = 0;
+    state.pavlovSalivaLevel = 0;
+    state.pavlovAnimating = false;
+    state.pavlovExtra = "none";
+    state.pavlovLogs = [];
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  function triggerSkinnerPress() {
+    state.skinnerPressing = true;
+    state.skinnerAnimTime = 0;
+    state.skinnerPresses++;
+
+    let rewarded = false;
+    let deltaRate = 0;
+    state.skinnerDistressLight = false;
+
+    if (state.skinnerPhase === "spontaneous") {
+      rewarded = false;
+      deltaRate = 0;
+    } else if (state.skinnerPhase === "reinforcement") {
+      rewarded = true;
+      deltaRate = 12;
+    } else if (state.skinnerPhase === "consequences") {
+      if (state.skinnerConsequence === "pos_reinf") {
+        rewarded = true;
+        deltaRate = 14;
+      } else if (state.skinnerConsequence === "neg_reinf") {
+        rewarded = false;
+        deltaRate = 11;
+      } else if (state.skinnerConsequence === "pos_punish") {
+        rewarded = false;
+        state.skinnerDistressLight = true;
+        deltaRate = -12;
+      } else if (state.skinnerConsequence === "neg_punish") {
+        rewarded = false;
+        deltaRate = -10;
+      }
+    } else if (state.skinnerPhase === "extinction") {
+      rewarded = false;
+      deltaRate = -11;
+    } else if (state.skinnerPhase === "schedules") {
+      if (state.skinnerSchedule === "continuous") { rewarded = true; deltaRate = 10; }
+      else if (state.skinnerSchedule === "fr") { rewarded = (state.skinnerPresses % 3 === 0); deltaRate = 13; }
+      else if (state.skinnerSchedule === "vr") { rewarded = (Math.random() < 0.45); deltaRate = 16; }
+      else { rewarded = (state.skinnerPresses % 2 === 0); deltaRate = 9; }
+    }
+
+    if (rewarded) {
+      state.skinnerRewards++;
+      state.skinnerPelletVisible = true;
+      playSuccess();
+    } else {
+      state.skinnerPelletVisible = false;
+      playClick();
+    }
+
+    state.skinnerRate = Math.max(4, Math.min(95, state.skinnerRate + deltaRate));
+    state.skinnerHistory.push(state.skinnerRate);
+    if (state.skinnerHistory.length > 14) state.skinnerHistory.shift();
+
+    if (state.activeTab === "learn") {
+      renderLearnCard();
+      drawSkinnerChart();
+    }
+  }
+
+  function resetSkinner() {
+    playClick();
+    state.skinnerPresses = 0;
+    state.skinnerRewards = 0;
+    state.skinnerRate = 15;
+    state.skinnerHistory = [12];
+    state.skinnerPressing = false;
+    state.skinnerPelletVisible = false;
+    state.skinnerDistressLight = false;
+    if (state.activeTab === "learn") {
+      renderLearnCard();
+      drawSkinnerChart();
+    }
+  }
+
+  function drawSkinnerChart() {
+    const canvas = document.getElementById("skinner-chart");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(0, 0, w, h);
+
+    // Grille
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 1;
+    for (let y = 20; y < h - 15; y += 22) {
+      ctx.beginPath();
+      ctx.moveTo(28, y);
+      ctx.lineTo(w - 10, y);
+      ctx.stroke();
+    }
+
+    // Axes
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(28, 10);
+    ctx.lineTo(28, h - 18);
+    ctx.lineTo(w - 10, h - 18);
+    ctx.stroke();
+
+    const pts = state.skinnerHistory;
+    if (pts.length < 2) return;
+    ctx.strokeStyle = "#0284c7";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    pts.forEach((val, idx) => {
+      const px = 28 + (idx / (pts.length - 1)) * (w - 44);
+      const py = (h - 18) - (val / 100) * (h - 32);
+      if (idx === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+
+    pts.forEach((val, idx) => {
+      const px = 28 + (idx / (pts.length - 1)) * (w - 44);
+      const py = (h - 18) - (val / 100) * (h - 32);
+      ctx.fillStyle = "#be185d";
+      ctx.beginPath();
+      ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  // =========================================================================
+  // 6. CAMÉRA, CONTRÔLES SOURIS / TACTILE & ÉTIQUETTES 3D
+  // =========================================================================
+  function setCameraPreset(preset) {
+    playClick();
+    state.activeViewPreset = preset;
+    document.querySelectorAll(".view-chip").forEach(b => b.classList.toggle("active", b.dataset.view === preset));
+    const m = state.currentModule;
+
+    if (preset === "front") {
+      state.targetCamYaw = 0; state.targetCamPitch = 0.28; state.targetCamDist = (m === 0 || m === 3 || m === 4) ? 7.8 : 5.2;
+    } else if (preset === "top") {
+      state.targetCamYaw = 0; state.targetCamPitch = 1.28; state.targetCamDist = 6.2;
+    } else if (preset === "closeup") {
+      state.targetCamYaw = -0.35; state.targetCamPitch = 0.22; state.targetCamDist = 3.8;
+    }
+  }
+
+  function toggleSimPause() {
+    playClick();
+    state.simPaused = !state.simPaused;
+    document.getElementById("btn-sim-pause").textContent = state.simPaused ? "▶" : "⏸";
+  }
+
+  function cycleSimSpeed() {
+    playClick();
+    if (state.simSpeed === 1.0) state.simSpeed = 0.4;
+    else if (state.simSpeed === 0.4) state.simSpeed = 1.8;
+    else state.simSpeed = 1.0;
+    document.getElementById("btn-sim-speed").textContent = `${state.simSpeed}×`;
+  }
+
+  function toggleLabels() {
+    playClick();
+    state.showLabels = !state.showLabels;
+    document.getElementById("btn-labels-toggle").classList.toggle("pan-active", !state.showLabels);
+    if (!state.showLabels) document.getElementById("overlay-layer").innerHTML = "";
+  }
+
+  function togglePanMode() {
+    playClick();
+    state.panMode = !state.panMode;
+    document.getElementById("btn-pan-mode").classList.toggle("pan-active", state.panMode);
+  }
+
+  function zoomCamera(delta) {
+    playClick();
+    state.targetCamDist = Math.max(2.8, Math.min(11.5, state.targetCamDist + delta));
+  }
+
+  function resetCamera() {
+    playClick();
+    state.activeViewPreset = "";
+    document.querySelectorAll(".view-chip").forEach(b => b.classList.remove("active"));
+    const m = state.currentModule;
+    state.targetPanOffset.set(0, 0.45, 0);
+    state.targetCamYaw = 0.0;
+    state.targetCamPitch = 0.30;
+    state.targetCamDist = (m === 0 || m === 3 || m === 4) ? 7.8 : 5.2;
+  }
+
+  function setupPointerControls(host) {
+    let pinchDist = 0;
+    host.addEventListener("contextmenu", e => e.preventDefault());
+
+    host.addEventListener("pointerdown", e => {
+      state.isDragging = true;
+      state.isRightDrag = (e.button === 2);
+      state.prevX = e.clientX;
+      state.prevY = e.clientY;
+    });
+
+    window.addEventListener("pointermove", e => {
+      if (!state.isDragging) return;
+      const dx = e.clientX - state.prevX;
+      const dy = e.clientY - state.prevY;
+      state.prevX = e.clientX;
+      state.prevY = e.clientY;
+
+      if (state.panMode || state.isRightDrag) {
+        state.targetPanOffset.x = Math.max(-2.5, Math.min(2.5, state.targetPanOffset.x - dx * 0.006));
+        state.targetPanOffset.y = Math.max(-1.5, Math.min(2.2, state.targetPanOffset.y + dy * 0.006));
+      } else {
+        state.targetCamYaw -= dx * 0.009;
+        state.targetCamPitch = Math.max(-1.42, Math.min(1.42, state.targetCamPitch + dy * 0.008));
+      }
+    });
+
+    window.addEventListener("pointerup", () => {
+      state.isDragging = false;
+      state.isRightDrag = false;
+    });
+
+    host.addEventListener("wheel", e => {
+      e.preventDefault();
+      state.targetCamDist = Math.max(2.8, Math.min(11.5, state.targetCamDist + e.deltaY * 0.004));
+    }, { passive: false });
+
+    host.addEventListener("touchstart", e => {
+      if (e.touches.length === 2) {
+        pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      }
+    }, { passive: true });
+
+    host.addEventListener("touchmove", e => {
+      if (e.touches.length === 2 && pinchDist > 0) {
+        e.preventDefault();
+        const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        state.targetCamDist = Math.max(2.8, Math.min(11.5, state.targetCamDist + (pinchDist - nd) * 0.016));
+        pinchDist = nd;
+      }
+    }, { passive: false });
+  }
+
+  function handleResize() {
+    const host = document.getElementById("webgl-canvas-host");
+    if (!host || !renderer3D || !camera3D) return;
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    if (w > 0 && h > 0) {
+      camera3D.aspect = w / h;
+      camera3D.updateProjectionMatrix();
+      renderer3D.setSize(w, h);
+    }
+  }
+
+  function projectVec3(vec3) {
+    const v = vec3.clone().project(camera3D);
+    const host = document.getElementById("webgl-canvas-host");
+    return {
+      x: (v.x * 0.5 + 0.5) * host.clientWidth,
+      y: (-v.y * 0.5 + 0.5) * host.clientHeight,
+      visible: v.z < 1
+    };
+  }
+
+  function update3DLabels() {
+    const overlay = document.getElementById("overlay-layer");
+    const host = document.getElementById("webgl-canvas-host");
+    if (!overlay || !host || !state.showLabels) return;
+
+    const w = host.clientWidth || 360;
+    const h = host.clientHeight || 360;
+    const items = [];
+
+    if (pavlovGroup.visible) {
+      const px = pavlovGroup.position.x;
+      items.push({ pos: new THREE.Vector3(px - 1.15, 2.0, 0), dx: -40, dy: -16, cls: "amber", txt: state.pavlovStep === 4 ? "🔔 Clochette (SC)" : "🔔 Clochette (SN)" });
+      if (bowlGroup.visible) {
+        items.push({ pos: new THREE.Vector3(px - 0.78, 0.25, 0), dx: -45, dy: 16, cls: "green", txt: "🍖 Nourriture (SI)" });
+      }
+      items.push({ pos: new THREE.Vector3(px + 0.15, 0.75, 0.88), dx: 48, dy: 12, cls: "blue", txt: `🧪 Salive : ${Math.round(state.pavlovSalivaLevel * 100)}%` });
+    }
+
+    if (skinnerGroup.visible) {
+      const sx = skinnerGroup.position.x;
+      items.push({ pos: new THREE.Vector3(sx - 1.0, 0.65, 0), dx: -35, dy: -18, cls: "blue", txt: "🕹️ Levier opérant" });
+      items.push({ pos: new THREE.Vector3(sx - 1.55, 1.15, 0.56), dx: 40, dy: -16, cls: "green", txt: "🌾 Distributeur" });
+      items.push({ pos: new THREE.Vector3(sx - 0.25, 0.55, 0), dx: 45, dy: 14, cls: "pink", txt: "🐀 Rat de laboratoire" });
+    }
+
+    let svgLines = "";
+    let tagsHtml = "";
+    items.forEach(it => {
+      const p = projectVec3(it.pos);
+      if (!p.visible) return;
+      const lx = Math.max(58, Math.min(w - 58, p.x + it.dx));
+      const ly = Math.max(38, Math.min(h - 46, p.y + it.dy));
+      svgLines += `<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#0f293a" stroke-width="1.4" stroke-dasharray="3 2"/>`;
+      tagsHtml += `<div class="tag-3d ${it.cls}" style="left:${lx.toFixed(1)}px; top:${ly.toFixed(1)}px;">${it.txt}</div>`;
+    });
+
+    overlay.innerHTML = `<svg class="tag-leader-svg">${svgLines}</svg>${tagsHtml}`;
+  }
+
+  // =========================================================================
+  // 7. BOUCLE D'ANIMATION 3D PRINCIPALE
+  // =========================================================================
+  let lastTs = 0, simTime = 0;
+
+  function animateLoop(ts) {
+    if (!lastTs) lastTs = ts;
+    const rawDt = Math.min(0.08, (ts - lastTs) / 1000);
+    lastTs = ts;
+    const dt = state.simPaused ? 0 : rawDt * state.simSpeed;
+    simTime += dt;
+
+    const m = state.currentModule;
+
+    // Lecture automatique des modules
+    if (state.autoPlay && !state.simPaused) {
+      state.moduleElapsed += rawDt;
+      if (state.moduleElapsed >= MODULES[m].durationSec) {
+        if (m < MODULES.length - 1) goToModule(m + 1, true);
+        else {
+          state.autoPlay = false;
+          document.getElementById("btn-auto").textContent = "▶ Auto";
+          document.getElementById("btn-auto").classList.remove("active");
+        }
+      }
+    }
+
+    // Interpolation caméra
+    state.camYaw += (state.targetCamYaw - state.camYaw) * 0.12;
+    state.camPitch += (state.targetCamPitch - state.camPitch) * 0.12;
+    state.camDist += (state.targetCamDist - state.camDist) * 0.12;
+    state.panOffset.lerp(state.targetPanOffset, 0.14);
+
+    camera3D.position.x = state.panOffset.x + Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+    camera3D.position.y = state.panOffset.y + Math.sin(state.camPitch) * state.camDist;
+    camera3D.position.z = state.panOffset.z + Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+    camera3D.lookAt(state.panOffset);
+
+    // Visibilité gamelle dans Pavlov (strictement absente aux étapes 2 et 4)
+    const showBowl = (m === 0 || m === 3 || m === 4) ? true :
+      (state.pavlovExtra === "none" && (state.pavlovStep === 1 || state.pavlovStep === 3));
+    bowlGroup.visible = showBowl;
+
+    // --- ANIMATION DU CHIEN DE PAVLOV ---
+    if (pavlovGroup.visible) {
+      const excited = state.pavlovSalivaLevel > 0.2 || state.pavlovAnimating;
+      dogTail.rotation.z = Math.sin(simTime * (excited ? 7.5 : 2.4)) * (excited ? 0.38 : 0.22);
+      dogHeadGroup.position.y = 0.45 + Math.sin(simTime * 2.5) * 0.012;
+
+      let targetNeckRotZ = 0;
+      let targetHeadRotZ = 0;
+      let targetHeadRotY = 0;
+      let targetJawRotZ = 0;
+
+      if (state.pavlovAnimating) {
+        state.pavlovAnimTime += dt;
+        const t = state.pavlovAnimTime;
+
+        if (state.pavlovStep >= 2 || state.pavlovExtra !== "none") {
+          bellPivot.rotation.z = Math.sin(t * 24) * 0.35 * Math.max(0, 1 - t / 2.2);
+          bellWaveRing1.visible = t < 1.6;
+          bellWaveRing2.visible = t < 1.6 && ((Math.floor(t * 8) % 2) === 0);
+          dogEarL.rotation.z = 0.28;
+          dogEarR.rotation.z = 0.28;
+          if (t < 1.1) {
+            targetHeadRotZ = -0.14;
+            targetHeadRotY = 0.16;
+          }
+        } else {
+          bellPivot.rotation.z = 0;
+          bellWaveRing1.visible = false;
+          bellWaveRing2.visible = false;
+        }
+
+        const hasFood = (state.pavlovExtra === "none") && (state.pavlovStep === 1 || state.pavlovStep === 3);
+        const isConditionedTest = (state.pavlovExtra === "none" && state.pavlovStep === 4 && state.pavlovAcquisition >= 1.0) ||
+          (state.pavlovExtra !== "none" && state.pavlovSalivaLevel > 0.25);
+        const eatStart = state.pavlovStep === 3 ? 0.85 : 0.25;
+        if (hasFood && t >= eatStart && t < 2.55) {
+          const eatPhase = Math.sin(((t - eatStart) / (2.55 - eatStart)) * Math.PI);
+          targetNeckRotZ = 0.48 * eatPhase;
+          targetHeadRotZ = 0.36 * eatPhase;
+          targetJawRotZ = 0.24 + Math.abs(Math.sin(t * 14)) * 0.16;
+        } else if (isConditionedTest && t >= 0.65 && t < 2.65) {
+          const lowerPhase = Math.sin(((t - 0.65) / 2.0) * Math.PI);
+          targetNeckRotZ = 0.42 * lowerPhase;
+          targetHeadRotZ = 0.32 * lowerPhase;
+          targetHeadRotY = 0;
+          targetJawRotZ = 0.22 + Math.abs(Math.sin(t * 10)) * 0.10;
+        }
+
+        if (t > 2.75) {
+          state.pavlovAnimating = false;
+          state.pavlovSalivaLevel = 0;
+          bellPivot.rotation.z = 0;
+          bellWaveRing1.visible = false;
+          bellWaveRing2.visible = false;
+          dogEarL.rotation.z = 0;
+          dogEarR.rotation.z = 0;
+        }
+      }
+
+      if (!state.pavlovAnimating && state.pavlovSalivaLevel > 0) {
+        state.pavlovSalivaLevel = Math.max(0, state.pavlovSalivaLevel - dt * 0.6);
+      }
+
+      dogNeck.rotation.z += (targetNeckRotZ - dogNeck.rotation.z) * 0.14;
+      dogHeadGroup.rotation.z += (targetHeadRotZ - dogHeadGroup.rotation.z) * 0.14;
+      dogHeadGroup.rotation.y += (targetHeadRotY - dogHeadGroup.rotation.y) * 0.14;
+
+      const salivating = state.pavlovAnimating && state.pavlovSalivaLevel > 0.15;
+      dogTongue.visible = salivating;
+      const finalJaw = targetJawRotZ > 0 ? targetJawRotZ : (salivating ? 0.18 + Math.sin(simTime * 5) * 0.04 : 0.0);
+      dogJaw.rotation.z += (finalJaw - dogJaw.rotation.z) * 0.18;
+      salivaTubeLiquid.scale.y += (Math.max(0.02, state.pavlovSalivaLevel) - salivaTubeLiquid.scale.y) * 0.08;
+      salivaTubeLiquid.position.y = 0.03 + 0.45 * salivaTubeLiquid.scale.y;
+
+      const mouthWorld = new THREE.Vector3();
+      dogJaw.getWorldPosition(mouthWorld);
+      salivaDrops.forEach((drop, idx) => {
+        if (!salivating) {
+          drop.visible = false;
+        } else {
+          drop.visible = true;
+          const phase = ((simTime * 1.5 + idx * 0.28) % 1);
+          drop.position.set(mouthWorld.x - 0.18 - idx * 0.02, mouthWorld.y - 0.04 - phase * 0.65, (idx % 2 === 0 ? 0.04 : -0.04));
+        }
+      });
+    }
+
+    // --- ANIMATION DU RAT DANS LA BOÎTE DE SKINNER ---
+    if (skinnerGroup.visible) {
+      pelletMesh.visible = state.skinnerPelletVisible;
+      ledRed.material.emissiveIntensity = state.skinnerDistressLight ? 1.4 : 0.15;
+
+      if (state.skinnerPressing) {
+        state.skinnerAnimTime += dt;
+        const t = state.skinnerAnimTime;
+
+        if (t < 1.15) {
+          const pressWave = Math.sin((t / 1.15) * Math.PI);
+          ratRoot.position.x = -0.35 - pressWave * 0.44;
+          ratRoot.position.z = 0.05 * (1 - pressWave);
+          ratRoot.rotation.z = -0.26 * pressWave;
+          ratHead.rotation.z = 0.18 * pressWave;
+          ratFrontPawL.position.set(-0.55 - pressWave * 0.24, 0.34 + pressWave * 0.26, 0.14);
+          ratFrontPawR.position.set(-0.55 - pressWave * 0.24, 0.34 + pressWave * 0.26, -0.14);
+          leverPivot.rotation.z = pressWave * 0.36;
+          ledPurple.material.emissiveIntensity = 1.25;
+        } else if (t < 2.35 && state.skinnerPelletVisible) {
+          const eatWave = Math.sin(((t - 1.15) / 1.2) * Math.PI);
+          ratRoot.position.x = -0.35 - eatWave * 0.42;
+          ratRoot.position.z = 0.05 + eatWave * 0.56;
+          ratRoot.rotation.z = 0.18 * eatWave;
+          ratHead.rotation.z = -0.25 * eatWave;
+          ratHead.rotation.y = Math.sin(t * 24) * 0.12;
+          ratFrontPawL.position.set(-0.55, 0.34, 0.14);
+          ratFrontPawR.position.set(-0.55, 0.34, -0.14);
+          leverPivot.rotation.z = 0;
+          ledPurple.material.emissiveIntensity = 0.4;
+        } else {
+          state.skinnerPressing = false;
+          ratRoot.position.set(-0.35, 0.05, 0.05);
+          ratRoot.rotation.z = 0;
+          ratHead.rotation.z = 0;
+          ratFrontPawL.position.set(-0.55, 0.34, 0.14);
+          ratFrontPawR.position.set(-0.55, 0.34, -0.14);
+          leverPivot.rotation.z = 0;
+          ledPurple.material.emissiveIntensity = 0.4;
+        }
+      } else {
+        ratRoot.position.x = -0.32 + Math.cos(simTime * 1.1) * 0.18;
+        ratRoot.position.z = 0.05 + Math.sin(simTime * 1.5) * 0.34;
+        ratRoot.rotation.y = Math.sin(simTime * 1.1) * 0.22;
+        ratRoot.rotation.z = 0;
+        ratHead.rotation.y = Math.sin(simTime * 2.6) * 0.28;
+        ratHead.rotation.z = Math.sin(simTime * 4.2) * 0.06;
+        ratTail.rotation.y = Math.sin(simTime * 3.0) * 0.18;
+      }
+    }
+
+    update3DLabels();
+    renderer3D.render(scene3D, camera3D);
+    requestAnimationFrame(animateLoop);
+  }
+
+  // =========================================================================
+  // 8. RENDU DU PANNEAU APPRENDRE (CONTRÔLES EXPÉRIMENTAUX PAR MODULE)
+  // =========================================================================
+  function renderLearnCard() {
+    const m = state.currentModule;
+    const mod = MODULES[m];
+    const hud = document.getElementById("status-hud");
+    let controlsHtml = "";
+
+    if (m === 0) {
+      hud.textContent = "1. Introduction — Comparaison des deux dispositifs expérimentaux";
+      controlsHtml = `
+        <div class="ctrl-grid">
+          <button class="toggle-chip primary-btn" onclick="runPavlovTrial(3)">🔔 Observer l'association (Pavlov)</button>
+          <button class="toggle-chip primary-btn" onclick="state.skinnerPhase='reinforcement'; triggerSkinnerPress()">🐀 Observer l'appui levier (Skinner)</button>
+        </div>
+      `;
+    } else if (m === 1) {
+      const isAcquired = state.pavlovAcquisition >= 1.0;
+      const stepLabels = [
+        "1. Nourriture seule (SI)",
+        "2. Cloche seule avant (SN)",
+        "3. Cloche + Nourriture",
+        isAcquired ? "4. Test : Cloche seule (SC) ✓" : "4. Test : Cloche seule (100% requis)"
+      ];
+      hud.textContent = `2. Labo de Pavlov — Étape ${state.pavlovStep}/4 | Essais : ${state.pavlovTrials} | Salivation : ${Math.round(state.pavlovSalivaLevel * 100)}%`;
+      controlsHtml = `
+        <div class="ctrl-grid">
+          ${stepLabels.map((lbl, i) => `
+            <button class="toggle-chip ${state.pavlovStep === i + 1 && state.pavlovExtra === 'none' ? 'active' : ''}" onclick="runPavlovTrial(${i + 1})">${lbl}</button>
+          `).join("")}
+        </div>
+        <div style="margin-top:8px;">
+          <div style="display:flex; justify-content:space-between; font-size:0.75rem; font-weight:800;">
+            <span>Niveau d'acquisition conditionnelle (essais associés : ${state.pavlovTrials})</span>
+            <span>${Math.round(state.pavlovAcquisition * 100)}%</span>
+          </div>
+          <div class="meter-bar"><div class="meter-fill" style="width:${Math.round(state.pavlovAcquisition * 100)}%"></div></div>
+        </div>
+        <div class="ctrl-grid-3" style="margin-top:8px;">
+          <button class="toggle-chip ${state.pavlovStep === 2 && state.pavlovExtra === 'none' ? 'active' : ''}" onclick="runPavlovTrial(2)">⏪ Cloche AVANT</button>
+          <button class="toggle-chip ${state.pavlovStep === 4 && state.pavlovExtra === 'none' ? 'active' : ''}" onclick="runPavlovTrial(4)">⏩ Cloche APRÈS</button>
+          <button class="toggle-chip" onclick="resetPavlov()">↺ Réinitialiser</button>
+        </div>
+        <div class="ctrl-grid-4">
+          <button class="toggle-chip ${state.pavlovExtra === 'generalization' ? 'active' : ''}" onclick="runPavlovExtra('generalization')">🎵 Généralisation</button>
+          <button class="toggle-chip ${state.pavlovExtra === 'discrimination' ? 'active' : ''}" onclick="runPavlovExtra('discrimination')">🎯 Discrimination</button>
+          <button class="toggle-chip ${state.pavlovExtra === 'extinction' ? 'warn' : ''}" onclick="runPavlovExtra('extinction')">📉 Extinction</button>
+          <button class="toggle-chip ${state.pavlovExtra === 'recovery' ? 'active' : ''}" onclick="runPavlovExtra('recovery')">🔄 Récupération</button>
+        </div>
+        ${state.pavlovLogs.length > 0 ? `
+          <table class="data-table">
+            <thead><tr><th>Stimulus</th><th>Nature</th><th>Réponse observée</th><th>Interprétation</th></tr></thead>
+            <tbody>
+              ${state.pavlovLogs.map(r => `<tr><td>${r.stimTxt}</td><td>${r.stimNat}</td><td>${r.respTxt}</td><td><strong>${r.respNat}</strong></td></tr>`).join("")}
+            </tbody>
+          </table>
+        ` : ""}
+      `;
+    } else if (m === 2) {
+      hud.textContent = `3. Labo de Skinner — Pressions : ${state.skinnerPresses} | Récompenses : ${state.skinnerRewards} | Fréquence : ${state.skinnerRate}/min`;
+      controlsHtml = `
+        <div class="ctrl-grid-4">
+          <button class="toggle-chip ${state.skinnerPhase === 'spontaneous' ? 'active' : ''}" onclick="state.skinnerPhase='spontaneous'; renderLearnCard(); drawSkinnerChart();">1. Spontané</button>
+          <button class="toggle-chip ${state.skinnerPhase === 'reinforcement' ? 'active' : ''}" onclick="state.skinnerPhase='reinforcement'; renderLearnCard(); drawSkinnerChart();">2. Renforcement</button>
+          <button class="toggle-chip ${state.skinnerPhase === 'consequences' ? 'active' : ''}" onclick="state.skinnerPhase='consequences'; renderLearnCard(); drawSkinnerChart();">3. Conséquences</button>
+          <button class="toggle-chip ${state.skinnerPhase === 'extinction' ? 'warn' : ''}" onclick="state.skinnerPhase='extinction'; renderLearnCard(); drawSkinnerChart();">4. Extinction</button>
+        </div>
+        ${state.skinnerPhase === 'consequences' ? `
+          <div class="ctrl-grid-4">
+            <button class="toggle-chip ${state.skinnerConsequence === 'pos_reinf' ? 'active' : ''}" onclick="state.skinnerConsequence='pos_reinf'; renderLearnCard();">➕ Renf. positif</button>
+            <button class="toggle-chip ${state.skinnerConsequence === 'neg_reinf' ? 'active' : ''}" onclick="state.skinnerConsequence='neg_reinf'; renderLearnCard();">➖ Renf. négatif</button>
+            <button class="toggle-chip ${state.skinnerConsequence === 'pos_punish' ? 'warn' : ''}" onclick="state.skinnerConsequence='pos_punish'; renderLearnCard();">⚠️ Pun. positive</button>
+            <button class="toggle-chip ${state.skinnerConsequence === 'neg_punish' ? 'warn' : ''}" onclick="state.skinnerConsequence='neg_punish'; renderLearnCard();">🚫 Pun. négative</button>
+          </div>
+        ` : ""}
+        <div class="ctrl-grid">
+          <button class="toggle-chip primary-btn" onclick="triggerSkinnerPress()">🕹️ Appuyer sur le levier</button>
+          <button class="toggle-chip" onclick="resetSkinner()">↺ Réinitialiser Skinner</button>
+        </div>
+        <div style="margin-top:8px;">
+          <div style="font-size:0.74rem; font-weight:800; color:#475569; margin-bottom:3px;">Évolution simulée de la fréquence des pressions sur le levier (données pédagogiques) :</div>
+          <canvas id="skinner-chart" width="420" height="115" style="width:100%; height:115px; border:1px solid #cbd5e1; border-radius:8px;"></canvas>
+        </div>
+      `;
+    } else if (m === 3) {
+      hud.textContent = "4. Comparaison — Pavlovien (gauche) vs Skinnérien (droite)";
+      const criteria = [
+        { key: "nature", crit: "Nature de l'apprentissage", pav: "Association entre deux stimuli (SN + SI)", skin: "Association entre un comportement et ses conséquences" },
+        { key: "event", crit: "Événement déterminant", pav: "Présentation répétée des stimuli", skin: "Conséquence immédiate (renforcement / punition)" },
+        { key: "resp", crit: "Réponse étudiée", pav: "Réaction involontaire déclenchée (salivation)", skin: "Comportement actif émis par l'organisme (appui levier)" },
+        { key: "food", crit: "Rôle de la nourriture", pav: "Stimulus inconditionnel (SI)", skin: "Agent de renforcement positif" }
+      ];
+      controlsHtml = `
+        <div class="ctrl-grid" style="margin-bottom:6px;">
+          <button class="toggle-chip primary-btn" onclick="runPavlovTrial(4)">🔔 Tester Pavlov (SC)</button>
+          <button class="toggle-chip primary-btn" onclick="state.skinnerPhase='reinforcement'; triggerSkinnerPress()">🐀 Tester Skinner (Opérant)</button>
+        </div>
+        <table class="data-table">
+          <thead><tr><th>Critère</th><th>Conditionnement pavlovien</th><th>Conditionnement skinnérien</th></tr></thead>
+          <tbody>
+            ${criteria.map(c => {
+              const rev = Boolean(state.revealedCriteria[c.key]);
+              return `
+                <tr>
+                  <td><strong>${c.crit}</strong></td>
+                  <td>${rev ? c.pav : `<button class="toggle-chip" style="padding:4px 6px; width:100%;" onclick="state.revealedCriteria['${c.key}']=true; playClick(); renderLearnCard();">👁️ Révéler</button>`}</td>
+                  <td>${rev ? c.skin : `<button class="toggle-chip" style="padding:4px 6px; width:100%;" onclick="state.revealedCriteria['${c.key}']=true; playClick(); renderLearnCard();">👁️ Révéler</button>`}</td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    } else if (m === 4) {
+      hud.textContent = "6. Bilan — Récapitulatif des notions et accès à l'évaluation";
+      controlsHtml = `
+        <div class="ctrl-grid">
+          <button class="toggle-chip active" onclick="switchTab('quiz')">🔵 Questions de bilan</button>
+          <button class="toggle-chip warn" onclick="switchTab('notes')">🔴 Consulter la Trace écrite</button>
+        </div>
+      `;
+    }
+
+    document.getElementById("learn-card").innerHTML = `
+      ${controlsHtml}
+      <div style="margin-top:10px;">
+        <span class="badge-phase">${mod.phase} • ${mod.tabLabel}</span>
+        <h2 class="card-h2">${mod.heading}</h2>
+        <div class="key-box">${mod.keyIdea}</div>
+      </div>
+    `;
+
+    if (m === 2) drawSkinnerChart();
+  }
+
+  // =========================================================================
+  // 9. ONGLET QUESTIONS (QCM PROGRESSIFS PAR MODULE)
+  // =========================================================================
+  function answerModuleQuiz(optIdx) {
+    const m = state.currentModule;
+    const mod = MODULES[m];
+    state.quizAnswers[m] = optIdx;
+    if (optIdx === mod.correct) {
+      state.quizCorrect[m] = true;
+      playSuccess();
+    } else {
+      playError();
+    }
+    renderSceneStrip();
+    renderQuizCard();
+  }
+
+  function renderQuizCard() {
+    const m = state.currentModule;
+    const mod = MODULES[m];
+    const picked = state.quizAnswers[m];
+    const solved = Boolean(state.quizCorrect[m]);
+    const totalSolved = Object.keys(state.quizCorrect).length;
+    const order = getShuffledOrder(state.shuffledQuizOrders, m, mod.options.length);
+
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span class="badge-phase" style="margin:0;">Question • ${mod.tabLabel}</span>
+        <span style="font-size:0.78rem; font-weight:900; color:#16a34a;">✅ Validées : ${totalSolved} / ${MODULES.length}</span>
+      </div>
+      <div style="font-size:0.8rem; font-weight:800; color:#475569; margin-bottom:8px;">${mod.title}</div>
+      <div class="question-prompt">❓ ${mod.question}</div>
+      ${order.map(origIdx => {
+        const opt = mod.options[origIdx];
+        let cls = "opt-btn";
+        let ico = "○";
+        if (picked === origIdx) {
+          cls += (origIdx === mod.correct) ? " ok" : " ko";
+          ico = (origIdx === mod.correct) ? "✅" : "❌";
+        } else if (solved && origIdx === mod.correct) {
+          cls += " ok";
+          ico = "✅";
+        }
+        return `<button class="${cls}" onclick="answerModuleQuiz(${origIdx})">${ico} ${opt}</button>`;
+      }).join("")}
+      ${picked !== undefined ? `
+        <div class="fb-box ${picked === mod.correct ? 'fb-ok' : 'fb-ko'}">
+          ${picked === mod.correct ? "✅ " + mod.feedbackOk : "⚠️ " + mod.feedbackKo}
+        </div>
+      ` : ""}
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px;">
+        <button class="toggle-chip" onclick="prevScene()" ${m === 0 ? 'disabled' : ''}>⬅ Précédent</button>
+        <button class="toggle-chip active" onclick="switchTab('learn')">👁️ Expérimenter</button>
+        <button class="toggle-chip" onclick="nextScene()" ${m === MODULES.length - 1 ? 'disabled' : ''}>Suivant ➔</button>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 10. ONGLET JEUX (DÉFI INTERACTIF EN 6 MISSIONS)
+  // =========================================================================
+  const GAME_CHALLENGES = [
+    {
+      badge: "Mission 1 • Identification Pavlov",
+      question: "Dans l'expérience de Pavlov, quel est le statut de la clochette AVANT tout conditionnement ?",
+      options: ["Stimulus inconditionnel (SI)", "Stimulus neutre (SN)", "Stimulus conditionnel (SC)", "Réponse conditionnelle (RC)"],
+      correctIndex: 1,
+      feedback: "Avant d'être associée à la nourriture, la clochette ne déclenche pas la salivation : c'est un stimulus neutre (SN)."
+    },
+    {
+      badge: "Mission 2 • Test décisif de Pavlov",
+      question: "Que faut-il présenter lors de l'étape 4 pour prouver que le chien est conditionné ?",
+      options: ["La nourriture seule", "La clochette accompagnée de nourriture", "La clochette seule, sans aucune nourriture", "Un rat dans la cage"],
+      correctIndex: 2,
+      feedback: "C'est l'apparition de la salivation face à la clochette seule (sans nourriture) qui démontre l'acquisition du réflexe conditionnel."
+    },
+    {
+      badge: "Mission 3 • Conditionnement opérant",
+      question: "Dans la boîte de Skinner, pourquoi la fréquence d'appui sur le levier augmente-t-elle ?",
+      options: [
+        "Parce que le comportement d'appui est suivi d'un renforcement positif (distribution de nourriture)",
+        "Parce que le levier émet un son de clochette",
+        "Parce que le rat salive devant la grille",
+        "Parce que le comportement est puni"
+      ],
+      correctIndex: 0,
+      feedback: "Dans le conditionnement skinnérien, la conséquence agréable (renforcement positif) augmente la probabilité de répétition du comportement."
+    },
+    {
+      badge: "Mission 4 • Distinction fondamentale",
+      question: "Quelle situation correspond à un renforcement négatif ?",
+      options: [
+        "Donner un granulé de nourriture après une pression sur le levier",
+        "Appuyer sur un levier pour arrêter un stimulus sonore ou lumineux désagréable",
+        "Retirer la nourriture après un comportement",
+        "Présenter une clochette sans nourriture"
+      ],
+      correctIndex: 1,
+      feedback: "Le renforcement négatif consiste à supprimer un stimulus désagréable à la suite d'un comportement, ce qui augmente la fréquence de ce comportement."
+    },
+    {
+      badge: "Mission 5 • Extinction",
+      question: "Comment obtient-on l'extinction du comportement acquis dans la boîte de Skinner ?",
+      options: [
+        "En distribuant deux fois plus de nourriture",
+        "En cessant de distribuer de la nourriture lorsque le rat appuie sur le levier",
+        "En changeant la couleur du levier",
+        "En faisant sonner une cloche"
+      ],
+      correctIndex: 1,
+      feedback: "Lorsque le comportement n'est plus suivi de renforcement, sa fréquence diminue progressivement : c'est l'extinction."
+    },
+    {
+      badge: "Mission 6 • Comparaison Pavlov / Skinner",
+      question: "Quel critère distingue le mieux le conditionnement pavlovien du conditionnement skinnérien ?",
+      options: [
+        "Pavlov associe deux stimuli, alors que Skinner associe un comportement actif à ses conséquences",
+        "Pavlov utilise des récompenses alimentaires, mais pas Skinner",
+        "Skinner étudie uniquement des réflexes innés",
+        "Il n'y a aucune différence entre les deux"
+      ],
+      correctIndex: 0,
+      feedback: "Parfait ! Pavlov = association stimulus-stimulus ; Skinner = association comportement-conséquence."
+    }
+  ];
+
+  const game = { idx: 0, score: 0, streak: 0, answered: false, picked: null, finished: false, elapsedSec: 0, timerId: null };
+
+  function startGameTimer() {
+    stopGameTimer();
+    game.timerId = setInterval(() => {
+      if (!game.finished && state.activeTab === "game") {
+        game.elapsedSec++;
+        const el = document.getElementById("game-timer");
+        if (el) el.textContent = `⏱️ ${game.elapsedSec}s`;
+      }
+    }, 1000);
+  }
+
+  function stopGameTimer() {
+    if (game.timerId) {
+      clearInterval(game.timerId);
+      game.timerId = null;
+    }
+  }
+
+  function answerGame(idx) {
+    if (game.answered || game.finished) return;
+    const q = GAME_CHALLENGES[game.idx];
+    game.answered = true;
+    game.picked = idx;
+    if (idx === q.correctIndex) {
+      game.streak++;
+      game.score += 100 + (game.streak > 1 ? (game.streak - 1) * 25 : 0);
+      playSuccess();
+    } else {
+      game.streak = 0;
+      playError();
+    }
+    renderGameCard();
+  }
+
+  function nextGameStep() {
+    playClick();
+    if (game.idx < GAME_CHALLENGES.length - 1) {
+      game.idx++;
+      game.answered = false;
+      game.picked = null;
+    } else {
+      game.finished = true;
+      stopGameTimer();
+    }
+    renderGameCard();
+  }
+
+  function restartGame() {
+    playClick();
+    game.idx = 0;
+    game.score = 0;
+    game.streak = 0;
+    game.answered = false;
+    game.picked = null;
+    game.finished = false;
+    game.elapsedSec = 0;
+    startGameTimer();
+    renderGameCard();
+  }
+
+  function renderGameCard() {
+    const card = document.getElementById("game-card");
+    const hud = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #e2e8f0;">
+        <span style="font-size:0.8rem; font-weight:900; color:#0f293a;">🎯 Mission ${Math.min(game.idx + 1, 6)} / 6</span>
+        <div style="display:flex; gap:5px; align-items:center;">
+          <span id="game-timer" style="background:#e0f2fe; color:#0369a1; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">⏱️ ${game.elapsedSec}s</span>
+          <span style="background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">⭐ ${game.score} pts</span>
+          <span style="background:#dcfce7; color:#14532d; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">🔥 Série ${game.streak}</span>
+        </div>
+      </div>
+    `;
+
+    if (game.finished) {
+      const rank = game.score >= 550 ? "🏆 Expert en neurosciences du comportement !" : (game.score >= 350 ? "🎖️ Expérimentateur SVT confirmé !" : "📘 Apprenti neurobiologiste");
+      card.innerHTML = `
+        ${hud}
+        <div style="text-align:center; padding:12px 4px;">
+          <h3 style="font-size:1.1rem; font-weight:900; color:#0f293a; margin-bottom:6px;">${rank}</h3>
+          <p style="font-size:0.88rem; color:#334155; font-weight:700; margin-bottom:14px;">Score final : <strong>${game.score} points</strong> en <strong>${game.elapsedSec} secondes</strong></p>
+          <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%;" onclick="restartGame()">🔁 Rejouer le défi</button>
+        </div>
+      `;
+      return;
+    }
+
+    const q = GAME_CHALLENGES[game.idx];
+    const isOk = game.answered && game.picked === q.correctIndex;
+
+    card.innerHTML = `
+      ${hud}
+      <span class="badge-phase">${q.badge}</span>
+      <h3 style="font-size:0.95rem; font-weight:900; color:#0f172a; margin-bottom:10px; line-height:1.4;">${q.question}</h3>
+      ${q.options.map((opt, idx) => {
+        let cls = "opt-btn";
+        if (game.answered) {
+          if (idx === q.correctIndex) cls += " ok";
+          else if (idx === game.picked) cls += " ko";
+        }
+        return `<button class="${cls}" ${game.answered ? "disabled" : ""} onclick="answerGame(${idx})"><strong>${["A","B","C","D"][idx]}.</strong> ${opt}</button>`;
+      }).join("")}
+      ${game.answered ? `
+        <div class="fb-box ${isOk ? 'fb-ok' : 'fb-ko'}">
+          ${isOk ? "✅ Bonne réponse ! " : "❌ À retenir : "} ${q.feedback}
+        </div>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%; margin-top:10px;" onclick="nextGameStep()">
+          ${game.idx < GAME_CHALLENGES.length - 1 ? "Mission suivante ➔" : "Voir mon résultat 🏆"}
+        </button>
+      ` : ""}
+    `;
+  }
+
+  // =========================================================================
+  // 11. NAVIGATION ENTRE MODULES ET ONGLETS
+  // =========================================================================
+  function renderSceneStrip() {
+    const strip = document.getElementById("scene-strip");
+    strip.innerHTML = MODULES.map((mod, idx) => `
+      <button class="scene-pill ${idx === state.currentModule ? 'active' : ''} ${state.quizCorrect[idx] ? 'done' : ''}" onclick="goToModule(${idx})">
+        ${mod.tabLabel} ${state.quizCorrect[idx] ? '✓' : ''}
+      </button>
+    `).join("");
+    const activePill = strip.children[state.currentModule];
+    if (activePill) activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }
+
+  function goToModule(idx, keepAuto = false) {
+    if (!keepAuto) playClick();
+    state.currentModule = Math.max(0, Math.min(MODULES.length - 1, idx));
+    state.moduleElapsed = 0;
+
+    const m = state.currentModule;
+    document.getElementById("stage-title").textContent = MODULES[m].title;
+    document.getElementById("btn-prev").disabled = (m === 0);
+    document.getElementById("btn-next").disabled = (m === MODULES.length - 1);
+    document.getElementById("progress-fill").style.width = `${(((m + 1) / MODULES.length) * 100).toFixed(0)}%`;
+
+    // Positionnement des laboratoires 3D selon le module actif (1, 2, 3, 4 ou 6)
+    if (m === 0 || m === 3 || m === 4) {
+      pavlovGroup.visible = true;
+      skinnerGroup.visible = true;
+      pavlovGroup.position.set(-2.1, 0, 0);
+      skinnerGroup.position.set(2.2, 0, 0);
+      state.targetCamYaw = 0; state.targetCamPitch = 0.30; state.targetCamDist = 7.8;
+    } else if (m === 1) {
+      pavlovGroup.visible = true;
+      skinnerGroup.visible = false;
+      pavlovGroup.position.set(0, 0, 0);
+      state.targetCamYaw = -0.18; state.targetCamPitch = 0.28; state.targetCamDist = 5.0;
+    } else if (m === 2) {
+      pavlovGroup.visible = false;
+      skinnerGroup.visible = true;
+      skinnerGroup.position.set(0.3, 0, 0);
+      state.targetCamYaw = 0.25; state.targetCamPitch = 0.32; state.targetCamDist = 5.0;
+    }
+
+    renderSceneStrip();
+    renderLearnCard();
+    renderQuizCard();
+  }
+
+  function prevScene() { goToModule(state.currentModule - 1); }
+  function nextScene() { goToModule(state.currentModule + 1); }
+
+  function toggleAutoPlay() {
+    playClick();
+    state.autoPlay = !state.autoPlay;
+    const btn = document.getElementById("btn-auto");
+    btn.textContent = state.autoPlay ? "⏸ Pause" : "▶ Auto";
+    btn.classList.toggle("active", state.autoPlay);
+    if (state.autoPlay && state.currentModule === MODULES.length - 1) goToModule(0, true);
+  }
+
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    document.querySelector(".app-header").style.display = isNotes ? "none" : "flex";
+    document.getElementById("scene-strip").style.display = isNotes ? "none" : "flex";
+    document.querySelector(".progress-bar").style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    document.getElementById("legend-bar").style.display = showStage ? "flex" : "none";
+
+    window.scrollTo({ top: 0, behavior: "instant" });
+    if (showStage) setTimeout(handleResize, 50);
+    if (tabName === "game" && !game.finished && !game.timerId) startGameTimer();
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText
+      .replace("📋 Copier le cours", "")
+      .replace("🖨️ Enregistrer PDF", "")
+      .trim();
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      playSuccess();
+      showToast("Trace écrite copiée !");
+    } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  window.onload = function () {
+    init3DScene();
+    renderGameCard();
+    goToModule(0, true);
+    requestAnimationFrame(animateLoop);
+  };
+</script>
+</body>
+</html>
