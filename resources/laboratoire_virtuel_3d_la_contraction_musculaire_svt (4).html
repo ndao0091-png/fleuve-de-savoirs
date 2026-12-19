@@ -1,0 +1,3244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Laboratoire Virtuel 3D : La Contraction Musculaire — SVT</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --accent: #0284c7;
+    --pink: #be185d;
+    --amber: #d97706;
+    --green: #16a34a;
+    --purple: #6d28d9;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 84px;
+  }
+
+  /* En-tête sticky fidèle à l'animation de référence */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 11px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.24);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.92rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.72rem;
+    color: #bae6fd;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  /* Barre de navigation horizontale des activités */
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scene-strip::-webkit-scrollbar { display: none; }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 41, 58, 0.25);
+  }
+
+  .scene-pill.done {
+    border-color: var(--green);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: #e2e8f0;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 25%;
+    background: linear-gradient(90deg, #0284c7, #be185d, #d97706, #16a34a);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Légende dynamique */
+  .legend-bar {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px 12px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 1.5px solid rgba(15, 23, 42, 0.35);
+  }
+
+  /* Zone centrale de visualisation 3D synchronisée */
+  .stage-card {
+    background: #ffffff;
+    border: 2px solid #94a3b8;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1.5px solid #cbd5e1;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stage-title {
+    font-size: 0.77rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-transform: uppercase;
+  }
+
+  .stage-nav-btns {
+    display: flex;
+    gap: 5px;
+  }
+
+  .nav-arrow {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .nav-arrow:disabled {
+    background: #cbd5e1;
+    color: #64748b;
+  }
+
+  .dual-stage-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+
+  @media (min-width: 760px) {
+    .dual-stage-grid.split-mode {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .pane-viewport {
+    position: relative;
+    width: 100%;
+    height: 365px;
+    background: radial-gradient(circle at 50% 42%, #1e3a5f 0%, #091322 100%);
+    overflow: hidden;
+    touch-action: none;
+    border-bottom: 1.5px solid #64748b;
+  }
+
+  @media (min-width: 760px) {
+    .pane-viewport {
+      height: 430px;
+      border-bottom: none;
+    }
+    .dual-stage-grid.split-mode .pane-viewport:first-child {
+      border-right: 3px solid #0f293a;
+    }
+  }
+
+  .canvas-host {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .canvas-host:active { cursor: grabbing; }
+
+  .plot-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: none;
+    cursor: crosshair;
+  }
+
+  .labels-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .pane-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 15;
+    background: rgba(15, 41, 58, 0.94);
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 0.70rem;
+    font-weight: 900;
+    pointer-events: none;
+  }
+
+  .pane-controls {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 15;
+    display: flex;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1.5px solid #64748b;
+    border-radius: 8px;
+    padding: 3px 5px;
+  }
+
+  .sim-bar-left {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    z-index: 15;
+    display: flex;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1.5px solid #64748b;
+    border-radius: 8px;
+    padding: 3px 5px;
+    align-items: center;
+  }
+
+  .zoom-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 6px;
+    font-size: 0.75rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .tag-3d {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: #ffffff;
+    border: 2.5px solid #0284c7;
+    color: #090d16;
+    border-radius: 7px;
+    padding: 3px 8px;
+    font-size: 0.69rem;
+    font-weight: 900;
+    white-space: nowrap;
+    box-shadow: 0 3px 14px rgba(0, 0, 0, 0.55);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .tag-3d.active-tag {
+    background: #fef08a;
+    border-color: #ca8a04;
+    color: #451a03;
+    z-index: 13;
+  }
+
+  .tag-3d.amber { border-color: #f59e0b; color: #451a03; background: #fef3c7; }
+  .tag-3d.green { border-color: #16a34a; color: #052e16; background: #dcfce7; }
+  .tag-3d.pink { border-color: #e11d48; color: #4c0519; background: #ffe4e6; }
+  .tag-3d.purple { border-color: #7c3aed; color: #2e1065; background: #ede9fe; }
+  .tag-3d.blue { border-color: #0284c7; color: #082f49; background: #e0f2fe; }
+
+  .tag-leader-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* Console de commandes placée sous les vues 3D */
+  .lab-console {
+    background: #f8fafc;
+    border-top: 2px solid #cbd5e1;
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .console-top-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .cmd-btn {
+    background: #ffffff;
+    border: 1.5px solid #94a3b8;
+    color: #0f172a;
+    border-radius: 9px;
+    padding: 7px 10px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .cmd-btn.active {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+  }
+
+  .cmd-btn.start { background: #16a34a; color: #ffffff; border-color: #15803d; }
+  .cmd-btn.pause { background: #d97706; color: #ffffff; border-color: #b45309; }
+  .cmd-btn.reset { background: #0f293a; color: #ffffff; border-color: #0f293a; }
+  .cmd-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .stim-panel {
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  @media (min-width: 760px) {
+    .stim-panel {
+      grid-template-columns: 1.32fr 1fr;
+      align-items: center;
+    }
+  }
+
+  .slider-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 5px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  input[type="range"].stim-slider {
+    width: 100%;
+    height: 10px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #94a3b8 0%, #38bdf8 30%, #f59e0b 65%, #dc2626 100%);
+    outline: none;
+    cursor: pointer;
+  }
+
+  .laws-quick-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+  }
+
+  .law-chip {
+    background: #f1f5f9;
+    border: 1.5px solid #94a3b8;
+    color: #0f172a;
+    border-radius: 7px;
+    padding: 5px 8px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .law-chip.active {
+    background: #0284c7;
+    color: #ffffff;
+    border-color: #0369a1;
+  }
+
+  .obs-readout {
+    background: #0f293a;
+    color: #ffffff;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.78rem;
+    line-height: 1.44;
+  }
+
+  .obs-readout strong { color: #fde047; }
+
+  /* Cartes pédagogiques */
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .activity-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-phase {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .key-box {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #0c4a6e;
+    line-height: 1.46;
+    margin-bottom: 8px;
+  }
+
+  .act-block {
+    border-radius: 9px;
+    padding: 9px 11px;
+    margin-bottom: 8px;
+    font-size: 0.83rem;
+    line-height: 1.45;
+  }
+
+  .act-pb { background: #fffbeb; border-left: 4px solid #d97706; color: #78350f; }
+  .act-obs { background: #f0f9ff; border-left: 4px solid #0284c7; color: #0c4a6e; }
+  .act-hint { background: #f5f3ff; border-left: 4px solid #7c3aed; color: #4c1d95; }
+  .act-conc { background: #f0fdf4; border-left: 4px solid #16a34a; color: #14532d; }
+
+  .act-label {
+    font-size: 0.71rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 3px;
+    display: block;
+  }
+
+  .comp-table-wrap {
+    overflow-x: auto;
+    margin-top: 8px;
+    border-radius: 10px;
+    border: 1.5px solid #cbd5e1;
+  }
+
+  .comp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.76rem;
+    min-width: 520px;
+  }
+
+  .comp-table th, .comp-table td {
+    border: 1px solid #cbd5e1;
+    padding: 7px 8px;
+    text-align: left;
+    line-height: 1.36;
+  }
+
+  .comp-table th {
+    background: #0f293a;
+    color: #ffffff;
+    font-weight: 900;
+  }
+
+  .comp-select {
+    width: 100%;
+    padding: 5px;
+    border-radius: 6px;
+    border: 1.5px solid #94a3b8;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: #f8fafc;
+  }
+
+  .view-panel { display: none; }
+  .view-panel.active { display: block; }
+
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #78350f;
+    margin-bottom: 9px;
+    line-height: 1.45;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #94a3b8;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.83rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 8px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+
+  .opt-btn.ok {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+    font-weight: 800;
+  }
+
+  .opt-btn.ko {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+  }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 0.83rem;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+
+  .fb-ok { background: #f0fdf4; border: 1.5px solid #22c55e; color: #14532d; }
+  .fb-ko { background: #fef2f2; border: 1.5px solid #ef4444; color: #991b1b; }
+
+  /* Trace écrite */
+  .notes-hero {
+    background: linear-gradient(135deg, #0f293a 0%, #16425b 100%);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+
+  .notes-hero h2 { font-size: 1.02rem; font-weight: 900; margin-bottom: 3px; }
+  .notes-hero p { font-size: 0.78rem; color: #bae6fd; font-weight: 600; }
+
+  .fiche-card {
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    border: 1.5px solid;
+    background: #ffffff;
+  }
+
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-pink { border-color: #be185d; background: #fdf2f8; }
+  .fiche-amber { border-color: #d97706; background: #fffbeb; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+  .fiche-purple { border-color: #6d28d9; background: #f5f3ff; }
+
+  .fiche-title { font-size: 0.9rem; font-weight: 900; margin-bottom: 6px; }
+  .fiche-blue .fiche-title { color: #0369a1; }
+  .fiche-pink .fiche-title { color: #9d174d; }
+  .fiche-amber .fiche-title { color: #92400e; }
+  .fiche-green .fiche-title { color: #14532d; }
+  .fiche-purple .fiche-title { color: #4c1d95; }
+
+  .fiche-body { font-size: 0.84rem; line-height: 1.52; color: #1e293b; }
+  .fiche-body ul { padding-left: 18px; margin-top: 4px; }
+  .fiche-body li { margin-bottom: 5px; }
+
+  .export-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-export {
+    border: none;
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  /* Navigation inférieure fixe */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .tab-btn .ico { font-size: 1.15rem; line-height: 1; }
+  .tab-btn.active { background: #f1f5f9; color: var(--primary); font-weight: 900; }
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: #0f293a;
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    display: none;
+  }
+
+  html.is-fullscreen, body.is-fullscreen { width: 100%; height: 100%; overflow-y: auto; }
+  body.is-fullscreen .pane-viewport { height: 50vh; min-height: 290px; }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row {
+      display: none !important;
+    }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- En-tête sticky -->
+  <header class="app-header">
+    <div>
+      <div class="app-title">🔬 LABORATOIRE VIRTUEL 3D — LA CONTRACTION MUSCULAIRE</div>
+      <div class="app-sub">M. NDAO • Démarche expérimentale interactive SVT</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="btn-mini" onclick="toggleAutoPlay()">▶ Auto</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()" title="Son">🔊</button>
+    </div>
+  </header>
+
+  <!-- Bandeau horizontal des 4 activités -->
+  <nav id="scene-strip" class="scene-strip"></nav>
+
+  <!-- Barre de progression -->
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <!-- Légende dynamique -->
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#dc2626"></i>Muscle / Filaments épais (Myosine)</span>
+      <span class="legend-item"><i class="dot" style="background:#0284c7"></i>Filaments fins (Actine) / Capteur</span>
+      <span class="legend-item"><i class="dot" style="background:#d97706"></i>Stimulation / Têtes de myosine</span>
+      <span class="legend-item"><i class="dot" style="background:#16a34a"></i>Calcium (Ca²⁺) / Tropomyosine</span>
+    </div>
+
+    <!-- Zone centrale de visualisation 3D synchronisée -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">ACTIVITÉ 1 : DÉCOUVRIR LE PRINCIPE D'UN MYOGRAPHE</span>
+        <div class="stage-nav-btns">
+          <button id="btn-prev" class="nav-arrow" onclick="prevActivity()">⬅</button>
+          <button id="btn-next" class="nav-arrow" onclick="nextActivity()">➔</button>
+        </div>
+      </div>
+
+      <!-- Deux vues synchronisées -->
+      <div id="dual-stage-grid" class="dual-stage-grid split-mode">
+        <!-- VUE GAUCHE -->
+        <div id="pane-left" class="pane-viewport">
+          <div id="badge-left" class="pane-badge">🔬 Paillasse 3D : Montage du myographe</div>
+          <div id="left-canvas-host" class="canvas-host"></div>
+          <canvas id="left-plot-canvas" class="plot-canvas"></canvas>
+          <div id="left-labels-overlay" class="labels-overlay"></div>
+          <div class="sim-bar-left">
+            <button id="btn-pause" class="zoom-btn" onclick="togglePause()" title="Lecture / Pause">⏸</button>
+            <button id="btn-speed" class="zoom-btn" onclick="cycleSpeed()" title="Vitesse">⏱ 1×</button>
+            <button class="zoom-btn" onclick="resetLab()" title="Réinitialiser">↺</button>
+          </div>
+          <div class="pane-controls">
+            <button id="btn-labels" class="zoom-btn" onclick="toggleLabels()" title="Afficher / Masquer les étiquettes">🏷️</button>
+            <button class="zoom-btn" onclick="zoomLeft(-0.55)" title="Zoomer">+</button>
+            <button class="zoom-btn" onclick="zoomLeft(0.55)" title="Dézoomer">−</button>
+            <button class="zoom-btn" onclick="resetLeftCam()" title="Réinitialiser la vue">⟲</button>
+          </div>
+        </div>
+
+        <!-- VUE DROITE -->
+        <div id="pane-right" class="pane-viewport">
+          <div id="badge-right" class="pane-badge">📈 Écran d'enregistrement du myogramme (Simulé)</div>
+          <div id="right-canvas-host" class="canvas-host"></div>
+          <canvas id="right-plot-canvas" class="plot-canvas"></canvas>
+          <div id="right-labels-overlay" class="labels-overlay"></div>
+          <div class="pane-controls">
+            <button class="zoom-btn" onclick="zoomRight(-0.55)" title="Zoomer">+</button>
+            <button class="zoom-btn" onclick="zoomRight(0.55)" title="Dézoomer">−</button>
+            <button class="zoom-btn" onclick="resetRightCam()" title="Réinitialiser">↺</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Console de commandes placée sous les vues 3D -->
+      <div class="lab-console">
+        <div id="console-sub-panel" class="stim-panel"></div>
+
+        <div class="console-top-row">
+          <div class="btn-group">
+            <button id="btn-view-both" class="cmd-btn active" onclick="setViewMode('both')">⏸ Double vue</button>
+            <button id="btn-view-left" class="cmd-btn" onclick="setViewMode('left')">◀ Vue gauche</button>
+            <button id="btn-view-right" class="cmd-btn" onclick="setViewMode('right')">▶ Vue droite</button>
+          </div>
+          <div class="btn-group">
+            <button id="btn-start" class="cmd-btn start" onclick="triggerLabAction()">⚡ STIMULER / DÉMARRER</button>
+            <button id="btn-step-prev" class="cmd-btn" onclick="stepCycle(-1)">⬅ Étape préc.</button>
+            <button id="btn-step-next" class="cmd-btn" onclick="stepCycle(1)">Étape suiv. ➔</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Onglet 1 : APPRENDRE (Démarche d'investigation) -->
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+      <div id="activities-container" class="activity-card"></div>
+    </section>
+
+    <!-- Onglet 2 : QUESTIONS (filtrées par scène active) -->
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 3 : JEUX (5 ateliers interactifs) -->
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 4 : TRACE ÉCRITE -->
+    <section id="view-notes" class="view-panel">
+      <div class="notes-hero">
+        <h2>📘 TRACE ÉCRITE — LA CONTRACTION MUSCULAIRE</h2>
+        <p>Synthèse construite à partir des expériences virtuelles : du myographe au glissement des filaments</p>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">I. Le myographe</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Définition :</strong> appareil qui enregistre la réponse mécanique d'un muscle stimulé sous forme d'un <strong>myogramme</strong>.</li>
+            <li><strong>Principe :</strong> les électrodes excitent le muscle ; le levier/capteur transmet le mouvement ou la force à l'enregistreur (sans stimulation à 0 V, le tracé reste plat).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-pink">
+        <div class="fiche-title">II. Contraction musculaire et myogramme</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Contraction :</strong> réponse mécanique active d'un muscle excité (tension et/ou raccourcissement) consommant de l'<strong>ATP</strong>.</li>
+            <li><strong>3 phases du myogramme :</strong> <strong>1. Latence</strong> (délai avant réponse) ➔ <strong>2. Contraction</strong> (montée au pic) ➔ <strong>3. Relaxation</strong> (retour au repos).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">III. Contraction isométrique et isotonique</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Isométrique :</strong> le muscle développe une <strong>tension</strong>, mais sa <strong>longueur reste constante</strong> (pas de déplacement).</li>
+            <li><strong>Isotonique :</strong> le muscle se <strong>raccourcit</strong> et <strong>déplace une charge</strong> à tension approximativement constante.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-purple">
+        <div class="fiche-title">IV. Sarcomère et glissement des filaments</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Sarcomère (strie Z ➔ strie Z) :</strong> <strong>bande I</strong> claire (actine), <strong>bande A</strong> sombre (myosine), <strong>zone H</strong> et <strong>ligne M</strong>.</li>
+            <li><strong>Mécanisme :</strong> le <strong>Ca²⁺</strong> déplace la troponine/tropomyosine et libère l'actine ; grâce à l'<strong>ATP</strong>, les têtes de myosine font <strong>glisser l'actine</strong> vers le centre.</li>
+            <li><strong>À retenir :</strong> les filaments ne raccourcissent pas ; les stries Z se rapprochent, la bande I et la zone H diminuent, mais la <strong>bande A reste constante</strong>.</li>
+          </ul>
+
+          <svg viewBox="0 0 740 205" style="width:100%; height:auto; background:#ffffff; border-radius:10px; border:1px solid #cbd5e1; margin-top:8px;">
+            <rect x="10" y="8" width="720" height="26" rx="6" fill="#0f293a"/>
+            <text x="370" y="25" text-anchor="middle" font-size="11" font-weight="900" fill="#ffffff">SCHÉMA BILAN — DU MYOGRAMME AU GLISSEMENT DES FILAMENTS</text>
+
+            <!-- Myogramme -->
+            <rect x="18" y="44" width="340" height="148" rx="9" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.8"/>
+            <text x="188" y="62" text-anchor="middle" font-size="10" font-weight="900" fill="#0369a1">MYOGRAMME (SECOUSSE ISOLÉE)</text>
+            <line x1="46" y1="162" x2="335" y2="162" stroke="#0f172a" stroke-width="2"/>
+            <line x1="46" y1="74" x2="46" y2="162" stroke="#0f172a" stroke-width="2"/>
+            <line x1="78" y1="76" x2="78" y2="162" stroke="#d97706" stroke-width="2" stroke-dasharray="3 2"/>
+            <text x="78" y="176" text-anchor="middle" font-size="8.5" font-weight="900" fill="#b45309">Stimulation</text>
+            <path d="M 46 160 L 96 160 Q 130 156 155 86 Q 210 156 295 160 L 330 160" fill="none" stroke="#dc2626" stroke-width="3"/>
+            <text x="90" y="148" font-size="8" font-weight="800" fill="#475569">Latence</text>
+            <text x="155" y="79" text-anchor="middle" font-size="8.5" font-weight="900" fill="#dc2626">Pic (Contraction)</text>
+            <text x="242" y="128" font-size="8" font-weight="800" fill="#0369a1">Relaxation</text>
+
+            <!-- Sarcomère -->
+            <rect x="378" y="44" width="344" height="148" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+            <text x="550" y="62" text-anchor="middle" font-size="10" font-weight="900" fill="#92400e">SARCOMÈRE : GLISSEMENT SANS RACCOURCISSEMENT</text>
+            <line x1="418" y1="82" x2="418" y2="156" stroke="#0f172a" stroke-width="3.5"/>
+            <line x1="682" y1="82" x2="682" y2="156" stroke="#0f172a" stroke-width="3.5"/>
+            <text x="418" y="170" text-anchor="middle" font-size="8.5" font-weight="900">Strie Z</text>
+            <text x="682" y="170" text-anchor="middle" font-size="8.5" font-weight="900">Strie Z</text>
+            <line x1="418" y1="96" x2="520" y2="96" stroke="#0284c7" stroke-width="3"/>
+            <line x1="418" y1="120" x2="520" y2="120" stroke="#0284c7" stroke-width="3"/>
+            <line x1="418" y1="144" x2="520" y2="144" stroke="#0284c7" stroke-width="3"/>
+            <line x1="682" y1="96" x2="580" y2="96" stroke="#0284c7" stroke-width="3"/>
+            <line x1="682" y1="120" x2="580" y2="120" stroke="#0284c7" stroke-width="3"/>
+            <line x1="682" y1="144" x2="580" y2="144" stroke="#0284c7" stroke-width="3"/>
+            <line x1="482" y1="108" x2="618" y2="108" stroke="#dc2626" stroke-width="5"/>
+            <line x1="482" y1="132" x2="618" y2="132" stroke="#dc2626" stroke-width="5"/>
+            <text x="550" y="76" text-anchor="middle" font-size="8.5" font-weight="900" fill="#b91c1c">Bande A constante • Bande I ↘ • Zone H ↘</text>
+            <text x="550" y="184" text-anchor="middle" font-size="8.5" font-weight="800" fill="#15803d">Ca²⁺ + Troponine + Tropomyosine + ATP ➔ Glissement</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier la trace écrite</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Imprimer / PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Navigation inférieure fixe -->
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>Apprendre</span>
+    </button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>Questions</span>
+    </button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>Jeux</span>
+    </button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. DONNÉES SCIENTIFIQUES ET ÉTAPES EXPÉRIMENTALES
+  // =========================================================================
+  const MYOGRAPH_PARTS = {
+    support: { name: "Statif et pince de fixation", role: "Maintient fermement l'extrémité proximale du muscle pour que la contraction soit transmise uniquement vers le capteur.", identified: false },
+    muscle: { name: "Muscle squelettique isolé", role: "Organe contractile excitable qui répond à une stimulation électrique en développant une tension et/ou en se raccourcissant.", identified: false },
+    stimulator: { name: "Stimulateur électrique", role: "Génère une impulsion électrique d'intensité (V) et de durée (ms) réglables.", identified: false },
+    electrodes: { name: "Électrodes stimulatrices", role: "Appliquent le courant électrique du stimulateur directement sur le muscle (ou son nerf moteur).", identified: false },
+    lever: { name: "Levier / Capteur mécanique", role: "Détecte et amplifie la réponse mécanique du muscle (déplacement en mm ou force en mN) pour la transmettre à l'enregistreur.", identified: false },
+    recorder: { name: "Système d'enregistrement & Écran", role: "Convertit le signal mécanique en fonction du temps et trace le myogramme sur l'écran.", identified: false }
+  };
+
+  const SCALE_STEPS = [
+    { label: "1. Muscle entier", desc: "Organe contractile fixé aux os par les tendons." },
+    { label: "2. Faisceau musculaire", desc: "Regroupement de fibres parallèles entouré par le périmysium." },
+    { label: "3. Fibre musculaire", desc: "Cellule géante striée plurinucléée délimitée par le sarcolemme." },
+    { label: "4. Myofibrille", desc: "Cylindre intracellulaire formé d'une succession de sarcomères." },
+    { label: "5. Sarcomère", desc: "Unité contractile comprise entre deux stries Z." },
+    { label: "6. Myofilaments", desc: "Filaments fins (actine) et filaments épais (myosine) organisés en réseau." },
+    { label: "7. Molécules (Actine/Myosine)", desc: "Sites de liaison, troponine, tropomyosine, têtes de myosine, Ca²⁺ et ATP." }
+  ];
+
+  const MOLECULAR_STEPS = [
+    { step: 1, title: "1. Arrivée du Ca²⁺ cytosolique", desc: "La stimulation déclenche la libération d'ions Ca²⁺ par le réticulum sarcoplasmique dans le sarcoplasme." },
+    { step: 2, title: "2. Fixation du Ca²⁺ sur la troponine", desc: "Les ions Ca²⁺ se lient aux complexes de troponine portés par les filaments fins." },
+    { step: 3, title: "3. Déplacement de la tropomyosine", desc: "La troponine change de forme et déplace latéralement le filament de tropomyosine." },
+    { step: 4, title: "4. Exposition des sites sur l'actine", desc: "Les sites de fixation de la myosine deviennent accessibles sur la double hélice d'actine." },
+    { step: 5, title: "5. Formation des ponts actine-myosine", desc: "Les têtes globulaires de myosine (chargées en ADP + Pi) s'attachent aux sites de l'actine." },
+    { step: 6, title: "6. Basculement & Glissement des filaments", desc: "La libération d'ADP + Pi fait pivoter les têtes de myosine, tirant les filaments fins vers la ligne M." },
+    { step: 7, title: "7. Rapprochement des stries Z", desc: "La bande I et la zone H se rétrécissent tandis que la bande A reste de longueur constante ; les filaments ne raccourcissent pas." },
+    { step: 8, title: "8. Fixation & Hydrolyse de l'ATP", desc: "Une nouvelle molécule d'ATP détache la tête de myosine de l'actine ; son hydrolyse réarme la tête pour un nouveau cycle." }
+  ];
+
+  const SARCOMERE_PARTS = {
+    z_line: { name: "Strie Z", hint: "Disque sombre aux deux extrémités du sarcomère où s'ancrent les filaments fins." },
+    band_i: { name: "Bande I (claire)", hint: "Zone située autour de la strie Z, ne contenant que des filaments fins. Elle diminue lors de la contraction." },
+    band_a: { name: "Bande A (sombre)", hint: "Zone centrale correspondant à toute la longueur des filaments épais. Elle reste constante pendant la contraction." },
+    zone_h: { name: "Zone H", hint: "Région claire au centre de la bande A ne contenant que des filaments épais au repos. Elle rétrécit lors de la contraction." },
+    m_line: { name: "Ligne M", hint: "Ligne centrale traversant la zone H et maintenant les filaments épais alignés." },
+    actin: { name: "Filament fin (Actine)", hint: "Filament fin ancré sur la strie Z, associé à la troponine et à la tropomyosine." },
+    myosin: { name: "Filament épais (Myosine)", hint: "Filament épais central portant des têtes globulaires capables d'hydrolyser l'ATP." }
+  };
+
+  // =========================================================================
+  // 2. ÉTAT GLOBAL DE L'APPLICATION
+  // =========================================================================
+  const state = {
+    currentActivity: 0, // 0: Myographe, 1: Analyse myogrammes, 2: Isométrique/Isotonique, 3: Sarcomère & Glissement
+    activeTab: "learn",
+    viewMode: "both",
+    soundEnabled: true,
+    showLabels: true,
+    paused: false,
+    autoPlay: false,
+    sceneElapsed: 0,
+    speedIdx: 1,
+    speeds: [0.35, 1.0, 1.8],
+    phase: 0,
+
+    // --- Activité 1 : Myographe ---
+    act1Mode: "explore", // "explore" | "assembly" | "experiment"
+    selectedPart: null,
+    identifiedParts: {},
+    assemblyElectrodesOk: true,
+    assemblyLeverOk: true,
+    assemblyErrorMsg: "",
+    stimIntensity: 3.0, // 0 à 6 V (seuil = 1.2 V)
+    stimDuration: 5, // 1 à 15 ms
+    muscleState: "fresh", // "fresh" | "fatigued"
+    preloadMode: "normal", // "normal" | "heavy"
+    simRunning: false,
+    simTimeMs: 0, // 0..160 ms
+    stimTriggerMs: 25,
+    recordedTraces: [], // historique des tracés
+    currentTrace: [],
+    hasRunZeroStim: false,
+    hasRunStim: false,
+
+    // --- Activité 2 : Analyseur de myogrammes ---
+    act2TraceIdx: 0, // 0: Secousse standard, 1: Forte intensité, 2: Muscle fatigué
+    act2CursorMs: 45,
+    act2Zoom: 1.0,
+    act2Compare: false,
+    act2LatEndMs: 32, // borne élève fin latence
+    act2PeakMs: 65,   // borne élève pic contraction
+    act2RelaxEndMs: 120, // borne élève fin relaxation
+    act2CheckState: null, // null | "hint" | "ok" | "ko"
+    act2CheckMsg: "",
+    act2Annotated: false,
+
+    // --- Activité 3 : Isométrique vs Isotonique ---
+    act3LoadG: 40, // charge en grammes (10..120g)
+    act3Running: false,
+    act3TimeMs: 0,
+    act3ShowGraphs: false,
+    act3TableAnswers: { lenIso: "", lenIto: "", tenIso: "", tenIto: "", moveIso: "", moveIto: "", manIso: "", manIto: "" },
+    act3TableValidated: false,
+
+    // --- Activité 4 : Sarcomère & Glissement ---
+    act4ScaleIdx: 4, // 0..6 (par défaut 4 = Sarcomère)
+    act4ContractionPct: 0, // 0..100 %
+    act4MolStepIdx: 0, // 0..7
+    act4AutoContract: false,
+    act4SelectedSarcoPart: null,
+    act4ShowSarcoLabels: false,
+
+    // --- Démarche d'investigation (indices & corrections différées) ---
+    learnInputs: {}, // réponses élève par activité
+    learnHints: {},  // niveau d'indice demandé (0, 1, 2)
+    learnChecked: {}, // correction validée
+
+    // --- Questions (32 questions filtrées par activité) & Jeux (5 ateliers) ---
+    quizIdx: 0,
+    quizPosByAct: { 0: 0, 1: 0, 2: 0, 3: 0 },
+    quizAnswers: {},
+    quizOrders: {},
+
+    gameIdx: 0,
+    gameScore: 0,
+    gameCompleted: {},
+    // État des 5 jeux interactifs
+    game1Slots: { 0: "", 1: "", 2: "", 3: "", 4: "", 5: "" },
+    game2Zones: { a: "", b: "", c: "" },
+    game3Choices: {},
+    game4Labels: {},
+    game5Order: [3, 0, 5, 1, 4, 2], // ordre mélangé initial des 6 étapes
+
+    // Caméras 3D
+    leftCam: {
+      yaw: -0.45, pitch: 0.28, dist: 5.4, panX: 0, panY: 0,
+      targetYaw: -0.45, targetPitch: 0.28, targetDist: 5.4, targetPanX: 0, targetPanY: 0,
+      velYaw: 0, velPitch: 0, dragging: false, panDragging: false, px: 0, py: 0
+    },
+    rightCam: {
+      yaw: 0.35, pitch: 0.24, dist: 5.2, panX: 0, panY: 0,
+      targetYaw: 0.35, targetPitch: 0.24, targetDist: 5.2, targetPanX: 0, targetPanY: 0,
+      velYaw: 0, velPitch: 0, dragging: false, panDragging: false, px: 0, py: 0
+    }
+  };
+
+  function getShuffledOrder(cache, key, len) {
+    if (!cache[key] || cache[key].length !== len) {
+      const arr = Array.from({ length: len }, (_, i) => i);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      cache[key] = arr;
+    }
+    return cache[key];
+  }
+
+  let audioCtx = null;
+  function playTone(freq, dur = 0.09, type = "sine", vol = 0.04) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
+  function playClick() { playTone(460, 0.05, "triangle", 0.035); }
+  function playSuccess() {
+    playTone(523.25, 0.10, "triangle", 0.055);
+    setTimeout(() => playTone(659.25, 0.13, "triangle", 0.055), 85);
+  }
+  function playError() { playTone(210, 0.15, "sawtooth", 0.04); }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  function toggleLabels() {
+    playClick();
+    state.showLabels = !state.showLabels;
+    const btn = document.getElementById("btn-labels");
+    if (btn) btn.classList.toggle("active", state.showLabels);
+    if (!state.showLabels) {
+      document.getElementById("left-labels-overlay").innerHTML = "";
+      document.getElementById("right-labels-overlay").innerHTML = "";
+    }
+  }
+
+  function toggleAutoPlay() {
+    playClick();
+    state.autoPlay = !state.autoPlay;
+    const btn = document.getElementById("btn-auto");
+    if (btn) {
+      btn.textContent = state.autoPlay ? "⏸ Pause" : "▶ Auto";
+      btn.classList.toggle("active", state.autoPlay);
+    }
+  }
+
+  function isFullScreenActive() {
+    return Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.documentElement.classList.contains("is-fullscreen"));
+  }
+
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active);
+    document.body.classList.toggle("is-fullscreen", active);
+    const btn = document.getElementById("btn-fullscreen");
+    if (btn) {
+      btn.textContent = active ? "🗗" : "⛶";
+      btn.classList.toggle("active", active);
+    }
+    setTimeout(handleResize, 60);
+  }
+
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(root);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => { root.classList.add("is-fullscreen"); document.body.classList.add("is-fullscreen"); syncFullScreenUI(); });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.add("is-fullscreen");
+      document.body.classList.add("is-fullscreen");
+      syncFullScreenUI();
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          const p = exit.call(document);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => { root.classList.remove("is-fullscreen"); document.body.classList.remove("is-fullscreen"); syncFullScreenUI(); });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+      syncFullScreenUI();
+    }
+  }
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+  document.addEventListener("webkitfullscreenchange", syncFullScreenUI);
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2400);
+  }
+
+  // =========================================================================
+  // 3. MODÈLE PHYSIOLOGIQUE DE SIMULATION DU MYOGRAMME
+  // =========================================================================
+  function computeTwitchResponse(tMs, params) {
+    const { intensityV, durationMs, muscleState, preloadMode, stimTriggerMs = 25, isIsometric = false, loadG = 40 } = params;
+    const threshold = muscleState === "fatigued" ? 1.8 : 1.2;
+    if (intensityV < threshold) return 0;
+
+    // Effet recrutement (sigmoïde réaliste jusqu'à saturation ~5V) + effet modéré de la durée
+    const effInt = Math.min(1.0, (intensityV - threshold) / (5.0 - threshold));
+    const recruitFactor = Math.pow(effInt, 0.78);
+    const durFactor = 0.75 + 0.25 * Math.min(1.0, durationMs / 8);
+    const fatigueAmp = muscleState === "fatigued" ? 0.58 : 1.0;
+    const preloadAmp = preloadMode === "heavy" ? 0.72 : 1.0;
+
+    let maxAmp = 100 * recruitFactor * durFactor * fatigueAmp * preloadAmp;
+    if (isIsometric) maxAmp = 120 * recruitFactor * fatigueAmp;
+    else if (loadG > 0) {
+      // En isotonique, si la charge dépasse la force max (100g), pas de raccourcissement
+      const maxForceG = 105 * recruitFactor * fatigueAmp;
+      if (loadG >= maxForceG) return 0;
+      maxAmp = 100 * (1 - loadG / 120) * recruitFactor * fatigueAmp;
+    }
+
+    const latencyMs = muscleState === "fatigued" ? 14 : 10;
+    const dt = tMs - (stimTriggerMs + latencyMs);
+    if (dt <= 0) return 0;
+
+    const tauContract = muscleState === "fatigued" ? 36 : 26;
+    const tauRelax = muscleState === "fatigued" ? 58 : 34;
+
+    // Courbe physiologique asymétrique (montée rapide, relaxation plus lente)
+    const raw = Math.pow(dt / tauContract, 2.2) * Math.exp(2.2 * (1 - dt / tauContract));
+    const relaxTail = dt > tauContract ? Math.exp(-(dt - tauContract) / tauRelax) : 1;
+    const val = maxAmp * (dt <= tauContract ? raw : (raw * 0.55 + 0.45 * relaxTail * Math.exp(-(dt - tauContract) / (tauRelax * 1.4))));
+    return Math.max(0, Math.min(maxAmp * 1.05, val));
+  }
+
+  // =========================================================================
+  // 4. TEXTURES & GÉOMÉTRIES 3D RÉALISTES
+  // =========================================================================
+  function redrawDrumTexture(points) {
+    if (!drumCtx || !drumTex) return;
+    const w = 512, h = 256;
+    drumCtx.fillStyle = "#0f172a";
+    drumCtx.fillRect(0, 0, w, h);
+    drumCtx.strokeStyle = "rgba(56, 189, 248, 0.28)";
+    drumCtx.lineWidth = 1.5;
+    for (let x = 0; x < w; x += 32) {
+      drumCtx.beginPath(); drumCtx.moveTo(x, 0); drumCtx.lineTo(x, h); drumCtx.stroke();
+    }
+    for (let y = 0; y < h; y += 32) {
+      drumCtx.beginPath(); drumCtx.moveTo(0, y); drumCtx.lineTo(w, y); drumCtx.stroke();
+    }
+    // Ligne de base exacte alignée avec la pointe du stylet au repos (y = 0.45)
+    const yBase = ((1.225 - 0.45) / 1.25) * h;
+    drumCtx.strokeStyle = "rgba(148, 163, 184, 0.5)";
+    drumCtx.lineWidth = 1.5;
+    drumCtx.beginPath(); drumCtx.moveTo(0, yBase); drumCtx.lineTo(w, yBase); drumCtx.stroke();
+
+    if (points && points.length > 1) {
+      drumCtx.strokeStyle = "#fde047";
+      drumCtx.lineWidth = 4;
+      drumCtx.beginPath();
+      points.forEach((pt, idx) => {
+        const u = 0.15 + (Math.min(160, pt.t) / 160) * 0.70;
+        const px = u * w;
+        const theta = (pt.v / 100) * 0.45;
+        const yWorld = 0.45 + 0.88 * Math.sin(theta);
+        const py = ((1.225 - yWorld) / 1.25) * h;
+        if (idx === 0) drumCtx.moveTo(px, py);
+        else drumCtx.lineTo(px, py);
+      });
+      drumCtx.stroke();
+    }
+    drumTex.needsUpdate = true;
+  }
+
+  function createStriatedMuscleTex() {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext("2d");
+    const grad = ctx.createLinearGradient(0, 0, 512, 0);
+    grad.addColorStop(0.0, "#f8fafc");
+    grad.addColorStop(0.10, "#e11d48");
+    grad.addColorStop(0.50, "#9f1239");
+    grad.addColorStop(0.90, "#e11d48");
+    grad.addColorStop(1.0, "#f8fafc");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 512);
+    for (let y = 0; y < 512; y += 6) {
+      ctx.strokeStyle = y % 12 === 0 ? "rgba(255,228,230,0.28)" : "rgba(69,10,10,0.3)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      for (let x = 0; x <= 512; x += 32) ctx.lineTo(x, y + Math.sin(x * 0.03 + y * 0.07) * 1.5);
+      ctx.stroke();
+    }
+    for (let x = 24; x < 488; x += 6) {
+      ctx.fillStyle = "rgba(30, 5, 10, 0.22)";
+      ctx.fillRect(x, 0, 2, 512);
+    }
+    return new THREE.CanvasTexture(c);
+  }
+
+  function createFusiformGeo(length, rY, rZ) {
+    const geom = new THREE.CylinderGeometry(1, 1, length, 32, 22, false);
+    geom.rotateZ(Math.PI / 2);
+    const pos = geom.attributes.position;
+    const half = length * 0.5;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      const u = Math.max(-1, Math.min(1, x / half));
+      const env = Math.pow(Math.max(0.12, 1 - Math.pow(Math.abs(u), 1.85)), 0.55);
+      pos.setXYZ(i, x, y * rY * env, z * rZ * env);
+    }
+    geom.computeVertexNormals();
+    return geom;
+  }
+
+  // =========================================================================
+  // 5. SCÈNES 3D GAUCHE & DROITE
+  // =========================================================================
+  let leftScene, leftCamera, leftRenderer, leftRaycaster, leftPointerNDC;
+  let rightScene, rightCamera, rightRenderer, rightRaycaster, rightPointerNDC;
+  let leftPickables = [], rightPickables = [];
+
+  // Act 1 Left: Myographe 3D complet
+  let act1LeftGroup, myoMuscleMesh, myoThread, myoLeverArm, myoElecWire, myoElecTip, myoSpark, myoDrum, myoStylus, drumCanvas, drumCtx, drumTex;
+  // Act 2 Left: Muscle + Levier synchronisé à l'analyseur
+  let act2LeftGroup, act2MuscleMesh, act2LeverArm;
+  // Act 3 Left (Isométrique) & Right (Isotonique)
+  let act3LeftGroup, isoMuscleMesh, isoGaugeNeedle, isoTensionBar;
+  let act3RightGroup, itoMuscleMesh, itoLoadBlock, itoPulleyWheel;
+  // Act 4 Left (Sarcomère 3D & Échelles) & Right (Comparaison + Moléculaire Ca2+/ATP)
+  let act4LeftGroup, sarcoLeftGroup, scaleGroup, scaleMeshes = [];
+  let sZLeft, sZRight, sActinL, sActinR, sBandIL, sBandIR, sBandA, sZoneH;
+  let act4RightGroup, molThinGroup, molTropomyosin, molTroponin, molCaIon, molMyosinHead, molAtpSphere;
+
+  function registerPick(list, mesh, key) {
+    mesh.userData.pickKey = key;
+    list.push(mesh);
+  }
+
+  function buildLeftScene() {
+    const host = document.getElementById("left-canvas-host");
+    const w = host.clientWidth || 380, h = host.clientHeight || 380;
+    leftScene = new THREE.Scene();
+    leftCamera = new THREE.PerspectiveCamera(38, w / h, 0.1, 100);
+    leftRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    leftRenderer.setSize(w, h);
+    leftRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    host.appendChild(leftRenderer.domElement);
+    leftRaycaster = new THREE.Raycaster();
+    leftPointerNDC = new THREE.Vector2();
+
+    leftScene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.45));
+    const dl = new THREE.DirectionalLight(0xffffff, 1.7);
+    dl.position.set(4, 7, 6);
+    leftScene.add(dl);
+
+    const muscleTex = createStriatedMuscleTex();
+
+    // --- ACTIVITÉ 1 GAUCHE : MYOGRAPHE 3D ---
+    act1LeftGroup = new THREE.Group();
+    leftScene.add(act1LeftGroup);
+
+    // Socle de laboratoire
+    const bench = new THREE.Mesh(
+      new THREE.BoxGeometry(4.4, 0.16, 2.2),
+      new THREE.MeshPhysicalMaterial({ color: 0x334155, roughness: 0.45 })
+    );
+    bench.position.set(0, -1.15, 0);
+    act1LeftGroup.add(bench);
+
+    // Statif et pince de fixation (à gauche)
+    const stand = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.08, 0.10, 2.2, 16),
+      new THREE.MeshPhysicalMaterial({ color: 0x94a3b8, metalness: 0.6, roughness: 0.3 })
+    );
+    stand.position.set(-1.55, -0.05, 0);
+    registerPick(leftPickables, stand, "support");
+    act1LeftGroup.add(stand);
+
+    const clamp = new THREE.Mesh(
+      new THREE.BoxGeometry(0.32, 0.24, 0.32),
+      new THREE.MeshPhysicalMaterial({ color: 0x64748b, metalness: 0.5 })
+    );
+    clamp.position.set(-1.38, 0.45, 0);
+    registerPick(leftPickables, clamp, "support");
+    act1LeftGroup.add(clamp);
+
+    // Muscle squelettique isolé (extrémité gauche fixée à x=-1.30, longueur 1.50)
+    myoMuscleMesh = new THREE.Mesh(
+      createFusiformGeo(1.50, 0.28, 0.26),
+      new THREE.MeshPhysicalMaterial({ map: muscleTex, color: 0xffffff, roughness: 0.32, clearcoat: 0.25 })
+    );
+    myoMuscleMesh.position.set(-0.55, 0.45, 0);
+    registerPick(leftPickables, myoMuscleMesh, "muscle");
+    act1LeftGroup.add(myoMuscleMesh);
+
+    // Fil tendineux reliant le muscle au levier
+    myoThread = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.014, 0.014, 1.0, 8),
+      new THREE.MeshBasicMaterial({ color: 0xf8fafc })
+    );
+    myoThread.rotation.z = Math.PI / 2;
+    myoThread.position.set(0.32, 0.45, 0);
+    act1LeftGroup.add(myoThread);
+
+    // Stimulateur électrique (boîtier en bas à gauche)
+    const stimBox = new THREE.Mesh(
+      new THREE.BoxGeometry(0.95, 0.55, 0.68),
+      new THREE.MeshPhysicalMaterial({ color: 0x0284c7, roughness: 0.35 })
+    );
+    stimBox.position.set(-1.25, -0.78, 0.42);
+    registerPick(leftPickables, stimBox, "stimulator");
+    act1LeftGroup.add(stimBox);
+
+    // Électrodes stimulatrices + câble
+    myoElecTip = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.035, 0.035, 0.48, 12),
+      new THREE.MeshPhysicalMaterial({ color: 0xfacc15, metalness: 0.4 })
+    );
+    myoElecTip.position.set(-0.55, 0.15, 0.22);
+    registerPick(leftPickables, myoElecTip, "electrodes");
+    act1LeftGroup.add(myoElecTip);
+
+    myoElecWire = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-1.05, -0.52, 0.42),
+        new THREE.Vector3(-0.78, -0.25, 0.35),
+        new THREE.Vector3(-0.55, 0.05, 0.22)
+      ]), 16, 0.024, 8, false),
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+    );
+    registerPick(leftPickables, myoElecWire, "electrodes");
+    act1LeftGroup.add(myoElecWire);
+
+    myoSpark = new THREE.Mesh(
+      new THREE.SphereGeometry(0.11, 12, 10),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a })
+    );
+    myoSpark.position.set(-0.55, 0.35, 0.22);
+    myoSpark.visible = false;
+    act1LeftGroup.add(myoSpark);
+
+    // Levier / Capteur mécanique (pivote autour de +0.45, +0.45)
+    const pivotPost = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.06, 0.08, 1.65, 14),
+      new THREE.MeshPhysicalMaterial({ color: 0x94a3b8, metalness: 0.5 })
+    );
+    pivotPost.position.set(0.45, -0.25, 0);
+    act1LeftGroup.add(pivotPost);
+
+    myoLeverArm = new THREE.Group();
+    myoLeverArm.position.set(0.45, 0.45, 0);
+    const leverRod = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.025, 0.025, 0.88, 10),
+      new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, metalness: 0.5 })
+    );
+    leverRod.rotation.z = Math.PI / 2;
+    leverRod.position.set(0.42, 0, 0);
+    registerPick(leftPickables, leverRod, "lever");
+    myoLeverArm.add(leverRod);
+
+    myoStylus = new THREE.Mesh(
+      new THREE.ConeGeometry(0.036, 0.12, 10),
+      new THREE.MeshBasicMaterial({ color: 0xef4444 })
+    );
+    myoStylus.rotation.z = -Math.PI / 2;
+    myoStylus.position.set(0.82, 0, 0);
+    myoLeverArm.add(myoStylus);
+    act1LeftGroup.add(myoLeverArm);
+
+    // Tambour enregistreur 3D avec papier quadrillé & tracé synchronisé au stylet
+    drumCanvas = document.createElement("canvas");
+    drumCanvas.width = 512; drumCanvas.height = 256;
+    drumCtx = drumCanvas.getContext("2d");
+    drumTex = new THREE.CanvasTexture(drumCanvas);
+    redrawDrumTexture([]);
+
+    myoDrum = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.45, 0.45, 1.25, 32),
+      new THREE.MeshPhysicalMaterial({ map: drumTex, roughness: 0.45 })
+    );
+    myoDrum.position.set(1.78, 0.60, 0);
+    myoDrum.rotation.y = Math.PI * 2 * 0.60;
+    registerPick(leftPickables, myoDrum, "recorder");
+    act1LeftGroup.add(myoDrum);
+
+    // --- ACTIVITÉ 2 GAUCHE : MUSCLE + LEVIER SYNCHRONISÉ ---
+    act2LeftGroup = new THREE.Group();
+    act2LeftGroup.visible = false;
+    leftScene.add(act2LeftGroup);
+
+    const a2Stand = stand.clone();
+    act2LeftGroup.add(a2Stand);
+    act2MuscleMesh = new THREE.Mesh(
+      createFusiformGeo(1.75, 0.30, 0.28),
+      new THREE.MeshPhysicalMaterial({ map: muscleTex, color: 0xffffff, roughness: 0.32 })
+    );
+    act2MuscleMesh.position.set(-0.4, 0.45, 0);
+    act2LeftGroup.add(act2MuscleMesh);
+
+    act2LeverArm = new THREE.Group();
+    act2LeverArm.position.set(0.5, 0.45, 0);
+    const a2Rod = leverRod.clone();
+    act2LeverArm.add(a2Rod);
+    act2LeftGroup.add(act2LeverArm);
+
+    // --- ACTIVITÉ 3 GAUCHE : MONTAGE ISOMÉTRIQUE (LONGUEUR FIXE) ---
+    act3LeftGroup = new THREE.Group();
+    act3LeftGroup.visible = false;
+    leftScene.add(act3LeftGroup);
+
+    const isoTopClamp = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.18, 0.5), new THREE.MeshPhysicalMaterial({ color: 0x475569 }));
+    isoTopClamp.position.set(0, 1.25, 0);
+    act3LeftGroup.add(isoTopClamp);
+
+    const isoBotClamp = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.18, 0.5), new THREE.MeshPhysicalMaterial({ color: 0x475569 }));
+    isoBotClamp.position.set(0, -1.05, 0);
+    act3LeftGroup.add(isoBotClamp);
+
+    isoMuscleMesh = new THREE.Mesh(
+      createFusiformGeo(2.05, 0.34, 0.34),
+      new THREE.MeshPhysicalMaterial({ map: muscleTex, color: 0xffffff, roughness: 0.30 })
+    );
+    isoMuscleMesh.rotation.z = Math.PI / 2;
+    isoMuscleMesh.position.set(0, 0.1, 0);
+    act3LeftGroup.add(isoMuscleMesh);
+
+    // Cadre métallique rigide reliant les 2 pinces (prouve l'impossibilité de raccourcir)
+    [-0.58, 0.58].forEach(fx => {
+      const pillar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.035, 0.035, 2.35, 12),
+        new THREE.MeshPhysicalMaterial({ color: 0x64748b, metalness: 0.6, roughness: 0.3 })
+      );
+      pillar.position.set(fx, 0.1, -0.18);
+      act3LeftGroup.add(pillar);
+    });
+
+    // Capteur de tension (dynamomètre à cadran)
+    const gaugeBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.44, 0.44, 0.12, 24),
+      new THREE.MeshPhysicalMaterial({ color: 0xf8fafc, roughness: 0.2 })
+    );
+    gaugeBody.rotation.x = Math.PI / 2;
+    gaugeBody.position.set(1.05, 1.05, 0);
+    act3LeftGroup.add(gaugeBody);
+
+    isoGaugeNeedle = new THREE.Group();
+    isoGaugeNeedle.position.set(1.05, 1.05, 0.08);
+    const needleArm = new THREE.Mesh(
+      new THREE.BoxGeometry(0.045, 0.34, 0.04),
+      new THREE.MeshBasicMaterial({ color: 0xdc2626 })
+    );
+    needleArm.position.set(0, 0.14, 0);
+    isoGaugeNeedle.add(needleArm);
+    act3LeftGroup.add(isoGaugeNeedle);
+
+    // Colonne de tension graduée (monte de bas en haut)
+    const tensionTrack = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 1.65, 0.10),
+      new THREE.MeshBasicMaterial({ color: 0x1e293b })
+    );
+    tensionTrack.position.set(-1.12, 0.1, -0.05);
+    act3LeftGroup.add(tensionTrack);
+
+    isoTensionBar = new THREE.Mesh(
+      new THREE.BoxGeometry(0.18, 1.55, 0.16),
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+    );
+    isoTensionBar.position.set(-1.12, -0.68, 0.04);
+    act3LeftGroup.add(isoTensionBar);
+
+    // --- ACTIVITÉ 4 GAUCHE : ÉCHELLES + SARCOMÈRE 3D ---
+    act4LeftGroup = new THREE.Group();
+    act4LeftGroup.visible = false;
+    leftScene.add(act4LeftGroup);
+
+    scaleGroup = new THREE.Group();
+    act4LeftGroup.add(scaleGroup);
+    const sColors = [0xe11d48, 0xfacc15, 0xfb7185, 0xf97316];
+    sColors.forEach((col, i) => {
+      const m = new THREE.Mesh(
+        createFusiformGeo(2.4 - i * 0.2, 0.55 - i * 0.11, 0.55 - i * 0.11),
+        new THREE.MeshPhysicalMaterial({ map: i === 2 ? muscleTex : null, color: col, roughness: 0.35 })
+      );
+      scaleGroup.add(m);
+      scaleMeshes.push(m);
+    });
+
+    sarcoLeftGroup = new THREE.Group();
+    act4LeftGroup.add(sarcoLeftGroup);
+
+    const zMat = new THREE.MeshPhysicalMaterial({ color: 0xfde047, emissive: 0xca8a04, emissiveIntensity: 0.35 });
+    const thinMat = new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.35 });
+    const thickMat = new THREE.MeshPhysicalMaterial({ color: 0xff3b5c, emissive: 0xdc2626, emissiveIntensity: 0.35 });
+
+    // Filaments épais (Myosine) - longueur fixe = Bande A
+    [[0, 0], [0, 0.42], [0, -0.42], [0.36, 0.21], [-0.36, 0.21], [0.36, -0.21], [-0.36, -0.21]].forEach(([ty, tz]) => {
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 1.55, 14), thickMat);
+      rod.rotation.z = Math.PI / 2;
+      rod.position.set(0, ty, tz);
+      registerPick(leftPickables, rod, "myosin");
+      sarcoLeftGroup.add(rod);
+    });
+
+    const mLine = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.88, 0.035, 24), new THREE.MeshBasicMaterial({ color: 0xc084fc }));
+    mLine.rotation.z = Math.PI / 2;
+    registerPick(leftPickables, mLine, "m_line");
+    sarcoLeftGroup.add(mLine);
+
+    const zGeo = new THREE.CylinderGeometry(0.95, 0.95, 0.06, 26);
+    sZLeft = new THREE.Mesh(zGeo, zMat);
+    sZLeft.rotation.z = Math.PI / 2;
+    sZLeft.position.set(-1.45, 0, 0);
+    registerPick(leftPickables, sZLeft, "z_line");
+    sarcoLeftGroup.add(sZLeft);
+
+    sZRight = new THREE.Mesh(zGeo, zMat);
+    sZRight.rotation.z = Math.PI / 2;
+    sZRight.position.set(1.45, 0, 0);
+    registerPick(leftPickables, sZRight, "z_line");
+    sarcoLeftGroup.add(sZRight);
+
+    sActinL = new THREE.Group();
+    sActinR = new THREE.Group();
+    [[0, 0.21], [0, -0.21], [0.18, 0.11], [-0.18, 0.11], [0.18, -0.11], [-0.18, -0.11]].forEach(([ay, az]) => {
+      const aL = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.15, 10), thinMat);
+      aL.rotation.z = Math.PI / 2;
+      aL.position.set(0.575, ay, az);
+      registerPick(leftPickables, aL, "actin");
+      sActinL.add(aL);
+
+      const aR = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.15, 10), thinMat);
+      aR.rotation.z = Math.PI / 2;
+      aR.position.set(-0.575, ay, az);
+      registerPick(leftPickables, aR, "actin");
+      sActinR.add(aR);
+    });
+    sActinL.position.set(-1.45, 0, 0);
+    sActinR.position.set(1.45, 0, 0);
+    sarcoLeftGroup.add(sActinL);
+    sarcoLeftGroup.add(sActinR);
+
+    sBandIL = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.95, 0.04), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.34 }));
+    sBandIL.position.set(-1.15, 0, -0.95);
+    registerPick(leftPickables, sBandIL, "band_i");
+    sarcoLeftGroup.add(sBandIL);
+
+    sBandIR = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.95, 0.04), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.34 }));
+    sBandIR.position.set(1.15, 0, -0.95);
+    registerPick(leftPickables, sBandIR, "band_i");
+    sarcoLeftGroup.add(sBandIR);
+
+    sBandA = new THREE.Mesh(new THREE.BoxGeometry(1.55, 2.02, 0.03), new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.28 }));
+    sBandA.position.set(0, 0, -0.98);
+    registerPick(leftPickables, sBandA, "band_a");
+    sarcoLeftGroup.add(sBandA);
+
+    sZoneH = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.95, 0.05), new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.42 }));
+    sZoneH.position.set(0, 0, -0.94);
+    registerPick(leftPickables, sZoneH, "zone_h");
+    sarcoLeftGroup.add(sZoneH);
+
+    host.addEventListener("pointerup", e => {
+      const rect = host.getBoundingClientRect();
+      leftPointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      leftPointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      leftRaycaster.setFromCamera(leftPointerNDC, leftCamera);
+      const hits = leftRaycaster.intersectObjects(leftPickables, false);
+      if (hits.length > 0) handlePick(hits[0].object.userData.pickKey);
+    });
+  }
+
+  function buildRightScene() {
+    const host = document.getElementById("right-canvas-host");
+    const w = host.clientWidth || 380, h = host.clientHeight || 380;
+    rightScene = new THREE.Scene();
+    rightCamera = new THREE.PerspectiveCamera(38, w / h, 0.1, 100);
+    rightRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    rightRenderer.setSize(w, h);
+    rightRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    host.appendChild(rightRenderer.domElement);
+    rightRaycaster = new THREE.Raycaster();
+    rightPointerNDC = new THREE.Vector2();
+
+    rightScene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.45));
+    const dl = new THREE.DirectionalLight(0xffffff, 1.7);
+    dl.position.set(4, 7, 6);
+    rightScene.add(dl);
+
+    const muscleTex = createStriatedMuscleTex();
+
+    // --- ACTIVITÉ 3 DROITE : MONTAGE ISOTONIQUE (CHARGE MOBILE) ---
+    act3RightGroup = new THREE.Group();
+    act3RightGroup.visible = false;
+    rightScene.add(act3RightGroup);
+
+    const itoTopClamp = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.18, 0.5), new THREE.MeshPhysicalMaterial({ color: 0x475569 }));
+    itoTopClamp.position.set(0, 1.35, 0);
+    act3RightGroup.add(itoTopClamp);
+
+    itoMuscleMesh = new THREE.Mesh(
+      createFusiformGeo(1.85, 0.32, 0.32),
+      new THREE.MeshPhysicalMaterial({ map: muscleTex, color: 0xffffff, roughness: 0.30 })
+    );
+    itoMuscleMesh.rotation.z = Math.PI / 2;
+    itoMuscleMesh.position.set(0, 0.35, 0);
+    act3RightGroup.add(itoMuscleMesh);
+
+    // Règle graduée verticale + repère niveau de départ (0 mm)
+    const itoRuler = new THREE.Mesh(
+      new THREE.BoxGeometry(0.12, 2.2, 0.06),
+      new THREE.MeshBasicMaterial({ color: 0x334155 })
+    );
+    itoRuler.position.set(-0.78, 0.1, -0.1);
+    act3RightGroup.add(itoRuler);
+
+    const itoBaseline = new THREE.Mesh(
+      new THREE.BoxGeometry(1.15, 0.025, 0.04),
+      new THREE.MeshBasicMaterial({ color: 0x94a3b8 })
+    );
+    itoBaseline.position.set(-0.22, -0.82, -0.05);
+    act3RightGroup.add(itoBaseline);
+
+    // Câble de suspension & Charge mobile
+    itoPulleyWheel = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.025, 0.025, 0.35, 10),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+    );
+    itoPulleyWheel.position.set(0, -0.62, 0);
+    act3RightGroup.add(itoPulleyWheel);
+
+    itoLoadBlock = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.32, 0.36, 0.44, 20),
+      new THREE.MeshPhysicalMaterial({ color: 0x0284c7, metalness: 0.45, roughness: 0.3 })
+    );
+    itoLoadBlock.position.set(0, -0.88, 0);
+    act3RightGroup.add(itoLoadBlock);
+
+    // --- ACTIVITÉ 4 DROITE : MÉCANISME MOLÉCULAIRE ACTINE-MYOSINE (Ca2+ & ATP) ---
+    act4RightGroup = new THREE.Group();
+    act4RightGroup.visible = false;
+    rightScene.add(act4RightGroup);
+
+    molThinGroup = new THREE.Group();
+    act4RightGroup.add(molThinGroup);
+
+    const actinGMat = new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.30, roughness: 0.25 });
+    const siteMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+    for (let i = -8; i <= 8; i++) {
+      const x = i * 0.22, ang = i * 0.55;
+      const g1 = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), actinGMat);
+      g1.position.set(x, 0.72 + Math.sin(ang) * 0.11, Math.cos(ang) * 0.11);
+      molThinGroup.add(g1);
+      const g2 = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), actinGMat);
+      g2.position.set(x, 0.72 - Math.sin(ang) * 0.11, -Math.cos(ang) * 0.11);
+      molThinGroup.add(g2);
+      if (i % 2 === 0) {
+        const s = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), siteMat);
+        s.position.set(x, 0.56, 0.08);
+        molThinGroup.add(s);
+      }
+    }
+
+    molTropomyosin = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.032, 0.032, 3.6, 12),
+      new THREE.MeshPhysicalMaterial({ color: 0x4ade80, emissive: 0x16a34a, emissiveIntensity: 0.55 })
+    );
+    molTropomyosin.rotation.z = Math.PI / 2;
+    molTropomyosin.position.set(0, 0.58, 0.09);
+    molThinGroup.add(molTropomyosin);
+
+    molTroponin = new THREE.Mesh(
+      new THREE.SphereGeometry(0.15, 16, 14),
+      new THREE.MeshPhysicalMaterial({ color: 0xc084fc, emissive: 0x7c3aed, emissiveIntensity: 0.45 })
+    );
+    molTroponin.scale.set(1.3, 0.9, 0.9);
+    molTroponin.position.set(-0.55, 0.62, 0.14);
+    molThinGroup.add(molTroponin);
+
+    molCaIon = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
+    molCaIon.position.set(-0.55, 0.35, 0.25);
+    molThinGroup.add(molCaIon);
+
+    const thickShaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.16, 0.16, 3.6, 20),
+      new THREE.MeshPhysicalMaterial({ color: 0xff3b5c, emissive: 0xdc2626, emissiveIntensity: 0.35 })
+    );
+    thickShaft.rotation.z = Math.PI / 2;
+    thickShaft.position.set(0, -0.75, 0);
+    act4RightGroup.add(thickShaft);
+
+    molMyosinHead = new THREE.Group();
+    molMyosinHead.position.set(0, -0.58, 0);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.62, 14), new THREE.MeshPhysicalMaterial({ color: 0xf97316 }));
+    neck.position.set(0, 0.31, 0);
+    molMyosinHead.add(neck);
+    const glob = new THREE.Mesh(new THREE.SphereGeometry(0.22, 20, 16), new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.35 }));
+    glob.scale.set(1.25, 0.92, 0.92);
+    glob.position.set(0, 0.68, 0);
+    molMyosinHead.add(glob);
+    molAtpSphere = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+    molAtpSphere.position.set(0.18, 0.62, 0.18);
+    molMyosinHead.add(molAtpSphere);
+    act4RightGroup.add(molMyosinHead);
+  }
+
+  function handlePick(key) {
+    if (!key) return;
+    playClick();
+    if (state.currentActivity === 0 && MYOGRAPH_PARTS[key]) {
+      state.selectedPart = key;
+      state.identifiedParts[key] = true;
+      renderConsoleSubPanel();
+      if (state.activeTab === "learn") renderLearnCard();
+    } else if (state.currentActivity === 3 && SARCOMERE_PARTS[key]) {
+      state.act4SelectedSarcoPart = key;
+      renderConsoleSubPanel();
+    }
+  }
+
+  // =========================================================================
+  // 6. RENDU DES GRAPHIQUES INTERACTIFS (MYOGRAMMES 2D HiDPI)
+  // =========================================================================
+  function drawMyogramCanvas(canvasId, options) {
+    const c = document.getElementById(canvasId);
+    if (!c || c.style.display === "none") return;
+    const parent = c.parentElement;
+    if (c.width !== parent.clientWidth || c.height !== parent.clientHeight) {
+      c.width = parent.clientWidth || 380;
+      c.height = parent.clientHeight || 380;
+    }
+    const ctx = c.getContext("2d");
+    const w = c.width, h = c.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Fond oscilloscope propre
+    ctx.fillStyle = "#091322";
+    ctx.fillRect(0, 0, w, h);
+
+    const padL = 48, padR = 18, padT = 42, padB = 42;
+    const gw = w - padL - padR, gh = h - padT - padB;
+    const maxMs = options.maxMs || 160;
+
+    // Grille millimétrée
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.14)";
+    ctx.lineWidth = 1;
+    for (let t = 0; t <= maxMs; t += 20) {
+      const x = padL + (t / maxMs) * gw;
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + gh); ctx.stroke();
+    }
+    for (let yPct = 0; yPct <= 100; yPct += 25) {
+      const y = padT + gh - (yPct / 100) * gh;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + gw, y); ctx.stroke();
+    }
+
+    // Axes
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT);
+    ctx.lineTo(padL, padT + gh);
+    ctx.lineTo(padL + gw, padT + gh);
+    ctx.stroke();
+
+    // Graduations
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "bold 10px sans-serif";
+    ctx.textAlign = "center";
+    for (let t = 0; t <= maxMs; t += 40) {
+      const x = padL + (t / maxMs) * gw;
+      ctx.fillText(`${t} ms`, x, padT + gh + 16);
+    }
+    ctx.textAlign = "right";
+    for (let yPct = 0; yPct <= 100; yPct += 50) {
+      const y = padT + gh - (yPct / 100) * gh;
+      ctx.fillText(`${yPct}`, padL - 6, y + 3);
+    }
+
+    // Label Y explicite (Déplacement vs Force/Tension)
+    ctx.save();
+    ctx.translate(14, padT + gh / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#7dd3fc";
+    ctx.font = "bold 10.5px sans-serif";
+    ctx.fillText(options.yLabel || "Déplacement du levier (u.a.)", 0, 0);
+    ctx.restore();
+
+    // Repère de stimulation
+    const stimX = padL + (options.stimMs / maxMs) * gw;
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(stimX, padT); ctx.lineTo(stimX, padT + gh); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#fde047";
+    ctx.textAlign = "left";
+    ctx.fillText("⚡ Stim.", stimX + 4, padT + 12);
+
+    // Tracés
+    (options.traces || []).forEach(tr => {
+      ctx.strokeStyle = tr.color || "#38bdf8";
+      ctx.lineWidth = tr.width || 2.8;
+      ctx.beginPath();
+      tr.points.forEach((pt, idx) => {
+        const x = padL + (pt.t / maxMs) * gw;
+        const y = padT + gh - (Math.min(115, pt.v) / 115) * gh;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    });
+
+    // Zones interactives élève (Activité 2)
+    if (options.showStudentMarkers) {
+      const markers = [
+        { t: state.act2LatEndMs, col: "#38bdf8", lbl: "Fin latence" },
+        { t: state.act2PeakMs, col: "#f43f5e", lbl: "Pic" },
+        { t: state.act2RelaxEndMs, col: "#4ade80", lbl: "Fin relax." }
+      ];
+      markers.forEach(m => {
+        const mx = padL + (m.t / maxMs) * gw;
+        ctx.strokeStyle = m.col;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(mx, padT + 18); ctx.lineTo(mx, padT + gh); ctx.stroke();
+        ctx.fillStyle = m.col;
+        ctx.textAlign = "center";
+        ctx.fillText(m.lbl, mx, padT + 28);
+      });
+
+      // Curseur de mesure mobile
+      const cx = padL + (state.act2CursorMs / maxMs) * gw;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([2, 2]);
+      ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + gh); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    if (options.liveCursorMs !== null && options.liveCursorMs !== undefined) {
+      const lx = padL + (Math.min(maxMs, options.liveCursorMs) / maxMs) * gw;
+      ctx.strokeStyle = "#fde047";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(lx, padT); ctx.lineTo(lx, padT + gh); ctx.stroke();
+    }
+
+    // Mention données simulées
+    ctx.fillStyle = "rgba(148, 163, 184, 0.85)";
+    ctx.font = "600 9.5px sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText("Données simulées (modèle physiologique)", w - 10, h - 8);
+  }
+
+  // =========================================================================
+  // 7. CONTRÔLES CAMÉRA, NAVIGATION ET BOUCLE D'ANIMATION
+  // =========================================================================
+  function bindSmoothOrbit(hostId, camState) {
+    const host = document.getElementById(hostId);
+    if (!host) return;
+    host.addEventListener("contextmenu", e => e.preventDefault());
+    host.addEventListener("pointerdown", e => {
+      if (e.button === 2) camState.panDragging = true;
+      else camState.dragging = true;
+      camState.px = e.clientX;
+      camState.py = e.clientY;
+    });
+    window.addEventListener("pointermove", e => {
+      if (!camState.dragging && !camState.panDragging) return;
+      const dx = e.clientX - camState.px;
+      const dy = e.clientY - camState.py;
+      camState.px = e.clientX;
+      camState.py = e.clientY;
+      if (camState.panDragging) {
+        camState.targetPanX = Math.max(-2.2, Math.min(2.2, camState.targetPanX - dx * 0.005));
+        camState.targetPanY = Math.max(-1.8, Math.min(1.8, camState.targetPanY + dy * 0.005));
+      } else {
+        camState.velYaw = -dx * 0.0085;
+        camState.velPitch = dy * 0.0075;
+        camState.targetYaw += camState.velYaw;
+        camState.targetPitch = Math.max(-1.42, Math.min(1.42, camState.targetPitch + camState.velPitch));
+      }
+    });
+    window.addEventListener("pointerup", () => { camState.dragging = false; camState.panDragging = false; });
+    host.addEventListener("wheel", e => {
+      e.preventDefault();
+      camState.targetDist = Math.max(2.4, Math.min(10.5, camState.targetDist + e.deltaY * 0.004));
+    }, { passive: false });
+  }
+
+  function updateCameraSmooth(cam, cState) {
+    if (!cState.dragging) {
+      cState.targetYaw += cState.velYaw;
+      cState.targetPitch = Math.max(-1.42, Math.min(1.42, cState.targetPitch + cState.velPitch));
+      cState.velYaw *= 0.88;
+      cState.velPitch *= 0.88;
+    }
+    cState.yaw += (cState.targetYaw - cState.yaw) * 0.14;
+    cState.pitch += (cState.targetPitch - cState.pitch) * 0.14;
+    cState.dist += (cState.targetDist - cState.dist) * 0.14;
+    cState.panX += (cState.targetPanX - cState.panX) * 0.14;
+    cState.panY += (cState.targetPanY - cState.panY) * 0.14;
+
+    cam.position.x = cState.panX + Math.sin(cState.yaw) * Math.cos(cState.pitch) * cState.dist;
+    cam.position.y = cState.panY + Math.sin(cState.pitch) * cState.dist;
+    cam.position.z = Math.cos(cState.yaw) * Math.cos(cState.pitch) * cState.dist;
+    cam.lookAt(cState.panX, cState.panY, 0);
+  }
+
+  function zoomLeft(d) { playClick(); state.leftCam.targetDist = Math.max(2.4, Math.min(10.5, state.leftCam.targetDist + d)); }
+  function resetLeftCam() {
+    playClick();
+    state.leftCam.targetYaw = state.currentActivity === 3 ? 0 : -0.45;
+    state.leftCam.targetPitch = state.currentActivity === 3 ? 0.14 : 0.25;
+    state.leftCam.targetDist = 5.4;
+    state.leftCam.targetPanX = 0; state.leftCam.targetPanY = 0;
+  }
+  function zoomRight(d) { playClick(); state.rightCam.targetDist = Math.max(2.4, Math.min(10.5, state.rightCam.targetDist + d)); }
+  function resetRightCam() {
+    playClick();
+    state.rightCam.targetYaw = state.currentActivity === 3 ? 0 : 0.35;
+    state.rightCam.targetPitch = state.currentActivity === 3 ? 0.12 : 0.24;
+    state.rightCam.targetDist = 5.2;
+    state.rightCam.targetPanX = 0; state.rightCam.targetPanY = 0;
+  }
+
+  function handleResize() {
+    const lHost = document.getElementById("left-canvas-host");
+    const rHost = document.getElementById("right-canvas-host");
+    if (lHost && leftRenderer && leftCamera && lHost.clientWidth > 0) {
+      leftCamera.aspect = lHost.clientWidth / lHost.clientHeight;
+      leftCamera.updateProjectionMatrix();
+      leftRenderer.setSize(lHost.clientWidth, lHost.clientHeight);
+    }
+    if (rHost && rightRenderer && rightCamera && rHost.clientWidth > 0) {
+      rightCamera.aspect = rHost.clientWidth / rHost.clientHeight;
+      rightCamera.updateProjectionMatrix();
+      rightRenderer.setSize(rHost.clientWidth, rHost.clientHeight);
+    }
+  }
+
+  function selectActivity(idx) {
+    playClick();
+    state.currentActivity = idx;
+    state.simRunning = false;
+    state.act3Running = false;
+    state.act4AutoContract = false;
+    resetLeftCam();
+    resetRightCam();
+    syncAllUI();
+  }
+
+  function prevActivity() { selectActivity(Math.max(0, state.currentActivity - 1)); }
+  function nextActivity() { selectActivity(Math.min(3, state.currentActivity + 1)); }
+
+  function setViewMode(mode) {
+    playClick();
+    state.viewMode = mode;
+    const grid = document.getElementById("dual-stage-grid");
+    const pL = document.getElementById("pane-left");
+    const pR = document.getElementById("pane-right");
+    document.getElementById("btn-view-both").classList.toggle("active", mode === "both");
+    document.getElementById("btn-view-left").classList.toggle("active", mode === "left");
+    document.getElementById("btn-view-right").classList.toggle("active", mode === "right");
+    if (mode === "both") {
+      grid.classList.add("split-mode"); pL.style.display = "block"; pR.style.display = "block";
+    } else if (mode === "left") {
+      grid.classList.remove("split-mode"); pL.style.display = "block"; pR.style.display = "none";
+    } else {
+      grid.classList.remove("split-mode"); pL.style.display = "none"; pR.style.display = "block";
+    }
+    setTimeout(handleResize, 40);
+  }
+
+  function triggerLabAction() {
+    playClick();
+    state.paused = false;
+    document.getElementById("btn-pause").textContent = "⏸";
+
+    if (state.currentActivity === 0) {
+      if (!state.assemblyElectrodesOk && state.stimIntensity > 0) {
+        state.assemblyErrorMsg = "⚠️ Électrodes débranchées : le courant du stimulateur n'atteint pas le muscle !";
+        playError();
+        renderConsoleSubPanel();
+        return;
+      }
+      if (!state.assemblyLeverOk) {
+        state.assemblyErrorMsg = "⚠️ Levier non relié au capteur : le muscle se contracte mais rien ne s'enregistre sur l'écran !";
+        playError();
+      } else {
+        state.assemblyErrorMsg = "";
+      }
+      state.simRunning = true;
+      state.simTimeMs = 0;
+      state.currentTrace = [];
+      if (state.stimIntensity === 0) state.hasRunZeroStim = true;
+      else state.hasRunStim = true;
+      renderConsoleSubPanel();
+    } else if (state.currentActivity === 1) {
+      state.simRunning = true;
+      state.simTimeMs = 0;
+    } else if (state.currentActivity === 2) {
+      state.act3Running = true;
+      state.act3TimeMs = 0;
+    } else if (state.currentActivity === 3) {
+      state.act4ScaleIdx = 4;
+      state.act4AutoContract = true;
+      state.act4ContractionPct = 0;
+      state.act4MolStepIdx = 0;
+      syncAllUI();
+    }
+  }
+
+  function togglePause() {
+    playClick();
+    state.paused = !state.paused;
+    document.getElementById("btn-pause").textContent = state.paused ? "▶" : "⏸";
+  }
+
+  function stepCycle(dir) {
+    playClick();
+    if (state.currentActivity === 3) {
+      state.act4AutoContract = false;
+      state.act4MolStepIdx = (state.act4MolStepIdx + dir + MOLECULAR_STEPS.length) % MOLECULAR_STEPS.length;
+      state.act4ContractionPct = [0, 5, 15, 25, 45, 85, 95, 70][state.act4MolStepIdx];
+      syncAllUI();
+    } else if (state.currentActivity === 1) {
+      state.act2CursorMs = Math.max(0, Math.min(160, state.act2CursorMs + dir * 5));
+      renderConsoleSubPanel();
+    }
+  }
+
+  function cycleSpeed() {
+    playClick();
+    state.speedIdx = (state.speedIdx + 1) % state.speeds.length;
+    document.getElementById("btn-speed").textContent = `⏱ ${state.speeds[state.speedIdx]}×`;
+  }
+
+  function resetLab() {
+    playClick();
+    state.paused = false;
+    state.simRunning = false;
+    state.simTimeMs = 0;
+    state.currentTrace = [];
+    state.act3Running = false;
+    state.act3TimeMs = 0;
+    state.act4AutoContract = false;
+    state.act4ContractionPct = 0;
+    state.act4MolStepIdx = 0;
+    document.getElementById("btn-pause").textContent = "⏸";
+    resetLeftCam();
+    resetRightCam();
+    syncAllUI();
+  }
+
+  // =========================================================================
+  // 8. SYNCHRONISATION DES ACTIVITÉS & CONSOLE EXPÉRIMENTALE
+  // =========================================================================
+  const ACTIVITY_META = [
+    {
+      tab: "1. Le Myographe",
+      title: "ACTIVITÉ 1 : DÉCOUVRIR LE PRINCIPE DE FONCTIONNEMENT D'UN MYOGRAPHE",
+      badgeL: "🔬 Paillasse 3D : Montage du myographe",
+      badgeR: "📈 Écran d'enregistrement du myogramme (Simulé)"
+    },
+    {
+      tab: "2. Myogrammes",
+      title: "ACTIVITÉ 2 : ANALYSER DES MYOGRAMMES",
+      badgeL: "🔬 Muscle & Levier synchronisés au ralenti",
+      badgeR: "📊 Analyseur interactif de myogramme (Simulé)"
+    },
+    {
+      tab: "3. Isométrique / Isotonique",
+      title: "ACTIVITÉ 3 : CONTRACTION ISOMÉTRIQUE ET CONTRACTION ISOTONIQUE",
+      badgeL: "🔒 Montage ISOMÉTRIQUE (longueur constante)",
+      badgeR: "🏋️ Montage ISOTONIQUE (charge mobile)"
+    },
+    {
+      tab: "4. Sarcomère & Glissement",
+      title: "ACTIVITÉ 4 : FIBRE AU REPOS VS CONTRACTION & GLISSEMENT DES FILAMENTS",
+      badgeL: "🧬 Voyage d'échelles & Sarcomère 3D",
+      badgeR: "⚛️ Mécanisme moléculaire : Actine, Myosine, Ca²⁺ & ATP"
+    }
+  ];
+
+  function renderSceneStrip() {
+    const strip = document.getElementById("scene-strip");
+    strip.innerHTML = ACTIVITY_META.map((m, idx) => `
+      <button class="scene-pill ${idx === state.currentActivity ? 'active' : ''} ${state.learnChecked[idx] ? 'done' : ''}" onclick="selectActivity(${idx})">
+        ${m.tab} ${state.learnChecked[idx] ? '✓' : ''}
+      </button>
+    `).join("");
+  }
+
+  function syncAllUI() {
+    const act = state.currentActivity;
+    const meta = ACTIVITY_META[act];
+    document.getElementById("stage-title").textContent = meta.title;
+    document.getElementById("badge-left").textContent = meta.badgeL;
+    document.getElementById("badge-right").textContent = meta.badgeR;
+    document.getElementById("btn-prev").disabled = (act === 0);
+    document.getElementById("btn-next").disabled = (act === 3);
+    document.getElementById("progress-fill").style.width = `${((act + 1) / 4) * 100}%`;
+
+    // Affichage Canvas 3D vs Plot 2D
+    document.getElementById("left-canvas-host").style.display = "block";
+    document.getElementById("left-plot-canvas").style.display = "none";
+
+    const rightIsPlot = (act === 0 || act === 1);
+    document.getElementById("right-canvas-host").style.display = rightIsPlot ? "none" : "block";
+    document.getElementById("right-plot-canvas").style.display = rightIsPlot ? "block" : "none";
+
+    act1LeftGroup.visible = (act === 0);
+    act2LeftGroup.visible = (act === 1);
+    act3LeftGroup.visible = (act === 2);
+    act3RightGroup.visible = (act === 2);
+    act4LeftGroup.visible = (act === 3);
+    act4RightGroup.visible = (act === 3);
+
+    renderSceneStrip();
+    renderConsoleSubPanel();
+    if (state.activeTab === "learn") {
+      renderLearnCard();
+      renderActivitiesCard();
+    } else if (state.activeTab === "quiz") {
+      renderQuizCard();
+    }
+  }
+
+  function renderConsoleSubPanel() {
+    const panel = document.getElementById("console-sub-panel");
+    const act = state.currentActivity;
+
+    if (act === 0) {
+      const pInfo = state.selectedPart ? MYOGRAPH_PARTS[state.selectedPart] : null;
+      panel.innerHTML = `
+        <div>
+          <div class="slider-header">
+            <span>⚡ Intensité de stimulation : ${state.stimIntensity.toFixed(1)} V</span>
+            <span>Durée : ${state.stimDuration} ms</span>
+          </div>
+          <input type="range" class="stim-slider" min="0" max="6" step="0.5" value="${state.stimIntensity}" oninput="state.stimIntensity=parseFloat(this.value); renderConsoleSubPanel();">
+          <div class="laws-quick-row">
+            <button class="law-chip active" style="background:#16a34a; border-color:#15803d;" onclick="triggerLabAction();">⚡ Lancer l'enregistrement</button>
+            <button class="law-chip ${state.stimIntensity === 0 ? 'active' : ''}" onclick="state.stimIntensity=0; playClick(); triggerLabAction();">0 V (Sans stimulation)</button>
+            <button class="law-chip ${state.muscleState === 'fresh' ? 'active' : ''}" onclick="state.muscleState='fresh'; playClick(); renderConsoleSubPanel();">Muscle frais</button>
+            <button class="law-chip ${state.muscleState === 'fatigued' ? 'active' : ''}" onclick="state.muscleState='fatigued'; playClick(); renderConsoleSubPanel();">Muscle fatigué</button>
+            <button class="law-chip ${state.assemblyElectrodesOk ? 'active' : ''}" onclick="state.assemblyElectrodesOk=!state.assemblyElectrodesOk; playClick(); renderConsoleSubPanel();">🔌 Électrodes : ${state.assemblyElectrodesOk ? 'OK' : 'Débranchées'}</button>
+            <button class="law-chip ${state.assemblyLeverOk ? 'active' : ''}" onclick="state.assemblyLeverOk=!state.assemblyLeverOk; playClick(); renderConsoleSubPanel();">📏 Levier : ${state.assemblyLeverOk ? 'Relié' : 'Déconnecté'}</button>
+          </div>
+        </div>
+        <div class="obs-readout">
+          ${state.assemblyErrorMsg ? `<span style="color:#fca5a5; font-weight:900;">${state.assemblyErrorMsg}</span><br>` : ""}
+          ${pInfo
+            ? `<strong>🔍 Élément sélectionné : ${pInfo.name}</strong><br>${pInfo.role}`
+            : `<strong>🧪 Expérimentation :</strong> Clique sur un élément du montage 3D pour l'identifier, règle les paramètres, puis clique sur <strong>⚡ STIMULER / DÉMARRER</strong>.`}
+        </div>
+      `;
+    } else if (act === 1) {
+      const traceParams = [
+        { name: "Tracé A : Stimulation standard (3 V)", intensityV: 3.0, durationMs: 5, muscleState: "fresh" },
+        { name: "Tracé B : Stimulation maximale (5.5 V)", intensityV: 5.5, durationMs: 5, muscleState: "fresh" },
+        { name: "Tracé C : Muscle fatigué (4 V)", intensityV: 4.0, durationMs: 5, muscleState: "fatigued" }
+      ];
+      const tp = traceParams[state.act2TraceIdx];
+      const valAtCursor = computeTwitchResponse(state.act2CursorMs, { ...tp, stimTriggerMs: 25 }).toFixed(1);
+      panel.innerHTML = `
+        <div>
+          <div class="slider-header">
+            <span>📍 Curseur de mesure : t = ${state.act2CursorMs} ms</span>
+            <span>Amplitude = ${valAtCursor} u.a. (Δt depuis stim = ${Math.max(0, state.act2CursorMs - 25)} ms)</span>
+          </div>
+          <input type="range" class="stim-slider" min="0" max="160" value="${state.act2CursorMs}" oninput="state.act2CursorMs=parseInt(this.value,10); renderConsoleSubPanel();">
+          <div class="laws-quick-row">
+            ${traceParams.map((t, i) => `
+              <button class="law-chip ${state.act2TraceIdx === i ? 'active' : ''}" onclick="state.act2TraceIdx=${i}; playClick(); renderConsoleSubPanel();">${t.name}</button>
+            `).join("")}
+            <button class="law-chip ${state.act2Compare ? 'active' : ''}" onclick="state.act2Compare=!state.act2Compare; playClick(); renderConsoleSubPanel();">🔀 Comparer tous</button>
+          </div>
+          <div class="slider-header" style="margin-top:6px; font-size:0.74rem;">
+            <span>Fin latence : ${state.act2LatEndMs}ms</span>
+            <span>Pic : ${state.act2PeakMs}ms</span>
+            <span>Fin relax. : ${state.act2RelaxEndMs}ms</span>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+            <input type="range" min="25" max="55" value="${state.act2LatEndMs}" oninput="state.act2LatEndMs=parseInt(this.value,10); renderConsoleSubPanel();">
+            <input type="range" min="45" max="90" value="${state.act2PeakMs}" oninput="state.act2PeakMs=parseInt(this.value,10); renderConsoleSubPanel();">
+            <input type="range" min="85" max="155" value="${state.act2RelaxEndMs}" oninput="state.act2RelaxEndMs=parseInt(this.value,10); renderConsoleSubPanel();">
+          </div>
+        </div>
+        <div class="obs-readout">
+          <strong>📏 Interprétation guidée :</strong> Positionne les 3 bornes (Fin de latence, Pic de contraction, Fin de relaxation) sur la courbe brute puis valide.<br>
+          <button class="law-chip active" style="margin-top:5px;" onclick="verifyAct2Markers()">✅ Vérifier mes repères</button>
+          ${state.act2CheckMsg ? `<div style="margin-top:4px; color:#fde047;">${state.act2CheckMsg}</div>` : ""}
+        </div>
+      `;
+    } else if (act === 2) {
+      const isoT = computeTwitchResponse(state.act3TimeMs, { intensityV: 4.5, durationMs: 5, muscleState: "fresh", stimTriggerMs: 20, isIsometric: true });
+      const itoD = computeTwitchResponse(state.act3TimeMs, { intensityV: 4.5, durationMs: 5, muscleState: "fresh", stimTriggerMs: 20, isIsometric: false, loadG: state.act3LoadG });
+      panel.innerHTML = `
+        <div>
+          <div class="slider-header">
+            <span>🏋️ Charge suspendue (montage isotonique) : ${state.act3LoadG} g</span>
+            <span>Temps : ${Math.round(state.act3TimeMs)} ms</span>
+          </div>
+          <input type="range" class="stim-slider" min="10" max="115" step="5" value="${state.act3LoadG}" oninput="state.act3LoadG=parseInt(this.value,10); renderConsoleSubPanel();">
+          <div class="laws-quick-row">
+            <button class="law-chip" onclick="state.act3LoadG=20; playClick(); triggerLabAction();">Charge légère (20 g)</button>
+            <button class="law-chip" onclick="state.act3LoadG=60; playClick(); triggerLabAction();">Charge moyenne (60 g)</button>
+            <button class="law-chip" onclick="state.act3LoadG=110; playClick(); triggerLabAction();">Charge maximale (110 g)</button>
+          </div>
+        </div>
+        <div class="obs-readout">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div style="background:rgba(255,255,255,0.08); padding:6px 8px; border-radius:7px; border-left:3px solid #f59e0b;">
+              <strong>🔒 ISOMÉTRIQUE</strong><br>
+              Longueur : <strong>100% (fixe)</strong><br>
+              Tension : <strong>${isoT.toFixed(0)} mN</strong><br>
+              Déplacement : <strong>0 mm</strong>
+            </div>
+            <div style="background:rgba(255,255,255,0.08); padding:6px 8px; border-radius:7px; border-left:3px solid #38bdf8;">
+              <strong>🏋️ ISOTONIQUE</strong><br>
+              Longueur : <strong>${(100 - itoD * 0.42).toFixed(0)}% (raccourcit)</strong><br>
+              Tension : <strong>≈ constante (${state.act3LoadG} g)</strong><br>
+              Charge : <strong>${itoD > 2 ? `+${(itoD * 0.18).toFixed(1)} mm ⬆️` : "Immobile (trop lourde)"}</strong>
+            </div>
+          </div>
+        </div>
+      `;
+    } else {
+      const sInfo = SCALE_STEPS[state.act4ScaleIdx];
+      const mStep = MOLECULAR_STEPS[state.act4MolStepIdx];
+      const partHint = state.act4SelectedSarcoPart ? SARCOMERE_PARTS[state.act4SelectedSarcoPart] : null;
+      const bandIPct = Math.round(100 - state.act4ContractionPct * 0.72);
+      const zoneHPct = Math.round(100 - state.act4ContractionPct * 0.88);
+      panel.innerHTML = `
+        <div>
+          <div class="slider-header">
+            <span>🔭 Échelle : ${sInfo.label}</span>
+            <span>Contraction : ${state.act4ContractionPct}%</span>
+          </div>
+          <div class="laws-quick-row">
+            ${SCALE_STEPS.map((sc, i) => `
+              <button class="law-chip ${state.act4ScaleIdx === i ? 'active' : ''}" onclick="state.act4ScaleIdx=${i}; playClick(); syncAllUI();">${i + 1}</button>
+            `).join("")}
+            <button class="law-chip ${state.act4ShowSarcoLabels ? 'active' : ''}" onclick="state.act4ShowSarcoLabels=!state.act4ShowSarcoLabels; playClick(); syncAllUI();">🏷️ Légendes sarcomère</button>
+          </div>
+          <input type="range" class="stim-slider" style="margin-top:6px;" min="0" max="100" value="${state.act4ContractionPct}" oninput="state.act4AutoContract=false; state.act4ContractionPct=parseInt(this.value,10); renderConsoleSubPanel();">
+          <div style="font-size:0.72rem; font-weight:800; color:#0f293a; margin-top:4px;">
+            Bande I : ${bandIPct}% ↘ • <span style="color:#b91c1c;">Bande A : 100% (constante)</span> • <span style="color:#6d28d9;">Zone H : ${zoneHPct}% ↘</span>
+          </div>
+        </div>
+        <div class="obs-readout">
+          ${partHint ? `<strong>💡 Indice (${partHint.name}) :</strong> ${partHint.hint}<br>` : ""}
+          <strong>${mStep.title}</strong><br>${mStep.desc}
+        </div>
+      `;
+    }
+  }
+
+  function verifyAct2Markers() {
+    const isFatigued = state.act2TraceIdx === 2;
+    const expLat = isFatigued ? 39 : 35;
+    const expPeak = isFatigued ? 75 : 61;
+    const expRelax = isFatigued ? 140 : 118;
+
+    const okLat = Math.abs(state.act2LatEndMs - expLat) <= 7;
+    const okPeak = Math.abs(state.act2PeakMs - expPeak) <= 8;
+    const okRelax = Math.abs(state.act2RelaxEndMs - expRelax) <= 12;
+
+    if (okLat && okPeak && okRelax) {
+      playSuccess();
+      state.act2Annotated = true;
+      state.act2CheckMsg = "✅ Bravo ! Latence (~10 ms après stim), contraction jusqu'au pic, puis relaxation complète.";
+    } else {
+      playError();
+      const hints = [];
+      if (!okLat) hints.push("la latence s'arrête dès que la courbe décolle de zéro");
+      if (!okPeak) hints.push("le pic correspond au sommet maximal de la courbe");
+      if (!okRelax) hints.push("la relaxation se termine quand la courbe revient à la ligne de base");
+      state.act2CheckMsg = "💡 Indice : " + hints.join(" ; ") + ".";
+    }
+    renderConsoleSubPanel();
+    if (state.activeTab === "learn") renderActivitiesCard();
+  }
+
+  // =========================================================================
+  // 9. MISE À JOUR 3D TEMPS RÉEL & ÉTIQUETTES
+  // =========================================================================
+  function projectVec3(cam, hostId, vec3) {
+    const v = vec3.clone().project(cam);
+    const host = document.getElementById(hostId);
+    return {
+      x: (v.x * 0.5 + 0.5) * (host.clientWidth || 380),
+      y: (-v.y * 0.5 + 0.5) * (host.clientHeight || 380),
+      visible: v.z < 1
+    };
+  }
+
+  function updateSimulation(dt) {
+    const speed = state.paused ? 0 : state.speeds[state.speedIdx];
+    const act = state.currentActivity;
+
+    if (act === 0) {
+      // Simulation myographe
+      myoElecWire.visible = state.assemblyElectrodesOk;
+      myoElecTip.visible = state.assemblyElectrodesOk;
+      myoLeverArm.visible = state.assemblyLeverOk;
+      myoThread.visible = state.assemblyLeverOk;
+
+      let amp = 0;
+      if (state.simRunning && !state.paused) {
+        const prevT = state.simTimeMs;
+        state.simTimeMs += dt * 55 * speed;
+        amp = computeTwitchResponse(state.simTimeMs, {
+          intensityV: state.stimIntensity,
+          durationMs: state.stimDuration,
+          muscleState: state.muscleState,
+          preloadMode: state.preloadMode,
+          stimTriggerMs: state.stimTriggerMs
+        });
+        if (prevT < state.stimTriggerMs && state.simTimeMs >= state.stimTriggerMs && state.stimIntensity > 0 && state.assemblyElectrodesOk) {
+          playTone(740, 0.06, "square", 0.03);
+        }
+        const recordedAmp = state.assemblyLeverOk ? amp : 0;
+        if (state.assemblyElectrodesOk || state.stimIntensity === 0) {
+          state.currentTrace.push({ t: state.simTimeMs, v: recordedAmp });
+        }
+        myoSpark.visible = (state.assemblyElectrodesOk && state.stimIntensity > 0 && state.simTimeMs >= state.stimTriggerMs && state.simTimeMs <= state.stimTriggerMs + state.stimDuration);
+        redrawDrumTexture(state.currentTrace);
+        if (state.simTimeMs >= 160) {
+          state.simRunning = false;
+          myoSpark.visible = false;
+          if (state.currentTrace.length > 5) {
+            state.recordedTraces.push({
+              color: state.stimIntensity === 0 ? "#94a3b8" : (state.muscleState === "fatigued" ? "#f59e0b" : "#38bdf8"),
+              points: [...state.currentTrace]
+            });
+            if (state.recordedTraces.length > 3) state.recordedTraces.shift();
+          }
+        }
+      }
+      const cRatio = amp / 100;
+      const mLen = 1.50 * (1 - cRatio * 0.25);
+      myoMuscleMesh.scale.set(1 - cRatio * 0.25, 1 + cRatio * 0.18, 1 + cRatio * 0.18);
+      myoMuscleMesh.position.x = -1.30 + mLen * 0.5;
+      const rightTipX = -1.30 + mLen;
+      const threadLen = Math.max(0.1, 0.45 - rightTipX);
+      myoThread.scale.y = threadLen;
+      myoThread.position.x = rightTipX + threadLen * 0.5;
+
+      myoLeverArm.rotation.z = state.assemblyLeverOk ? cRatio * 0.45 : 0;
+      if (state.simRunning) {
+        myoDrum.rotation.y = Math.PI * 2 * (0.60 - (Math.min(160, state.simTimeMs) / 160) * 0.70);
+      }
+
+      drawMyogramCanvas("right-plot-canvas", {
+        maxMs: 160,
+        stimMs: state.stimTriggerMs,
+        yLabel: "Déplacement du levier (mm)",
+        liveCursorMs: state.simRunning ? state.simTimeMs : null,
+        traces: [
+          ...state.recordedTraces.map(t => ({ ...t, width: 1.8 })),
+          { color: "#fde047", width: 3.0, points: state.currentTrace }
+        ]
+      });
+    } else if (act === 1) {
+      // Activité 2 : Analyseur de myogrammes
+      const traceConfigs = [
+        { intensityV: 3.0, durationMs: 5, muscleState: "fresh", color: "#38bdf8" },
+        { intensityV: 5.5, durationMs: 5, muscleState: "fresh", color: "#f43f5e" },
+        { intensityV: 4.0, durationMs: 5, muscleState: "fatigued", color: "#f59e0b" }
+      ];
+      if (state.simRunning && !state.paused) {
+        state.act2CursorMs += dt * 45 * speed;
+        if (state.act2CursorMs >= 160) { state.act2CursorMs = 0; state.simRunning = false; }
+      }
+      const cfg = traceConfigs[state.act2TraceIdx];
+      const amp = computeTwitchResponse(state.act2CursorMs, { ...cfg, stimTriggerMs: 25 });
+      const cRatio = amp / 100;
+      act2MuscleMesh.scale.set(1 - cRatio * 0.22, 1 + cRatio * 0.16, 1 + cRatio * 0.16);
+      act2LeverArm.rotation.z = cRatio * 0.42;
+
+      const buildPts = (c) => {
+        const pts = [];
+        for (let t = 0; t <= 160; t += 2) pts.push({ t, v: computeTwitchResponse(t, { ...c, stimTriggerMs: 25 }) });
+        return pts;
+      };
+      const traces = state.act2Compare
+        ? traceConfigs.map(c => ({ color: c.color, width: 2.4, points: buildPts(c) }))
+        : [{ color: cfg.color, width: 3.0, points: buildPts(cfg) }];
+
+      drawMyogramCanvas("right-plot-canvas", {
+        maxMs: 160,
+        stimMs: 25,
+        yLabel: "Force / Déplacement (u.a.)",
+        traces,
+        showStudentMarkers: true
+      });
+    } else if (act === 2) {
+      // Activité 3 : Isométrique vs Isotonique
+      if (state.act3Running && !state.paused) {
+        state.act3TimeMs += dt * 55 * speed;
+        if (state.act3TimeMs >= 140) state.act3Running = false;
+      }
+      const isoT = computeTwitchResponse(state.act3TimeMs, { intensityV: 4.5, durationMs: 5, muscleState: "fresh", stimTriggerMs: 20, isIsometric: true });
+      const itoD = computeTwitchResponse(state.act3TimeMs, { intensityV: 4.5, durationMs: 5, muscleState: "fresh", stimTriggerMs: 20, isIsometric: false, loadG: state.act3LoadG });
+
+      // Isométrique : longueur strictement constante, tension monte fortement
+      const tNorm = Math.min(1, isoT / 120);
+      isoMuscleMesh.scale.set(1, 1 + tNorm * 0.10, 1 + tNorm * 0.10);
+      isoGaugeNeedle.rotation.z = 0.9 - tNorm * 2.1;
+      const barScale = Math.max(0.05, tNorm);
+      isoTensionBar.scale.y = barScale;
+      isoTensionBar.position.y = -0.68 + (1.55 * barScale) * 0.5;
+      isoTensionBar.material.color.setHex(tNorm > 0.65 ? 0xef4444 : (tNorm > 0.3 ? 0xf59e0b : 0x38bdf8));
+
+      // Isotonique : extrémité supérieure fixe, muscle se raccourcit et soulève la charge
+      const shortRatio = itoD / 100;
+      const mLen = 1.85 * (1 - shortRatio * 0.42);
+      itoMuscleMesh.scale.set(1 - shortRatio * 0.42, 1 + shortRatio * 0.28, 1 + shortRatio * 0.28);
+      itoMuscleMesh.position.y = 1.275 - mLen * 0.5;
+      const bottomTip = 1.275 - mLen;
+      itoPulleyWheel.position.y = bottomTip - 0.14;
+      itoLoadBlock.position.y = bottomTip - 0.36;
+      const loadScale = 0.75 + (state.act3LoadG / 115) * 0.55;
+      itoLoadBlock.scale.set(loadScale, 0.8 + (state.act3LoadG / 115) * 0.4, loadScale);
+    } else if (act === 3) {
+      // Activité 4 : Échelles & Sarcomère + Moléculaire
+      const isScaleOnly = state.act4ScaleIdx < 4;
+      scaleGroup.visible = isScaleOnly;
+      sarcoLeftGroup.visible = !isScaleOnly;
+      scaleMeshes.forEach((m, i) => { m.visible = (i === state.act4ScaleIdx); });
+
+      if (state.act4AutoContract && !state.paused) {
+        state.act4ContractionPct = Math.min(100, state.act4ContractionPct + dt * 22 * speed);
+        state.act4MolStepIdx = Math.min(7, Math.floor((state.act4ContractionPct / 100) * 7.9));
+        if (state.act4ContractionPct >= 100) state.act4AutoContract = false;
+      }
+
+      const cRatio = state.act4ContractionPct / 100;
+      const zX = 1.45 - cRatio * 0.42;
+      sZLeft.position.x = -zX;
+      sZRight.position.x = zX;
+      sActinL.position.x = -zX;
+      sActinR.position.x = zX;
+
+      const bIW = Math.max(0.18, 1.0 - cRatio * 0.72);
+      sBandIL.scale.x = bIW; sBandIL.position.x = -0.775 - bIW * 0.35;
+      sBandIR.scale.x = bIW; sBandIR.position.x = 0.775 + bIW * 0.35;
+      sZoneH.scale.x = Math.max(0.06, 0.60 - cRatio * 0.54);
+
+      // Moléculaire droite
+      const ms = state.act4MolStepIdx;
+      molCaIon.visible = (ms >= 0 && ms <= 6);
+      molCaIon.position.y = ms === 0 ? 0.35 : 0.48;
+      molTropomyosin.position.y = ms >= 2 ? 0.66 : 0.58;
+      molThinGroup.position.x = ms >= 5 ? -0.26 * cRatio : 0;
+      if (ms === 4) { molMyosinHead.rotation.z = 0.15; molMyosinHead.position.y = -0.44; }
+      else if (ms === 5 || ms === 6) { molMyosinHead.rotation.z = -0.46; molMyosinHead.position.y = -0.46; }
+      else { molMyosinHead.rotation.z = 0.25; molMyosinHead.position.y = -0.58; }
+      molAtpSphere.visible = (ms === 7);
+    }
+  }
+
+  function updateSyncedLabels() {
+    const ovL = document.getElementById("left-labels-overlay");
+    const ovR = document.getElementById("right-labels-overlay");
+    if (!state.showLabels) { ovL.innerHTML = ""; ovR.innerHTML = ""; return; }
+
+    const act = state.currentActivity;
+    const leftItems = [], rightItems = [];
+
+    if (act === 0) {
+      leftItems.push({ key: "support", pos: new THREE.Vector3(-1.45, 0.55, 0), dx: -15, dy: -22, cls: "", txt: "Statif / Fixation" });
+      leftItems.push({ key: "muscle", pos: new THREE.Vector3(-0.45, 0.65, 0), dx: 0, dy: -24, cls: "pink", txt: "Muscle squelettique" });
+      leftItems.push({ key: "stimulator", pos: new THREE.Vector3(-1.25, -0.78, 0.5), dx: -10, dy: 24, cls: "blue", txt: "Stimulateur" });
+      leftItems.push({ key: "electrodes", pos: new THREE.Vector3(-0.55, 0.12, 0.25), dx: 15, dy: 24, cls: "amber", txt: "Électrodes" });
+      leftItems.push({ key: "lever", pos: new THREE.Vector3(0.9, 0.52, 0), dx: 0, dy: -24, cls: "green", txt: "Levier / Capteur" });
+      leftItems.push({ key: "recorder", pos: new THREE.Vector3(1.75, -0.1, 0.4), dx: 0, dy: 26, cls: "purple", txt: "Enregistreur" });
+    } else if (act === 2) {
+      const isoT = computeTwitchResponse(state.act3TimeMs, { intensityV: 4.5, durationMs: 5, muscleState: "fresh", stimTriggerMs: 20, isIsometric: true });
+      const itoD = computeTwitchResponse(state.act3TimeMs, { intensityV: 4.5, durationMs: 5, muscleState: "fresh", stimTriggerMs: 20, isIsometric: false, loadG: state.act3LoadG });
+      leftItems.push({ key: null, pos: new THREE.Vector3(0, 1.25, 0), dx: 0, dy: -16, cls: "", txt: "🔒 Longueur CONSTANTE (100%)" });
+      leftItems.push({ key: null, pos: new THREE.Vector3(1.05, 1.05, 0), dx: 0, dy: -24, cls: "amber", txt: `Tension : ${isoT.toFixed(0)} mN` });
+      leftItems.push({ key: null, pos: new THREE.Vector3(0, -1.05, 0), dx: 0, dy: 18, cls: "pink", txt: "Déplacement : 0 mm" });
+
+      rightItems.push({ key: null, pos: new THREE.Vector3(0, 0.55, 0), dx: 35, dy: -18, cls: "pink", txt: `📏 Raccourcit (-${(itoD * 0.42).toFixed(0)}%)` });
+      rightItems.push({ key: null, pos: new THREE.Vector3(0, itoLoadBlock.position.y, 0), dx: 38, dy: 16, cls: "blue", txt: `⬆️ Charge ${state.act3LoadG} g (+${(itoD * 0.18).toFixed(1)} mm)` });
+    } else if (act === 3 && state.act4ScaleIdx >= 4) {
+      const showTxt = state.act4ShowSarcoLabels;
+      leftItems.push({ key: "z_line", pos: new THREE.Vector3(sZLeft.position.x, 0.92, 0), dx: -22, dy: -16, cls: "", txt: showTxt ? "Strie Z" : "Zone ?" });
+      leftItems.push({ key: "band_i", pos: new THREE.Vector3(sBandIL.position.x, -0.85, 0), dx: -12, dy: 18, cls: "blue", txt: showTxt ? "Bande I" : "Bande ?" });
+      leftItems.push({ key: "band_a", pos: new THREE.Vector3(0, 0.92, 0), dx: 0, dy: -20, cls: "pink", txt: showTxt ? "Bande A (constante)" : "Bande ?" });
+      leftItems.push({ key: "zone_h", pos: new THREE.Vector3(0, -0.88, 0), dx: 12, dy: 18, cls: "purple", txt: showTxt ? "Zone H / Ligne M" : "Zone ?" });
+
+      rightItems.push({ key: "actin", pos: new THREE.Vector3(0.6, 0.85, 0), dx: 15, dy: -18, cls: "blue", txt: "Actine + Tropomyosine" });
+      rightItems.push({ key: "actin", pos: new THREE.Vector3(-0.6, 0.45, 0.2), dx: -28, dy: 16, cls: "green", txt: "Troponine + Ca²⁺" });
+      rightItems.push({ key: "myosin", pos: new THREE.Vector3(0.25, -0.25, 0), dx: 40, dy: 12, cls: "amber", txt: "Tête myosine + ATP" });
+    }
+
+    const renderOv = (ov, cam, hostId, list) => {
+      if (!list.length) { ov.innerHTML = ""; return; }
+      const host = document.getElementById(hostId);
+      const w = host.clientWidth || 380, h = host.clientHeight || 380;
+      let lines = "", tags = "";
+      list.forEach(it => {
+        const p = projectVec3(cam, hostId, it.pos);
+        if (!p.visible) return;
+        const lx = Math.max(58, Math.min(w - 58, p.x + it.dx));
+        const ly = Math.max(36, Math.min(h - 44, p.y + it.dy));
+        lines += `<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#f8fafc" stroke-width="1.6" stroke-dasharray="4 2"/>`;
+        const clickAttr = it.key ? `onclick="handlePick('${it.key}')"` : "";
+        tags += `<div class="tag-3d ${it.cls}" style="left:${lx.toFixed(1)}px; top:${ly.toFixed(1)}px;" ${clickAttr}>${it.txt}</div>`;
+      });
+      ov.innerHTML = `<svg class="tag-leader-svg">${lines}</svg>${tags}`;
+    };
+
+    renderOv(ovL, leftCamera, "pane-left", leftItems);
+    if (act === 2 || act === 3) renderOv(ovR, rightCamera, "pane-right", rightItems);
+    else ovR.innerHTML = "";
+  }
+
+  // =========================================================================
+  // 10. ONGLET APPRENDRE : DÉMARCHE D'INVESTIGATION PROGRESSIVE
+  // =========================================================================
+  const INQUIRY_DATA = [
+    {
+      phase: "ACTIVITÉ 1 • EXPÉRIMENTATION MYOGRAPHE",
+      title: "Comment enregistrer et mesurer la contraction d'un muscle stimulé ?",
+      situation: "Au laboratoire, on dispose d'un muscle squelettique isolé et de plusieurs instruments (stimulateur, électrodes, levier/capteur, enregistreur). Comment obtenir une mesure précise de sa réponse ?",
+      protocol: "1) Clique sur les 6 éléments du montage 3D pour découvrir leur rôle. 2) Lance d'abord une expérience à 0 V (sans stimulation), puis applique une stimulation (3 V) et teste différents paramètres.",
+      question: "D'après tes observations : quel élément provoque la réaction du muscle, comment est-elle transmise, et à quoi sert le myographe ?",
+      opts: [
+        "La stimulation électrique (électrodes) provoque la contraction ; le levier/capteur transmet la variation mécanique à l'enregistreur qui trace un myogramme.",
+        "Le levier produit l'électricité pour nourrir le muscle ; l'écran sert uniquement à chauffer la préparation."
+      ],
+      ok: 0,
+      hint1: "💡 Indice 1 : Compare le tracé à 0 V (plat) avec celui obtenu à 3 V. Que se passe-t-il si tu débranches le levier ou les électrodes ?",
+      hint2: "💡 Indice 2 : Le stimulateur excite le muscle via les électrodes ; le levier détecte le mouvement et l'enregistreur trace la courbe en fonction du temps.",
+      conclusion: "Le myographe est un appareil qui enregistre et mesure la réponse mécanique (déplacement ou tension) d'un muscle excité sous forme d'un graphique appelé myogramme."
+    },
+    {
+      phase: "ACTIVITÉ 2 • ANALYSE DES MYOGRAMMES",
+      title: "Quelles phases composent la réponse mécanique d'un muscle ?",
+      situation: "Lorsqu'on stimule un muscle par une impulsion brève, la réponse enregistrée sur le myogramme n'est ni instantanée ni rectangulaire.",
+      protocol: "Déplace le curseur sur la courbe brute, compare les tracés, puis place les 3 bornes (Fin de latence, Pic de contraction, Fin de relaxation) et clique sur « Vérifier mes repères ».",
+      question: "Quelle est la succession exacte des trois phases d'une secousse musculaire isolée ?",
+      opts: [
+        "1. Période de latence (délai après stimulation) ➔ 2. Phase de contraction (montée jusqu'au pic) ➔ 3. Phase de relaxation (retour à la ligne de base).",
+        "1. Phase de relaxation ➔ 2. Phase de latence ➔ 3. Phase de contraction."
+      ],
+      ok: 0,
+      hint1: "💡 Indice 1 : Observe l'intervalle entre le trait orange (⚡ Stim.) et le moment où la courbe commence à monter.",
+      hint2: "💡 Indice 2 : Pendant la latence, le signal nerveux/musculaire libère le Ca²⁺ ; ensuite le muscle se contracte (montée), puis se relâche (descente).",
+      conclusion: "Une secousse musculaire comporte : la période de latence (couplage excitation-contraction), la phase de contraction (formation des ponts actine-myosine) et la phase de relaxation (recapture du Ca²⁺)."
+    },
+    {
+      phase: "ACTIVITÉ 3 • ISOMÉTRIQUE VS ISOTONIQUE",
+      title: "Un muscle peut-il développer une force sans changer de longueur ?",
+      situation: "Dans l'organisme, certains muscles maintiennent une posture immobile tandis que d'autres soulèvent des objets. Ces deux situations correspondent-elles au même mode de contraction ?",
+      protocol: "Lance la simulation simultanée des deux montages (gauche : muscle bloqué entre deux pinces ; droite : muscle soulevant une charge mobile) et fais varier la charge.",
+      question: "Complète et valide le tableau comparatif ci-dessous pour dégager les définitions des deux modes de contraction.",
+      isComparisonTable: true,
+      hint1: "💡 Indice 1 : À gauche, les deux pinces sont immobiles : la longueur peut-elle changer ? À droite, la charge monte quand le muscle se raccourcit.",
+      hint2: "💡 Indice 2 : Isométrique = même longueur (iso-métrique) ; Isotonique = même tension pendant le déplacement de la charge (iso-tonique).",
+      conclusion: "Contraction isométrique : tension augmente à longueur constante. Contraction isotonique : le muscle se raccourcit et déplace une charge à tension approximativement constante (conditions idéalisées ; en réalité, des phases transitoires existent)."
+    },
+    {
+      phase: "ACTIVITÉ 4 • GLISSEMENT DES FILAMENTS",
+      title: "Lors de la contraction, les filaments raccourcissent-ils ou glissent-ils ?",
+      situation: "Lorsqu'un muscle se raccourcit de plusieurs millimètres, que se passe-t-il réellement à l'échelle du sarcomère et des molécules d'actine et de myosine ?",
+      protocol: "Déplace le curseur de contraction (0% à 100%) et observe l'évolution des stries Z, de la bande I, de la bande A et de la zone H, ainsi que le rôle du Ca²⁺ et de l'ATP à droite.",
+      question: "Les filaments d'actine et de myosine se raccourcissent-ils ou glissent-ils les uns par rapport aux autres ?",
+      opts: [
+        "Ils ne raccourcissent pas : les filaments fins d'actine glissent entre les filaments épais de myosine, ce qui rapproche les stries Z et réduit la bande I et la zone H (bande A constante).",
+        "Les filaments d'actine et de myosine se compriment sur eux-mêmes, réduisant la bande A de moitié."
+      ],
+      ok: 0,
+      hint1: "💡 Indice 1 : Regarde la largeur de la bande A rose/rouge lorsque tu déplaces le curseur de 0% à 100%.",
+      hint2: "💡 Indice 2 : La bande A garde une longueur constante car les filaments épais ne raccourcissent pas ; ce sont les têtes de myosine (grâce au Ca²⁺ et à l'ATP) qui tirent l'actine vers la ligne M.",
+      conclusion: "Le raccourcissement du sarcomère résulte du glissement relatif des filaments fins d'actine le long des filaments épais de myosine (sous l'action du Ca²⁺ sur la troponine/tropomyosine et de l'ATP hydrolysé par la myosine)."
+    }
+  ];
+
+  function answerInquiry(actIdx, optIdx) {
+    state.learnInputs[actIdx] = optIdx;
+    if (optIdx === INQUIRY_DATA[actIdx].ok) {
+      state.learnChecked[actIdx] = true;
+      playSuccess();
+    } else {
+      playError();
+    }
+    renderSceneStrip();
+    renderActivitiesCard();
+  }
+
+  function validateAct3Table() {
+    const t = state.act3TableAnswers;
+    const ok = t.lenIso === "constante" && t.lenIto === "diminue" &&
+               t.tenIso === "augmente" && t.tenIto === "constante" &&
+               t.moveIso === "non" && t.moveIto === "oui";
+    state.act3TableValidated = true;
+    if (ok) {
+      state.learnChecked[2] = true;
+      playSuccess();
+    } else {
+      playError();
+    }
+    renderSceneStrip();
+    renderActivitiesCard();
+  }
+
+  function requestHint(actIdx) {
+    playClick();
+    state.learnHints[actIdx] = Math.min(2, (state.learnHints[actIdx] || 0) + 1);
+    renderActivitiesCard();
+  }
+
+  function renderLearnCard() {
+    const act = state.currentActivity;
+    const item = INQUIRY_DATA[act];
+    document.getElementById("learn-card").innerHTML = `
+      <span class="badge-phase">${item.phase} • Activité ${act + 1} / 4</span>
+      <h2 style="font-size:1rem; font-weight:900; color:#0f293a; margin-bottom:6px;">${item.title}</h2>
+      <div class="act-block act-pb" style="margin-bottom:0;">
+        <span class="act-label">1. Situation-problème</span>
+        ${item.situation}
+      </div>
+    `;
+  }
+
+  function renderActivitiesCard() {
+    const act = state.currentActivity;
+    const item = INQUIRY_DATA[act];
+    const hintLvl = state.learnHints[act] || 0;
+    const solved = Boolean(state.learnChecked[act]);
+
+    let questionHtml = "";
+    if (item.isComparisonTable) {
+      const t = state.act3TableAnswers;
+      questionHtml = `
+        <div class="comp-table-wrap">
+          <table class="comp-table">
+            <thead>
+              <tr><th>Critère</th><th>Montage Isométrique (gauche)</th><th>Montage Isotonique (droite)</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Longueur du muscle</strong></td>
+                <td><select class="comp-select" onchange="state.act3TableAnswers.lenIso=this.value"><option value="">-- Choisir --</option><option value="constante" ${t.lenIso==='constante'?'selected':''}>Reste constante</option><option value="diminue" ${t.lenIso==='diminue'?'selected':''}>Diminue (raccourcit)</option></select></td>
+                <td><select class="comp-select" onchange="state.act3TableAnswers.lenIto=this.value"><option value="">-- Choisir --</option><option value="constante" ${t.lenIto==='constante'?'selected':''}>Reste constante</option><option value="diminue" ${t.lenIto==='diminue'?'selected':''}>Diminue (raccourcit)</option></select></td>
+              </tr>
+              <tr>
+                <td><strong>Tension développée</strong></td>
+                <td><select class="comp-select" onchange="state.act3TableAnswers.tenIso=this.value"><option value="">-- Choisir --</option><option value="augmente" ${t.tenIso==='augmente'?'selected':''}>Augmente fortement</option><option value="constante" ${t.tenIso==='constante'?'selected':''}>Constante pendant le déplacement</option></select></td>
+                <td><select class="comp-select" onchange="state.act3TableAnswers.tenIto=this.value"><option value="">-- Choisir --</option><option value="augmente" ${t.tenIto==='augmente'?'selected':''}>Augmente sans limite</option><option value="constante" ${t.tenIto==='constante'?'selected':''}>Approximativement constante (charge)</option></select></td>
+              </tr>
+              <tr>
+                <td><strong>Déplacement de charge</strong></td>
+                <td><select class="comp-select" onchange="state.act3TableAnswers.moveIso=this.value"><option value="">-- Choisir --</option><option value="non" ${t.moveIso==='non'?'selected':''}>Aucun déplacement</option><option value="oui" ${t.moveIso==='oui'?'selected':''}>Déplacement vers le haut</option></select></td>
+                <td><select class="comp-select" onchange="state.act3TableAnswers.moveIto=this.value"><option value="">-- Choisir --</option><option value="non" ${t.moveIto==='non'?'selected':''}>Aucun déplacement</option><option value="oui" ${t.moveIto==='oui'?'selected':''}>Déplacement vers le haut</option></select></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <button class="cmd-btn start" style="width:100%; margin-top:8px;" onclick="validateAct3Table()">✅ Valider mon tableau comparatif</button>
+        ${state.act3TableValidated && !solved ? `<div class="fb-box fb-ko">⚠️ Vérifie bien tes réponses en relançant les deux montages ci-dessus.</div>` : ""}
+      `;
+    } else {
+      const picked = state.learnInputs[act];
+      questionHtml = item.opts.map((opt, idx) => {
+        let cls = "opt-btn", ico = "○";
+        if (picked === idx) {
+          cls += (idx === item.ok) ? " ok" : " ko";
+          ico = (idx === item.ok) ? "✅" : "❌";
+        }
+        return `<button class="${cls}" style="padding:8px 10px; font-size:0.81rem;" onclick="answerInquiry(${act}, ${idx})">${ico} ${opt}</button>`;
+      }).join("");
+    }
+
+    document.getElementById("activities-container").innerHTML = `
+      <div style="background:#f1f5f9; border-bottom:1.5px solid #cbd5e1; padding:8px 12px; font-size:0.83rem; font-weight:900; color:#0f293a;">
+        🔬 Démarche d'investigation : Explorer → Manipuler → Observer → Interpréter
+      </div>
+      <div style="padding:11px 12px;">
+        <div class="act-block act-obs">
+          <span class="act-label">2 &amp; 3. Dispositif et manipulation</span>
+          ${item.protocol}
+        </div>
+
+        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:9px; padding:9px 11px; margin-bottom:8px;">
+          <span class="act-label">4. Réflexion &amp; Interprétation (avant l'explication)</span>
+          <div style="font-weight:800; color:#0f293a; font-size:0.83rem; margin-bottom:7px;">❓ ${item.question}</div>
+          ${questionHtml}
+          <div style="display:flex; gap:6px; margin-top:6px;">
+            <button class="law-chip" onclick="requestHint(${act})">💡 Demander un indice (${hintLvl}/2)</button>
+          </div>
+        </div>
+
+        ${hintLvl >= 1 ? `<div class="act-block act-hint">${item.hint1}${hintLvl >= 2 ? `<br><br>${item.hint2}` : ""}</div>` : ""}
+
+        ${solved ? `
+          <div class="act-block act-conc">
+            <span class="act-label">5. Explication scientifique &amp; Conclusion</span>
+            ✅ ${item.conclusion}
+          </div>
+        ` : ""}
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 11. ONGLET QUESTIONS (32 QUESTIONS FILTRÉES PAR SCÈNE ACTIVE)
+  // =========================================================================
+  const QUIZ_32 = [
+    // Activité 1 (8 questions)
+    { act: 0, q: "À quoi sert un myographe dans un laboratoire de physiologie ?", opts: ["À enregistrer et mesurer la réponse mécanique d'un muscle excité", "À fabriquer de l'ATP pour la fibre musculaire", "À observer les noyaux au microscope optique"], ok: 0, exp: "Le myographe transforme la réponse mécanique du muscle (déplacement ou tension) en un tracé graphique : le myogramme." },
+    { act: 0, q: "Que trace le myographe lorsque l'intensité de stimulation est nulle (0 V) ?", opts: ["Une ligne horizontale plate (ligne de base) sans contraction", "Un pic de contraction maximal", "Une oscillation continue"], ok: 0, exp: "Sans stimulation au-dessus du seuil d'excitabilité, le muscle reste au repos et la courbe demeure plate." },
+    { act: 0, q: "Quel élément du montage déclenche directement l'excitation du muscle ?", opts: ["Les électrodes reliées au stimulateur électrique", "Le tambour enregistreur", "La pince de fixation"], ok: 0, exp: "Les électrodes transmettent l'impulsion électrique générée par le stimulateur au muscle." },
+    { act: 0, q: "Que se passe-t-il si le levier ou le capteur mécanique est déconnecté alors que le muscle est stimulé ?", opts: ["Le muscle se contracte, mais aucun tracé n'est enregistré sur l'écran", "Le muscle ne peut plus consommer d'ATP", "Le stimulateur s'éteint"], ok: 0, exp: "Sans capteur ou levier relié, la variation mécanique n'est pas transmise à l'enregistreur." },
+    { act: 0, q: "Que se passe-t-il lorsque l'on applique une stimulation inférieure au seuil d'excitabilité ?", opts: ["Aucune réponse mécanique n'est détectée", "Une contraction maximale apparaît", "Le muscle entre en tétanos"], ok: 0, exp: "Il existe un seuil d'intensité minimal en dessous duquel aucune fibre n'est recrutée." },
+    { act: 0, q: "Comment évolue l'amplitude du myogramme lorsque l'intensité augmente au-dessus du seuil ?", opts: ["Elle augmente progressivement jusqu'à un plateau maximal", "Elle diminue jusqu'à zéro", "Elle reste identique dès le seuil"], ok: 0, exp: "De plus en plus de fibres musculaires sont recrutées jusqu'à ce que toutes soient activées (plateau)." },
+    { act: 0, q: "Quelle est la différence entre un muscle frais et un muscle fatigué soumis à la même stimulation ?", opts: ["Le muscle fatigué a une amplitude réduite et une relaxation plus lente", "Le muscle fatigué se contracte deux fois plus fort", "Il n'y a aucune différence"], ok: 0, exp: "La fatigue musculaire réduit la force développée et ralentit le repompage du Ca²⁺ lors de la relaxation." },
+    { act: 0, q: "Comment appelle-t-on le graphique obtenu grâce au myographe ?", opts: ["Un myogramme", "Un électrocardiogramme", "Un sarcomérogramme"], ok: 0, exp: "Le tracé mécanique enregistré par un myographe est un myogramme." },
+
+    // Activité 2 (8 questions)
+    { act: 1, q: "Que représente l'axe horizontal d'un myogramme ?", opts: ["Le temps écoulé (en ms ou s)", "La longueur des filaments d'actine", "La concentration d'ATP"], ok: 0, exp: "Un myogramme représente l'évolution d'une grandeur mécanique (force ou déplacement) en fonction du temps." },
+    { act: 1, q: "À quoi correspond la période de latence sur un myogramme ?", opts: ["Au délai entre la stimulation et le début de la réponse mécanique", "À la durée totale de la relaxation", "Au pic maximal de tension"], ok: 0, exp: "Pendant la latence, le potentiel d'action se propage et le réticulum sarcoplasmique libère le Ca²⁺." },
+    { act: 1, q: "Quel événement physiologique se déroule pendant la phase de contraction (montée de la courbe) ?", opts: ["La formation cyclique des ponts actine-myosine et le glissement des filaments", "Le retour du Ca²⁺ dans le réticulum sarcoplasmique", "L'absence totale d'ATP"], ok: 0, exp: "Les têtes de myosine tirent les filaments fins, ce qui augmente la tension ou le déplacement jusqu'au pic." },
+    { act: 1, q: "Pourquoi la phase de relaxation est-elle généralement plus longue que la phase de contraction ?", opts: ["Le repompage actif du Ca²⁺ dans le réticulum sarcoplasmique prend plus de temps", "L'actine se dissout lentement", "Le stimulateur reste allumé"], ok: 0, exp: "Le relâchement nécessite le transport actif du Ca²⁺ (ATP-dépendant) vers le réticulum sarcoplasmique." },
+    { act: 1, q: "Quelle grandeur ne doit-on pas confondre avec le déplacement du levier sur un myogramme ?", opts: ["La force ou la tension développée par le muscle", "La couleur du muscle", "Le nombre de noyaux"], ok: 0, exp: "Selon le capteur utilisé, l'axe vertical mesure soit un déplacement (mm), soit une force/tension (mN)." },
+    { act: 1, q: "À quel instant précis correspond le sommet (pic) du myogramme ?", opts: ["À la fin de la phase de contraction et au début de la relaxation", "Au moment exact de la stimulation", "À la fin de la latence"], ok: 0, exp: "Le pic marque la transition entre la contraction active et le début de la relaxation." },
+    { act: 1, q: "Si la stimulation est appliquée à t = 25 ms et que le muscle commence à se contracter à t = 35 ms, quelle est la durée de la latence ?", opts: ["10 ms", "35 ms", "60 ms"], ok: 0, exp: "La latence vaut t(début contraction) - t(stimulation) = 35 - 25 = 10 ms." },
+    { act: 1, q: "Comment repère-t-on l'instant de stimulation sur un myogramme ?", opts: ["Par un repère temporel vertical (artéfact de stimulation)", "À la fin de la phase de relaxation", "Au milieu de la ligne de base"], ok: 0, exp: "Un marqueur vertical indique précisément l'instant t₀ où l'impulsion électrique est délivrée." },
+
+    // Activité 3 (8 questions)
+    { act: 2, q: "Quelle est la caractéristique principale d'une contraction isométrique ?", opts: ["La tension augmente mais la longueur du muscle reste constante", "Le muscle raccourcit sans développer de tension", "La charge est soulevée rapidement"], ok: 0, exp: "En contraction isométrique ('même longueur'), les deux extrémités sont fixes : la tension croît sans raccourcissement global." },
+    { act: 2, q: "Dans une contraction isotonique idéale, que fait le muscle pendant le soulèvement d'une charge ?", opts: ["Il se raccourcit en développant une tension approximativement constante", "Sa longueur reste strictement immobile", "Il s'allonge passivement"], ok: 0, exp: "Dès que la tension égale le poids de la charge, le muscle se raccourcit à tension constante pour la déplacer." },
+    { act: 2, q: "Que se passe-t-il si la charge suspendue dépasse la force maximale que le muscle peut développer ?", opts: ["La charge ne se déplace pas et la contraction reste isométrique", "Le muscle se raccourcit deux fois plus vite", "Les filaments d'actine s'allongent"], ok: 0, exp: "Tant que la tension maximale est inférieure au poids de la charge, aucun raccourcissement externe n'est possible." },
+    { act: 2, q: "Maintenir un livre à bout de bras immobile correspond principalement à :", opts: ["Une contraction isométrique", "Une contraction isotonique", "Une absence de contraction"], ok: 0, exp: "Les muscles développent une tension égale au poids du livre sans changer de longueur." },
+    { act: 2, q: "Soulever un haltère du sol vers l'épaule correspond principalement à :", opts: ["Une contraction isotonique", "Une contraction isométrique", "Une phase de latence"], ok: 0, exp: "Le biceps se raccourcit et déplace la charge : c'est une contraction isotonique." },
+    { act: 2, q: "Quel instrument mesure la contraction dans un montage isométrique ?", opts: ["Un capteur de force / tension (jauge de contrainte)", "Une règle mesurant uniquement le déplacement", "Un thermomètre"], ok: 0, exp: "Comme il n'y a pas de déplacement, seul un capteur de tension peut enregistrer la réponse." },
+    { act: 2, q: "Pourquoi précise-t-on que les définitions isométrique/isotonique sont idéalisées ?", opts: ["Parce qu'en conditions réelles, des phases transitoires de mise en tension précèdent le déplacement", "Parce que le muscle n'utilise pas d'ATP en conditions réelles", "Parce que le Ca²⁺ n'intervient pas"], ok: 0, exp: "Avant qu'une charge ne bouge, le muscle passe toujours par une brève phase isométrique jusqu'à égaler le poids." },
+    { act: 2, q: "Dans le montage isotonique, comment évolue l'amplitude du déplacement lorsque la charge augmente ?", opts: ["Elle diminue (la charge plus lourde est moins soulevée)", "Elle augmente indéfiniment", "Elle reste identique"], ok: 0, exp: "Plus la charge est élevée, plus l'amplitude et la vitesse de raccourcissement diminuent." },
+
+    // Activité 4 (8 questions)
+    { act: 3, q: "Quelles structures délimitent un sarcomère ?", opts: ["Deux stries Z successives", "Deux lignes M", "Deux mitochondries"], ok: 0, exp: "Le sarcomère est l'unité contractile comprise entre deux stries Z consécutives." },
+    { act: 3, q: "Que devient la longueur de la bande A lors de la contraction du sarcomère ?", opts: ["Elle reste constante", "Elle diminue de moitié", "Elle disparaît complètement"], ok: 0, exp: "La bande A correspond à la longueur des filaments épais de myosine, qui ne raccourcissent jamais." },
+    { act: 3, q: "Comment évoluent la bande I et la zone H lors de la contraction ?", opts: ["Elles diminuent toutes les deux de largeur", "Elles s'allongent", "La bande I augmente et la bande A diminue"], ok: 0, exp: "Le glissement des filaments fins d'actine vers la ligne M réduit la bande I et la zone H." },
+    { act: 3, q: "Quel ion déclenche le démasquage des sites de liaison sur l'actine ?", opts: ["L'ion calcium (Ca²⁺)", "L'ion chlorure (Cl⁻)", "L'ion magnésium seul"], ok: 0, exp: "Le Ca²⁺ se fixe sur la troponine, ce qui déplace la tropomyosine et libère l'actine." },
+    { act: 3, q: "Quelle protéine bloque les sites de fixation de la myosine sur l'actine au repos ?", opts: ["La tropomyosine", "La myosine", "L'acétylcholinestérase"], ok: 0, exp: "Au repos, la tropomyosine recouvre les sites actifs de l'actine." },
+    { act: 3, q: "Quel est le rôle précis de l'ATP dans le glissement des filaments ?", opts: ["Permettre le détachement puis le réarmement de la tête de myosine", "Se fixer sur la strie Z", "Ouvrir les électrodes"], ok: 0, exp: "La fixation d'ATP rompt le pont actine-myosine et son hydrolyse réarme mécaniquement la tête." },
+    { act: 3, q: "Les filaments d'actine et de myosine changent-ils de longueur pendant la contraction ?", opts: ["Non, ils glissent les uns par rapport aux autres sans raccourcir", "Oui, l'actine se comprime", "Oui, la myosine se raccourcit"], ok: 0, exp: "Le raccourcissement du sarcomère s'explique uniquement par le glissement relatif des filaments." },
+    { act: 3, q: "Quelle hiérarchie d'échelles est exacte du plus grand au plus petit ?", opts: ["Muscle ➔ Faisceau ➔ Fibre ➔ Myofibrille ➔ Sarcomère ➔ Myofilaments", "Sarcomère ➔ Fibre ➔ Muscle ➔ Myofibrille", "Fibre ➔ Myofilaments ➔ Faisceau"], ok: 0, exp: "Chaque niveau s'emboîte du macroscopique (muscle) au moléculaire (actine/myosine)." }
+  ];
+
+  function getFilteredQuizIndices() {
+    const out = [];
+    for (let i = 0; i < QUIZ_32.length; i++) if (QUIZ_32[i].act === state.currentActivity) out.push(i);
+    return out;
+  }
+
+  function answerQuiz(optIdx) {
+    const q = QUIZ_32[state.quizIdx];
+    state.quizAnswers[state.quizIdx] = optIdx;
+    if (optIdx === q.ok) playSuccess();
+    else playError();
+    renderQuizCard();
+  }
+
+  function renderQuizCard() {
+    const filtered = getFilteredQuizIndices();
+    const act = state.currentActivity;
+    const pos = Math.max(0, Math.min(filtered.length - 1, state.quizPosByAct[act] || 0));
+    state.quizPosByAct[act] = pos;
+    const idx = filtered[pos];
+    state.quizIdx = idx;
+    const item = QUIZ_32[idx];
+    const picked = state.quizAnswers[idx];
+    const solvedCount = filtered.filter(k => state.quizAnswers[k] === QUIZ_32[k].ok).length;
+    const order = getShuffledOrder(state.quizOrders, idx, item.opts.length);
+
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+        <span class="badge-phase" style="margin:0;">Question ${pos + 1} / ${filtered.length} • Activité ${item.act + 1}</span>
+        <span style="font-size:0.78rem; font-weight:900; color:#16a34a;">✅ Score (Activité ${act + 1}) : ${solvedCount} / ${filtered.length}</span>
+      </div>
+      <div class="question-prompt">❓ ${item.q}</div>
+      ${order.map(origIdx => {
+        const opt = item.opts[origIdx];
+        let cls = "opt-btn", ico = "○";
+        if (picked === origIdx) {
+          cls += (origIdx === item.ok) ? " ok" : " ko";
+          ico = (origIdx === item.ok) ? "✅" : "❌";
+        } else if (picked !== undefined && origIdx === item.ok) {
+          cls += " ok"; ico = "✅";
+        }
+        return `<button class="${cls}" onclick="answerQuiz(${origIdx})">${ico} ${opt}</button>`;
+      }).join("")}
+      ${picked !== undefined ? `
+        <div class="fb-box ${picked === item.ok ? 'fb-ok' : 'fb-ko'}">
+          ${picked === item.ok ? "✅ Exact ! " : "⚠️ Raisonnement : "} ${item.exp}
+        </div>
+      ` : ""}
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px;">
+        <button class="cmd-btn" onclick="state.quizPosByAct[${act}]=Math.max(0, ${pos}-1); playClick(); renderQuizCard();" ${pos === 0 ? 'disabled' : ''}>⬅ Précédente</button>
+        <button class="cmd-btn active" onclick="selectActivity(${item.act}); switchTab('learn');">👁️ Voir en 3D</button>
+        <button class="cmd-btn" onclick="state.quizPosByAct[${act}]=Math.min(${filtered.length - 1}, ${pos}+1); playClick(); renderQuizCard();" ${pos === filtered.length - 1 ? 'disabled' : ''}>Suivante ➔</button>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 12. ONGLET JEUX (5 ATELIERS INTERACTIFS COMPLETS)
+  // =========================================================================
+  const GAME5_STEPS = [
+    "1. Augmentation du Ca²⁺ cytosolique",
+    "2. Fixation du Ca²⁺ sur la troponine",
+    "3. Déplacement de la tropomyosine (sites démasqués)",
+    "4. Formation des ponts actine-myosine",
+    "5. Basculement des têtes & glissement des filaments",
+    "6. Fixation & hydrolyse d'ATP pour détacher/réarmer"
+  ];
+
+  function renderGameCard() {
+    const gIdx = state.gameIdx;
+    const header = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+        <div class="laws-quick-row" style="margin:0;">
+          ${["1. Myographe", "2. Myogramme", "3. Iso vs Iso", "4. Sarcomère", "5. Ordre moléculaire"].map((lbl, i) => `
+            <button class="law-chip ${gIdx === i ? 'active' : ''}" onclick="state.gameIdx=${i}; playClick(); renderGameCard();">${lbl} ${state.gameCompleted[i] ? '✓' : ''}</button>
+          `).join("")}
+        </div>
+        <span style="background:#fef3c7; color:#92400e; padding:4px 9px; border-radius:7px; font-size:0.78rem; font-weight:900;">⭐ Score : ${state.gameScore} / 500</span>
+      </div>
+    `;
+
+    let body = "";
+    if (gIdx === 0) {
+      const roles = [
+        { k: "support", lbl: "Maintient fermement l'extrémité fixe du muscle" },
+        { k: "stimulator", lbl: "Génère l'impulsion électrique réglable" },
+        { k: "electrodes", lbl: "Transmettent le courant au muscle" },
+        { k: "lever", lbl: "Détecte et amplifie la réponse mécanique" },
+        { k: "recorder", lbl: "Trace le myogramme sur l'écran" }
+      ];
+      const opts = [
+        { v: "support", t: "Statif et pince de fixation" },
+        { v: "stimulator", t: "Stimulateur électrique" },
+        { v: "electrodes", t: "Électrodes" },
+        { v: "lever", t: "Levier / Capteur mécanique" },
+        { v: "recorder", t: "Enregistreur / Écran" }
+      ];
+      body = `
+        <div class="question-prompt">🧩 Jeu 1 : Reconstituer le montage du myographe en associant chaque fonction à son élément.</div>
+        ${roles.map((r, i) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px; background:#f8fafc; padding:8px; border-radius:8px; border:1px solid #cbd5e1;">
+            <span style="font-size:0.8rem; font-weight:700;">${r.lbl}</span>
+            <select class="comp-select" style="max-width:210px;" onchange="state.game1Slots[${i}]=this.value">
+              <option value="">-- Élément --</option>
+              ${opts.map(o => `<option value="${o.v}" ${state.game1Slots[i]===o.v?'selected':''}>${o.t}</option>`).join("")}
+            </select>
+          </div>
+        `).join("")}
+        <button class="cmd-btn start" style="width:100%;" onclick="validateGame1()">✅ Valider le montage</button>
+      `;
+    } else if (gIdx === 1) {
+      body = `
+        <div class="question-prompt">📈 Jeu 2 : Identifier les 3 phases d'un myogramme à partir de leur description.</div>
+        <div style="display:grid; gap:8px;">
+          <div style="background:#f8fafc; padding:8px; border-radius:8px; border:1px solid #cbd5e1;">
+            <div style="font-size:0.8rem; font-weight:800; margin-bottom:4px;">Phase A : Délai entre stimulation et début de réponse mécanique</div>
+            <select class="comp-select" onchange="state.game2Zones.a=this.value">
+              <option value="">-- Choisir --</option>
+              <option value="latence" ${state.game2Zones.a==='latence'?'selected':''}>Période de latence</option>
+              <option value="contraction" ${state.game2Zones.a==='contraction'?'selected':''}>Phase de contraction</option>
+              <option value="relaxation" ${state.game2Zones.a==='relaxation'?'selected':''}>Phase de relaxation</option>
+            </select>
+          </div>
+          <div style="background:#f8fafc; padding:8px; border-radius:8px; border:1px solid #cbd5e1;">
+            <div style="font-size:0.8rem; font-weight:800; margin-bottom:4px;">Phase B : Montée de la courbe jusqu'au pic maximal</div>
+            <select class="comp-select" onchange="state.game2Zones.b=this.value">
+              <option value="">-- Choisir --</option>
+              <option value="latence" ${state.game2Zones.b==='latence'?'selected':''}>Période de latence</option>
+              <option value="contraction" ${state.game2Zones.b==='contraction'?'selected':''}>Phase de contraction</option>
+              <option value="relaxation" ${state.game2Zones.b==='relaxation'?'selected':''}>Phase de relaxation</option>
+            </select>
+          </div>
+          <div style="background:#f8fafc; padding:8px; border-radius:8px; border:1px solid #cbd5e1;">
+            <div style="font-size:0.8rem; font-weight:800; margin-bottom:4px;">Phase C : Retour à la ligne de base par recapture du Ca²⁺</div>
+            <select class="comp-select" onchange="state.game2Zones.c=this.value">
+              <option value="">-- Choisir --</option>
+              <option value="latence" ${state.game2Zones.c==='latence'?'selected':''}>Période de latence</option>
+              <option value="contraction" ${state.game2Zones.c==='contraction'?'selected':''}>Phase de contraction</option>
+              <option value="relaxation" ${state.game2Zones.c==='relaxation'?'selected':''}>Phase de relaxation</option>
+            </select>
+          </div>
+        </div>
+        <button class="cmd-btn start" style="width:100%; margin-top:8px;" onclick="validateGame2()">✅ Vérifier les phases</button>
+      `;
+    } else if (gIdx === 2) {
+      const cases = [
+        { id: "c1", txt: "Pousser contre un mur immobile avec force", ok: "iso" },
+        { id: "c2", txt: "Soulever un cartable du sol jusqu'à la table", ok: "ito" },
+        { id: "c3", txt: "Contraction où la longueur du muscle reste constante", ok: "iso" },
+        { id: "c4", txt: "Contraction où la charge se déplace à tension quasi-constante", ok: "ito" }
+      ];
+      body = `
+        <div class="question-prompt">⚖️ Jeu 3 : Classer chaque situation en contraction isométrique ou isotonique.</div>
+        ${cases.map(c => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px; background:#f8fafc; padding:8px; border-radius:8px; border:1px solid #cbd5e1;">
+            <span style="font-size:0.8rem; font-weight:700;">${c.txt}</span>
+            <select class="comp-select" style="max-width:170px;" onchange="state.game3Choices['${c.id}']=this.value">
+              <option value="">-- Mode --</option>
+              <option value="iso" ${state.game3Choices[c.id]==='iso'?'selected':''}>Isométrique</option>
+              <option value="ito" ${state.game3Choices[c.id]==='ito'?'selected':''}>Isotonique</option>
+            </select>
+          </div>
+        `).join("")}
+        <button class="cmd-btn start" style="width:100%;" onclick="validateGame3()">✅ Valider la classification</button>
+      `;
+    } else if (gIdx === 3) {
+      const items = [
+        { id: "s1", txt: "Limites extrêmes du sarcomère", ok: "z" },
+        { id: "s2", txt: "Bande claire contenant uniquement l'actine", ok: "i" },
+        { id: "s3", txt: "Bande sombre de longueur constante", ok: "a" },
+        { id: "s4", txt: "Région centrale contenant uniquement la myosine au repos", ok: "h" }
+      ];
+      body = `
+        <div class="question-prompt">🧬 Jeu 4 : Reconstituer les régions du sarcomère.</div>
+        ${items.map(it => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px; background:#f8fafc; padding:8px; border-radius:8px; border:1px solid #cbd5e1;">
+            <span style="font-size:0.8rem; font-weight:700;">${it.txt}</span>
+            <select class="comp-select" style="max-width:165px;" onchange="state.game4Labels['${it.id}']=this.value">
+              <option value="">-- Légende --</option>
+              <option value="z" ${state.game4Labels[it.id]==='z'?'selected':''}>Strie Z</option>
+              <option value="i" ${state.game4Labels[it.id]==='i'?'selected':''}>Bande I</option>
+              <option value="a" ${state.game4Labels[it.id]==='a'?'selected':''}>Bande A</option>
+              <option value="h" ${state.game4Labels[it.id]==='h'?'selected':''}>Zone H</option>
+            </select>
+          </div>
+        `).join("")}
+        <button class="cmd-btn start" style="width:100%;" onclick="validateGame4()">✅ Valider le sarcomère</button>
+      `;
+    } else {
+      body = `
+        <div class="question-prompt">⚛️ Jeu 5 : Remettre dans l'ordre chronologique les 6 étapes du glissement des filaments (utilise ⬆ / ⬇).</div>
+        ${state.game5Order.map((stepIdx, pos) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; background:#f8fafc; padding:7px 10px; border-radius:8px; border:1px solid #cbd5e1;">
+            <span style="font-size:0.8rem; font-weight:800;">${pos + 1}. ${GAME5_STEPS[stepIdx].replace(/^\d+\.\s*/, "")}</span>
+            <div style="display:flex; gap:4px;">
+              <button class="law-chip" onclick="moveGame5(${pos}, -1)" ${pos===0?'disabled':''}>⬆</button>
+              <button class="law-chip" onclick="moveGame5(${pos}, 1)" ${pos===5?'disabled':''}>⬇</button>
+            </div>
+          </div>
+        `).join("")}
+        <button class="cmd-btn start" style="width:100%; margin-top:6px;" onclick="validateGame5()">✅ Vérifier l'ordre</button>
+      `;
+    }
+
+    document.getElementById("game-card").innerHTML = header + body;
+  }
+
+  function awardGame(idx) {
+    if (!state.gameCompleted[idx]) {
+      state.gameCompleted[idx] = true;
+      state.gameScore += 100;
+    }
+    playSuccess();
+    showToast(`Bravo ! Atelier ${idx + 1} validé (+100 pts)`);
+    renderGameCard();
+  }
+
+  function validateGame1() {
+    const exp = ["support", "stimulator", "electrodes", "lever", "recorder"];
+    if (exp.every((v, i) => state.game1Slots[i] === v)) awardGame(0);
+    else { playError(); showToast("Certaines associations sont incorrectes. Vérifie le rôle de chaque élément !"); }
+  }
+  function validateGame2() {
+    if (state.game2Zones.a === "latence" && state.game2Zones.b === "contraction" && state.game2Zones.c === "relaxation") awardGame(1);
+    else { playError(); showToast("Vérifie l'ordre : latence ➔ contraction ➔ relaxation."); }
+  }
+  function validateGame3() {
+    const c = state.game3Choices;
+    if (c.c1 === "iso" && c.c2 === "ito" && c.c3 === "iso" && c.c4 === "ito") awardGame(2);
+    else { playError(); showToast("Relis bien : isométrique = longueur constante, isotonique = charge déplacée."); }
+  }
+  function validateGame4() {
+    const l = state.game4Labels;
+    if (l.s1 === "z" && l.s2 === "i" && l.s3 === "a" && l.s4 === "h") awardGame(3);
+    else { playError(); showToast("Erreur sur une bande : la bande A est constante, la bande I ne contient que l'actine."); }
+  }
+  function moveGame5(pos, dir) {
+    playClick();
+    const arr = state.game5Order;
+    const n = pos + dir;
+    [arr[pos], arr[n]] = [arr[n], arr[pos]];
+    renderGameCard();
+  }
+  function validateGame5() {
+    if (state.game5Order.every((v, i) => v === i)) awardGame(4);
+    else { playError(); showToast("L'ordre chronologique n'est pas encore exact : commence par le Ca²⁺ et termine par l'ATP !"); }
+  }
+
+  // =========================================================================
+  // 13. ONGLETS INFÉRIEURS & COPIE TRACE ÉCRITE
+  // =========================================================================
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    document.querySelector(".app-header").style.display = isNotes ? "none" : "flex";
+    document.getElementById("scene-strip").style.display = isNotes ? "none" : "flex";
+    document.querySelector(".progress-bar").style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    document.getElementById("legend-bar").style.display = showStage ? "flex" : "none";
+
+    if (showStage) setTimeout(handleResize, 40);
+    if (tabName === "quiz") renderQuizCard();
+    if (tabName === "game") renderGameCard();
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText
+      .replace("📋 Copier la trace écrite", "")
+      .replace("🖨️ Imprimer / PDF", "")
+      .trim();
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); playSuccess(); showToast("Trace écrite copiée !"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  // =========================================================================
+  // 14. BOUCLE PRINCIPALE & INITIALISATION
+  // =========================================================================
+  let lastTs = 0;
+  function mainAnimateLoop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.08, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    updateCameraSmooth(leftCamera, state.leftCam);
+    updateCameraSmooth(rightCamera, state.rightCam);
+    updateSimulation(dt);
+    updateSyncedLabels();
+
+    leftRenderer.render(leftScene, leftCamera);
+    rightRenderer.render(rightScene, rightCamera);
+    requestAnimationFrame(mainAnimateLoop);
+  }
+
+  window.addEventListener("resize", handleResize);
+
+  window.onload = function () {
+    buildLeftScene();
+    buildRightScene();
+    bindSmoothOrbit("left-canvas-host", state.leftCam);
+    bindSmoothOrbit("right-canvas-host", state.rightCam);
+    syncAllUI();
+    renderQuizCard();
+    renderGameCard();
+    requestAnimationFrame(mainAnimateLoop);
+  };
+</script>
+</body>
+</html>
