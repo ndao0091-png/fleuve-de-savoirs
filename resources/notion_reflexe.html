@@ -1,0 +1,3535 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Notion de réflexe</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --accent: #0284c7;
+    --pink: #be185d;
+    --amber: #d97706;
+    --green: #16a34a;
+    --purple: #6d28d9;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 82px;
+  }
+
+  /* En-tête sticky (fidèle à l'interface de référence) */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 11px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.24);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.96rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.72rem;
+    color: #bae6fd;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  /* Barre de scènes défilante */
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scene-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 41, 58, 0.25);
+  }
+
+  .scene-pill.done {
+    border-color: var(--green);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: #e2e8f0;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 11%;
+    background: linear-gradient(90deg, #0284c7, #be185d, #d97706, #16a34a);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 850px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Légende dynamique */
+  .legend-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px 11px;
+    font-size: 0.71rem;
+    font-weight: 800;
+    color: #1e293b;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 1px solid rgba(15, 23, 42, 0.2);
+  }
+
+  /* Zone centrale de visualisation 3D */
+  .stage-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stage-title {
+    font-size: 0.78rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-transform: uppercase;
+  }
+
+  .stage-nav-btns {
+    display: flex;
+    gap: 5px;
+  }
+
+  .nav-arrow {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .nav-arrow:disabled {
+    background: #cbd5e1;
+    color: #64748b;
+  }
+
+  .stage-viewport {
+    position: relative;
+    width: 100%;
+    height: 380px;
+    background: radial-gradient(circle at 50% 40%, #f8fafc 0%, #cbd5e1 100%);
+    overflow: hidden;
+  }
+
+  @media (min-width: 640px) {
+    .stage-viewport {
+      height: 450px;
+    }
+  }
+
+  #webgl-canvas-host {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  #webgl-canvas-host:active {
+    cursor: grabbing;
+  }
+
+  #overlay-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  #overlay-layer.interactive {
+    pointer-events: auto;
+    background: #f8fafc;
+    overflow-y: auto;
+    padding: 10px;
+  }
+
+  /* Séparateur visuel pour la comparaison côte à côte Avant/Après (Scène 7) */
+  .split-divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 3px;
+    background: #0f293a;
+    z-index: 14;
+    display: none;
+    pointer-events: none;
+  }
+
+  .split-label {
+    position: absolute;
+    top: 42px;
+    z-index: 15;
+    padding: 4px 9px;
+    border-radius: 7px;
+    font-size: 0.72rem;
+    font-weight: 900;
+    pointer-events: none;
+    display: none;
+  }
+
+  .split-label.left {
+    left: 10px;
+    background: rgba(241, 245, 249, 0.95);
+    border: 1.5px solid #64748b;
+    color: #0f172a;
+  }
+
+  .split-label.right {
+    left: calc(50% + 10px);
+    background: rgba(254, 243, 199, 0.96);
+    border: 1.5px solid #d97706;
+    color: #78350f;
+  }
+
+  /* Badge de distinction Modèle 3D vs Schéma */
+  .mode-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 16;
+    background: rgba(15, 41, 58, 0.92);
+    color: #ffffff;
+    border: 1px solid #38bdf8;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    pointer-events: none;
+  }
+
+  .mode-badge.schema {
+    background: rgba(120, 53, 15, 0.94);
+    border-color: #fbbf24;
+  }
+
+  /* Barre de vues anatomiques prédéfinies */
+  .views-bar {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 16;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+    max-width: 62%;
+  }
+
+  .view-chip {
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid #94a3b8;
+    color: #0f172a;
+    border-radius: 6px;
+    padding: 4px 7px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+  }
+
+  .view-chip:hover, .view-chip.active {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+  }
+
+  /* Bandeau temps réel dans le viewport */
+  .live-hud {
+    position: absolute;
+    bottom: 46px;
+    left: 8px;
+    right: 8px;
+    z-index: 15;
+    background: rgba(15, 41, 58, 0.92);
+    border: 1px solid #38bdf8;
+    color: #ffffff;
+    border-radius: 9px;
+    padding: 6px 10px;
+    font-size: 0.74rem;
+    line-height: 1.35;
+    pointer-events: none;
+    display: none;
+  }
+
+  .live-hud strong {
+    color: #fde047;
+    display: block;
+    font-size: 0.77rem;
+  }
+
+  /* Étiquettes 3D projetées */
+  .tag-3d {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: rgba(255, 255, 255, 0.95);
+    border: 2px solid #0f293a;
+    color: #0f172a;
+    border-radius: 8px;
+    padding: 3px 8px;
+    font-size: 0.7rem;
+    font-weight: 900;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18);
+    pointer-events: auto;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+
+  .tag-3d:hover {
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+
+  .tag-3d.active-tag {
+    transform: translate(-50%, -50%) scale(1.09);
+    background: #fef08a;
+    border-color: #b45309;
+    color: #78350f;
+    box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.45), 0 6px 16px rgba(15, 23, 42, 0.25);
+    z-index: 14;
+  }
+
+  .tag-3d.pink { border-color: #be185d; color: #831843; background: #fdf2f8; }
+  .tag-3d.blue { border-color: #0284c7; color: #075985; background: #f0f9ff; }
+  .tag-3d.amber { border-color: #d97706; color: #78350f; background: #fffbeb; }
+  .tag-3d.purple { border-color: #6d28d9; color: #4c1d95; background: #f5f3ff; }
+  .tag-3d.green { border-color: #16a34a; color: #14532d; background: #f0fdf4; }
+
+  .tag-leader-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* Contrôles caméra et animation bas de viewport */
+  .camera-controls {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 16;
+    display: flex;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid #94a3b8;
+    border-radius: 9px;
+    padding: 4px 6px;
+    align-items: center;
+  }
+
+  .sim-bar-left {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    z-index: 16;
+    display: flex;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid #94a3b8;
+    border-radius: 9px;
+    padding: 4px 6px;
+    align-items: center;
+  }
+
+  .zoom-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 7px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .zoom-btn.pan-active {
+    background: #d97706;
+  }
+
+  /* Cartes pédagogiques */
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-phase {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .card-h2 {
+    font-size: 1.02rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .key-box {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #0c4a6e;
+    line-height: 1.48;
+    margin-bottom: 8px;
+  }
+
+  .ctrl-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+    margin-top: 6px;
+  }
+
+  .ctrl-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .toggle-chip {
+    background: #f8fafc;
+    border: 1.5px solid #94a3b8;
+    border-radius: 9px;
+    padding: 8px 6px;
+    font-size: 0.77rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+
+  .toggle-chip.active {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+  }
+
+  .toggle-chip.primary-act {
+    background: #0f293a;
+    border-color: #0f293a;
+    color: #ffffff;
+  }
+
+  .toggle-chip.warn {
+    background: #fef3c7;
+    border-color: #d97706;
+    color: #78350f;
+  }
+
+  .toggle-chip:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .sim-panel {
+    background: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 11px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+
+  .sim-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 0.8rem;
+    font-weight: 900;
+    color: var(--primary);
+    gap: 6px;
+  }
+
+  /* Tableaux scientifiques */
+  .obs-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+    margin-top: 6px;
+  }
+
+  .obs-table th, .obs-table td {
+    border: 1px solid #cbd5e1;
+    padding: 7px 6px;
+    text-align: left;
+    line-height: 1.38;
+  }
+
+  .obs-table th {
+    background: #0f293a;
+    color: #ffffff;
+    font-weight: 900;
+  }
+
+  .obs-table tr:nth-child(even) td {
+    background: #f8fafc;
+  }
+
+  .blank-select {
+    width: 100%;
+    padding: 5px;
+    border-radius: 6px;
+    border: 1.5px solid #0284c7;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: #ffffff;
+    color: #0f172a;
+  }
+
+  /* Activités pédagogiques SVT */
+  .activity-card {
+    margin-top: 10px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    background: #ffffff;
+    overflow: hidden;
+  }
+
+  .activity-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: #f1f5f9;
+    border-bottom: 1.5px solid #cbd5e1;
+  }
+
+  .act-tab {
+    border: none;
+    background: transparent;
+    padding: 9px 4px;
+    font-size: 0.75rem;
+    font-weight: 900;
+    color: #475569;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+  }
+
+  .act-tab.active {
+    background: #ffffff;
+    color: var(--primary);
+    border-bottom-color: #0284c7;
+  }
+
+  .activity-body {
+    padding: 12px 13px;
+  }
+
+  .act-block {
+    border-radius: 9px;
+    padding: 9px 11px;
+    margin-bottom: 9px;
+    font-size: 0.84rem;
+    line-height: 1.45;
+  }
+
+  .act-pb { background: #fffbeb; border-left: 4px solid #d97706; color: #78350f; }
+  .act-obs { background: #f0f9ff; border-left: 4px solid #0284c7; color: #0c4a6e; }
+  .act-q { background: #f8fafc; border: 1px solid #cbd5e1; color: #0f172a; }
+  .act-conc { background: #f0fdf4; border-left: 4px solid #16a34a; color: #14532d; }
+
+  .act-label {
+    font-size: 0.72rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 4px;
+    display: block;
+  }
+
+  .view-panel {
+    display: none;
+  }
+
+  .view-panel.active {
+    display: block;
+  }
+
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: #78350f;
+    margin-bottom: 10px;
+    line-height: 1.45;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #94a3b8;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 8px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+
+  .opt-btn.ok {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+    font-weight: 800;
+  }
+
+  .opt-btn.ko {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+  }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+
+  .fb-ok {
+    background: #f0fdf4;
+    border: 1.5px solid #22c55e;
+    color: #14532d;
+  }
+
+  .fb-ko {
+    background: #fef2f2;
+    border: 1.5px solid #ef4444;
+    color: #991b1b;
+  }
+
+  /* Trace écrite */
+  .notes-hero {
+    background: linear-gradient(135deg, #0f293a 0%, #16425b 100%);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+
+  .notes-hero h2 {
+    font-size: 1.04rem;
+    font-weight: 900;
+    margin-bottom: 3px;
+  }
+
+  .notes-hero p {
+    font-size: 0.78rem;
+    color: #bae6fd;
+    font-weight: 600;
+  }
+
+  .fiche-card {
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    border: 1.5px solid;
+    background: #ffffff;
+  }
+
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-pink { border-color: #be185d; background: #fdf2f8; }
+  .fiche-amber { border-color: #d97706; background: #fffbeb; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+
+  .fiche-title {
+    font-size: 0.9rem;
+    font-weight: 900;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .fiche-blue .fiche-title { color: #0369a1; }
+  .fiche-pink .fiche-title { color: #9d174d; }
+  .fiche-amber .fiche-title { color: #92400e; }
+  .fiche-green .fiche-title { color: #14532d; }
+
+  .fiche-body {
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: #1e293b;
+  }
+
+  .fiche-body ul {
+    padding-left: 18px;
+    margin-top: 4px;
+  }
+
+  .fiche-body li {
+    margin-bottom: 8px;
+  }
+
+  .export-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-export {
+    border: none;
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  /* Navigation inférieure fixe */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .tab-btn .ico {
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+
+  .tab-btn.active {
+    background: #f1f5f9;
+    color: var(--primary);
+    font-weight: 900;
+  }
+
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: #0f293a;
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    display: none;
+  }
+
+  html.is-fullscreen, body.is-fullscreen {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+  }
+
+  body.is-fullscreen .stage-viewport {
+    height: 52vh;
+    min-height: 300px;
+  }
+
+  body.is-fullscreen .container {
+    max-width: 1060px;
+  }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row {
+      display: none !important;
+    }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- En-tête sticky -->
+  <header class="app-header">
+    <div>
+      <div class="app-title">🧠 NOTION DE RÉFLEXE</div>
+      <div class="app-sub">M. NDAO</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="btn-mini" onclick="toggleAutoPlay()">▶ Auto</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <!-- Bandeau horizontal des 9 scènes -->
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <!-- Barre de légende dynamique -->
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#f59e0b"></i>Stimulus (Chaleur / Cloche)</span>
+      <span class="legend-item"><i class="dot" style="background:#16a34a"></i>Nourriture (Stimulus inconditionnel)</span>
+      <span class="legend-item"><i class="dot" style="background:#0284c7"></i>Message nerveux / Salivation</span>
+      <span class="legend-item"><i class="dot" style="background:#be185d"></i>Effecteur / Réponse</span>
+    </div>
+
+    <!-- Zone centrale de visualisation 3D -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">1. EXPÉRIENCE 1 : RETRAIT RÉFLEXE DE LA MAIN</span>
+        <div class="stage-nav-btns">
+          <button id="btn-prev" class="nav-arrow" onclick="prevScene()">⬅</button>
+          <button id="btn-next" class="nav-arrow" onclick="nextScene()">➔</button>
+        </div>
+      </div>
+
+      <div id="stage-viewport" class="stage-viewport">
+        <div id="mode-badge" class="mode-badge">🧬 Modélisation 3D interactive</div>
+
+        <!-- Vues anatomiques prédéfinies -->
+        <div id="views-bar" class="views-bar">
+          <button class="view-chip active" data-view="threequarter" onclick="setCameraPreset('threequarter')">Vue 3/4</button>
+          <button class="view-chip" data-view="profile" onclick="setCameraPreset('profile')">Profil</button>
+          <button class="view-chip" data-view="closeup" onclick="setCameraPreset('closeup')">Rapprochée</button>
+          <button class="view-chip" data-view="top" onclick="setCameraPreset('top')">Dessus</button>
+        </div>
+
+        <!-- Séparateur et titres pour la comparaison côte à côte Avant/Après (Scène 7) -->
+        <div id="split-divider" class="split-divider"></div>
+        <div id="split-label-left" class="split-label left">SCÈNE A : AVANT CONDITIONNEMENT (Cloche seule)</div>
+        <div id="split-label-right" class="split-label right">SCÈNE B : APRÈS CONDITIONNEMENT (Cloche seule)</div>
+
+        <!-- Bandeau temps réel dans le viewport -->
+        <div id="live-hud" class="live-hud"></div>
+
+        <div id="webgl-canvas-host"></div>
+        <div id="overlay-layer"></div>
+
+        <!-- Contrôles d'animation (Pause, Ralenti, Rejeu) bas-gauche -->
+        <div id="sim-bar-left" class="sim-bar-left">
+          <button id="btn-sim-pause" class="zoom-btn" onclick="toggleSimPause()" title="Lecture / Pause">⏸</button>
+          <button id="btn-sim-slow" class="zoom-btn" onclick="toggleSimSlow()" title="Mode ralenti">🐢 1×</button>
+          <button class="zoom-btn" onclick="replayCurrentAnimation()" title="Rejouer depuis le début">⏮</button>
+        </div>
+
+        <!-- Contrôles de caméra bas-droite -->
+        <div id="camera-controls" class="camera-controls">
+          <button id="btn-labels-toggle" class="zoom-btn" onclick="toggleLabels()" title="Afficher/Masquer les légendes 3D">🏷️</button>
+          <button id="btn-pan-mode" class="zoom-btn" onclick="togglePanMode()" title="Déplacer dans l'espace (Panoramique)">✥</button>
+          <button class="zoom-btn" onclick="zoomCamera(-0.75)" aria-label="Zoomer">+</button>
+          <button class="zoom-btn" onclick="zoomCamera(0.75)" aria-label="Dézoomer">−</button>
+          <button class="zoom-btn" style="font-size:0.75rem;" onclick="resetCamera()" title="Réinitialiser la vue">↺</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Onglet 1 : APPRENDRE (Expériences 3D + Tableaux + Activités de découverte) -->
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+      <div id="activities-container" class="activity-card"></div>
+    </section>
+
+    <!-- Onglet 2 : QUESTIONS (7 questions fondamentales + évaluation par scène) -->
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 3 : JEUX (6 missions interactives SVT) -->
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 4 : TRACE ÉCRITE (Mémo court à recopier) -->
+    <section id="view-notes" class="view-panel">
+      <div class="notes-hero">
+        <h2>📘 TRACE ÉCRITE — NOTION DE RÉFLEXE</h2>
+        <p>L'essentiel à recopier et retenir</p>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">⚡ À retenir</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Réflexe :</strong> Réaction rapide, automatique et involontaire à un stimulus.</li>
+            <li><strong>Réflexe inné :</strong> Réflexe présent dès la naissance <strong>sans apprentissage</strong> <em>(ex. : retrait de la main à la chaleur, réflexe rotulien, clignement des paupières)</em>.</li>
+            <li><strong>Réflexe conditionnel :</strong> Réflexe <strong>acquis par apprentissage</strong> en associant plusieurs fois un stimulus neutre (cloche) à un stimulus naturel (nourriture), jusqu'à ce que la cloche seule déclenche la salivation <em>(sans rappel, il finit par disparaître : extinction)</em>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier le mémo</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Enregistrer PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Navigation inférieure fixe -->
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>Apprendre</span>
+    </button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>Questions</span>
+    </button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>Jeux</span>
+    </button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <!-- Toast de notification -->
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. DONNÉES PÉDAGOGIQUES DES 9 SCÈNES
+  // =========================================================================
+  const SCENES = [
+    {
+      id: 0,
+      tabLabel: "1. Retrait main",
+      durationSec: 22,
+      title: "1. Expérience 1A : Découvrir le réflexe par le retrait de la main",
+      phase: "EXPÉRIENCE 1 • RÉFLEXE INNÉ",
+      heading: "Réaction involontaire immédiate face à une stimulation thermique simulée",
+      keyIdea: "Déclenche la stimulation simulée pour approcher la main de la source chaude : observe la propagation du message nerveux et le retrait automatique immédiat de la main avant toute réflexion consciente. Utilise Pause (⏸) ou Ralenti (🐢) pour décomposer les étapes.",
+      question: "1. Qu'est-ce qu'un réflexe et pourquoi le retrait rapide de la main face à une source chaude est-il un réflexe ?",
+      options: [
+        "C'est une réponse rapide, automatique et involontaire de l'organisme déclenchée par un stimulus précis (ici thermique/douloureux).",
+        "C'est un mouvement lent et volontaire décidé après une longue réflexion."
+      ],
+      correct: 0,
+      feedbackOk: "Exact ! Un réflexe est une réaction automatique et involontaire à un stimulus, exécutée avant même que la personne n'ait le temps de réfléchir.",
+      feedbackKo: "Observe l'animation au ralenti : le retrait de la main se déclenche automatiquement dès que le stimulus atteint les récepteurs cutanés."
+    },
+    {
+      id: 1,
+      tabLabel: "2. Autres réflexes innés",
+      durationSec: 24,
+      title: "2. Expérience 1B : Comparaison de trois réflexes innés",
+      phase: "EXPÉRIENCE 1 • DIVERSITÉ DES RÉFLEXES INNÉS",
+      heading: "Retrait de la main, clignement des paupières et réflexe rotulien",
+      keyIdea: "Teste les trois situations ci-dessous : retrait de la main (moelle épinière), clignement des paupières face à un stimulus (centre nerveux encéphalique) et réflexe rotulien par percussion du tendon (moelle épinière). Aucun de ces réflexes ne nécessite d'apprentissage préalable.",
+      question: "2. Pourquoi le retrait de la main, le clignement des paupières et le réflexe rotulien sont-ils tous trois des réflexes innés ?",
+      options: [
+        "Parce qu'ils existent sans apprentissage préalable chez tout individu grâce à une organisation nerveuse préexistante (médullaire ou encéphalique).",
+        "Parce qu'ils utilisent tous exactement les mêmes nerfs et uniquement la moelle épinière."
+      ],
+      correct: 0,
+      feedbackOk: "Parfait ! Ces réflexes reposent sur des circuits nerveux préexistants (certains médullaires, d'autres encéphaliques comme le clignement des paupières).",
+      feedbackKo: "Attention : le clignement des paupières implique un centre nerveux situé dans l'encéphale, tandis que le réflexe rotulien implique la moelle épinière."
+    },
+    {
+      id: 2,
+      tabLabel: "3. Pavlov : Nourriture",
+      durationSec: 22,
+      title: "3. Pavlov — Étape 1 : Présentation de la nourriture seule",
+      phase: "EXPÉRIENCE 2 • ÉTAPE 1",
+      heading: "Réaction naturelle du chien face à la nourriture (Stimulus inconditionnel)",
+      keyIdea: "Observe le chien dans le laboratoire lorsqu'on lui présente la gamelle remplie de nourriture : la perception de la nourriture déclenche automatiquement une sécrétion salivaire. La nourriture est un stimulus inconditionnel et cette salivation est une réponse inconditionnelle.",
+      question: "3. Quel est le rôle de la nourriture dans la première étape de l'expérience de Pavlov ?",
+      options: [
+        "La nourriture joue le rôle de stimulus inconditionnel (SI) : elle déclenche naturellement et sans apprentissage la salivation (réponse inconditionnelle).",
+        "La nourriture est un stimulus neutre qui ne provoque aucune réaction chez le chien."
+      ],
+      correct: 0,
+      feedbackOk: "Exact ! La nourriture provoque spontanément la salivation chez tout chien : c'est un stimulus inconditionnel.",
+      feedbackKo: "Clique sur « Présenter la nourriture » et observe la salivation immédiate du chien face à la gamelle."
+    },
+    {
+      id: 3,
+      tabLabel: "4. Pavlov : Cloche avant",
+      durationSec: 22,
+      title: "4. Pavlov — Étape 2 : Cloche seule AVANT le conditionnement",
+      phase: "EXPÉRIENCE 2 • ÉTAPE 2 (RÉFÉRENCE)",
+      heading: "Présentation de la cloche seule en l'absence de nourriture",
+      keyIdea: "Fais retentir la cloche seule, sans aucune nourriture. Le chien dresse ses oreilles et tourne la tête vers la source sonore, mais aucune salivation ne se produit. La cloche est initialement un stimulus neutre vis-à-vis de la salivation.",
+      question: "4. Quel rôle joue le son de la cloche seule AVANT le conditionnement ?",
+      options: [
+        "C'est un stimulus neutre (SN) vis-à-vis de la salivation : le chien perçoit le son mais ne salive pas en l'absence de nourriture.",
+        "Il déclenche déjà une abondante salivation conditionnelle dès le premier coup de cloche."
+      ],
+      correct: 0,
+      feedbackOk: "Bravo ! Avant tout apprentissage associatif, le son de la cloche est un stimulus neutre pour la réponse de salivation.",
+      feedbackKo: "Fais sonner la cloche dans cette scène 4 : la gamelle est absente et aucune goutte de salive n'apparaît."
+    },
+    {
+      id: 4,
+      tabLabel: "5. Pavlov : Associations",
+      durationSec: 26,
+      title: "5. Pavlov — Étape 3 : Association répétée Cloche + Nourriture",
+      phase: "EXPÉRIENCE 2 • ÉTAPE 3 (APPRENTISSAGE)",
+      heading: "Répétition synchronisée : 1. Cloche ➔ 2. Nourriture ➔ 3. Salivation",
+      keyIdea: "Lance une série d'essais associatifs (choisis 1, 3 ou 5 essais). À chaque essai, la cloche retentit juste avant la présentation de la nourriture. Observe l'évolution de l'apprentissage dans le tableau expérimental dynamique.",
+      question: "5. Que se passe-t-il au cours de l'étape 3 lorsque le son de la cloche est associé de façon répétée à la nourriture ?",
+      options: [
+        "Le cerveau du chien établit une liaison associative entre le stimulus neutre (cloche) et le stimulus inconditionnel (nourriture).",
+        "Le chien cesse complètement de saliver lorsqu'il mange sa nourriture."
+      ],
+      correct: 0,
+      feedbackOk: "Très bien ! La répétition de l'association (cloche suivie de nourriture) permet l'acquisition progressive d'un réflexe conditionnel.",
+      feedbackKo: "Lance plusieurs essais d'association (Cloche + Nourriture) et observe la barre de progression de l'apprentissage."
+    },
+    {
+      id: 5,
+      tabLabel: "6. Pavlov : Test cloche seule",
+      durationSec: 26,
+      title: "6. Pavlov — Étape 4 : Test décisif — Cloche seule APRÈS conditionnement",
+      phase: "EXPÉRIENCE 2 • ÉTAPE 4 (DÉMONSTRATION)",
+      heading: "La cloche seule déclenche désormais la salivation sans nourriture !",
+      keyIdea: "La nourriture a été totalement retirée de la scène : seuls le chien et la cloche sont présents. Fais retentir la cloche seule et observe la salivation du chien malgré l'absence de nourriture. La cloche est devenue un stimulus conditionnel et la salivation une réponse conditionnelle.",
+      question: "6. Que constate-t-on lorsque la cloche est présentée seule APRÈS les associations répétées ?",
+      options: [
+        "Le chien salive au seul son de la cloche alors qu'aucune nourriture n'est présente : la cloche est devenue un stimulus conditionnel.",
+        "Le chien n'entend plus la cloche et ne présente aucune réaction physiologique."
+      ],
+      correct: 0,
+      feedbackOk: "Exact ! La cloche seule (stimulus conditionnel) suffit désormais à provoquer la salivation (réponse conditionnelle).",
+      feedbackKo: "Clique sur « Faire retentir la cloche seule » et observe les gouttes de salive apparaître en l'absence totale de nourriture."
+    },
+    {
+      id: 6,
+      tabLabel: "7. Comparaison Avant/Après",
+      durationSec: 26,
+      title: "7. Comparaison décisive : Scène A (Avant) vs Scène B (Après)",
+      phase: "EXPÉRIENCE 2 • ANALYSE COMPARÉE",
+      heading: "Même chien, même cloche, aucune nourriture : quel changement observé ?",
+      keyIdea: "Compare côte à côte (ou en basculant) les deux situations identiques en apparence : dans les deux cas, seule la cloche retentit sans nourriture. Réfléchis à la cause de la différence avant d'ouvrir l'explication scientifique.",
+      question: "Pourquoi le chien salive-t-il à la cloche seule après conditionnement alors qu'il ne salivait pas dans les mêmes conditions avant ?",
+      options: [
+        "Parce que les associations répétées ont créé un apprentissage associatif reliant le son de la cloche à l'arrivée de nourriture.",
+        "Parce que le volume sonore de la cloche a été remplacé par une gamelle cachée."
+      ],
+      correct: 0,
+      feedbackOk: "Bravo ! C'est l'apprentissage associatif réalisé lors de l'étape 3 qui explique cette nouvelle réponse conditionnelle.",
+      feedbackKo: "Les conditions matérielles sont strictement identiques (cloche seule, sans nourriture) : seule l'histoire d'apprentissage du chien a changé."
+    },
+    {
+      id: 7,
+      tabLabel: "8. Labo libre & Extinction",
+      durationSec: 24,
+      title: "8. Laboratoire libre de Pavlov & Extinction du réflexe conditionnel",
+      phase: "EXPÉRIMENTATION AUTONOME",
+      heading: "Teste librement chaque protocole et observe l'extinction",
+      keyIdea: "Expérimente librement : teste la nourriture seule, la cloche avant apprentissage, réalise des essais d'association, teste la cloche seule après conditionnement, puis observe l'extinction si tu présentes plusieurs fois la cloche seule sans renforcement.",
+      question: "Que se passe-t-il si, après le conditionnement, on fait retentir la cloche seule de nombreuses fois sans jamais redonner de nourriture ?",
+      options: [
+        "La réponse de salivation conditionnelle diminue progressivement : c'est le phénomène d'extinction (sans être un oubli définitif).",
+        "Le réflexe conditionnel devient définitivement impossible à modifier."
+      ],
+      correct: 0,
+      feedbackOk: "Exact ! Sans renforcement par le stimulus inconditionnel (nourriture), la réponse conditionnelle s'atténue progressivement : c'est l'extinction.",
+      feedbackKo: "Clique plusieurs fois sur « Tester cloche seule (Extinction) » pour observer la diminution progressive de la salivation."
+    },
+    {
+      id: 8,
+      tabLabel: "9. Tableau & Synthèse",
+      durationSec: 24,
+      title: "9. Comparaison interactive : Réflexe inné vs Réflexe conditionnel",
+      phase: "SYNTHÈSE DES NOTIONS",
+      heading: "Complète le tableau comparatif et valide tes acquis",
+      keyIdea: "Complète les cases du tableau comparatif ci-dessous (Origine, Acquisition, Exemple, Apprentissage) puis vérifie tes réponses. Tu peux également afficher le schéma bilan dans la fenêtre centrale.",
+      question: "7. Quelle différence fondamentale distingue un réflexe inné d'un réflexe conditionnel ?",
+      options: [
+        "Le réflexe inné est présent sans apprentissage préalable de cette réponse, tandis que le réflexe conditionnel est acquis par apprentissage associatif.",
+        "Le réflexe inné est volontaire, alors que le réflexe conditionnel est automatique."
+      ],
+      correct: 0,
+      feedbackOk: "Félicitations ! Tous deux sont des réactions automatiques et involontaires, mais le réflexe inné est préexistant tandis que le réflexe conditionnel est acquis par apprentissage.",
+      feedbackKo: "Un réflexe (inné comme conditionnel) est toujours involontaire ; la différence porte sur l'absence ou la nécessité d'un apprentissage associatif."
+    }
+  ];
+
+  // =========================================================================
+  // 2. FICHES DES STRUCTURES ANATOMIQUES (CLIC 3D)
+  // =========================================================================
+  const STRUCTURE_INFO = {
+    hand_receptors: {
+      title: "Récepteurs sensoriels cutanés (Peau de la main)",
+      desc: "Terminaisons nerveuses sensibles à la chaleur et à la douleur (thermorécepteurs et nocicepteurs) situées dans l'épiderme et le derme. Elles convertissent le stimulus en message nerveux sensitif."
+    },
+    sensory_nerve: {
+      title: "Fibres nerveuses sensitives (Voie afférente)",
+      desc: "Conduisent le message nerveux sensitif (potentiels d'action) depuis les récepteurs cutanés jusqu'au centre nerveux (moelle épinière)."
+    },
+    spinal_center: {
+      title: "Centre nerveux réflexe (Moelle épinière)",
+      desc: "Intègre immédiatement le message sensitif grâce à une organisation nerveuse préexistante et élabore le message nerveux moteur de retrait, sans attendre le cortex cérébral."
+    },
+    arm_muscles: {
+      title: "Muscles fléchisseurs du bras (Organes effecteurs)",
+      desc: "Reçoivent le message nerveux moteur et se contractent brusquement, entraînant le retrait involontaire de la main loin de la source chaude."
+    },
+    pavlov_bell: {
+      title: "Cloche sonore (Stimulus neutre ➔ Stimulus conditionnel)",
+      desc: "Initialement stimulus neutre (ne provoque pas de salivation avant conditionnement). Après associations répétées avec la nourriture, elle devient un stimulus conditionnel déclenchant la salivation."
+    },
+    pavlov_food: {
+      title: "Nourriture dans la gamelle (Stimulus inconditionnel)",
+      desc: "Stimulus naturel qui déclenche spontanément et sans aucun apprentissage préalable la sécrétion de salive (réponse inconditionnelle)."
+    },
+    pavlov_dog: {
+      title: "Chien de laboratoire (Sujet de l'expérience de Pavlov)",
+      desc: "Perçoit les stimuli auditifs (oreilles mobiles) et gustatifs/olfactifs, réalise l'apprentissage associatif au niveau cérébral et exprime la réponse salivaire."
+    }
+  };
+
+  // =========================================================================
+  // 3. LES 4 ACTIVITÉS DE DÉCOUVERTE PROGRESSIVE (ONGLET APPRENDRE)
+  // =========================================================================
+  const ACTIVITIES = [
+    {
+      id: 0,
+      shortTitle: "Activité 1",
+      fullTitle: "Activité 1 : Découvrir la notion de réflexe et le réflexe inné",
+      situation: "Lorsque ta main effleure par surprise un objet très chaud, tu la retires brusquement avant même d'avoir eu le temps d'y penser.",
+      support: "Observe les Scènes 1 et 2 (retrait de la main, clignement des paupières et réflexe rotulien) en utilisant le ralenti (🐢).",
+      reflexion: "Temps de réflexion : ce mouvement de retrait a-t-il été décidé volontairement ? A-t-il fallu l'apprendre par répétition ?",
+      qObs: "Observation : Quels éléments interviennent successivement entre le contact avec la source chaude et le mouvement du bras ?",
+      qDesc: "Description : Compare le retrait de la main, le clignement des paupières et le réflexe rotulien (stimulus, réponse, centre nerveux).",
+      qExp: "Explication : Pourquoi qualifie-t-on ces trois réactions de réflexes innés ?",
+      quizPrompt: "Vérifie ta découverte (Activité 1) : Quelle affirmation est scientifiquement exacte ?",
+      quizOptions: [
+        "Un réflexe inné est une réponse automatique et involontaire à un stimulus, reposant sur un circuit nerveux préexistant (médullaire ou encéphalique).",
+        "Tous les réflexes innés sont volontaires et passent uniquement par la moelle épinière."
+      ],
+      quizCorrect: 0,
+      conclusion: "Un réflexe est une réponse automatique et involontaire à un stimulus. Un réflexe inné ne nécessite pas d'apprentissage préalable de cette réponse et repose sur une organisation nerveuse préexistante."
+    },
+    {
+      id: 1,
+      shortTitle: "Activité 2",
+      fullTitle: "Activité 2 : Analyser les conditions initiales de Pavlov (Étapes 1 & 2)",
+      situation: "Un chien salive naturellement lorsqu'on lui présente de la nourriture, mais réagit-il de la même façon à un simple son de cloche ?",
+      support: "Compare la Scène 3 (nourriture seule) et la Scène 4 (cloche seule avant conditionnement).",
+      reflexion: "Temps de réflexion : quelle différence observes-tu entre la réaction du chien à la nourriture et sa réaction à la cloche seule ?",
+      qObs: "Observation : Que fait le chien lorsque la cloche retentit seule avant tout apprentissage ? Salive-t-il ?",
+      qDesc: "Description : Associe chaque élément à son statut initial (stimulus inconditionnel, réponse inconditionnelle, stimulus neutre).",
+      qExp: "Explication : Pourquoi est-il indispensable de tester la cloche seule AVANT de l'associer à la nourriture ?",
+      quizPrompt: "Vérifie ta découverte (Activité 2) : Quel terme désigne la cloche avant le conditionnement ?",
+      quizOptions: [
+        "Un stimulus neutre (SN), car il ne déclenche pas la réponse de salivation recherchée.",
+        "Une réponse conditionnelle."
+      ],
+      quizCorrect: 0,
+      conclusion: "Avant le conditionnement, la nourriture est un stimulus inconditionnel (provoquant la réponse inconditionnelle de salivation), tandis que la cloche est un stimulus neutre."
+    },
+    {
+      id: 2,
+      shortTitle: "Activité 3",
+      fullTitle: "Activité 3 : Comprendre l'apprentissage associatif (Étapes 3 & 4)",
+      situation: "Comment un stimulus initialement neutre (le son de la cloche) peut-il acquérir le pouvoir de déclencher la salivation ?",
+      support: "Réalise les associations répétées dans la Scène 5, puis observe le test décisif en Scène 6 et la comparaison Avant/Après en Scène 7.",
+      reflexion: "Temps de réflexion : dans la Scène 7 (Avant vs Après), les conditions matérielles sont identiques (cloche seule, pas de nourriture). Pourquoi le comportement du chien a-t-il changé ?",
+      qObs: "Observation : Que se passe-t-il en Scène 6 lorsqu'on fait sonner la cloche sans apporter de gamelle ?",
+      qDesc: "Description : Complète le tableau d'observation de la situation après conditionnement.",
+      qExp: "Explication : Explique comment la répétition de l'association (cloche + nourriture) a modifié la réaction du chien.",
+      quizPrompt: "Vérifie ta découverte (Activité 3) : Comment nomme-t-on la salivation provoquée par la cloche seule après conditionnement ?",
+      quizOptions: [
+        "Une réponse conditionnelle (RC), déclenchée par la cloche devenue stimulus conditionnel (SC).",
+        "Une réponse inconditionnelle innée."
+      ],
+      quizCorrect: 0,
+      conclusion: "Par apprentissage associatif répété avec la nourriture, la cloche devient un stimulus conditionnel capable de déclencher seule une réponse conditionnelle de salivation."
+    },
+    {
+      id: 3,
+      shortTitle: "Activité 4",
+      fullTitle: "Activité 4 : Distinguer réflexe inné et réflexe conditionnel",
+      situation: "Tu observes plusieurs réactions chez l'Homme et l'animal (clignement des paupières, réflexe rotulien, salivation au son d'une cloche).",
+      support: "Utilise le laboratoire libre (Scène 8) et le tableau comparatif interactif (Scène 9).",
+      reflexion: "Temps de réflexion : quels critères permettent à coup sûr de classer une réaction dans les réflexes innés ou dans les réflexes conditionnels ?",
+      qObs: "Observation : Que devient le réflexe conditionnel si on cesse durablement de l'associer à la nourriture (extinction) ?",
+      qDesc: "Description : Compare l'origine, le mode d'acquisition et la stabilité des deux types de réflexes.",
+      qExp: "Explication : Pourquoi un réflexe conditionnel est-il une réaction réflexe (automatique et involontaire) tout en étant acquis ?",
+      quizPrompt: "Vérifie ta découverte (Activité 4) : Quel critère permet de reconnaître un réflexe conditionnel ?",
+      quizOptions: [
+        "Il est acquis individuellement par apprentissage associatif et peut diminuer (extinction) sans renforcement.",
+        "Il est présent dès la naissance sans aucun apprentissage."
+      ],
+      quizCorrect: 0,
+      conclusion: "Réflexes innés et réflexes conditionnels sont tous deux des réactions automatiques et involontaires à un stimulus, mais les premiers reposent sur des circuits préexistants sans apprentissage alors que les seconds sont acquis par apprentissage associatif."
+    }
+  ];
+
+  // =========================================================================
+  // 4. ÉTAT GLOBAL DE L'APPLICATION
+  // =========================================================================
+  const state = {
+    currentScene: 0,
+    activeTab: "learn",
+    activeActivity: 0,
+    activityAnswers: {},
+    autoPlay: false,
+    sceneElapsed: 0,
+    soundEnabled: true,
+    showLabels: true,
+
+    // Contrôles d'animation (Pause, Ralenti, Phase)
+    simPaused: false,
+    simSlow: false,
+
+    // Caméra orbitale & panoramique
+    camYaw: -0.45,
+    camPitch: 0.34,
+    camDist: 6.4,
+    targetCamYaw: -0.45,
+    targetCamPitch: 0.34,
+    targetCamDist: 6.4,
+    panOffset: new THREE.Vector3(0, 0.2, 0),
+    targetPanOffset: new THREE.Vector3(0, 0.2, 0),
+    panMode: false,
+    isDragging: false,
+    isRightDrag: false,
+    prevX: 0,
+    prevY: 0,
+    downX: 0,
+    downY: 0,
+    activeViewPreset: "threequarter",
+
+    // Expérience 1 : Réflexes innés
+    innateType: "hand", // "hand" | "blink" | "patellar"
+    innateAnimActive: false,
+    innatePhase: 0, // 0..1
+    selectedStructure: null,
+
+    // Expérience 2 : Conditionnement de Pavlov
+    pavlovMode: "food_only", // "food_only" | "bell_before" | "pairing" | "bell_after" | "compare_split" | "free_lab"
+    pavlovAnimActive: false,
+    pavlovPhase: 0,
+    pavlovTrialsCompleted: 0,
+    pavlovTargetTrials: 3,
+    pavlovCurrentTrial: 0,
+    pavlovConditionedLevel: 0, // 0..1 (0 = non conditionné, 1 = conditionnement acquis)
+    pavlovFoodVisible: true,
+    pavlovBellRinging: false,
+    pavlovSalivating: false,
+    pavlovLog: [],
+
+    // Comparaison Avant/Après (Scène 7)
+    compareMode: "split", // "split" | "before" | "after"
+    revealCompareAnswer: false,
+
+    // Tableau comparatif Scène 9
+    tableSelections: { c1: "", c2: "", c3: "", c4: "" },
+    tableChecked: false,
+
+    // Zoom sur schéma SVG
+    svgZoom: 1.0,
+
+    // Mélanges QCM
+    shuffledSceneOrders: {},
+    shuffledActivityOrders: {},
+    quizAnswers: {},
+    quizCorrect: {}
+  };
+
+  function getShuffledOrder(cacheObj, key, len) {
+    if (!cacheObj[key] || cacheObj[key].length !== len) {
+      const order = Array.from({ length: len }, (_, i) => i);
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      cacheObj[key] = order;
+    }
+    return cacheObj[key];
+  }
+
+  // =========================================================================
+  // 5. AUDIO (SONS INTERACTIFS + CLOCHE DE PAVLOV SYNTHÉTISÉE)
+  // =========================================================================
+  let audioCtx = null;
+
+  function playTone(freq, dur = 0.1, type = "sine", vol = 0.04) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
+
+  function playPavlovBellSound() {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+      [1320, 2640, 3960].forEach((f, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(f, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.06 / (idx + 1), now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.75);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.78);
+      });
+    } catch (e) {}
+  }
+
+  function playClick() { playTone(460, 0.05, "triangle", 0.035); }
+  function playSuccess() {
+    playTone(523.25, 0.11, "triangle", 0.06);
+    setTimeout(() => playTone(659.25, 0.14, "triangle", 0.06), 90);
+  }
+  function playError() { playTone(210, 0.16, "sawtooth", 0.045); }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  function isFullScreenActive() {
+    return Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.documentElement.classList.contains("is-fullscreen")
+    );
+  }
+
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active);
+    document.body.classList.toggle("is-fullscreen", active);
+    const btn = document.getElementById("btn-fullscreen");
+    if (btn) {
+      btn.textContent = active ? "🗗" : "⛶";
+      btn.classList.toggle("active", active);
+    }
+    setTimeout(handleResize, 60);
+  }
+
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(root);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.add("is-fullscreen");
+              document.body.classList.add("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.add("is-fullscreen");
+      document.body.classList.add("is-fullscreen");
+      syncFullScreenUI();
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          const p = exit.call(document);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.remove("is-fullscreen");
+              document.body.classList.remove("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+      syncFullScreenUI();
+    }
+  }
+
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+  document.addEventListener("webkitfullscreenchange", syncFullScreenUI);
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2200);
+  }
+
+  // =========================================================================
+  // 6. INITIALISATION THREE.JS & MODÈLES 3D (EXPÉRIENCE 1 + EXPÉRIENCE 2)
+  // =========================================================================
+  let scene3D, camera3D, renderer3D, raycaster, pointerNDC;
+
+  // Groupe Expérience 1 : Réflexes innés (Main/Chaleur + Paupière + Genou/Rotule)
+  let innateWorldGroup;
+  let handModelGroup, armPivot, forearmPivot, handPivot, heatLampGroup, handImpulseSphere, spinalNodeMesh;
+  let eyeModelGroup, upperEyelidPivot, airPuffGroup;
+  let kneeModelGroup, lowerLegPivot, reflexHammerPivot;
+
+  // Groupe Expérience 2 : Laboratoire de Pavlov (Chien Beagle réaliste + Cloche + Gamelle + Salive)
+  let pavlovWorldGroup;
+  let dogRootGroup, dogHeadPivot, dogJawPivot, dogTongueMesh, dogEarLeft, dogEarRight, dogTailPivot;
+  let salivaDrops = [];
+  let pavlovBellGroup, bellClapperMesh, soundWavesGroup;
+  let pavlovBowlGroup;
+
+  // Clone de scène pour comparaison côte à côte (Scène 7)
+  let pavlovCompareBeforeGroup, pavlovCompareAfterGroup;
+  let beforeBellGroup, beforeSoundWaves, beforeEarL, beforeEarR;
+  let afterBellGroup, afterSoundWaves, afterEarL, afterEarR, afterSalivaDrops = [];
+
+  let interactiveMeshes = [];
+
+  function registerInteractive(mesh, key) {
+    mesh.userData.structureKey = key;
+    interactiveMeshes.push(mesh);
+  }
+
+  function init3DScene() {
+    const host = document.getElementById("webgl-canvas-host");
+    const w = host.clientWidth || 360;
+    const h = host.clientHeight || 380;
+
+    scene3D = new THREE.Scene();
+    camera3D = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
+    camera3D.position.set(-2.8, 2.2, 5.4);
+
+    renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer3D.setSize(w, h);
+    renderer3D.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer3D.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer3D.toneMappingExposure = 1.15;
+    host.appendChild(renderer3D.domElement);
+
+    raycaster = new THREE.Raycaster();
+    pointerNDC = new THREE.Vector2();
+
+    scene3D.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.45));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.85);
+    keyLight.position.set(5, 8, 6);
+    scene3D.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.9);
+    fillLight.position.set(-6, -3, -5);
+    scene3D.add(fillLight);
+
+    buildInnateReflexModels();
+    buildPavlovLabModels();
+    buildPavlovCompareSplitModels();
+
+    setupPointerControls(host);
+    window.addEventListener("resize", handleResize);
+  }
+
+  // --- CONSTRUCTION MODÈLES 3D EXPÉRIENCE 1 : RÉFLEXES INNÉS ---
+  function buildInnateReflexModels() {
+    innateWorldGroup = new THREE.Group();
+    scene3D.add(innateWorldGroup);
+
+    const skinMat = new THREE.MeshPhysicalMaterial({ color: 0xe0a986, roughness: 0.48, clearcoat: 0.15 });
+    const nerveSensMat = new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.35 });
+    const nerveMotMat = new THREE.MeshPhysicalMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.35 });
+    const muscleMat = new THREE.MeshPhysicalMaterial({ color: 0xdc2626, roughness: 0.38 });
+
+    // 1A. Modèle Main + Source chaude simulée + Moelle épinière
+    handModelGroup = new THREE.Group();
+
+    // Source thermique pédagogique simulée (élément chauffant sur support de labo)
+    heatLampGroup = new THREE.Group();
+    heatLampGroup.position.set(1.55, -0.35, 0);
+    const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.14, 24), new THREE.MeshPhysicalMaterial({ color: 0x334155 }));
+    stand.position.y = -0.55;
+    heatLampGroup.add(stand);
+
+    const heaterCoil = new THREE.Mesh(
+      new THREE.TorusGeometry(0.28, 0.055, 14, 28),
+      new THREE.MeshPhysicalMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.85 })
+    );
+    heaterCoil.rotation.x = Math.PI / 2;
+    heaterCoil.position.y = -0.38;
+    heatLampGroup.add(heaterCoil);
+    handModelGroup.add(heatLampGroup);
+
+    // Centre nerveux médullaire (coupe schématique 3D en arrière-plan)
+    spinalNodeMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.42, 0.25, 24),
+      new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, roughness: 0.3 })
+    );
+    spinalNodeMesh.rotation.x = Math.PI / 2;
+    spinalNodeMesh.position.set(-1.85, 1.15, -0.4);
+    registerInteractive(spinalNodeMesh, "spinal_center");
+    handModelGroup.add(spinalNodeMesh);
+
+    // Bras articulé
+    armPivot = new THREE.Group();
+    armPivot.position.set(-1.65, 0.65, 0);
+
+    const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 1.45, 20), skinMat);
+    upperArm.rotation.z = 0.52;
+    upperArm.position.set(0.35, -0.42, 0);
+    registerInteractive(upperArm, "arm_muscles");
+    armPivot.add(upperArm);
+
+    const biceps = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 14), muscleMat);
+    biceps.scale.set(0.85, 2.1, 0.85);
+    biceps.rotation.z = 0.52;
+    biceps.position.set(0.38, -0.36, 0.14);
+    registerInteractive(biceps, "arm_muscles");
+    armPivot.add(biceps);
+
+    forearmPivot = new THREE.Group();
+    forearmPivot.position.set(0.72, -1.02, 0);
+
+    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 1.55, 20), skinMat);
+    forearm.rotation.z = Math.PI / 2 - 0.12;
+    forearm.position.set(0.75, -0.08, 0);
+    forearmPivot.add(forearm);
+
+    // Trajets nerveux sensitif et moteur visibles le long du membre
+    const sensCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(1.85, -0.14, 0.12),
+      new THREE.Vector3(0.65, 0.05, 0.14),
+      new THREE.Vector3(-0.20, 1.05, 0.05)
+    ]);
+    const sensTube = new THREE.Mesh(new THREE.TubeGeometry(sensCurve, 22, 0.032, 8, false), nerveSensMat);
+    registerInteractive(sensTube, "sensory_nerve");
+    forearmPivot.add(sensTube);
+
+    handPivot = new THREE.Group();
+    handPivot.position.set(1.52, -0.16, 0);
+
+    const palm = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.42), skinMat);
+    palm.position.set(0.22, 0, 0);
+    registerInteractive(palm, "hand_receptors");
+    handPivot.add(palm);
+
+    for (let f = -1.5; f <= 1.5; f += 1) {
+      const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.03, 0.36, 10), skinMat);
+      finger.rotation.z = Math.PI / 2;
+      finger.position.set(0.56, -0.02, f * 0.095);
+      registerInteractive(finger, "hand_receptors");
+      handPivot.add(finger);
+    }
+
+    forearmPivot.add(handPivot);
+    armPivot.add(forearmPivot);
+    handModelGroup.add(armPivot);
+
+    handImpulseSphere = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+    handImpulseSphere.visible = false;
+    handModelGroup.add(handImpulseSphere);
+
+    innateWorldGroup.add(handModelGroup);
+
+    // 1B. Modèle Œil & Clignement des paupières (Centre encéphalique)
+    eyeModelGroup = new THREE.Group();
+    eyeModelGroup.visible = false;
+
+    const eyeball = new THREE.Mesh(
+      new THREE.SphereGeometry(0.95, 32, 26),
+      new THREE.MeshPhysicalMaterial({ color: 0xf8fafc, roughness: 0.15, clearcoat: 0.8 })
+    );
+    eyeModelGroup.add(eyeball);
+
+    const irisMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.46, 24, 20),
+      new THREE.MeshPhysicalMaterial({ color: 0x0284c7, roughness: 0.25 })
+    );
+    irisMesh.position.set(0, 0, 0.72);
+    eyeModelGroup.add(irisMesh);
+
+    const pupilMesh = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 16), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
+    pupilMesh.position.set(0, 0, 0.96);
+    eyeModelGroup.add(pupilMesh);
+
+    upperEyelidPivot = new THREE.Group();
+    const upperLid = new THREE.Mesh(
+      new THREE.SphereGeometry(1.01, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.46),
+      skinMat
+    );
+    upperLid.rotation.x = Math.PI / 2 - 0.85;
+    upperEyelidPivot.add(upperLid);
+    eyeModelGroup.add(upperEyelidPivot);
+
+    const lowerLid = new THREE.Mesh(
+      new THREE.SphereGeometry(1.01, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.35),
+      skinMat
+    );
+    lowerLid.rotation.x = -Math.PI / 2 + 0.65;
+    eyeModelGroup.add(lowerLid);
+
+    airPuffGroup = new THREE.Mesh(
+      new THREE.ConeGeometry(0.18, 0.65, 16),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75 })
+    );
+    airPuffGroup.rotation.x = -Math.PI / 2;
+    airPuffGroup.position.set(0, 0, 1.85);
+    airPuffGroup.visible = false;
+    eyeModelGroup.add(airPuffGroup);
+
+    innateWorldGroup.add(eyeModelGroup);
+
+    // 1C. Modèle Genou humain & Réflexe rotulien
+    kneeModelGroup = new THREE.Group();
+    kneeModelGroup.visible = false;
+
+    const thighMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.36, 1.75, 22), skinMat);
+    thighMesh.rotation.z = Math.PI / 2;
+    thighMesh.position.set(-0.85, 0.55, 0);
+    kneeModelGroup.add(thighMesh);
+
+    const patella = new THREE.Mesh(
+      new THREE.SphereGeometry(0.18, 16, 14),
+      new THREE.MeshPhysicalMaterial({ color: 0xfef3c7, roughness: 0.35 })
+    );
+    patella.scale.set(0.65, 1.1, 0.9);
+    patella.position.set(0.12, 0.52, 0);
+    kneeModelGroup.add(patella);
+
+    lowerLegPivot = new THREE.Group();
+    lowerLegPivot.position.set(0, 0.48, 0);
+
+    const shinMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.21, 1.75, 22), skinMat);
+    shinMesh.position.set(0.05, -0.88, 0);
+    lowerLegPivot.add(shinMesh);
+
+    const footMesh = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.22, 0.34), skinMat);
+    footMesh.position.set(0.24, -1.75, 0);
+    lowerLegPivot.add(footMesh);
+
+    kneeModelGroup.add(lowerLegPivot);
+
+    // Marteau à réflexes
+    reflexHammerPivot = new THREE.Group();
+    reflexHammerPivot.position.set(0.85, 0.25, 0);
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.95, 10), new THREE.MeshPhysicalMaterial({ color: 0x94a3b8, metalness: 0.7 }));
+    handle.position.set(0, -0.35, 0);
+    reflexHammerPivot.add(handle);
+    const rubberHead = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.34, 14), new THREE.MeshPhysicalMaterial({ color: 0xe11d48 }));
+    rubberHead.rotation.z = Math.PI / 2;
+    rubberHead.position.set(-0.14, 0.08, 0);
+    reflexHammerPivot.add(rubberHead);
+    kneeModelGroup.add(reflexHammerPivot);
+
+    innateWorldGroup.add(kneeModelGroup);
+  }
+
+  // --- CONSTRUCTION MODÈLE 3D RÉALISTE DU CHIEN DE PAVLOV (BEAGLE TRICOLORE) ---
+  function createPavlovDogActor() {
+    const root = new THREE.Group();
+
+    const brownFur = new THREE.MeshPhysicalMaterial({ color: 0xa15c2f, roughness: 0.65, clearcoat: 0.08 });
+    const blackSaddle = new THREE.MeshPhysicalMaterial({ color: 0x1e293b, roughness: 0.68 });
+    const whiteChest = new THREE.MeshPhysicalMaterial({ color: 0xf8fafc, roughness: 0.62 });
+    const noseMat = new THREE.MeshPhysicalMaterial({ color: 0x0f172a, roughness: 0.25, clearcoat: 0.6 });
+    const tongueMat = new THREE.MeshPhysicalMaterial({ color: 0xf43f5e, roughness: 0.32, clearcoat: 0.45 });
+    const salivaMat = new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85, roughness: 0.1, clearcoat: 0.9 });
+
+    // Torse assis anatomique (inspiré de la planche de référence)
+    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.76, 26, 22), blackSaddle);
+    torso.scale.set(0.85, 1.18, 1.15);
+    torso.rotation.x = -0.38;
+    torso.position.set(0, 0.82, -0.22);
+    registerInteractive(torso, "pavlov_dog");
+    root.add(torso);
+
+    const chest = new THREE.Mesh(new THREE.SphereGeometry(0.58, 22, 18), whiteChest);
+    chest.scale.set(0.84, 1.15, 0.85);
+    chest.position.set(0, 0.88, 0.24);
+    registerInteractive(chest, "pavlov_dog");
+    root.add(chest);
+
+    // Pattes antérieures dressées et postérieures repliées
+    [-0.32, 0.32].forEach(lx => {
+      const frontLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 1.05, 16), brownFur);
+      frontLeg.position.set(lx, 0.52, 0.34);
+      root.add(frontLeg);
+
+      const frontPaw = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), whiteChest);
+      frontPaw.scale.set(1.0, 0.65, 1.35);
+      frontPaw.position.set(lx, 0.06, 0.42);
+      root.add(frontPaw);
+
+      const hindHaunch = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 16), brownFur);
+      hindHaunch.scale.set(0.75, 1.1, 1.25);
+      hindHaunch.position.set(lx * 1.25, 0.42, -0.58);
+      root.add(hindHaunch);
+
+      const hindPaw = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), whiteChest);
+      hindPaw.scale.set(1.0, 0.65, 1.45);
+      hindPaw.position.set(lx * 1.25, 0.06, -0.22);
+      root.add(hindPaw);
+    });
+
+    // Queue mobile
+    const tailPivot = new THREE.Group();
+    tailPivot.position.set(0, 0.45, -0.92);
+    const tailMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.72, 12), brownFur);
+    tailMesh.rotation.x = -0.68;
+    tailMesh.position.set(0, 0.26, -0.22);
+    tailPivot.add(tailMesh);
+    root.add(tailPivot);
+
+    // Tête articulée expressive
+    const headPivot = new THREE.Group();
+    headPivot.position.set(0, 1.54, 0.42);
+
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.46, 24, 20), brownFur);
+    cranium.scale.set(0.95, 0.96, 1.08);
+    registerInteractive(cranium, "pavlov_dog");
+    headPivot.add(cranium);
+
+    const upperMuzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.27, 0.48, 18), brownFur);
+    upperMuzzle.rotation.x = Math.PI / 2;
+    upperMuzzle.position.set(0, -0.06, 0.46);
+    registerInteractive(upperMuzzle, "pavlov_dog");
+    headPivot.add(upperMuzzle);
+
+    const noseTip = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 12), noseMat);
+    noseTip.scale.set(1.15, 0.85, 0.9);
+    noseTip.position.set(0, -0.01, 0.70);
+    headPivot.add(noseTip);
+
+    // Yeux expressifs
+    [-0.22, 0.22].forEach(ex => {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 12), noseMat);
+      eye.position.set(ex, 0.10, 0.36);
+      headPivot.add(eye);
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), whiteChest);
+      glint.position.set(ex + 0.02, 0.12, 0.42);
+      headPivot.add(glint);
+    });
+
+    // Oreilles tombantes de Beagle articulées
+    const earL = new THREE.Group();
+    earL.position.set(-0.42, 0.14, 0.02);
+    const earMeshL = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 14), brownFur);
+    earMeshL.scale.set(0.32, 1.55, 0.88);
+    earMeshL.position.set(-0.04, -0.28, 0.04);
+    earL.add(earMeshL);
+    headPivot.add(earL);
+
+    const earR = new THREE.Group();
+    earR.position.set(0.42, 0.14, 0.02);
+    const earMeshR = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 14), brownFur);
+    earMeshR.scale.set(0.32, 1.55, 0.88);
+    earMeshR.position.set(0.04, -0.28, 0.04);
+    earR.add(earMeshR);
+    headPivot.add(earR);
+
+    // Mâchoire inférieure articulée & Langue rosée
+    const jawPivot = new THREE.Group();
+    jawPivot.position.set(0, -0.15, 0.24);
+    const lowerJaw = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.21, 0.42, 14), whiteChest);
+    lowerJaw.rotation.x = Math.PI / 2;
+    lowerJaw.position.set(0, -0.02, 0.20);
+    jawPivot.add(lowerJaw);
+
+    const tongueMesh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.035, 0.34), tongueMat);
+    tongueMesh.position.set(0, 0.03, 0.26);
+    tongueMesh.rotation.x = 0.25;
+    jawPivot.add(tongueMesh);
+
+    headPivot.add(jawPivot);
+    root.add(headPivot);
+
+    // Gouttelettes de salive physiologiques sous le museau
+    const drops = [];
+    for (let d = 0; d < 5; d++) {
+      const drop = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 10), salivaMat);
+      drop.scale.set(0.8, 1.45, 0.8);
+      drop.visible = false;
+      root.add(drop);
+      drops.push(drop);
+    }
+
+    return { root, headPivot, jawPivot, tongueMesh, earL, earR, tailPivot, drops };
+  }
+
+  function createPavlovBellActor() {
+    const bellGroup = new THREE.Group();
+    const goldMat = new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, metalness: 0.65, roughness: 0.24, clearcoat: 0.4 });
+    const woodMat = new THREE.MeshPhysicalMaterial({ color: 0x78350f, roughness: 0.55 });
+
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.42, 14), woodMat);
+    handle.position.y = 0.34;
+    registerInteractive(handle, "pavlov_bell");
+    bellGroup.add(handle);
+
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.34, 0.38, 22), goldMat);
+    body.position.y = 0.04;
+    registerInteractive(body, "pavlov_bell");
+    bellGroup.add(body);
+
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.04, 12, 24), goldMat);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = -0.15;
+    registerInteractive(rim, "pavlov_bell");
+    bellGroup.add(rim);
+
+    const clapper = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 10), goldMat);
+    clapper.position.y = -0.18;
+    bellGroup.add(clapper);
+
+    // Ondes sonores 3D concentriques
+    const waves = new THREE.Group();
+    for (let w = 0; w < 2; w++) {
+      const arc = new THREE.Mesh(
+        new THREE.TorusGeometry(0.48 + w * 0.16, 0.018, 8, 24, Math.PI * 0.65),
+        new THREE.MeshBasicMaterial({ color: 0xea580c })
+      );
+      arc.rotation.z = Math.PI * 0.68;
+      waves.add(arc);
+    }
+    waves.visible = false;
+    bellGroup.add(waves);
+
+    return { bellGroup, clapper, waves };
+  }
+
+  function createPavlovBowlActor() {
+    const bowlGroup = new THREE.Group();
+    const bowlMat = new THREE.MeshPhysicalMaterial({ color: 0x0284c7, roughness: 0.3, clearcoat: 0.5 });
+    const kibbleMat = new THREE.MeshPhysicalMaterial({ color: 0x92400e, roughness: 0.75 });
+
+    const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.54, 0.22, 24), bowlMat);
+    dish.position.y = 0.11;
+    registerInteractive(dish, "pavlov_food");
+    bowlGroup.add(dish);
+
+    const foodMound = new THREE.Mesh(new THREE.SphereGeometry(0.40, 20, 14), kibbleMat);
+    foodMound.scale.set(1.0, 0.38, 1.0);
+    foodMound.position.y = 0.21;
+    registerInteractive(foodMound, "pavlov_food");
+    bowlGroup.add(foodMound);
+
+    return bowlGroup;
+  }
+
+  function buildPavlovLabModels() {
+    pavlovWorldGroup = new THREE.Group();
+    pavlovWorldGroup.visible = false;
+    scene3D.add(pavlovWorldGroup);
+
+    // Sol de laboratoire sobre
+    const labFloor = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.5, 3.6, 0.12, 40),
+      new THREE.MeshPhysicalMaterial({ color: 0xe2e8f0, roughness: 0.65 })
+    );
+    labFloor.position.y = -0.06;
+    pavlovWorldGroup.add(labFloor);
+
+    const dogBuilt = createPavlovDogActor();
+    dogRootGroup = dogBuilt.root;
+    dogRootGroup.position.set(-0.75, 0, 0);
+    dogRootGroup.rotation.y = Math.PI / 2;
+    dogHeadPivot = dogBuilt.headPivot;
+    dogJawPivot = dogBuilt.jawPivot;
+    dogTongueMesh = dogBuilt.tongueMesh;
+    dogEarLeft = dogBuilt.earL;
+    dogEarRight = dogBuilt.earR;
+    dogTailPivot = dogBuilt.tailPivot;
+    salivaDrops = dogBuilt.drops;
+    pavlovWorldGroup.add(dogRootGroup);
+
+    const bellBuilt = createPavlovBellActor();
+    pavlovBellGroup = bellBuilt.bellGroup;
+    pavlovBellGroup.position.set(1.35, 1.55, 0);
+    bellClapperMesh = bellBuilt.clapper;
+    soundWavesGroup = bellBuilt.waves;
+    pavlovWorldGroup.add(pavlovBellGroup);
+
+    pavlovBowlGroup = createPavlovBowlActor();
+    pavlovBowlGroup.position.set(1.15, 0, 0);
+    pavlovWorldGroup.add(pavlovBowlGroup);
+  }
+
+  // --- SCÈNE 7 : COMPARAISON CÔTE À CÔTE AVANT / APRÈS CONDITIONNEMENT ---
+  function buildPavlovCompareSplitModels() {
+    // Groupe A (Avant conditionnement - à gauche)
+    pavlovCompareBeforeGroup = new THREE.Group();
+    pavlovCompareBeforeGroup.visible = false;
+    pavlovCompareBeforeGroup.position.set(-2.35, 0, 0);
+    pavlovCompareBeforeGroup.scale.setScalar(0.74);
+
+    const floorA = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 0.1, 32), new THREE.MeshPhysicalMaterial({ color: 0xe2e8f0 }));
+    floorA.position.y = -0.05;
+    pavlovCompareBeforeGroup.add(floorA);
+
+    const dogA = createPavlovDogActor();
+    dogA.root.position.set(-0.65, 0, 0);
+    dogA.root.rotation.y = Math.PI / 2;
+    beforeEarL = dogA.earL;
+    beforeEarR = dogA.earR;
+    pavlovCompareBeforeGroup.add(dogA.root);
+
+    const bellA = createPavlovBellActor();
+    beforeBellGroup = bellA.bellGroup;
+    beforeBellGroup.position.set(1.25, 1.48, 0);
+    beforeSoundWaves = bellA.waves;
+    pavlovCompareBeforeGroup.add(beforeBellGroup);
+    scene3D.add(pavlovCompareBeforeGroup);
+
+    // Groupe B (Après conditionnement - à droite)
+    pavlovCompareAfterGroup = new THREE.Group();
+    pavlovCompareAfterGroup.visible = false;
+    pavlovCompareAfterGroup.position.set(2.35, 0, 0);
+    pavlovCompareAfterGroup.scale.setScalar(0.74);
+
+    const floorB = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 0.1, 32), new THREE.MeshPhysicalMaterial({ color: 0xfef3c7 }));
+    floorB.position.y = -0.05;
+    pavlovCompareAfterGroup.add(floorB);
+
+    const dogB = createPavlovDogActor();
+    dogB.root.position.set(-0.65, 0, 0);
+    dogB.root.rotation.y = Math.PI / 2;
+    afterEarL = dogB.earL;
+    afterEarR = dogB.earR;
+    afterSalivaDrops = dogB.drops;
+    pavlovCompareAfterGroup.add(dogB.root);
+
+    const bellB = createPavlovBellActor();
+    afterBellGroup = bellB.bellGroup;
+    afterBellGroup.position.set(1.25, 1.48, 0);
+    afterSoundWaves = bellB.waves;
+    pavlovCompareAfterGroup.add(afterBellGroup);
+    scene3D.add(pavlovCompareAfterGroup);
+  }
+
+  // =========================================================================
+  // 7. LOGIQUE DES EXPÉRIENCES INTERACTIVES (EXPÉRIENCE 1 & EXPÉRIENCE 2)
+  // =========================================================================
+  function triggerInnateReflex(type) {
+    playClick();
+    state.innateType = type;
+    state.innateAnimActive = true;
+    state.innatePhase = 0.01;
+    state.simPaused = false;
+
+    handModelGroup.visible = (type === "hand");
+    eyeModelGroup.visible = (type === "blink");
+    kneeModelGroup.visible = (type === "patellar");
+
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  function runPavlovProtocol(protocol, trialsCount = 1) {
+    state.simPaused = false;
+    state.pavlovMode = protocol;
+    state.pavlovAnimActive = true;
+    state.pavlovPhase = 0.01;
+    state.pavlovCurrentTrial = 1;
+    state.pavlovTargetTrials = trialsCount;
+
+    if (protocol === "food_only") {
+      state.pavlovFoodVisible = true;
+      state.pavlovBellRinging = false;
+      state.pavlovSalivating = true;
+      playSuccess();
+      logPavlovTrial("Nourriture seule (SI)", "Présente", "Salivation immédiate (RI)");
+    } else if (protocol === "bell_before") {
+      state.pavlovConditionedLevel = 0;
+      state.pavlovFoodVisible = false;
+      state.pavlovBellRinging = true;
+      state.pavlovSalivating = false;
+      playPavlovBellSound();
+      logPavlovTrial("Cloche seule avant (SN)", "Absente", "Pas de salivation (Orientation auditive)");
+    } else if (protocol === "pairing") {
+      state.pavlovFoodVisible = true;
+      state.pavlovBellRinging = true;
+      state.pavlovSalivating = true;
+      playPavlovBellSound();
+    } else if (protocol === "bell_after") {
+      if (state.pavlovConditionedLevel < 0.6) state.pavlovConditionedLevel = 1.0;
+      state.pavlovFoodVisible = false;
+      state.pavlovBellRinging = true;
+      state.pavlovSalivating = true;
+      playPavlovBellSound();
+      logPavlovTrial("Cloche seule après (SC)", "Absente", "Salivation conditionnelle (RC) !");
+    } else if (protocol === "extinction_step") {
+      state.pavlovFoodVisible = false;
+      state.pavlovBellRinging = true;
+      playPavlovBellSound();
+      state.pavlovConditionedLevel = Math.max(0, state.pavlovConditionedLevel - 0.34);
+      state.pavlovSalivating = state.pavlovConditionedLevel > 0.25;
+      logPavlovTrial("Cloche seule sans renforcement", "Absente", state.pavlovSalivating ? `Salivation affaiblie (${Math.round(state.pavlovConditionedLevel * 100)}%)` : "Extinction de la réponse conditionnelle");
+    }
+
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  function logPavlovTrial(stimulus, food, response) {
+    state.pavlovLog.unshift({
+      num: state.pavlovLog.length + 1,
+      stimulus,
+      food,
+      response
+    });
+    if (state.pavlovLog.length > 6) state.pavlovLog.pop();
+  }
+
+  function resetPavlovLab() {
+    playClick();
+    state.pavlovAnimActive = false;
+    state.pavlovPhase = 0;
+    state.pavlovTrialsCompleted = 0;
+    state.pavlovConditionedLevel = 0;
+    state.pavlovBellRinging = false;
+    state.pavlovSalivating = false;
+    state.pavlovLog = [];
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  function toggleSimPause() {
+    playClick();
+    state.simPaused = !state.simPaused;
+    document.getElementById("btn-sim-pause").textContent = state.simPaused ? "▶" : "⏸";
+  }
+
+  function toggleSimSlow() {
+    playClick();
+    state.simSlow = !state.simSlow;
+    const btn = document.getElementById("btn-sim-slow");
+    btn.textContent = state.simSlow ? "🐢 0.35×" : "🐢 1×";
+    btn.classList.toggle("pan-active", state.simSlow);
+  }
+
+  function replayCurrentAnimation() {
+    playClick();
+    state.simPaused = false;
+    document.getElementById("btn-sim-pause").textContent = "⏸";
+    const s = state.currentScene;
+    if (s === 0 || s === 1) {
+      triggerInnateReflex(state.innateType);
+    } else if (s === 2) {
+      runPavlovProtocol("food_only");
+    } else if (s === 3) {
+      runPavlovProtocol("bell_before");
+    } else if (s === 4) {
+      runPavlovProtocol("pairing", state.pavlovTargetTrials);
+    } else if (s === 5) {
+      runPavlovProtocol("bell_after");
+    } else if (s === 6) {
+      state.pavlovAnimActive = true;
+      state.pavlovPhase = 0.01;
+      playPavlovBellSound();
+    }
+  }
+
+  // =========================================================================
+  // 8. CAMÉRA, VUES PRÉDÉFINIES & CONTRÔLES SOURIS/TACTILE
+  // =========================================================================
+  function setCameraPreset(preset) {
+    playClick();
+    state.activeViewPreset = preset;
+    document.querySelectorAll(".view-chip").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.view === preset);
+    });
+    state.targetPanOffset.set(0, 0.35, 0);
+
+    if (preset === "threequarter") {
+      state.targetCamYaw = -0.38;
+      state.targetCamPitch = 0.28;
+      state.targetCamDist = 6.2;
+    } else if (preset === "profile") {
+      state.targetCamYaw = 0;
+      state.targetCamPitch = 0.14;
+      state.targetCamDist = 6.0;
+    } else if (preset === "closeup") {
+      state.targetCamYaw = 0.15;
+      state.targetCamPitch = 0.20;
+      state.targetCamDist = 4.2;
+      state.targetPanOffset.set(0.2, 0.9, 0.3);
+    } else if (preset === "top") {
+      state.targetCamYaw = 0;
+      state.targetCamPitch = 1.25;
+      state.targetCamDist = 6.6;
+    }
+  }
+
+  function toggleLabels() {
+    playClick();
+    state.showLabels = !state.showLabels;
+    document.getElementById("btn-labels-toggle").classList.toggle("pan-active", !state.showLabels);
+    if (!state.showLabels) {
+      const ov = document.getElementById("overlay-layer");
+      if (ov && state.currentScene !== 8) ov.innerHTML = "";
+    }
+  }
+
+  function togglePanMode() {
+    playClick();
+    state.panMode = !state.panMode;
+    document.getElementById("btn-pan-mode").classList.toggle("pan-active", state.panMode);
+  }
+
+  function applySvgZoom() {
+    const overlay = document.getElementById("overlay-layer");
+    if (!overlay || state.currentScene !== 8) return;
+    const inner = overlay.firstElementChild;
+    if (inner) {
+      inner.style.transformOrigin = "top left";
+      inner.style.transform = `scale(${state.svgZoom.toFixed(2)})`;
+      inner.style.width = `${(100 * state.svgZoom).toFixed(0)}%`;
+    }
+  }
+
+  function zoomCamera(delta) {
+    playClick();
+    if (state.currentScene === 8) {
+      const step = delta < 0 ? 0.25 : -0.25;
+      state.svgZoom = Math.max(1.0, Math.min(2.4, state.svgZoom + step));
+      applySvgZoom();
+      return;
+    }
+    state.targetCamDist = Math.max(3.0, Math.min(11.5, state.targetCamDist + delta));
+  }
+
+  function resetCamera() {
+    playClick();
+    if (state.currentScene === 8) {
+      state.svgZoom = 1.0;
+      applySvgZoom();
+      return;
+    }
+    if (state.currentScene === 6) {
+      state.targetPanOffset.set(0, 0.65, 0);
+      state.targetCamYaw = 0;
+      state.targetCamPitch = 0.14;
+      state.targetCamDist = 8.4;
+      return;
+    }
+    setCameraPreset("threequarter");
+  }
+
+  function selectStructure(key) {
+    if (!key) return;
+    playClick();
+    state.selectedStructure = (state.selectedStructure === key) ? null : key;
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  function setupPointerControls(host) {
+    let pinchDist = 0;
+
+    host.addEventListener("contextmenu", e => e.preventDefault());
+
+    host.addEventListener("pointerdown", e => {
+      state.isDragging = true;
+      state.isRightDrag = (e.button === 2);
+      state.prevX = e.clientX;
+      state.prevY = e.clientY;
+      state.downX = e.clientX;
+      state.downY = e.clientY;
+    });
+
+    window.addEventListener("pointermove", e => {
+      if (!state.isDragging) return;
+      const dx = e.clientX - state.prevX;
+      const dy = e.clientY - state.prevY;
+      state.prevX = e.clientX;
+      state.prevY = e.clientY;
+
+      if (state.panMode || state.isRightDrag) {
+        state.targetPanOffset.x = Math.max(-3.0, Math.min(3.0, state.targetPanOffset.x - dx * 0.006));
+        state.targetPanOffset.y = Math.max(-2.0, Math.min(2.0, state.targetPanOffset.y + dy * 0.006));
+      } else {
+        state.targetCamYaw -= dx * 0.009;
+        state.targetCamPitch = Math.max(-1.42, Math.min(1.42, state.targetCamPitch + dy * 0.008));
+      }
+    });
+
+    window.addEventListener("pointerup", e => {
+      if (!state.isDragging) return;
+      const moved = Math.hypot(e.clientX - state.downX, e.clientY - state.downY);
+      state.isDragging = false;
+      state.isRightDrag = false;
+
+      if (moved < 6 && state.currentScene !== 8) {
+        const rect = host.getBoundingClientRect();
+        pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera3D);
+        const visibleTargets = interactiveMeshes.filter(m => {
+          let obj = m;
+          while (obj) {
+            if (obj.visible === false) return false;
+            obj = obj.parent;
+          }
+          return true;
+        });
+        const hits = raycaster.intersectObjects(visibleTargets, false);
+        if (hits.length > 0 && hits[0].object.userData.structureKey) {
+          selectStructure(hits[0].object.userData.structureKey);
+        }
+      }
+    });
+
+    host.addEventListener("wheel", e => {
+      e.preventDefault();
+      state.targetCamDist = Math.max(3.0, Math.min(11.5, state.targetCamDist + e.deltaY * 0.004));
+    }, { passive: false });
+
+    host.addEventListener("touchstart", e => {
+      if (e.touches.length === 2) {
+        pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      }
+    }, { passive: true });
+
+    host.addEventListener("touchmove", e => {
+      if (e.touches.length === 2 && pinchDist > 0) {
+        e.preventDefault();
+        const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        state.targetCamDist = Math.max(3.0, Math.min(11.5, state.targetCamDist + (pinchDist - nd) * 0.016));
+        pinchDist = nd;
+      }
+    }, { passive: false });
+  }
+
+  function handleResize() {
+    const host = document.getElementById("webgl-canvas-host");
+    if (!host || !renderer3D || !camera3D) return;
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    if (w > 0 && h > 0) {
+      camera3D.aspect = w / h;
+      camera3D.updateProjectionMatrix();
+      renderer3D.setSize(w, h);
+    }
+  }
+
+  // =========================================================================
+  // 9. PROJECTION DES ÉTIQUETTES 3D & SCHÉMA SYNTHÈSE (SCÈNE 9)
+  // =========================================================================
+  function projectVec3(vec3) {
+    const v = vec3.clone().project(camera3D);
+    const host = document.getElementById("webgl-canvas-host");
+    return {
+      x: (v.x * 0.5 + 0.5) * host.clientWidth,
+      y: (-v.y * 0.5 + 0.5) * host.clientHeight,
+      visible: v.z < 1
+    };
+  }
+
+  function update3DLabels() {
+    const overlay = document.getElementById("overlay-layer");
+    const host = document.getElementById("webgl-canvas-host");
+    const s = state.currentScene;
+    if (!overlay || !host || s === 8 || s === 6) return;
+
+    if (!state.showLabels) {
+      overlay.innerHTML = "";
+      return;
+    }
+
+    const w = host.clientWidth || 360;
+    const h = host.clientHeight || 380;
+    const items = [];
+
+    if (s === 0 || (s === 1 && state.innateType === "hand")) {
+      items.push({ key: "spinal_center", pos: new THREE.Vector3(-1.85, 1.15, -0.4), dx: -70, dy: -16, cls: "blue", txt: "🧠 Moelle épinière" });
+      items.push({ key: "arm_muscles", pos: new THREE.Vector3(-1.15, 0.35, 0), dx: -68, dy: 14, cls: "pink", txt: "💪 Muscles fléchisseurs" });
+      items.push({ key: "hand_receptors", pos: new THREE.Vector3(0.75, -0.45, 0), dx: 64, dy: -22, cls: "amber", txt: "🖐️ Récepteurs cutanés" });
+    } else if (s === 1 && state.innateType === "blink") {
+      items.push({ key: "spinal_center", pos: new THREE.Vector3(0, 0.85, 0.4), dx: 0, dy: -24, cls: "purple", txt: "👁️ Paupière (Centre encéphalique)" });
+    } else if (s === 1 && state.innateType === "patellar") {
+      items.push({ key: "spinal_center", pos: new THREE.Vector3(0.12, 0.52, 0), dx: 68, dy: -22, cls: "blue", txt: "🦵 Tendon rotulien (Moelle)" });
+    } else if (s >= 2 && s <= 5 || s === 7) {
+      items.push({ key: "pavlov_dog", pos: new THREE.Vector3(-0.75, 1.65, 0), dx: -68, dy: -18, cls: "blue", txt: "🐕 Chien (Réponse)" });
+      items.push({ key: "pavlov_bell", pos: new THREE.Vector3(1.35, 1.65, 0), dx: 68, dy: -18, cls: "amber", txt: state.pavlovConditionedLevel >= 0.6 ? "🔔 Cloche (SC)" : "🔔 Cloche (SN)" });
+      if (pavlovBowlGroup.visible) {
+        items.push({ key: "pavlov_food", pos: new THREE.Vector3(1.15, 0.22, 0), dx: 74, dy: 16, cls: "green", txt: "🥣 Nourriture (SI)" });
+      }
+    }
+
+    let svgLines = "";
+    let tagsHtml = "";
+    items.forEach(it => {
+      const p = projectVec3(it.pos);
+      if (!p.visible) return;
+      const lx = Math.max(64, Math.min(w - 64, p.x + it.dx));
+      const ly = Math.max(44, Math.min(h - 76, p.y + it.dy));
+      const isAct = (state.selectedStructure === it.key);
+      svgLines += `<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#0f293a" stroke-width="1.5" stroke-dasharray="3 2"/>`;
+      tagsHtml += `<div class="tag-3d ${it.cls} ${isAct ? 'active-tag' : ''}" style="left:${lx.toFixed(1)}px; top:${ly.toFixed(1)}px;" onclick="selectStructure('${it.key}')">${it.txt}</div>`;
+    });
+
+    overlay.innerHTML = `<svg class="tag-leader-svg">${svgLines}</svg>${tagsHtml}`;
+  }
+
+  function renderSynthesisOverlay() {
+    const overlay = document.getElementById("overlay-layer");
+    overlay.classList.add("interactive");
+    overlay.innerHTML = `
+      <svg viewBox="0 0 760 340" style="width:100%; height:auto; background:#ffffff; border-radius:10px; border:1px solid #cbd5e1;">
+        <rect x="14" y="10" width="732" height="36" rx="9" fill="#0f293a"/>
+        <text x="380" y="33" text-anchor="middle" font-size="13.5" font-weight="900" fill="#ffffff">SYNTHÈSE — EXPÉRIENCE DE PAVLOV &amp; COMPARAISON DES RÉFLEXES</text>
+
+        <!-- Étapes de Pavlov -->
+        <rect x="16" y="58" width="174" height="150" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8"/>
+        <text x="103" y="78" text-anchor="middle" font-size="11" font-weight="900" fill="#14532d">1. AVANT (Nourriture)</text>
+        <text x="103" y="102" text-anchor="middle" font-size="10.2" font-weight="800" fill="#0f172a">Nourriture = SI</text>
+        <text x="103" y="122" text-anchor="middle" font-size="11" font-weight="900" fill="#16a34a">➔ Salivation (RI)</text>
+        <text x="103" y="148" text-anchor="middle" font-size="9.5" font-weight="700" fill="#334155">Réaction innée naturelle</text>
+
+        <rect x="200" y="58" width="174" height="150" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.8"/>
+        <text x="287" y="78" text-anchor="middle" font-size="11" font-weight="900" fill="#334155">2. AVANT (Cloche seule)</text>
+        <text x="287" y="102" text-anchor="middle" font-size="10.2" font-weight="800" fill="#0f172a">Cloche seule = SN</text>
+        <text x="287" y="122" text-anchor="middle" font-size="11" font-weight="900" fill="#dc2626">➔ Pas de salivation</text>
+        <text x="287" y="148" text-anchor="middle" font-size="9.5" font-weight="700" fill="#334155">Simple orientation auditive</text>
+
+        <rect x="384" y="58" width="174" height="150" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+        <text x="471" y="78" text-anchor="middle" font-size="11" font-weight="900" fill="#92400e">3. CONDITIONNEMENT</text>
+        <text x="471" y="102" text-anchor="middle" font-size="10.2" font-weight="800" fill="#0f172a">Cloche + Nourriture</text>
+        <text x="471" y="122" text-anchor="middle" font-size="11" font-weight="900" fill="#d97706">➔ Associations répétées</text>
+        <text x="471" y="148" text-anchor="middle" font-size="9.5" font-weight="700" fill="#334155">Apprentissage associatif</text>
+
+        <rect x="568" y="58" width="176" height="150" rx="10" fill="#fdf2f8" stroke="#be185d" stroke-width="2"/>
+        <text x="656" y="78" text-anchor="middle" font-size="11" font-weight="900" fill="#9d174d">4. APRÈS (Cloche seule)</text>
+        <text x="656" y="102" text-anchor="middle" font-size="10.2" font-weight="800" fill="#0f172a">Cloche seule = SC</text>
+        <text x="656" y="122" text-anchor="middle" font-size="11" font-weight="900" fill="#be185d">➔ Salivation (RC) !</text>
+        <text x="656" y="148" text-anchor="middle" font-size="9.5" font-weight="700" fill="#334155">Sans aucune nourriture</text>
+
+        <!-- Encadré notions -->
+        <rect x="16" y="220" width="728" height="108" rx="12" fill="#f0f9ff" stroke="#0284c7" stroke-width="2"/>
+        <text x="380" y="243" text-anchor="middle" font-size="12" font-weight="900" fill="#0369a1">NOTIONS FONDAMENTALES À RETENIR</text>
+        <text x="380" y="265" text-anchor="middle" font-size="10.8" font-weight="800" fill="#0f172a">• Réflexe : réponse automatique et involontaire de l'organisme à un stimulus.</text>
+        <text x="380" y="286" text-anchor="middle" font-size="10.8" font-weight="800" fill="#14532d">• Réflexe inné : présent sans apprentissage préalable de cette réponse (ex. retrait de la main, rotulien, clignement).</text>
+        <text x="380" y="307" text-anchor="middle" font-size="10.8" font-weight="800" fill="#9d174d">• Réflexe conditionnel : acquis individuellement par apprentissage associatif (ex. salivation au son de la cloche).</text>
+      </svg>
+    `;
+  }
+
+  // =========================================================================
+  // 10. BOUCLE D'ANIMATION 3D PRINCIPALE
+  // =========================================================================
+  let lastTs = 0, simTime = 0;
+
+  function animateLoop(ts) {
+    if (!lastTs) lastTs = ts;
+    const rawDt = Math.min(0.08, (ts - lastTs) / 1000);
+    lastTs = ts;
+    const speedFactor = state.simPaused ? 0 : (state.simSlow ? 0.35 : 1.0);
+    const dt = rawDt * speedFactor;
+    simTime += dt;
+
+    const s = state.currentScene;
+
+    // Lecture automatique des scènes
+    if (state.autoPlay && !state.simPaused) {
+      state.sceneElapsed += rawDt;
+      if (state.sceneElapsed >= SCENES[s].durationSec) {
+        if (s < SCENES.length - 1) goToScene(s + 1, true);
+        else {
+          state.autoPlay = false;
+          document.getElementById("btn-auto").textContent = "▶ Auto";
+          document.getElementById("btn-auto").classList.remove("active");
+        }
+      }
+    }
+
+    // Interpolation caméra
+    state.camYaw += (state.targetCamYaw - state.camYaw) * 0.12;
+    state.camPitch += (state.targetCamPitch - state.camPitch) * 0.12;
+    state.camDist += (state.targetCamDist - state.camDist) * 0.12;
+    state.panOffset.lerp(state.targetPanOffset, 0.14);
+
+    camera3D.position.x = state.panOffset.x + Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+    camera3D.position.y = state.panOffset.y + Math.sin(state.camPitch) * state.camDist + 0.1;
+    camera3D.position.z = state.panOffset.z + Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+    camera3D.lookAt(state.panOffset);
+
+    const hud = document.getElementById("live-hud");
+
+    // --- ANIMATION EXPÉRIENCE 1 : RÉFLEXES INNÉS (SCÈNES 0 & 1) ---
+    if (s === 0 || s === 1) {
+      innateWorldGroup.visible = true;
+      pavlovWorldGroup.visible = false;
+      pavlovCompareBeforeGroup.visible = false;
+      pavlovCompareAfterGroup.visible = false;
+
+      if (state.innateAnimActive) {
+        state.innatePhase += dt * 0.55;
+        if (state.innatePhase >= 1.45) {
+          state.innateAnimActive = false;
+          state.innatePhase = 0;
+        }
+      }
+
+      const p = state.innatePhase;
+      if (state.innateType === "hand") {
+        let approach = 0;
+        let withdraw = 0;
+        if (state.innateAnimActive) {
+          if (p < 0.35) {
+            approach = p / 0.35;
+            hud.style.display = "block";
+            hud.innerHTML = `<strong>Étape 1 : Approche de la main vers la source chaude simulée</strong>Stimulation thermique des récepteurs cutanés de la main.`;
+          } else if (p < 0.60) {
+            approach = 1;
+            const t = (p - 0.35) / 0.25;
+            handImpulseSphere.visible = true;
+            handImpulseSphere.position.set(1.1 - t * 2.9, -0.3 + t * 1.45, 0);
+            hud.style.display = "block";
+            hud.innerHTML = `<strong>Étape 2 : Propagation du message nerveux sensitif ➔ Moelle épinière</strong>Transmission rapide vers le centre nerveux médullaire.`;
+          } else if (p < 1.15) {
+            handImpulseSphere.visible = false;
+            withdraw = Math.min(1, (p - 0.60) / 0.22);
+            hud.style.display = "block";
+            hud.innerHTML = `<strong>Étape 3 : Contraction des muscles fléchisseurs et retrait involontaire !</strong>Réponse automatique, immédiate et stéréotypée.`;
+          } else {
+            handImpulseSphere.visible = false;
+            withdraw = Math.max(0, 1 - (p - 1.15) / 0.30);
+            hud.style.display = "none";
+          }
+        } else {
+          handImpulseSphere.visible = false;
+          hud.style.display = "none";
+        }
+        armPivot.rotation.z = -0.25 * approach + 0.42 * withdraw;
+        forearmPivot.rotation.z = -0.18 * approach + 0.58 * withdraw;
+        handPivot.rotation.z = 0.28 * withdraw;
+      } else if (state.innateType === "blink") {
+        let lidAngle = 0;
+        if (state.innateAnimActive) {
+          airPuffGroup.visible = p < 0.4;
+          airPuffGroup.position.z = 1.85 - Math.min(0.4, p) * 1.8;
+          if (p >= 0.3 && p <= 0.9) {
+            lidAngle = Math.sin(((p - 0.3) / 0.6) * Math.PI) * 0.88;
+            hud.style.display = "block";
+            hud.innerHTML = `<strong>Réflexe palpebral : Fermeture involontaire des paupières</strong>Centre nerveux situé dans l'encéphale (tronc cérébral).`;
+          } else {
+            hud.style.display = "none";
+          }
+        } else {
+          airPuffGroup.visible = false;
+          hud.style.display = "none";
+        }
+        upperEyelidPivot.rotation.x = lidAngle;
+      } else if (state.innateType === "patellar") {
+        let hammerSwing = 0;
+        let legExt = 0;
+        if (state.innateAnimActive) {
+          if (p < 0.35) {
+            hammerSwing = Math.sin((p / 0.35) * Math.PI) * 0.72;
+            hud.style.display = "block";
+            hud.innerHTML = `<strong>Étape 1 : Percussion du tendon rotulien</strong>Étirement du muscle quadriceps et stimulation des fuseaux.`;
+          } else if (p < 1.1) {
+            legExt = Math.sin(((p - 0.35) / 0.75) * Math.PI) * 0.68;
+            hud.style.display = "block";
+            hud.innerHTML = `<strong>Étape 2 : Extension involontaire de la jambe (Réflexe rotulien)</strong>Centre nerveux médullaire (sans apprentissage préalable).`;
+          } else {
+            hud.style.display = "none";
+          }
+        } else {
+          hud.style.display = "none";
+        }
+        reflexHammerPivot.rotation.z = hammerSwing;
+        lowerLegPivot.rotation.z = legExt;
+      }
+    }
+
+    // --- ANIMATION EXPÉRIENCE 2 : LABORATOIRE DE PAVLOV (SCÈNES 2, 3, 4, 5, 7) ---
+    else if ((s >= 2 && s <= 5) || s === 7) {
+      innateWorldGroup.visible = false;
+      pavlovWorldGroup.visible = true;
+      pavlovCompareBeforeGroup.visible = false;
+      pavlovCompareAfterGroup.visible = false;
+
+      pavlovBowlGroup.visible = state.pavlovFoodVisible;
+
+      if (state.pavlovAnimActive) {
+        state.pavlovPhase += dt * 0.45;
+
+        if (state.pavlovMode === "pairing") {
+          if (state.pavlovPhase < 0.4) {
+            state.pavlovBellRinging = true;
+            state.pavlovFoodVisible = false;
+            state.pavlovSalivating = state.pavlovConditionedLevel > 0.5;
+            hud.style.display = "block";
+            hud.innerHTML = `<strong>Essai ${state.pavlovCurrentTrial}/${state.pavlovTargetTrials} — 1. La cloche retentit (SN)</strong>Association en cours avec la nourriture...`;
+          } else if (state.pavlovPhase < 1.05) {
+            state.pavlovBellRinging = true;
+            state.pavlovFoodVisible = true;
+            state.pavlovSalivating = true;
+            hud.style.display = "block";
+            hud.innerHTML = `<strong>Essai ${state.pavlovCurrentTrial}/${state.pavlovTargetTrials} — 2. Présentation de nourriture (SI) ➔ Salivation</strong>L'association répétée renforce le conditionnement (${Math.round(state.pavlovConditionedLevel * 100)}%).`;
+          } else {
+            state.pavlovTrialsCompleted++;
+            state.pavlovConditionedLevel = Math.min(1.0, state.pavlovConditionedLevel + 0.34);
+            logPavlovTrial(`Essai #${state.pavlovTrialsCompleted} : Cloche + Nourriture`, "Présente", `Salivation (Conditionnement : ${Math.round(state.pavlovConditionedLevel * 100)}%)`);
+            if (state.pavlovCurrentTrial < state.pavlovTargetTrials) {
+              state.pavlovCurrentTrial++;
+              state.pavlovPhase = 0.01;
+              playPavlovBellSound();
+            } else {
+              state.pavlovAnimActive = false;
+              state.pavlovBellRinging = false;
+              state.pavlovSalivating = false;
+              playSuccess();
+              if (state.activeTab === "learn") renderLearnCard();
+            }
+          }
+        } else {
+          hud.style.display = "block";
+          if (state.pavlovMode === "food_only") {
+            hud.innerHTML = `<strong>Nourriture seule (Stimulus inconditionnel)</strong>Perception de la gamelle ➔ Salivation immédiate (Réponse inconditionnelle).`;
+          } else if (state.pavlovMode === "bell_before") {
+            hud.innerHTML = `<strong>Cloche seule AVANT conditionnement (Stimulus neutre)</strong>Nourriture absente ➔ Oreilles dressées, <u>aucune salivation</u>.`;
+          } else if (state.pavlovMode === "bell_after") {
+            hud.innerHTML = `<strong>TEST DÉCISIF : Cloche seule APRÈS conditionnement (Stimulus conditionnel)</strong>Nourriture totalement absente ➔ <u>Le chien salive (Réponse conditionnelle)</u> !`;
+          } else if (state.pavlovMode === "extinction_step") {
+            hud.innerHTML = `<strong>Test d'extinction (Cloche seule sans nourriture)</strong>Niveau de réponse conditionnelle restant : ${Math.round(state.pavlovConditionedLevel * 100)}%.`;
+          }
+
+          if (state.pavlovPhase >= 1.35) {
+            state.pavlovAnimActive = false;
+            state.pavlovBellRinging = false;
+            state.pavlovSalivating = false;
+            hud.style.display = "none";
+          }
+        }
+      } else {
+        hud.style.display = "none";
+      }
+
+      if (state.pavlovBellRinging) {
+        pavlovBellGroup.rotation.z = Math.sin(simTime * 22) * 0.26;
+        bellClapperMesh.rotation.z = -Math.sin(simTime * 22) * 0.35;
+        soundWavesGroup.visible = true;
+        soundWavesGroup.scale.setScalar(0.95 + 0.12 * Math.sin(simTime * 16));
+      } else {
+        pavlovBellGroup.rotation.z *= 0.85;
+        soundWavesGroup.visible = false;
+      }
+
+      const earLift = state.pavlovBellRinging ? 0.38 : 0;
+      dogEarLeft.rotation.z += (-earLift - dogEarLeft.rotation.z) * 0.15;
+      dogEarRight.rotation.z += (earLift - dogEarRight.rotation.z) * 0.15;
+      dogTailPivot.rotation.z = Math.sin(simTime * (state.pavlovSalivating ? 9 : 2.5)) * 0.25;
+
+      const mouthOpen = state.pavlovSalivating ? 0.24 : 0.02;
+      dogJawPivot.rotation.x += (mouthOpen - dogJawPivot.rotation.x) * 0.15;
+      dogTongueMesh.visible = state.pavlovSalivating;
+
+      salivaDrops.forEach((drop, idx) => {
+        if (state.pavlovSalivating) {
+          drop.visible = true;
+          const cycle = (simTime * 1.4 + idx * 0.22) % 1;
+          drop.position.set(
+            (idx % 2 === 0 ? -0.04 : 0.04),
+            1.36 - cycle * 1.25,
+            0.96 + cycle * 0.12
+          );
+        } else {
+          drop.visible = false;
+        }
+      });
+    }
+
+    // --- SCÈNE 7 : COMPARAISON SIMULTANÉE AVANT / APRÈS CONDITIONNEMENT ---
+    else if (s === 6) {
+      innateWorldGroup.visible = false;
+      pavlovWorldGroup.visible = false;
+      hud.style.display = "none";
+
+      if (state.compareMode === "split") {
+        pavlovCompareBeforeGroup.visible = true;
+        pavlovCompareBeforeGroup.position.set(-2.35, 0, 0);
+        pavlovCompareBeforeGroup.scale.setScalar(0.74);
+
+        pavlovCompareAfterGroup.visible = true;
+        pavlovCompareAfterGroup.position.set(2.35, 0, 0);
+        pavlovCompareAfterGroup.scale.setScalar(0.74);
+      } else if (state.compareMode === "before") {
+        pavlovCompareBeforeGroup.visible = true;
+        pavlovCompareBeforeGroup.position.set(0, 0, 0);
+        pavlovCompareBeforeGroup.scale.setScalar(1.0);
+        pavlovCompareAfterGroup.visible = false;
+      } else {
+        pavlovCompareBeforeGroup.visible = false;
+        pavlovCompareAfterGroup.visible = true;
+        pavlovCompareAfterGroup.position.set(0, 0, 0);
+        pavlovCompareAfterGroup.scale.setScalar(1.0);
+      }
+
+      if (state.pavlovAnimActive) {
+        state.pavlovPhase += dt * 0.45;
+        if (state.pavlovPhase >= 1.45) {
+          state.pavlovAnimActive = false;
+          state.pavlovPhase = 0;
+        }
+      }
+
+      const ringNow = state.pavlovAnimActive;
+      [beforeBellGroup, afterBellGroup].forEach(b => {
+        b.rotation.z = ringNow ? Math.sin(simTime * 22) * 0.25 : 0;
+      });
+      beforeSoundWaves.visible = ringNow;
+      afterSoundWaves.visible = ringNow;
+
+      const earLift = ringNow ? 0.35 : 0;
+      beforeEarL.rotation.z = -earLift;
+      beforeEarR.rotation.z = earLift;
+      afterEarL.rotation.z = -earLift;
+      afterEarR.rotation.z = earLift;
+
+      afterSalivaDrops.forEach((drop, idx) => {
+        if (ringNow) {
+          drop.visible = true;
+          const cycle = (simTime * 1.4 + idx * 0.22) % 1;
+          drop.position.set((idx % 2 === 0 ? -0.04 : 0.04), 1.36 - cycle * 1.25, 0.96);
+        } else {
+          drop.visible = false;
+        }
+      });
+    }
+
+    update3DLabels();
+    renderer3D.render(scene3D, camera3D);
+    requestAnimationFrame(animateLoop);
+  }
+
+  // =========================================================================
+  // 11. PANNEAU APPRENDRE & LES 4 ACTIVITÉS DE DÉCOUVERTE
+  // =========================================================================
+  function renderLearnCard() {
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    const sel = state.selectedStructure;
+    let controlsHtml = "";
+
+    if (s === 0) {
+      controlsHtml = `
+        <div class="sim-panel">
+          <div class="sim-header">
+            <span>🧪 Expérience 1A : Stimulation thermique simulée (sans danger)</span>
+          </div>
+          <div class="ctrl-grid">
+            <button class="toggle-chip primary-act" onclick="triggerInnateReflex('hand')">🔥 Déclencher la stimulation</button>
+            <button class="toggle-chip" onclick="replayCurrentAnimation()">⏮ Rejouer la scène</button>
+          </div>
+          <div class="ctrl-grid" style="margin-top:6px;">
+            <button class="toggle-chip ${sel === 'hand_receptors' ? 'active' : ''}" onclick="selectStructure('hand_receptors')">🖐️ Récepteurs cutanés</button>
+            <button class="toggle-chip ${sel === 'sensory_nerve' ? 'active' : ''}" onclick="selectStructure('sensory_nerve')">⚡ Fibres sensitives</button>
+            <button class="toggle-chip ${sel === 'spinal_center' ? 'active' : ''}" onclick="selectStructure('spinal_center')">🧠 Centre médullaire</button>
+            <button class="toggle-chip ${sel === 'arm_muscles' ? 'active' : ''}" onclick="selectStructure('arm_muscles')">💪 Muscles fléchisseurs</button>
+          </div>
+        </div>
+      `;
+    } else if (s === 1) {
+      controlsHtml = `
+        <div class="sim-panel">
+          <div class="sim-header">
+            <span>🔬 Compare trois réflexes innés (clique pour déclencher)</span>
+          </div>
+          <div class="ctrl-grid-3">
+            <button class="toggle-chip ${state.innateType === 'hand' ? 'active' : ''}" onclick="triggerInnateReflex('hand')">🖐️ Retrait main<br><span style="font-size:0.68rem;">(Moelle épinière)</span></button>
+            <button class="toggle-chip ${state.innateType === 'blink' ? 'active' : ''}" onclick="triggerInnateReflex('blink')">👁️ Clignement œil<br><span style="font-size:0.68rem;">(Encéphale)</span></button>
+            <button class="toggle-chip ${state.innateType === 'patellar' ? 'active' : ''}" onclick="triggerInnateReflex('patellar')">🦵 Réflexe rotulien<br><span style="font-size:0.68rem;">(Moelle épinière)</span></button>
+          </div>
+        </div>
+      `;
+    } else if (s === 2) {
+      controlsHtml = `
+        <div class="sim-panel">
+          <div class="sim-header">
+            <span>🥣 Étape 1 de Pavlov : Présentation de la nourriture seule</span>
+          </div>
+          <div class="ctrl-grid">
+            <button class="toggle-chip primary-act" onclick="runPavlovProtocol('food_only')">🥣 Présenter la nourriture</button>
+            <button class="toggle-chip" onclick="replayCurrentAnimation()">⏮ Rejouer</button>
+          </div>
+          <table class="obs-table">
+            <tr><th>Stimulus présenté</th><td>Nourriture dans la gamelle (<strong>Stimulus inconditionnel</strong>)</td></tr>
+            <tr><th>Réaction observée</th><td>Salivation immédiate du chien (<strong>Réponse inconditionnelle</strong>)</td></tr>
+          </table>
+        </div>
+      `;
+    } else if (s === 3) {
+      controlsHtml = `
+        <div class="sim-panel">
+          <div class="sim-header">
+            <span>🔔 Étape 2 de Pavlov : Cloche seule AVANT conditionnement</span>
+          </div>
+          <div class="ctrl-grid">
+            <button class="toggle-chip primary-act" onclick="runPavlovProtocol('bell_before')">🔔 Faire sonner la cloche seule</button>
+            <button class="toggle-chip" onclick="replayCurrentAnimation()">⏮ Rejouer</button>
+          </div>
+          <table class="obs-table">
+            <tr><th>Stimulus présenté</th><td>Cloche seule (<strong>Stimulus neutre</strong> vis-à-vis de la salivation)</td></tr>
+            <tr><th>Nourriture</th><td><strong>Absente</strong></td></tr>
+            <tr><th>Réponse de salivation attendue</th><td><strong>Absente</strong> dans la simulation initiale (simple attention auditive)</td></tr>
+          </table>
+        </div>
+      `;
+    } else if (s === 4) {
+      const pct = Math.round(state.pavlovConditionedLevel * 100);
+      controlsHtml = `
+        <div class="sim-panel">
+          <div class="sim-header">
+            <span>🔄 Étape 3 : Associations répétées (Cloche ➔ Nourriture)</span>
+            <span>Essais : ${state.pavlovTrialsCompleted} • Acquis : ${pct}%</span>
+          </div>
+          <div style="height:8px; background:#e2e8f0; border-radius:6px; overflow:hidden; margin-bottom:8px;">
+            <div style="height:100%; width:${pct}%; background:linear-gradient(90deg, #0284c7, #16a34a); transition:width 0.3s;"></div>
+          </div>
+          <div class="ctrl-grid-3">
+            <button class="toggle-chip primary-act" onclick="runPavlovProtocol('pairing', 1)">▶ 1 essai associé</button>
+            <button class="toggle-chip primary-act" onclick="runPavlovProtocol('pairing', 3)">▶▶ 3 essais associés</button>
+            <button class="toggle-chip" onclick="resetPavlovLab()">↺ Réinitialiser</button>
+          </div>
+          ${state.pavlovLog.length > 0 ? `
+            <table class="obs-table">
+              <thead><tr><th>Essai</th><th>Protocole</th><th>Résultat simulé</th></tr></thead>
+              <tbody>
+                ${state.pavlovLog.slice(0, 3).map(r => `<tr><td>#${r.num}</td><td>${r.stimulus}</td><td>${r.response}</td></tr>`).join("")}
+              </tbody>
+            </table>
+          ` : ""}
+        </div>
+      `;
+    } else if (s === 5) {
+      controlsHtml = `
+        <div class="sim-panel">
+          <div class="sim-header">
+            <span>🏆 Étape 4 (Test décisif) : Cloche seule APRÈS conditionnement</span>
+          </div>
+          <div class="ctrl-grid">
+            <button class="toggle-chip primary-act" onclick="runPavlovProtocol('bell_after')">🔔 Faire retentir la cloche seule</button>
+            <button class="toggle-chip" onclick="replayCurrentAnimation()">⏮ Rejouer le test</button>
+          </div>
+          <table class="obs-table">
+            <thead><tr><th>Élément</th><th>Situation après conditionnement</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Stimulus présenté</strong></td><td>Cloche seule (devenue <strong>stimulus conditionnel</strong>)</td></tr>
+              <tr><td><strong>Nourriture</strong></td><td><strong>Absente</strong></td></tr>
+              <tr><td><strong>Réponse observée</strong></td><td><strong>Salivation</strong> malgré l'absence de nourriture</td></tr>
+              <tr><td><strong>Interprétation</strong></td><td><strong>Réponse conditionnelle</strong> acquise par apprentissage</td></tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+    } else if (s === 6) {
+      controlsHtml = `
+        <div class="sim-panel">
+          <div class="sim-header">
+            <span>⚖️ Comparaison décisive : Scène A (Avant) vs Scène B (Après)</span>
+          </div>
+          <div class="ctrl-grid-3">
+            <button class="toggle-chip ${state.compareMode === 'split' ? 'active' : ''}" onclick="state.compareMode='split'; playClick(); renderLearnCard();">◫ Côte à côte (A & B)</button>
+            <button class="toggle-chip ${state.compareMode === 'before' ? 'active' : ''}" onclick="state.compareMode='before'; playClick(); renderLearnCard();">Scène A (Avant)</button>
+            <button class="toggle-chip ${state.compareMode === 'after' ? 'active' : ''}" onclick="state.compareMode='after'; playClick(); renderLearnCard();">Scène B (Après)</button>
+          </div>
+          <button class="toggle-chip primary-act" style="width:100%; margin-top:6px;" onclick="replayCurrentAnimation()">🔔 Faire sonner la cloche simultanément dans A et B</button>
+
+          <div style="background:#fffbeb; border-left:4px solid #d97706; border-radius:8px; padding:9px 10px; margin-top:8px; font-size:0.81rem; color:#78350f;">
+            <strong>❓ Temps de réflexion :</strong> Pourquoi le chien salive-t-il lorsque la cloche retentit seule après les associations répétées (Scène B), alors qu'il ne présentait pas cette réponse dans les mêmes conditions avant l'apprentissage (Scène A) ?
+          </div>
+          <button class="toggle-chip ${state.revealCompareAnswer ? 'active' : 'warn'}" style="width:100%; margin-top:6px;" onclick="state.revealCompareAnswer=!state.revealCompareAnswer; playClick(); renderLearnCard();">
+            ${state.revealCompareAnswer ? '🙈 Masquer l\'explication' : '💡 J\'ai réfléchi : afficher l\'explication scientifique'}
+          </button>
+          ${state.revealCompareAnswer ? `
+            <div class="fb-box fb-ok">
+              ✅ <strong>Explication :</strong> Dans les deux scènes, la cloche retentit seule et aucune nourriture n'est présente. La différence provient uniquement de l'<strong>apprentissage associatif</strong> réalisé lors des essais répétés (cloche + nourriture) : le cerveau du chien a associé le signal sonore (stimulus conditionnel) à l'arrivée de nourriture, déclenchant ainsi la salivation (réponse conditionnelle).
+            </div>
+          ` : ""}
+        </div>
+      `;
+    } else if (s === 7) {
+      const pct = Math.round(state.pavlovConditionedLevel * 100);
+      controlsHtml = `
+        <div class="sim-panel">
+          <div class="sim-header">
+            <span>🧪 Espace d'expérimentation libre & Extinction (Conditionnement : ${pct}%)</span>
+          </div>
+          <div class="ctrl-grid">
+            <button class="toggle-chip" onclick="runPavlovProtocol('food_only')">1. Nourriture seule (SI)</button>
+            <button class="toggle-chip" onclick="runPavlovProtocol('bell_before')">2. Cloche avant apprentissage (SN)</button>
+            <button class="toggle-chip active" onclick="runPavlovProtocol('pairing', 3)">3. Associer Cloche + Nourriture (×3)</button>
+            <button class="toggle-chip primary-act" onclick="runPavlovProtocol('bell_after')">4. Cloche seule après (SC ➔ RC)</button>
+          </div>
+          <div class="ctrl-grid" style="margin-top:6px;">
+            <button class="toggle-chip warn" onclick="runPavlovProtocol('extinction_step')">📉 Tester extinction (Cloche sans nourriture)</button>
+            <button class="toggle-chip" onclick="resetPavlovLab()">↺ Réinitialiser le laboratoire</button>
+          </div>
+          ${state.pavlovLog.length > 0 ? `
+            <table class="obs-table">
+              <thead><tr><th>Essai</th><th>Stimulus</th><th>Nourriture</th><th>Résultat simulé</th></tr></thead>
+              <tbody>
+                ${state.pavlovLog.map(r => `<tr><td>#${r.num}</td><td>${r.stimulus}</td><td>${r.food}</td><td>${r.response}</td></tr>`).join("")}
+              </tbody>
+            </table>
+          ` : ""}
+        </div>
+      `;
+    } else if (s === 8) {
+      const selT = state.tableSelections;
+      controlsHtml = `
+        <div class="sim-panel">
+          <div class="sim-header">
+            <span>📝 Tableau comparatif à compléter avant correction</span>
+          </div>
+          <table class="obs-table">
+            <thead>
+              <tr><th>Critères</th><th>Réflexe inné</th><th>Réflexe conditionnel</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Origine</strong></td>
+                <td>
+                  <select class="blank-select" onchange="state.tableSelections.c1=this.value">
+                    <option value="">-- Choisir --</option>
+                    <option value="ok" ${selT.c1 === 'ok' ? 'selected' : ''}>Présent sans apprentissage préalable</option>
+                    <option value="ko" ${selT.c1 === 'ko' ? 'selected' : ''}>Acquis par dressage tardif</option>
+                  </select>
+                </td>
+                <td>
+                  <select class="blank-select" onchange="state.tableSelections.c2=this.value">
+                    <option value="">-- Choisir --</option>
+                    <option value="ok" ${selT.c2 === 'ok' ? 'selected' : ''}>Acquis par apprentissage</option>
+                    <option value="ko" ${selT.c2 === 'ko' ? 'selected' : ''}>Présent dès la naissance sans expérience</option>
+                  </select>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Acquisition</strong></td>
+                <td>Ne dépend pas d'un conditionnement préalable</td>
+                <td>Résulte d'un apprentissage associatif</td>
+              </tr>
+              <tr>
+                <td><strong>Exemple</strong></td>
+                <td>
+                  <select class="blank-select" onchange="state.tableSelections.c3=this.value">
+                    <option value="">-- Choisir --</option>
+                    <option value="ok" ${selT.c3 === 'ok' ? 'selected' : ''}>Réflexe rotulien / retrait de la main</option>
+                    <option value="ko" ${selT.c3 === 'ko' ? 'selected' : ''}>Salivation au son d'une cloche</option>
+                  </select>
+                </td>
+                <td>
+                  <select class="blank-select" onchange="state.tableSelections.c4=this.value">
+                    <option value="">-- Choisir --</option>
+                    <option value="ok" ${selT.c4 === 'ok' ? 'selected' : ''}>Salivation à un son après conditionnement</option>
+                    <option value="ko" ${selT.c4 === 'ko' ? 'selected' : ''}>Réflexe rotulien</option>
+                  </select>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Apprentissage</strong></td>
+                <td>Non nécessaire pour cette réponse</td>
+                <td>Nécessaire à son acquisition</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="ctrl-grid" style="margin-top:8px;">
+            <button class="toggle-chip primary-act" onclick="checkComparisonTable()">✅ Vérifier mes réponses</button>
+            <button class="toggle-chip" onclick="zoomCamera(-0.25)">🔍 Agrandir le schéma</button>
+          </div>
+          ${state.tableChecked ? `
+            <div class="fb-box ${selT.c1 === 'ok' && selT.c2 === 'ok' && selT.c3 === 'ok' && selT.c4 === 'ok' ? 'fb-ok' : 'fb-ko'}">
+              ${selT.c1 === 'ok' && selT.c2 === 'ok' && selT.c3 === 'ok' && selT.c4 === 'ok'
+                ? "✅ Bravo ! Toutes les cases du tableau comparatif sont correctement complétées."
+                : "⚠️ Vérifie tes choix : le réflexe inné est présent sans apprentissage préalable (ex. réflexe rotulien), tandis que le réflexe conditionnel est acquis par apprentissage (ex. salivation à un son après conditionnement)."}
+            </div>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    const infoHtml = (sel && STRUCTURE_INFO[sel]) ? `
+      <div style="background:#fefce8; border:1.5px solid #eab308; border-radius:9px; padding:8px 10px; margin-bottom:8px; font-size:0.8rem; color:#713f12;">
+        <strong>📍 ${STRUCTURE_INFO[sel].title} :</strong> ${STRUCTURE_INFO[sel].desc}
+      </div>
+    ` : "";
+
+    document.getElementById("learn-card").innerHTML = `
+      ${controlsHtml}
+      ${infoHtml}
+      <div style="margin-top:8px;">
+        <span class="badge-phase">${sc.phase} • Scène ${s + 1} / ${SCENES.length}</span>
+        <h2 class="card-h2">${sc.heading}</h2>
+        <div class="key-box">${sc.keyIdea}</div>
+      </div>
+    `;
+  }
+
+  function checkComparisonTable() {
+    state.tableChecked = true;
+    const t = state.tableSelections;
+    if (t.c1 === "ok" && t.c2 === "ok" && t.c3 === "ok" && t.c4 === "ok") playSuccess();
+    else playError();
+    renderLearnCard();
+  }
+
+  function selectActivityTab(idx) {
+    playClick();
+    state.activeActivity = idx;
+    renderActivitiesCard();
+  }
+
+  function answerActivityQuiz(actIdx, optIdx) {
+    state.activityAnswers[actIdx] = optIdx;
+    if (optIdx === ACTIVITIES[actIdx].quizCorrect) playSuccess();
+    else playError();
+    renderActivitiesCard();
+  }
+
+  function renderActivitiesCard() {
+    const act = ACTIVITIES[state.activeActivity];
+    const picked = state.activityAnswers[state.activeActivity];
+    const order = getShuffledOrder(state.shuffledActivityOrders, state.activeActivity, act.quizOptions.length);
+
+    document.getElementById("activities-container").innerHTML = `
+      <div class="activity-tabs">
+        ${ACTIVITIES.map((a, i) => `
+          <button class="act-tab ${i === state.activeActivity ? 'active' : ''}" onclick="selectActivityTab(${i})">
+            ${a.shortTitle} ${state.activityAnswers[i] === a.quizCorrect ? '✓' : ''}
+          </button>
+        `).join("")}
+      </div>
+      <div class="activity-body">
+        <div style="font-size:0.92rem; font-weight:900; color:#0f293a; margin-bottom:8px;">🔬 ${act.fullTitle}</div>
+
+        <div class="act-block act-pb">
+          <span class="act-label">1. Situation de départ</span>
+          ${act.situation}
+        </div>
+
+        <div class="act-block act-obs">
+          <span class="act-label">2. Support à exploiter</span>
+          ${act.support}
+        </div>
+
+        <div class="act-block act-q">
+          <span class="act-label">3. Temps de réflexion & Exploitation</span>
+          <div style="margin-bottom:5px; color:#0369a1; font-weight:700;">💭 ${act.reflexion}</div>
+          <div style="margin-bottom:5px;"><strong>• ${act.qObs}</strong></div>
+          <div style="margin-bottom:5px;"><strong>• ${act.qDesc}</strong></div>
+          <div style="margin-bottom:8px;"><strong>• ${act.qExp}</strong></div>
+
+          <div style="font-weight:800; color:#0f293a; margin-bottom:6px;">${act.quizPrompt}</div>
+          ${order.map((origIdx) => {
+            const opt = act.quizOptions[origIdx];
+            let cls = "opt-btn";
+            let ico = "○";
+            if (picked === origIdx) {
+              cls += (origIdx === act.quizCorrect) ? " ok" : " ko";
+              ico = (origIdx === act.quizCorrect) ? "✅" : "❌";
+            }
+            return `<button class="${cls}" style="padding:8px 10px; font-size:0.81rem;" onclick="answerActivityQuiz(${state.activeActivity}, ${origIdx})">${ico} ${opt}</button>`;
+          }).join("")}
+        </div>
+
+        ${picked === act.quizCorrect ? `
+          <div class="act-block act-conc">
+            <span class="act-label">4. Conclusion scientifique validée</span>
+            ${act.conclusion}
+          </div>
+        ` : ""}
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 12. ONGLET QUESTIONS (ÉVALUATION PAR SCÈNE)
+  // =========================================================================
+  function answerSceneQuiz(optIdx) {
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    state.quizAnswers[s] = optIdx;
+    if (optIdx === sc.correct) {
+      state.quizCorrect[s] = true;
+      playSuccess();
+    } else {
+      playError();
+    }
+    renderSceneStrip();
+    renderQuizCard();
+  }
+
+  function renderQuizCard() {
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    const picked = state.quizAnswers[s];
+    const solved = Boolean(state.quizCorrect[s]);
+    const totalSolved = Object.keys(state.quizCorrect).length;
+    const order = getShuffledOrder(state.shuffledSceneOrders, s, sc.options.length);
+
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
+        <span class="badge-phase" style="margin:0;">Question • Scène ${s + 1}/${SCENES.length}</span>
+        <span style="font-size:0.78rem; font-weight:900; color:#16a34a;">✅ Validées : ${totalSolved} / ${SCENES.length}</span>
+      </div>
+      <div style="font-size:0.8rem; font-weight:800; color:#475569; margin-bottom:8px;">${sc.title}</div>
+      <div class="question-prompt">❓ ${sc.question}</div>
+      ${order.map((origIdx) => {
+        const opt = sc.options[origIdx];
+        let cls = "opt-btn";
+        let icon = "○";
+        if (picked === origIdx) {
+          if (origIdx === sc.correct) { cls += " ok"; icon = "✅"; }
+          else { cls += " ko"; icon = "❌"; }
+        } else if (solved && origIdx === sc.correct) {
+          cls += " ok"; icon = "✅";
+        }
+        return `<button class="${cls}" onclick="answerSceneQuiz(${origIdx})">${icon} ${opt}</button>`;
+      }).join("")}
+      ${picked !== undefined ? `
+        <div class="fb-box ${picked === sc.correct ? 'fb-ok' : 'fb-ko'}">
+          ${picked === sc.correct ? "✅ " + sc.feedbackOk : "⚠️ " + sc.feedbackKo}
+        </div>
+      ` : ""}
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px;">
+        <button class="toggle-chip" onclick="prevScene()" ${s === 0 ? 'disabled' : ''}>⬅ Précédente</button>
+        <button class="toggle-chip active" onclick="switchTab('learn')">👁️ Observer 3D</button>
+        <button class="toggle-chip" onclick="nextScene()" ${s === SCENES.length - 1 ? 'disabled' : ''}>Suivante ➔</button>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 13. ONGLET JEUX (6 MISSIONS INTERACTIVES SVT)
+  // =========================================================================
+  const GAME_CHALLENGES = [
+    {
+      badge: "Mission 1 • Classer les réflexes",
+      question: "Parmi ces réactions, laquelle est un réflexe conditionnel (et non un réflexe inné) ?",
+      options: [
+        "Le clignement des paupières lorsqu'un souffle d'air touche l'œil",
+        "La salivation d'un chien au seul son d'une cloche après plusieurs associations avec de la nourriture",
+        "Le retrait immédiat de la main au contact d'un objet brûlant",
+        "L'extension de la jambe lors de la percussion du tendon rotulien"
+      ],
+      correctIndex: 1,
+      feedback: "La salivation au son d'une cloche résulte d'un apprentissage associatif (expérience de Pavlov) : c'est un réflexe conditionnel."
+    },
+    {
+      badge: "Mission 2 • Associer stimulus et réponse",
+      question: "Dans l'expérience de Pavlov AVANT conditionnement, quelle association est exacte ?",
+      options: [
+        "Cloche seule ➔ Salivation immédiate",
+        "Nourriture (Stimulus inconditionnel) ➔ Salivation (Réponse inconditionnelle)",
+        "Gamelle vide ➔ Réflexe rotulien",
+        "Cloche seule ➔ Retrait de la patte"
+      ],
+      correctIndex: 1,
+      feedback: "La nourriture déclenche naturellement la salivation sans apprentissage : stimulus inconditionnel ➔ réponse inconditionnelle."
+    },
+    {
+      badge: "Mission 3 • Identifier les éléments de Pavlov",
+      question: "Quel statut possède le son de la cloche AVANT toute association avec la nourriture ?",
+      options: [
+        "Stimulus conditionnel",
+        "Stimulus neutre (vis-à-vis de la salivation)",
+        "Réponse inconditionnelle",
+        "Effecteur glandulaire"
+      ],
+      correctIndex: 1,
+      feedback: "Avant le conditionnement, la cloche ne déclenche pas la salivation : c'est un stimulus neutre."
+    },
+    {
+      badge: "Mission 4 • Remettre les étapes dans l'ordre",
+      question: "Quelle succession chronologique permet d'établir le conditionnement de Pavlov ?",
+      options: [
+        "1. Cloche seule (SN) ➔ 2. Associations répétées Cloche + Nourriture ➔ 3. Cloche seule (SC) déclenche la salivation (RC)",
+        "1. Salivation sans stimulus ➔ 2. Suppression de la cloche ➔ 3. Nourriture",
+        "1. Extinction ➔ 2. Cloche seule ➔ 3. Nourriture seule",
+        "1. Réflexe rotulien ➔ 2. Cloche seule ➔ 3. Mouvement volontaire"
+      ],
+      correctIndex: 0,
+      feedback: "On vérifie d'abord la neutralité de la cloche, on répète ensuite l'association Cloche + Nourriture, puis on teste la cloche seule."
+    },
+    {
+      badge: "Mission 5 • Distinguer les stimuli",
+      question: "Après les associations répétées, la cloche présentée seule déclenche la salivation. Comment qualifie-t-on désormais cette cloche et cette salivation ?",
+      options: [
+        "Cloche = Stimulus neutre ; Salivation = Réponse volontaire",
+        "Cloche = Stimulus conditionnel (SC) ; Salivation = Réponse conditionnelle (RC)",
+        "Cloche = Stimulus inconditionnel ; Salivation = Réponse innée",
+        "Cloche = Effecteur ; Salivation = Récepteur"
+      ],
+      correctIndex: 1,
+      feedback: "Grâce à l'apprentissage associatif, la cloche est devenue un stimulus conditionnel et la salivation une réponse conditionnelle."
+    },
+    {
+      badge: "Mission 6 • Rigueur scientifique",
+      question: "Parmi ces affirmations sur les réflexes innés, laquelle est exacte ?",
+      options: [
+        "Tous les réflexes innés passent exclusivement par la moelle épinière",
+        "Certains réflexes innés impliquent la moelle épinière (retrait de la main, rotulien) et d'autres des centres nerveux encéphaliques (clignement des paupières)",
+        "Un réflexe inné nécessite toujours un dressage préalable",
+        "Un réflexe inné est un mouvement volontaire"
+      ],
+      correctIndex: 1,
+      feedback: "Exact ! Les réflexes innés reposent sur des circuits nerveux préexistants situés soit dans la moelle épinière, soit dans l'encéphale."
+    }
+  ];
+
+  const game = { idx: 0, score: 0, streak: 0, answered: false, picked: null, finished: false, elapsedSec: 0, timerId: null };
+
+  function startGameTimer() {
+    stopGameTimer();
+    game.timerId = setInterval(() => {
+      if (!game.finished && state.activeTab === "game") {
+        game.elapsedSec++;
+        const el = document.getElementById("game-timer");
+        if (el) el.textContent = `⏱️ ${game.elapsedSec}s`;
+      }
+    }, 1000);
+  }
+
+  function stopGameTimer() {
+    if (game.timerId) {
+      clearInterval(game.timerId);
+      game.timerId = null;
+    }
+  }
+
+  function answerGame(idx) {
+    if (game.answered || game.finished) return;
+    const q = GAME_CHALLENGES[game.idx];
+    game.answered = true;
+    game.picked = idx;
+    if (idx === q.correctIndex) {
+      game.streak++;
+      game.score += 100 + (game.streak > 1 ? (game.streak - 1) * 25 : 0);
+      playSuccess();
+    } else {
+      game.streak = 0;
+      playError();
+    }
+    renderGameCard();
+  }
+
+  function nextGameStep() {
+    playClick();
+    if (game.idx < GAME_CHALLENGES.length - 1) {
+      game.idx++;
+      game.answered = false;
+      game.picked = null;
+    } else {
+      game.finished = true;
+      stopGameTimer();
+    }
+    renderGameCard();
+  }
+
+  function restartGame() {
+    playClick();
+    game.idx = 0;
+    game.score = 0;
+    game.streak = 0;
+    game.answered = false;
+    game.picked = null;
+    game.finished = false;
+    game.elapsedSec = 0;
+    startGameTimer();
+    renderGameCard();
+  }
+
+  function renderGameCard() {
+    const card = document.getElementById("game-card");
+    const hud = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #e2e8f0;">
+        <span style="font-size:0.8rem; font-weight:900; color:#0f293a;">🎯 Mission ${Math.min(game.idx + 1, 6)} / 6</span>
+        <div style="display:flex; gap:5px; align-items:center;">
+          <span id="game-timer" style="background:#e0f2fe; color:#0369a1; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">⏱️ ${game.elapsedSec}s</span>
+          <span style="background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">⭐ ${game.score} pts</span>
+          <span style="background:#dcfce7; color:#14532d; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">🔥 Série ${game.streak}</span>
+        </div>
+      </div>
+    `;
+
+    if (game.finished) {
+      const rank = game.score >= 550 ? "🏆 Expert en neurophysiologie du comportement !" : (game.score >= 350 ? "🎖️ Observateur SVT confirmé !" : "📘 Apprenti neurobiologiste");
+      card.innerHTML = `
+        ${hud}
+        <div style="text-align:center; padding:12px 4px;">
+          <h3 style="font-size:1.1rem; font-weight:900; color:#0f293a; margin-bottom:6px;">${rank}</h3>
+          <p style="font-size:0.88rem; color:#334155; font-weight:700; margin-bottom:14px;">Score final : <strong>${game.score} points</strong> en <strong>${game.elapsedSec} secondes</strong></p>
+          <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%;" onclick="restartGame()">🔁 Rejouer le défi</button>
+        </div>
+      `;
+      return;
+    }
+
+    const q = GAME_CHALLENGES[game.idx];
+    const isOk = game.answered && game.picked === q.correctIndex;
+
+    card.innerHTML = `
+      ${hud}
+      <span class="badge-phase">${q.badge}</span>
+      <h3 style="font-size:0.95rem; font-weight:900; color:#0f172a; margin-bottom:10px; line-height:1.4;">${q.question}</h3>
+      ${q.options.map((opt, idx) => {
+        let cls = "opt-btn";
+        if (game.answered) {
+          if (idx === q.correctIndex) cls += " ok";
+          else if (idx === game.picked) cls += " ko";
+        }
+        return `<button class="${cls}" ${game.answered ? "disabled" : ""} onclick="answerGame(${idx})"><strong>${["A","B","C","D"][idx]}.</strong> ${opt}</button>`;
+      }).join("")}
+      ${game.answered ? `
+        <div class="fb-box ${isOk ? 'fb-ok' : 'fb-ko'}">
+          ${isOk ? "✅ Bonne réponse ! " : "❌ À retenir : "} ${q.feedback}
+        </div>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%; margin-top:10px;" onclick="nextGameStep()">
+          ${game.idx < GAME_CHALLENGES.length - 1 ? "Mission suivante ➔" : "Voir mon résultat 🏆"}
+        </button>
+      ` : ""}
+    `;
+  }
+
+  // =========================================================================
+  // 14. NAVIGATION ENTRE LES 9 SCÈNES ET LES 4 ONGLETS
+  // =========================================================================
+  function renderSceneStrip() {
+    const strip = document.getElementById("scene-strip");
+    strip.innerHTML = SCENES.map((sc, idx) => `
+      <button class="scene-pill ${idx === state.currentScene ? 'active' : ''} ${state.quizCorrect[idx] ? 'done' : ''}" onclick="goToScene(${idx})">
+        ${sc.tabLabel} ${state.quizCorrect[idx] ? '✓' : ''}
+      </button>
+    `).join("");
+    const activePill = strip.children[state.currentScene];
+    if (activePill) activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }
+
+  function goToScene(idx, keepAuto = false) {
+    if (!keepAuto) playClick();
+    state.currentScene = Math.max(0, Math.min(SCENES.length - 1, idx));
+    state.sceneElapsed = 0;
+
+    const s = state.currentScene;
+    document.getElementById("stage-title").textContent = SCENES[s].title;
+    document.getElementById("btn-prev").disabled = (s === 0);
+    document.getElementById("btn-next").disabled = (s === SCENES.length - 1);
+    document.getElementById("progress-fill").style.width = `${(((s + 1) / SCENES.length) * 100).toFixed(0)}%`;
+
+    const modeBadge = document.getElementById("mode-badge");
+    const viewsBar = document.getElementById("views-bar");
+    const simBarLeft = document.getElementById("sim-bar-left");
+    const overlay = document.getElementById("overlay-layer");
+    const splitDiv = document.getElementById("split-divider");
+    const splitL = document.getElementById("split-label-left");
+    const splitR = document.getElementById("split-label-right");
+
+    splitDiv.style.display = "none";
+    splitL.style.display = "none";
+    splitR.style.display = "none";
+
+    if (s === 8) {
+      modeBadge.textContent = "📐 Schéma bilan comparatif";
+      modeBadge.classList.add("schema");
+      viewsBar.style.display = "none";
+      simBarLeft.style.display = "none";
+      state.svgZoom = 1.0;
+      renderSynthesisOverlay();
+    } else {
+      modeBadge.textContent = s <= 1 ? "🧬 Expérience 1 : Réflexes innés (3D)" : "🧪 Expérience 2 : Laboratoire de Pavlov (3D)";
+      modeBadge.classList.remove("schema");
+      viewsBar.style.display = "flex";
+      simBarLeft.style.display = "flex";
+      overlay.classList.remove("interactive");
+      overlay.innerHTML = "";
+    }
+
+    if (s === 0) {
+      state.innateType = "hand";
+      handModelGroup.visible = true;
+      eyeModelGroup.visible = false;
+      kneeModelGroup.visible = false;
+      setCameraPreset("threequarter");
+    } else if (s === 1) {
+      setCameraPreset("threequarter");
+    } else if (s === 2) {
+      state.pavlovFoodVisible = true;
+      state.pavlovBellRinging = false;
+      state.pavlovSalivating = false;
+      setCameraPreset("threequarter");
+    } else if (s === 3) {
+      state.pavlovConditionedLevel = 0;
+      state.pavlovFoodVisible = false;
+      state.pavlovBellRinging = false;
+      state.pavlovSalivating = false;
+      setCameraPreset("threequarter");
+    } else if (s === 4) {
+      state.pavlovFoodVisible = true;
+      state.pavlovBellRinging = false;
+      state.pavlovSalivating = false;
+      setCameraPreset("threequarter");
+    } else if (s === 5) {
+      if (state.pavlovConditionedLevel < 0.6) state.pavlovConditionedLevel = 1.0;
+      state.pavlovFoodVisible = false;
+      state.pavlovBellRinging = false;
+      state.pavlovSalivating = false;
+      setCameraPreset("threequarter");
+    } else if (s === 6) {
+      splitDiv.style.display = "block";
+      splitL.style.display = "block";
+      splitR.style.display = "block";
+      state.targetPanOffset.set(0, 0.65, 0);
+      state.targetCamYaw = 0;
+      state.targetCamPitch = 0.14;
+      state.targetCamDist = 8.4;
+      state.pavlovAnimActive = true;
+      state.pavlovPhase = 0.01;
+      playPavlovBellSound();
+    } else if (s === 7) {
+      setCameraPreset("threequarter");
+    }
+
+    renderSceneStrip();
+    renderLearnCard();
+    renderQuizCard();
+  }
+
+  function prevScene() { goToScene(state.currentScene - 1); }
+  function nextScene() { goToScene(state.currentScene + 1); }
+
+  function toggleAutoPlay() {
+    playClick();
+    state.autoPlay = !state.autoPlay;
+    const btn = document.getElementById("btn-auto");
+    btn.textContent = state.autoPlay ? "⏸ Pause" : "▶ Auto";
+    btn.classList.toggle("active", state.autoPlay);
+    if (state.autoPlay && state.currentScene === SCENES.length - 1) goToScene(0, true);
+  }
+
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    document.querySelector(".app-header").style.display = isNotes ? "none" : "flex";
+    document.getElementById("scene-strip").style.display = isNotes ? "none" : "flex";
+    document.querySelector(".progress-bar").style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    document.getElementById("legend-bar").style.display = showStage ? "flex" : "none";
+
+    window.scrollTo({ top: 0, behavior: "instant" });
+    if (showStage) setTimeout(handleResize, 50);
+    if (tabName === "game" && !game.finished && !game.timerId) startGameTimer();
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText
+      .replace("📋 Copier le mémo", "")
+      .replace("🖨️ Enregistrer PDF", "")
+      .trim();
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      playSuccess();
+      showToast("Mémo copié !");
+    } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  window.onload = function () {
+    init3DScene();
+    renderActivitiesCard();
+    renderGameCard();
+    goToScene(0, true);
+    requestAnimationFrame(animateLoop);
+  };
+</script>
+</body>
+</html>
