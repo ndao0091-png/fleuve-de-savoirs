@@ -1,0 +1,2359 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>L'Automatisme Cardiaque et l'Activité Électrique du Cœur — M. NDAO</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --accent: #0284c7;
+    --pink: #be185d;
+    --amber: #d97706;
+    --green: #16a34a;
+    --purple: #6d28d9;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body { padding-bottom: 84px; }
+
+  /* En-tête sticky fidèle à l'interface de référence */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 11px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.24);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title { font-size: 0.90rem; font-weight: 900; line-height: 1.2; letter-spacing: 0.01em; }
+  .app-sub { font-size: 0.72rem; color: #bae6fd; font-weight: 600; margin-top: 2px; }
+  .header-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .btn-mini.active { background: #0f766e; border-color: #5eead4; }
+
+  /* Bandeau d'activités */
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .scene-strip::-webkit-scrollbar { display: none; }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .scene-pill.active { background: var(--primary); color: #ffffff; box-shadow: 0 2px 6px rgba(15, 41, 58, 0.25); }
+  .scene-pill.done { border-color: var(--green); }
+
+  .progress-bar { height: 4px; background: #e2e8f0; width: 100%; }
+  .progress-fill { height: 100%; width: 33.3%; background: linear-gradient(90deg, #0284c7, #d97706, #16a34a); transition: width 0.25s ease; }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .legend-bar {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px 12px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 1.5px solid rgba(15, 23, 42, 0.35); }
+
+  /* Zone centrale 3D + Tableau de bord */
+  .stage-card {
+    background: #ffffff;
+    border: 2px solid #94a3b8;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1.5px solid #cbd5e1;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .stage-title { font-size: 0.77rem; font-weight: 900; color: var(--primary); text-transform: uppercase; }
+  .stage-nav-btns { display: flex; gap: 5px; }
+  .nav-arrow { background: var(--primary); color: #ffffff; border: none; border-radius: 7px; padding: 5px 10px; font-size: 0.78rem; font-weight: 900; cursor: pointer; }
+  .nav-arrow:disabled { background: #cbd5e1; color: #64748b; }
+
+  .dual-stage-grid { display: grid; grid-template-columns: 1fr; width: 100%; }
+  @media (min-width: 760px) {
+    .dual-stage-grid.split-mode { grid-template-columns: 1.06fr 0.94fr; }
+  }
+
+  .pane-viewport {
+    position: relative;
+    width: 100%;
+    height: 400px;
+    background: radial-gradient(circle at 50% 42%, #26487a 0%, #0e1d36 100%);
+    overflow: hidden;
+    touch-action: none;
+    border-bottom: 1.5px solid #64748b;
+  }
+  @media (min-width: 760px) {
+    .pane-viewport { height: 465px; border-bottom: none; }
+    .dual-stage-grid.split-mode .pane-viewport:first-child { border-right: 3px solid #0f293a; }
+  }
+
+  .canvas-host { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  .canvas-host:active { cursor: grabbing; }
+  .plot-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .labels-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+
+  .pane-badge {
+    position: absolute; top: 8px; left: 8px; z-index: 15;
+    background: rgba(15, 41, 58, 0.94); color: #ffffff;
+    border: 1.5px solid #38bdf8; border-radius: 7px;
+    padding: 4px 8px; font-size: 0.70rem; font-weight: 900; pointer-events: none;
+  }
+
+  .cam-quick-bar {
+    position: absolute; top: 8px; right: 8px; z-index: 15;
+    display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end;
+  }
+
+  .pane-controls {
+    position: absolute; bottom: 8px; right: 8px; z-index: 15;
+    display: flex; gap: 4px; background: rgba(255, 255, 255, 0.95);
+    border: 1.5px solid #64748b; border-radius: 8px; padding: 3px 5px;
+  }
+
+  .sim-bar-left {
+    position: absolute; bottom: 8px; left: 8px; z-index: 15;
+    display: flex; gap: 4px; background: rgba(255, 255, 255, 0.95);
+    border: 1.5px solid #64748b; border-radius: 8px; padding: 3px 5px; align-items: center;
+  }
+
+  .zoom-btn {
+    background: var(--primary); color: #ffffff; border: none; border-radius: 6px;
+    min-width: 26px; height: 26px; padding: 0 7px; font-size: 0.73rem; font-weight: 900; cursor: pointer;
+  }
+  .zoom-btn.active { background: #0284c7; }
+
+  .tag-3d {
+    position: absolute; transform: translate(-50%, -50%);
+    background: #ffffff; border: 2.5px solid #0284c7; color: #090d16;
+    border-radius: 7px; padding: 3px 8px; font-size: 0.71rem; font-weight: 900;
+    white-space: nowrap; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.65);
+    pointer-events: auto; cursor: pointer;
+  }
+  .tag-3d.active-tag { background: #fef08a; border-color: #ca8a04; color: #451a03; z-index: 13; }
+  .tag-3d.amber { border-color: #f59e0b; color: #451a03; background: #fef3c7; }
+  .tag-3d.green { border-color: #16a34a; color: #052e16; background: #dcfce7; }
+  .tag-3d.pink { border-color: #e11d48; color: #4c0519; background: #ffe4e6; }
+  .tag-3d.purple { border-color: #7c3aed; color: #2e1065; background: #ede9fe; }
+  .tag-3d.blue { border-color: #0284c7; color: #082f49; background: #e0f2fe; }
+  .tag-leader-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+  /* Console de laboratoire */
+  .lab-console {
+    background: #f8fafc;
+    border-top: 1.5px solid #cbd5e1;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .console-top-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 5px; }
+  .btn-group { display: flex; flex-wrap: wrap; gap: 4px; }
+
+  .cmd-btn {
+    background: #ffffff; border: 1.5px solid #94a3b8; color: #0f172a;
+    border-radius: 7px; padding: 5px 8px; font-size: 0.73rem; font-weight: 800; cursor: pointer;
+  }
+  .cmd-btn.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+  .cmd-btn.start { background: #16a34a; color: #ffffff; border-color: #15803d; }
+  .cmd-btn.pause { background: #d97706; color: #ffffff; border-color: #b45309; }
+  .cmd-btn.purple { background: #6d28d9; color: #ffffff; border-color: #5b21b6; }
+  .cmd-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .stim-panel {
+    background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 10px;
+    padding: 7px 9px; display: grid; grid-template-columns: 1fr; gap: 7px;
+  }
+  @media (min-width: 760px) {
+    .stim-panel { grid-template-columns: 1.28fr 1fr; align-items: center; }
+  }
+
+  .slider-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.79rem; font-weight: 900; color: var(--primary); margin-bottom: 5px; gap: 6px; flex-wrap: wrap; }
+
+  input[type="range"].op-slider {
+    width: 100%; height: 8px; border-radius: 5px;
+    background: linear-gradient(90deg, #38bdf8 0%, #e11d48 100%);
+    outline: none; cursor: pointer;
+  }
+
+  input[type="range"].time-slider {
+    width: 100%; height: 9px; border-radius: 5px;
+    background: linear-gradient(90deg, #f59e0b 0%, #38bdf8 42%, #a855f7 78%, #16a34a 100%);
+    outline: none; cursor: pointer;
+  }
+
+  .laws-quick-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+  .law-chip {
+    background: #f1f5f9; border: 1.5px solid #94a3b8; color: #0f172a;
+    border-radius: 7px; padding: 6px 9px; font-size: 0.73rem; font-weight: 800; cursor: pointer;
+  }
+  .law-chip.active { background: #0284c7; color: #ffffff; border-color: #0369a1; }
+  .law-chip.warn { background: #ede9fe; border-color: #7c3aed; color: #4c1d95; }
+  .law-chip.warn.active { background: #6d28d9; color: #ffffff; }
+  .law-chip.ok-cond { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+  .law-chip.ko-cond { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+
+  .obs-readout { background: #0f293a; color: #ffffff; border-radius: 10px; padding: 10px 12px; font-size: 0.78rem; line-height: 1.44; }
+  .obs-readout strong { color: #fde047; }
+
+  .status-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .ev-pill { border-radius: 7px; padding: 6px 8px; font-size: 0.73rem; font-weight: 800; line-height: 1.32; }
+  .ev-elec { background: rgba(56, 189, 248, 0.18); border: 1px solid #38bdf8; color: #e0f2fe; }
+  .ev-mech { background: rgba(251, 113, 133, 0.22); border: 1px solid #fb7185; color: #ffe4e6; }
+
+  /* Cartes pédagogiques */
+  .card { background: #ffffff; border: 1.5px solid var(--border); border-radius: 14px; padding: 13px 14px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05); }
+  .activity-card { background: #ffffff; border: 1.5px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05); margin-top: 10px; }
+  .badge-phase { display: inline-block; background: #e0f2fe; color: #0369a1; font-size: 0.7rem; font-weight: 900; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; margin-bottom: 5px; }
+
+  .act-block { border-radius: 9px; padding: 9px 11px; margin-bottom: 8px; font-size: 0.83rem; line-height: 1.45; }
+  .act-pb { background: #fffbeb; border-left: 4px solid #d97706; color: #78350f; }
+  .act-obs { background: #f0f9ff; border-left: 4px solid #0284c7; color: #0c4a6e; }
+  .act-hint { background: #f5f3ff; border-left: 4px solid #7c3aed; color: #4c1d95; }
+  .act-conc { background: #f0fdf4; border-left: 4px solid #16a34a; color: #14532d; }
+  .act-label { font-size: 0.71rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 3px; display: block; }
+
+  .data-table { width: 100%; border-collapse: collapse; font-size: 0.76rem; margin-top: 6px; background: #ffffff; border: 1px solid #cbd5e1; }
+  .data-table th, .data-table td { padding: 6px 8px; border: 1px solid #cbd5e1; text-align: left; vertical-align: top; }
+  .data-table th { background: #0f293a; color: #ffffff; font-weight: 800; }
+
+  .comp-select { width: 100%; padding: 6px; border-radius: 6px; border: 1.5px solid #94a3b8; font-size: 0.76rem; font-weight: 700; background: #f8fafc; }
+  .view-panel { display: none; }
+  .view-panel.active { display: block; }
+
+  .question-prompt { background: #fffbeb; border-left: 4px solid #d97706; border-radius: 8px; padding: 10px 12px; font-size: 0.88rem; font-weight: 800; color: #78350f; margin-bottom: 9px; line-height: 1.45; }
+  .opt-btn { width: 100%; text-align: left; background: #f8fafc; border: 1.8px solid #94a3b8; border-radius: 10px; padding: 10px 12px; font-size: 0.83rem; font-weight: 700; color: #0f172a; margin-bottom: 8px; cursor: pointer; line-height: 1.4; }
+  .opt-btn.ok { background: #dcfce7; border-color: #16a34a; color: #14532d; font-weight: 800; }
+  .opt-btn.ko { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+
+  .fb-box { border-radius: 9px; padding: 10px 12px; font-size: 0.83rem; font-weight: 800; line-height: 1.45; margin-top: 6px; }
+  .fb-ok { background: #f0fdf4; border: 1.5px solid #22c55e; color: #14532d; }
+  .fb-ko { background: #fef2f2; border: 1.5px solid #ef4444; color: #991b1b; }
+
+  /* Trace écrite */
+  .notes-hero { background: linear-gradient(135deg, #0f293a 0%, #16425b 100%); color: #ffffff; border-radius: 14px; padding: 14px; margin-bottom: 10px; }
+  .notes-hero h2 { font-size: 1.0rem; font-weight: 900; margin-bottom: 3px; }
+  .notes-hero p { font-size: 0.78rem; color: #bae6fd; font-weight: 600; }
+
+  .fiche-card { border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; border: 1.5px solid; background: #ffffff; }
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-pink { border-color: #be185d; background: #fdf2f8; }
+  .fiche-amber { border-color: #d97706; background: #fffbeb; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+  .fiche-title { font-size: 0.88rem; font-weight: 900; margin-bottom: 5px; }
+  .fiche-blue .fiche-title { color: #0369a1; }
+  .fiche-pink .fiche-title { color: #9d174d; }
+  .fiche-amber .fiche-title { color: #92400e; }
+  .fiche-green .fiche-title { color: #14532d; }
+  .fiche-body { font-size: 0.83rem; line-height: 1.48; color: #1e293b; }
+  .fiche-body ul { padding-left: 18px; margin-top: 4px; }
+  .fiche-body li { margin-bottom: 4px; }
+
+  .export-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .btn-export { border: none; border-radius: 10px; padding: 11px; font-size: 0.84rem; font-weight: 900; cursor: pointer; text-align: center; }
+
+  /* Barre de navigation inférieure */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+    background: #ffffff; border-top: 2px solid var(--border);
+    display: grid; grid-template-columns: repeat(4, 1fr); padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+  .tab-btn { background: transparent; border: none; border-radius: 10px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; color: #475569; font-size: 0.72rem; font-weight: 800; }
+  .tab-btn .ico { font-size: 1.15rem; line-height: 1; }
+  .tab-btn.active { background: #f1f5f9; color: var(--primary); font-weight: 900; }
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 100; background: #0f293a; color: #ffffff; border: 1.5px solid #38bdf8; border-radius: 10px; padding: 8px 14px; font-size: 0.8rem; font-weight: 800; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25); display: none; }
+
+  html.is-fullscreen, body.is-fullscreen { width: 100%; height: 100%; overflow-y: auto; }
+  body.is-fullscreen .pane-viewport { height: 50vh; min-height: 290px; }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row { display: none !important; }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- En-tête sticky -->
+  <header class="app-header">
+    <div>
+      <div class="app-title">❤️ AUTOMATISME CARDIAQUE &amp; ACTIVITÉ ÉLECTRIQUE DU CŒUR</div>
+      <div class="app-sub">M. NDAO • Simulation physiologique 3D interactive</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="btn-mini" onclick="toggleAutoPlay()">▶ Auto</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()" title="Son">🔊</button>
+    </div>
+  </header>
+
+  <!-- Bandeau d'activités (3 scènes progressives) -->
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <!-- Légende couleur -->
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#f59e0b"></i>Nœud sinusal (pacemaker ~72 bpm)</span>
+      <span class="legend-item"><i class="dot" style="background:#38bdf8"></i>Onde électrique / Tissu nodal</span>
+      <span class="legend-item"><i class="dot" style="background:#a855f7"></i>Nœud auriculo-ventriculaire (délai physiologique)</span>
+      <span class="legend-item"><i class="dot" style="background:#dc2626"></i>Myocarde / Contraction mécanique</span>
+    </div>
+
+    <!-- Zone centrale 3D + Tracés synchronisés -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">SCÈNE 1 : THÉORIE NEUROGÈNE VS CŒUR ISOLÉ PERFUSÉ</span>
+        <div class="stage-nav-btns">
+          <button id="btn-prev" class="nav-arrow" onclick="prevActivity()">⬅</button>
+          <button id="btn-next" class="nav-arrow" onclick="nextActivity()">➔</button>
+        </div>
+      </div>
+
+      <div id="dual-stage-grid" class="dual-stage-grid split-mode">
+        <!-- Panneau gauche : Scène 3D anatomique -->
+        <div id="pane-left" class="pane-viewport">
+          <div id="badge-left" class="pane-badge">🧠 Cœur &amp; Nerfs cardiaques 3D</div>
+          <div id="cam-quick-bar" class="cam-quick-bar">
+            <button id="btn-cam-ventral" class="zoom-btn active" onclick="setCameraView('ventral')">👁️ Ventrale</button>
+            <button id="btn-cam-dorsal" class="zoom-btn" onclick="setCameraView('dorsal')">🔄 Dorsale</button>
+            <button id="btn-cut-toggle" class="zoom-btn" onclick="toggleCutaway()">🔪 Coupe</button>
+          </div>
+          <div id="left-canvas-host" class="canvas-host"></div>
+          <div id="left-labels-overlay" class="labels-overlay"></div>
+          <div class="sim-bar-left">
+            <button id="btn-pause" class="zoom-btn" onclick="togglePauseResume()" title="Pause / Reprendre">⏸</button>
+            <button id="btn-speed" class="zoom-btn" onclick="cycleSpeed()" title="Vitesse">⏱ 1×</button>
+            <button class="zoom-btn" onclick="resetSimulation()" title="Recommencer">⏮</button>
+          </div>
+          <div class="pane-controls">
+            <button id="btn-labels" class="zoom-btn active" onclick="toggleLabels()" title="Étiquettes">🏷️</button>
+            <button class="zoom-btn" onclick="zoomCam(-0.55)" title="Zoomer">+</button>
+            <button class="zoom-btn" onclick="zoomCam(0.55)" title="Dézoomer">−</button>
+            <button class="zoom-btn" onclick="resetCam()" title="Réinitialiser caméra">⟲</button>
+          </div>
+        </div>
+
+        <!-- Panneau droit : Tableau de bord graphique Canvas 2D (ECG + Mécanique) -->
+        <div id="pane-right" class="pane-viewport">
+          <div id="badge-right" class="pane-badge">📈 Tracé ECG &amp; Mécanique synchronisés</div>
+          <canvas id="tracks-canvas" class="plot-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Console de commande unifiée -->
+      <div class="lab-console">
+        <div class="console-top-row">
+          <div class="btn-group">
+            <button id="btn-pause-main" class="cmd-btn pause" onclick="togglePauseResume()">⏸ Pause</button>
+            <button class="cmd-btn" onclick="stepCycle(-1)" title="Reculer d'un pas (-5%)">⏮ -5%</button>
+            <button class="cmd-btn" onclick="stepCycle(1)" title="Avancer étape par étape (+5%)">⏭ +5% (Pas)</button>
+            <button class="cmd-btn" onclick="slowerSpeed()">🐢 Ralentir</button>
+            <button class="cmd-btn" onclick="fasterSpeed()">🚀 Accélérer</button>
+            <button class="cmd-btn" onclick="restartSimulation()">↺ Recommencer</button>
+          </div>
+          <div class="btn-group">
+            <button id="btn-view-both" class="cmd-btn active" onclick="setViewMode('both')">⏸ Double vue</button>
+            <button id="btn-view-left" class="cmd-btn" onclick="setViewMode('left')">◀ Scène 3D</button>
+            <button id="btn-view-right" class="cmd-btn" onclick="setViewMode('right')">▶ Tracés ECG</button>
+          </div>
+        </div>
+        <div id="console-sub-panel" class="stim-panel"></div>
+      </div>
+    </section>
+
+    <!-- Onglet 1 : APPRENDRE -->
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+      <div id="activities-container" class="activity-card"></div>
+    </section>
+
+    <!-- Onglet 2 : QUESTIONS -->
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 3 : JEUX -->
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 4 : TRACE ÉCRITE (Résumée) -->
+    <section id="view-notes" class="view-panel">
+      <div class="notes-hero">
+        <h2>📘 TRACE ÉCRITE — ESSENTIEL À RETENIR</h2>
+        <p>Automatisme cardiaque • Tissu nodal • Électrocardiogramme (ECG)</p>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">I. Origine myogène de l'automatisme</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Théorie neurogène (réfutée) :</strong> attribuait les battements à une commande nerveuse permanente.</li>
+            <li><strong>Preuve expérimentale :</strong> un cœur isolé et perfusé (37 °C, milieu adapté, $O_2$) ou aux nerfs sectionnés bat spontanément.</li>
+            <li><strong>Origine myogène :</strong> l'automatisme naît dans des cellules musculaires spécialisées (<strong>tissu nodal</strong>). Le système nerveux <em>régule</em> la fréquence sans créer le rythme.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">II. Tissu nodal et trajet de l'excitation</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Nœud sinusal</strong> (oreillette droite / VCS) : pacemaker principal (~72 bpm) ; si inhibé, le <strong>nœud AV</strong> prend le relais (~45 bpm).</li>
+            <li><strong>Trajet électrique :</strong> Nœud sinusal → Oreillettes → <strong>Nœud AV</strong> (délai physiologique) → Faisceau de His → Branches D/G → Réseau de Purkinje → Ventricules.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-pink">
+        <div class="fiche-title">III. L'ECG et le couplage électro-mécanique</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>ECG :</strong> enregistrement des variations de potentiel électrique du cœur (et non de la force mécanique).</li>
+            <li><strong>Onde P :</strong> dépolarisation des oreillettes → précède la <em>contraction auriculaire</em>.</li>
+            <li><strong>Complexe QRS :</strong> dépolarisation des ventricules (repolarisation auriculaire masquée) → précède la <em>contraction ventriculaire</em>.</li>
+            <li><strong>Onde T :</strong> repolarisation des ventricules → accompagne leur <em>relâchement</em>.</li>
+            <li><strong>Règle clé :</strong> l'activité électrique précède et organise toujours l'activité mécanique.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier la trace écrite</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Imprimer / PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Barre de navigation inférieure -->
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')"><span class="ico">🟢</span><span>Apprendre</span></button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')"><span class="ico">🔵</span><span>Questions</span></button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')"><span class="ico">🟠</span><span>Jeux</span></button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')"><span class="ico">🔴</span><span>Trace écrite</span></button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. ÉTAT GLOBAL & MÉTADONNÉES
+  // =========================================================================
+  const ACTIVITY_META = [
+    { tab: "1. Théorie neurogène vs Cœur isolé", title: "SCÈNE 1 : THÉORIE NEUROGÈNE VS CŒUR ISOLÉ PERFUSÉ", badge: "🧠 Cœur & Nerfs cardiaques 3D" },
+    { tab: "2. Théorie myogène & Tissu nodal", title: "SCÈNE 2 : THÉORIE MYOGÈNE & EXPLORATION DU TISSU NODAL", badge: "❤️ Tissu nodal & Propagation 3D" },
+    { tab: "3. Synchronisation Cœur 3D ↔ ECG", title: "SCÈNE 3 : SYNCHRONISATION CŒUR 3D ↔ TRACÉ ECG (P, QRS, T)", badge: "⚡ Couplage Électro-Mécanique 3D" }
+  ];
+
+  const STRUCTURES_INFO = {
+    cns: { name: "Système nerveux central (Encéphale & Moelle)", desc: "Selon la théorie neurogène historique, le SNC enverrait des impulsions permanentes pour déclencher chaque battement. En réalité, il ne fait que réguler la fréquence cardiaque." },
+    vagus: { name: "Nerfs cardiaques (Nerf vague & sympathiques)", desc: "Voies nerveuses efférentes assurant la régulation (frein parasympathique ou accélération sympathique), non indispensables à l'automatisme." },
+    perfusion: { name: "Dispositif de perfusion physiologique", desc: "Maintient le cœur isolé dans un milieu liquide équilibré, oxygéné (O₂) et thermostaté à 37 °C pour préserver le métabolisme cellulaire." },
+    myocardium: { name: "Myocarde (Muscle cardiaque continu)", desc: "Paroi musculaire continue des oreillettes et des ventricules qui se contracte en réponse à l'onde de dépolarisation du tissu nodal." },
+    sa_node: { name: "Nœud sinusal (Keith et Flack)", desc: "Situé dans la paroi supérieure de l'oreillette droite, près de l'abouchement de la veine cave supérieure (VCS). Centre pacemaker principal (~72 bpm)." },
+    internodal: { name: "Voies internodales & Faisceau de Bachmann", desc: "Conduisent rapidement l'excitation électrique du nœud sinusal à travers les deux oreillettes (onde P de l'ECG)." },
+    av_node: { name: "Nœud auriculo-ventriculaire (Aschoff-Tawara)", desc: "Situé à la base du septum interauriculaire. Introduit un délai physiologique (~0,1 s) avant de relayer l'influx vers les ventricules. Pacemaker secondaire (~45 bpm)." },
+    his: { name: "Faisceau de His", desc: "Tronc conducteur traversant le septum interventriculaire pour acheminer l'excitation électrique des oreillettes vers les ventricules." },
+    branches: { name: "Branches droite et gauche", desc: "Deux branches longeant le septum interventriculaire jusqu'à la pointe (apex) du cœur." },
+    purkinje: { name: "Réseau de Purkinje", desc: "Ramifications terminales rapides remontant dans les parois externes des ventricules, déclenchant leur dépolarisation (QRS) puis leur contraction." }
+  };
+
+  const state = {
+    currentActivity: 0,
+    activeTab: "learn",
+    viewMode: "both",
+    soundEnabled: true,
+    showLabels: true,
+    autoPlay: false,
+
+    // Horloge déterministe unique
+    cyclePhase: 0.0,
+    elapsedTime: 0.0,
+    simPaused: false,
+    speedIdx: 2,
+    speeds: [0.25, 0.5, 1.0, 1.8],
+
+    // Scène 1 : Neurogène vs Cœur isolé
+    isoMode: "connected", // "connected" | "sectioned" | "isolated"
+    condMedium: true,
+    condTemp: true,
+    condO2: true,
+
+    // Scène 2 : Myogène & Tissu nodal
+    myogenStage: 2,       // 0: myocarde seul, 1: + NS, 2: + tissu nodal complet
+    saInhibited: false,
+    myoOpacity: 0.30,
+    cutawayMode: false,
+
+    // Scène 3 : ECG & Mécanique
+    selectedWave: null,   // null | "P" | "QRS" | "T"
+    selectedStruct: null,
+    camSide: "ventral",
+
+    // Démarche d'investigation
+    learnHypo: {},
+    learnInputs: {},
+    learnHints: {},
+    learnChecked: {},
+    ecgAssocAns: { P: "", QRS: "", T: "" },
+
+    // Questions (20)
+    quizIdx: 0,
+    quizAnswers: {},
+    quizOrders: {},
+
+    // Jeux (3)
+    gameIdx: 0,
+    gameScore: 0,
+    gameCompleted: {},
+    game1Choices: {},
+    game2Order: [4, 0, 6, 1, 5, 2, 3],
+    game3Choices: { P_e: "", P_m: "", QRS_e: "", QRS_m: "", T_e: "", T_m: "" },
+
+    cam: {
+      yaw: 0.14, pitch: 0.10, dist: 5.1,
+      targetYaw: 0.14, targetPitch: 0.10, targetDist: 5.1,
+      velYaw: 0, velPitch: 0, dragging: false, px: 0, py: 0
+    }
+  };
+
+  function isHeartBeatingNow() {
+    if (state.currentActivity === 0 && state.isoMode === "isolated") {
+      return state.condMedium && state.condTemp && state.condO2;
+    }
+    if (state.currentActivity === 1 && state.myogenStage === 0) {
+      return false;
+    }
+    return true;
+  }
+
+  function getCycleDuration() {
+    if (state.currentActivity === 0 && state.isoMode === "sectioned") return 0.60; // ~100 bpm : levée du frein vagal après section des nerfs
+    if (state.currentActivity === 1 && state.saInhibited) return 1.33; // ~45 bpm
+    return 0.833; // ~72 bpm
+  }
+
+  // =========================================================================
+  // 2. AUDIO & UTILITAIRES INTERFACE
+  // =========================================================================
+  let audioCtx = null;
+  function playTone(freq, dur = 0.08, type = "sine", vol = 0.035) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
+  function playClick() { playTone(460, 0.05, "triangle", 0.035); }
+  function playSuccess() { playTone(523.25, 0.10, "triangle", 0.05); setTimeout(() => playTone(659.25, 0.13, "triangle", 0.05), 85); }
+  function playError() { playTone(210, 0.15, "sawtooth", 0.04); }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  function toggleLabels() {
+    playClick();
+    state.showLabels = !state.showLabels;
+    document.getElementById("btn-labels").classList.toggle("active", state.showLabels);
+    if (!state.showLabels) document.getElementById("left-labels-overlay").innerHTML = "";
+  }
+
+  let autoTimer = null;
+  function toggleAutoPlay() {
+    playClick();
+    state.autoPlay = !state.autoPlay;
+    const btn = document.getElementById("btn-auto");
+    btn.textContent = state.autoPlay ? "⏸ Pause" : "▶ Auto";
+    btn.classList.toggle("active", state.autoPlay);
+    clearInterval(autoTimer);
+    if (state.autoPlay) {
+      state.simPaused = false;
+      syncPauseButtons();
+      autoTimer = setInterval(() => {
+        if (!state.autoPlay) return;
+        if (state.currentActivity === 0) {
+          const nextIso = state.isoMode === "connected" ? "sectioned" : (state.isoMode === "sectioned" ? "isolated" : "connected");
+          setIsoMode(nextIso);
+        } else if (state.currentActivity === 1) {
+          toggleSaInhibited(!state.saInhibited);
+        } else {
+          const nextW = state.selectedWave === "P" ? "QRS" : (state.selectedWave === "QRS" ? "T" : "P");
+          jumpToWave(nextW);
+        }
+      }, 4200);
+    }
+  }
+
+  function isFullScreenActive() {
+    return Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.documentElement.classList.contains("is-fullscreen"));
+  }
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active);
+    document.body.classList.toggle("is-fullscreen", active);
+    document.getElementById("btn-fullscreen").textContent = active ? "🗗" : "⛶";
+    setTimeout(handleResize, 60);
+  }
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) try { req.call(root).catch(() => {}); } catch (e) {}
+      root.classList.add("is-fullscreen"); document.body.classList.add("is-fullscreen"); syncFullScreenUI();
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && document.fullscreenElement) try { exit.call(document).catch(() => {}); } catch (e) {}
+      root.classList.remove("is-fullscreen"); document.body.classList.remove("is-fullscreen"); syncFullScreenUI();
+    }
+  }
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg; t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2600);
+  }
+
+  function getShuffledOrder(cache, key, len) {
+    if (!cache[key] || cache[key].length !== len) {
+      const arr = Array.from({ length: len }, (_, i) => i);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      cache[key] = arr;
+    }
+    return cache[key];
+  }
+
+  // =========================================================================
+  // 3. TEXTURES PROCÉDURALES CANVAS 2D (FIBRES MYOCARDIQUES + BUMP MAP)
+  // =========================================================================
+  function createMyocardiumTextures(baseHex, fiberHex, darkHex) {
+    const size = 512;
+    const cColor = document.createElement("canvas");
+    cColor.width = size; cColor.height = size;
+    const ctx = cColor.getContext("2d");
+
+    const cBump = document.createElement("canvas");
+    cBump.width = size; cBump.height = size;
+    const bCtx = cBump.getContext("2d");
+
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, size, size);
+    bCtx.fillStyle = "#808080";
+    bCtx.fillRect(0, 0, size, size);
+
+    for (let i = 0; i < 420; i++) {
+      const y = (i / 420) * size;
+      const amp = 6 + (i % 7);
+      ctx.strokeStyle = i % 3 === 0 ? fiberHex : darkHex;
+      ctx.globalAlpha = 0.22 + (i % 5) * 0.04;
+      ctx.lineWidth = 1.4 + (i % 3) * 0.6;
+      ctx.beginPath();
+      for (let x = 0; x <= size; x += 24) {
+        const yy = y + Math.sin((x / size) * Math.PI * 4 + i * 0.3) * amp;
+        if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+      }
+      ctx.stroke();
+
+      bCtx.strokeStyle = i % 2 === 0 ? "#b8b8b8" : "#4a4a4a";
+      bCtx.globalAlpha = 0.35;
+      bCtx.lineWidth = 1.8;
+      bCtx.beginPath();
+      for (let x = 0; x <= size; x += 24) {
+        const yy = y + Math.sin((x / size) * Math.PI * 4 + i * 0.3) * amp;
+        if (x === 0) bCtx.moveTo(x, yy); else bCtx.lineTo(x, yy);
+      }
+      bCtx.stroke();
+    }
+
+    const map = new THREE.CanvasTexture(cColor);
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    const bumpMap = new THREE.CanvasTexture(cBump);
+    bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+    return { map, bumpMap };
+  }
+
+  // =========================================================================
+  // 4. SCÈNE 3D DU CŒUR UNIQUE ET CONTINU + SYSTÈME NERVEUX + PERFUSION
+  // =========================================================================
+  let scene, camera, renderer, raycaster, pointerNDC;
+  let pickableMeshes = [];
+
+  let heartRootGrp, cnsGrp, perfusionGrp, nodalGrp;
+  let nerveIntactGrp, nerveCutGrp;
+  let mamAtriaGrp, mamVentGrp, mamSaNode, mamAvNode;
+  let myoVentMat, myoAtriaMat, ventMeshRef;
+  let nodalCurves = {}, nodalImpulses = [], nerveImpulses = [], nerveCurves = [];
+
+  function addPick(mesh, key) {
+    mesh.userData.pickKey = key;
+    pickableMeshes.push(mesh);
+  }
+
+  function makeTube(pts, radius, mat, tubularSegs = 28) {
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, tubularSegs, radius, 14, false), mat);
+    return { mesh, curve };
+  }
+
+  function build3DWorld() {
+    const host = document.getElementById("left-canvas-host");
+    const w = host.clientWidth || 380, h = host.clientHeight || 380;
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(38, w / h, 0.1, 100);
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(w, h);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.32;
+    host.appendChild(renderer.domElement);
+    raycaster = new THREE.Raycaster();
+    pointerNDC = new THREE.Vector2();
+
+    // Éclairage studio 3 points haute luminosité
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 1.35));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.1);
+    keyLight.position.set(4.5, 6.5, 6);
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xe0f2fe, 1.15);
+    fillLight.position.set(-5.5, 1.5, 4);
+    scene.add(fillLight);
+    const rimLight = new THREE.DirectionalLight(0x7dd3fc, 1.45);
+    rimLight.position.set(0, 3, -6.5);
+    scene.add(rimLight);
+
+    const texVent = createMyocardiumTextures("#ef4444", "#fca5a5", "#b91c1c");
+    const texAtria = createMyocardiumTextures("#e11d48", "#fda4af", "#9f1239");
+
+    // -----------------------------------------------------------------------
+    // A. CŒUR ANATOMIQUE UNIQUE ET CONTINU (ZÉRO CAVITÉ ISOLÉE OU FLOTTANTE)
+    // -----------------------------------------------------------------------
+    heartRootGrp = new THREE.Group();
+    scene.add(heartRootGrp);
+
+    myoVentMat = new THREE.MeshPhysicalMaterial({
+      map: texVent.map, bumpMap: texVent.bumpMap, bumpScale: 0.04,
+      emissive: 0x991b1b, emissiveIntensity: 0.14,
+      roughness: 0.25, clearcoat: 0.72, clearcoatRoughness: 0.2,
+      transparent: true, opacity: state.myoOpacity, depthWrite: false, side: THREE.DoubleSide
+    });
+    myoAtriaMat = new THREE.MeshPhysicalMaterial({
+      map: texAtria.map, bumpMap: texAtria.bumpMap, bumpScale: 0.025,
+      emissive: 0x881337, emissiveIntensity: 0.14,
+      roughness: 0.26, clearcoat: 0.65,
+      transparent: true, opacity: state.myoOpacity, depthWrite: false, side: THREE.DoubleSide
+    });
+
+    const blueVeinMat = new THREE.MeshPhysicalMaterial({ color: 0x3b82f6, emissive: 0x1d4ed8, emissiveIntensity: 0.22, roughness: 0.26, clearcoat: 0.65 });
+    const redArtMat = new THREE.MeshPhysicalMaterial({ color: 0xff2a55, emissive: 0xbe123c, emissiveIntensity: 0.20, roughness: 0.24, clearcoat: 0.75 });
+    const pulmArtMat = new THREE.MeshPhysicalMaterial({ color: 0x0ea5e9, emissive: 0x0369a1, emissiveIntensity: 0.24, roughness: 0.26, clearcoat: 0.68 });
+
+    // 1. Masse ventriculaire unique continue (de l'apex y=-1.48 jusqu'au sillon AV y=+0.28)
+    mamVentGrp = new THREE.Group();
+    const lvPts = [
+      new THREE.Vector2(0.01, -1.48),
+      new THREE.Vector2(0.32, -1.24),
+      new THREE.Vector2(0.68, -0.72),
+      new THREE.Vector2(0.86, -0.16),
+      new THREE.Vector2(0.78, 0.18),
+      new THREE.Vector2(0.56, 0.26),
+      new THREE.Vector2(0.01, 0.28)
+    ];
+    const ventGeo = new THREE.LatheGeometry(lvPts, 36);
+    const vPos = ventGeo.attributes.position;
+    for (let i = 0; i < vPos.count; i++) {
+      const x = vPos.getX(i), y = vPos.getY(i), z = vPos.getZ(i);
+      const tilt = Math.max(0, -y) * 0.24;
+      vPos.setX(i, x * 1.06 + tilt);
+      vPos.setZ(i, z * 0.82 + tilt * 0.35);
+    }
+    ventGeo.computeVertexNormals();
+    ventMeshRef = new THREE.Mesh(ventGeo, myoVentMat);
+    addPick(ventMeshRef, "myocardium");
+    mamVentGrp.add(ventMeshRef);
+
+    // Vaisseaux coronaires plaqués dans les sillons à la surface du myocarde
+    const lad = makeTube([
+      new THREE.Vector3(0.02, 0.22, 0.54),
+      new THREE.Vector3(0.12, -0.24, 0.70),
+      new THREE.Vector3(0.24, -0.78, 0.60),
+      new THREE.Vector3(0.32, -1.22, 0.36)
+    ], 0.032, redArtMat);
+    const lcx = makeTube([
+      new THREE.Vector3(0.02, 0.22, 0.54),
+      new THREE.Vector3(0.46, 0.14, 0.52),
+      new THREE.Vector3(0.76, 0.04, 0.18),
+      new THREE.Vector3(0.68, -0.04, -0.32)
+    ], 0.026, redArtMat);
+    const gcv = makeTube([
+      new THREE.Vector3(0.09, 0.20, 0.54),
+      new THREE.Vector3(0.19, -0.26, 0.69),
+      new THREE.Vector3(0.30, -0.76, 0.58)
+    ], 0.028, blueVeinMat);
+    mamVentGrp.add(lad.mesh, lcx.mesh, gcv.mesh);
+    heartRootGrp.add(mamVentGrp);
+
+    // 2. Oreillettes droite et gauche solidement encastrées dans la base ventriculaire
+    mamAtriaGrp = new THREE.Group();
+    const ra = new THREE.Mesh(new THREE.SphereGeometry(0.52, 26, 20), myoAtriaMat);
+    ra.scale.set(0.98, 0.94, 0.88); ra.position.set(-0.44, 0.44, 0.0);
+    const la = new THREE.Mesh(new THREE.SphereGeometry(0.48, 26, 20), myoAtriaMat);
+    la.scale.set(1.04, 0.90, 0.84); la.position.set(0.36, 0.46, -0.10);
+    const aurR = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 14), myoAtriaMat);
+    aurR.scale.set(1.2, 0.7, 0.8); aurR.position.set(-0.34, 0.56, 0.34);
+    const aurL = new THREE.Mesh(new THREE.SphereGeometry(0.20, 16, 14), myoAtriaMat);
+    aurL.scale.set(1.2, 0.7, 0.8); aurL.position.set(0.44, 0.52, 0.24);
+    addPick(ra, "myocardium"); addPick(la, "myocardium");
+    mamAtriaGrp.add(ra, la, aurR, aurL);
+    heartRootGrp.add(mamAtriaGrp);
+
+    // 3. Gros vaisseaux continus avec les cavités
+    const svc = makeTube([new THREE.Vector3(-0.48, 0.56, -0.02), new THREE.Vector3(-0.56, 1.48, -0.06)], 0.16, blueVeinMat);
+    const ivc = makeTube([new THREE.Vector3(-0.44, 0.26, -0.16), new THREE.Vector3(-0.48, -0.72, -0.34)], 0.17, blueVeinMat);
+    const pv1 = makeTube([new THREE.Vector3(0.42, 0.54, -0.14), new THREE.Vector3(1.12, 0.74, -0.26)], 0.075, redArtMat);
+    const pv2 = makeTube([new THREE.Vector3(0.42, 0.40, -0.16), new THREE.Vector3(1.12, 0.38, -0.26)], 0.075, redArtMat);
+    const aorta = makeTube([
+      new THREE.Vector3(0.04, 0.02, 0.04),
+      new THREE.Vector3(-0.04, 0.86, 0.06),
+      new THREE.Vector3(0.18, 1.32, -0.08),
+      new THREE.Vector3(0.44, 1.12, -0.34),
+      new THREE.Vector3(0.40, 0.20, -0.48)
+    ], 0.175, redArtMat);
+    const tbc = makeTube([new THREE.Vector3(0.0, 1.24, 0.0), new THREE.Vector3(-0.16, 1.68, -0.02)], 0.065, redArtMat);
+    const lcc = makeTube([new THREE.Vector3(0.16, 1.32, -0.08), new THREE.Vector3(0.16, 1.72, -0.10)], 0.056, redArtMat);
+    const lsa = makeTube([new THREE.Vector3(0.32, 1.26, -0.20), new THREE.Vector3(0.42, 1.66, -0.24)], 0.056, redArtMat);
+    const pulmTrunk = makeTube([
+      new THREE.Vector3(-0.14, -0.08, 0.24),
+      new THREE.Vector3(-0.02, 0.62, 0.36),
+      new THREE.Vector3(0.14, 0.88, 0.16)
+    ], 0.145, pulmArtMat);
+    const pulmL = makeTube([new THREE.Vector3(0.14, 0.88, 0.16), new THREE.Vector3(0.84, 0.90, 0.04)], 0.105, pulmArtMat);
+    const pulmR = makeTube([new THREE.Vector3(0.14, 0.88, 0.16), new THREE.Vector3(-0.66, 0.86, -0.20)], 0.105, pulmArtMat);
+    heartRootGrp.add(svc.mesh, ivc.mesh, pv1.mesh, pv2.mesh, aorta.mesh, tbc.mesh, lcc.mesh, lsa.mesh, pulmTrunk.mesh, pulmL.mesh, pulmR.mesh);
+
+    // 4. TISSU NODAL CONTINU À SON EMPLACEMENT ANATOMIQUE RÉEL
+    nodalGrp = new THREE.Group();
+    const saMat = new THREE.MeshPhysicalMaterial({ color: 0xfbbf24, emissive: 0xfbbf24, emissiveIntensity: 1.4 });
+    const avMat = new THREE.MeshPhysicalMaterial({ color: 0xc084fc, emissive: 0xc084fc, emissiveIntensity: 1.1 });
+    const condMat = new THREE.MeshPhysicalMaterial({ color: 0x7dd3fc, emissive: 0x38bdf8, emissiveIntensity: 1.05 });
+
+    mamSaNode = new THREE.Mesh(new THREE.SphereGeometry(0.14, 18, 16), saMat);
+    mamSaNode.position.set(-0.54, 0.74, 0.04);
+    addPick(mamSaNode, "sa_node");
+    nodalGrp.add(mamSaNode);
+
+    mamAvNode = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 14), avMat);
+    mamAvNode.position.set(-0.14, 0.20, 0.04);
+    addPick(mamAvNode, "av_node");
+    nodalGrp.add(mamAvNode);
+
+    const inter1 = makeTube([new THREE.Vector3(-0.54, 0.74, 0.04), new THREE.Vector3(-0.38, 0.46, 0.18), new THREE.Vector3(-0.14, 0.20, 0.04)], 0.032, condMat);
+    const inter2 = makeTube([new THREE.Vector3(-0.54, 0.74, 0.04), new THREE.Vector3(-0.62, 0.38, 0.0), new THREE.Vector3(-0.14, 0.20, 0.04)], 0.030, condMat);
+    const bachmann = makeTube([new THREE.Vector3(-0.54, 0.74, 0.04), new THREE.Vector3(-0.04, 0.68, 0.02), new THREE.Vector3(0.42, 0.56, -0.06)], 0.032, condMat);
+    addPick(inter1.mesh, "internodal"); addPick(bachmann.mesh, "internodal");
+    nodalGrp.add(inter1.mesh, inter2.mesh, bachmann.mesh);
+
+    const his = makeTube([new THREE.Vector3(-0.14, 0.20, 0.04), new THREE.Vector3(-0.02, -0.06, 0.06), new THREE.Vector3(0.04, -0.28, 0.08)], 0.042, condMat);
+    addPick(his.mesh, "his");
+    nodalGrp.add(his.mesh);
+
+    const brR = makeTube([new THREE.Vector3(0.04, -0.28, 0.08), new THREE.Vector3(-0.12, -0.78, 0.14), new THREE.Vector3(-0.02, -1.16, 0.16)], 0.035, condMat);
+    const brL = makeTube([new THREE.Vector3(0.04, -0.28, 0.08), new THREE.Vector3(0.22, -0.82, 0.14), new THREE.Vector3(0.32, -1.22, 0.14)], 0.035, condMat);
+    addPick(brR.mesh, "branches"); addPick(brL.mesh, "branches");
+    nodalGrp.add(brR.mesh, brL.mesh);
+
+    const purkR = makeTube([new THREE.Vector3(-0.02, -1.16, 0.16), new THREE.Vector3(-0.46, -0.86, 0.18), new THREE.Vector3(-0.58, -0.26, 0.18)], 0.032, condMat);
+    const purkL = makeTube([new THREE.Vector3(0.32, -1.22, 0.14), new THREE.Vector3(0.70, -0.80, 0.14), new THREE.Vector3(0.76, -0.18, 0.10)], 0.032, condMat);
+    addPick(purkR.mesh, "purkinje"); addPick(purkL.mesh, "purkinje");
+    nodalGrp.add(purkR.mesh, purkL.mesh);
+
+    nodalCurves = {
+      inter1: inter1.curve, bachmann: bachmann.curve, his: his.curve,
+      brR: brR.curve, brL: brL.curve, purkR: purkR.curve, purkL: purkL.curve
+    };
+
+    for (let i = 0; i < 4; i++) {
+      const imp = new THREE.Mesh(new THREE.SphereGeometry(0.105, 14, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      imp.visible = false;
+      nodalGrp.add(imp);
+      nodalImpulses.push(imp);
+    }
+    heartRootGrp.add(nodalGrp);
+
+    // -----------------------------------------------------------------------
+    // B. SYSTÈME NERVEUX CENTRAL & NERFS CARDIAQUES (SCÈNE 1 - CONNECTÉ)
+    // -----------------------------------------------------------------------
+    cnsGrp = new THREE.Group();
+    const cnsMat = new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, emissive: 0xb45309, emissiveIntensity: 0.35, roughness: 0.35 });
+    const nerveMat = new THREE.MeshPhysicalMaterial({ color: 0xfde047, emissive: 0xca8a04, emissiveIntensity: 0.45, roughness: 0.3 });
+
+    const brain = new THREE.Mesh(new THREE.SphereGeometry(0.55, 22, 18), cnsMat);
+    brain.scale.set(1.25, 0.92, 0.95);
+    brain.position.set(-2.35, 1.35, -0.20);
+    addPick(brain, "cns");
+
+    const cord = makeTube([
+      new THREE.Vector3(-2.35, 1.05, -0.20),
+      new THREE.Vector3(-2.42, 0.10, -0.25),
+      new THREE.Vector3(-2.45, -1.10, -0.25)
+    ], 0.13, cnsMat);
+    addPick(cord.mesh, "cns");
+
+    // 1. Groupe des nerfs cardiaques INTACTS (collés à la paroi du cœur)
+    nerveIntactGrp = new THREE.Group();
+    const vagus = makeTube([
+      new THREE.Vector3(-2.25, 1.05, -0.15),
+      new THREE.Vector3(-1.35, 0.92, 0.02),
+      new THREE.Vector3(-0.42, 0.72, 0.06),
+      new THREE.Vector3(0.05, 0.60, 0.04)
+    ], 0.036, nerveMat);
+    const vagusBranch = makeTube([
+      new THREE.Vector3(-0.30, 0.69, 0.06),
+      new THREE.Vector3(0.06, 0.44, 0.24),
+      new THREE.Vector3(0.24, 0.24, 0.34)
+    ], 0.022, nerveMat);
+
+    const symp = makeTube([
+      new THREE.Vector3(-2.35, 0.35, -0.20),
+      new THREE.Vector3(-1.35, 0.38, 0.08),
+      new THREE.Vector3(-0.35, 0.34, 0.24),
+      new THREE.Vector3(0.12, 0.28, 0.36)
+    ], 0.032, nerveMat);
+    const sympBranch = makeTube([
+      new THREE.Vector3(-0.22, 0.33, 0.26),
+      new THREE.Vector3(0.10, 0.02, 0.48),
+      new THREE.Vector3(0.32, -0.24, 0.56)
+    ], 0.022, nerveMat);
+
+    addPick(vagus.mesh, "vagus"); addPick(vagusBranch.mesh, "vagus");
+    addPick(symp.mesh, "vagus"); addPick(sympBranch.mesh, "vagus");
+
+    nerveCurves = [vagus.curve, symp.curve];
+    for (let i = 0; i < 2; i++) {
+      const ni = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      nerveIntactGrp.add(ni);
+      nerveImpulses.push(ni);
+    }
+    nerveIntactGrp.add(vagus.mesh, vagusBranch.mesh, symp.mesh, sympBranch.mesh);
+
+    // 2. Groupe des nerfs cardiaques SECTIONNÉS (interruption nette + marqueurs rouges de section)
+    nerveCutGrp = new THREE.Group();
+    const vagusProx = makeTube([
+      new THREE.Vector3(-2.25, 1.05, -0.15),
+      new THREE.Vector3(-1.60, 0.96, -0.02),
+      new THREE.Vector3(-1.18, 0.90, 0.02)
+    ], 0.036, nerveMat);
+    const vagusDist = makeTube([
+      new THREE.Vector3(-0.68, 0.78, 0.05),
+      new THREE.Vector3(-0.42, 0.72, 0.06),
+      new THREE.Vector3(0.05, 0.60, 0.04)
+    ], 0.036, nerveMat);
+    const vagusDistBr = makeTube([
+      new THREE.Vector3(-0.30, 0.69, 0.06),
+      new THREE.Vector3(0.06, 0.44, 0.24),
+      new THREE.Vector3(0.24, 0.24, 0.34)
+    ], 0.022, nerveMat);
+
+    const sympProx = makeTube([
+      new THREE.Vector3(-2.35, 0.35, -0.20),
+      new THREE.Vector3(-1.65, 0.37, 0.02),
+      new THREE.Vector3(-1.18, 0.38, 0.08)
+    ], 0.032, nerveMat);
+    const sympDist = makeTube([
+      new THREE.Vector3(-0.66, 0.36, 0.18),
+      new THREE.Vector3(-0.35, 0.34, 0.24),
+      new THREE.Vector3(0.12, 0.28, 0.36)
+    ], 0.032, nerveMat);
+    const sympDistBr = makeTube([
+      new THREE.Vector3(-0.22, 0.33, 0.26),
+      new THREE.Vector3(0.10, 0.02, 0.48),
+      new THREE.Vector3(0.32, -0.24, 0.56)
+    ], 0.022, nerveMat);
+
+    const cutMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+    [
+      new THREE.Vector3(-1.18, 0.90, 0.02),
+      new THREE.Vector3(-0.68, 0.78, 0.05),
+      new THREE.Vector3(-1.18, 0.38, 0.08),
+      new THREE.Vector3(-0.66, 0.36, 0.18)
+    ].forEach(pt => {
+      const stump = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), cutMat);
+      stump.position.copy(pt);
+      nerveCutGrp.add(stump);
+    });
+    nerveCutGrp.add(vagusProx.mesh, vagusDist.mesh, vagusDistBr.mesh, sympProx.mesh, sympDist.mesh, sympDistBr.mesh);
+    nerveCutGrp.visible = false;
+
+    // Terminaisons synaptiques directement plaquées sur la paroi cardiaque
+    const term1 = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), nerveMat);
+    term1.position.set(0.05, 0.60, 0.04);
+    const term2 = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), nerveMat);
+    term2.position.set(0.24, 0.24, 0.34);
+    const term3 = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), nerveMat);
+    term3.position.set(0.12, 0.28, 0.36);
+    const term4 = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), nerveMat);
+    term4.position.set(0.32, -0.24, 0.56);
+
+    addPick(vagusDist.mesh, "vagus"); addPick(sympDist.mesh, "vagus");
+
+    cnsGrp.add(brain, cord.mesh, nerveIntactGrp, nerveCutGrp, term1, term2, term3, term4);
+    scene.add(cnsGrp);
+
+    // -----------------------------------------------------------------------
+    // C. DISPOSITIF DE PERFUSION PHYSIOLOGIQUE (SCÈNE 1 - CŒUR ISOLÉ)
+    // -----------------------------------------------------------------------
+    perfusionGrp = new THREE.Group();
+    const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.25, transparent: true, opacity: 0.55, roughness: 0.15 });
+    const cannula = makeTube([
+      new THREE.Vector3(1.65, 1.35, 0.20),
+      new THREE.Vector3(0.85, 1.35, 0.10),
+      new THREE.Vector3(0.05, 1.24, 0.0)
+    ], 0.075, glassMat);
+    const chamber = new THREE.Mesh(new THREE.CylinderGeometry(1.38, 1.38, 3.35, 32, 1, true), glassMat);
+    chamber.position.set(0.05, -0.05, 0.0);
+    addPick(cannula.mesh, "perfusion");
+    perfusionGrp.add(cannula.mesh, chamber);
+    perfusionGrp.visible = false;
+    scene.add(perfusionGrp);
+
+    // Clic sur les structures 3D
+    host.addEventListener("pointerup", e => {
+      const rect = host.getBoundingClientRect();
+      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObjects(pickableMeshes, false);
+      if (hits.length > 0 && hits[0].object.userData.pickKey) {
+        const key = hits[0].object.userData.pickKey;
+        if (STRUCTURES_INFO[key]) selectStructure(key);
+      }
+    });
+  }
+
+  function applySceneContext() {
+    if (!heartRootGrp) return;
+    const act = state.currentActivity;
+
+    // Coupe anatomique contrôlée (clipping plane frontal)
+    if (state.cutawayMode) {
+      renderer.localClippingEnabled = true;
+      const clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0.22);
+      myoVentMat.clippingPlanes = [clipPlane];
+      myoAtriaMat.clippingPlanes = [clipPlane];
+    } else {
+      renderer.localClippingEnabled = false;
+      myoVentMat.clippingPlanes = [];
+      myoAtriaMat.clippingPlanes = [];
+    }
+
+    if (act === 0) {
+      if (state.isoMode === "connected" || state.isoMode === "sectioned") {
+        cnsGrp.visible = true;
+        nerveIntactGrp.visible = (state.isoMode === "connected");
+        nerveCutGrp.visible = (state.isoMode === "sectioned");
+        perfusionGrp.visible = false;
+        heartRootGrp.position.set(0.55, -0.08, 0);
+        heartRootGrp.scale.setScalar(0.92);
+        nodalGrp.visible = (state.isoMode === "sectioned");
+        myoVentMat.opacity = state.isoMode === "sectioned" ? 0.48 : 0.88;
+        myoAtriaMat.opacity = state.isoMode === "sectioned" ? 0.48 : 0.88;
+      } else {
+        cnsGrp.visible = false;
+        perfusionGrp.visible = true;
+        heartRootGrp.position.set(0.05, -0.08, 0);
+        heartRootGrp.scale.setScalar(0.94);
+        nodalGrp.visible = true;
+        myoVentMat.opacity = 0.36;
+        myoAtriaMat.opacity = 0.36;
+      }
+    } else {
+      cnsGrp.visible = false;
+      perfusionGrp.visible = false;
+      heartRootGrp.position.set(0, 0, 0);
+      heartRootGrp.scale.setScalar(1.0);
+      myoVentMat.opacity = state.myoOpacity;
+      myoAtriaMat.opacity = state.myoOpacity;
+
+      if (act === 1) {
+        nodalGrp.visible = (state.myogenStage >= 1);
+        mamSaNode.visible = (state.myogenStage >= 1);
+        const showRest = (state.myogenStage >= 2);
+        nodalGrp.children.forEach(ch => {
+          if (ch !== mamSaNode) ch.visible = showRest;
+        });
+      } else {
+        nodalGrp.visible = true;
+        nodalGrp.children.forEach(ch => { ch.visible = true; });
+      }
+    }
+  }
+
+  // =========================================================================
+  // 5. CHRONOLOGIE PHYSIOLOGIQUE UNIQUE (CŒUR 3D + ECG + MÉCANIQUE)
+  // =========================================================================
+  function pulseWave(phase, start, width) {
+    const d = phase - start;
+    if (d < 0 || d > width) return 0;
+    return Math.sin((d / width) * Math.PI);
+  }
+
+  function evalECGPhase(ph, beating, saInh) {
+    if (!beating) return 0.25;
+    const onlySA = (state.currentActivity === 1 && state.myogenStage === 1 && !saInh);
+    const pWave = saInh ? 0 : 0.22 * Math.exp(-Math.pow((ph - 0.10) / 0.032, 2));
+    if (onlySA) return 0.25 + pWave;
+    const qWave = -0.14 * Math.exp(-Math.pow((ph - 0.37) / 0.012, 2));
+    const rWave = 0.94 * Math.exp(-Math.pow((ph - 0.40) / 0.016, 2));
+    const sWave = -0.22 * Math.exp(-Math.pow((ph - 0.43) / 0.013, 2));
+    const tWave = 0.28 * Math.exp(-Math.pow((ph - 0.72) / 0.052, 2));
+    return 0.25 + pWave + qWave + rWave + sWave + tWave;
+  }
+
+  function evalAtrialMech(ph, beating, saInh) {
+    if (!beating || saInh) return 0;
+    return pulseWave(ph, 0.15, 0.22);
+  }
+
+  function evalVentMech(ph, beating) {
+    if (!beating) return 0;
+    if (state.currentActivity === 1 && state.myogenStage === 1 && !state.saInhibited) return 0;
+    return pulseWave(ph, 0.44, 0.30);
+  }
+
+  function getCyclePhysiologyState(ph) {
+    const beating = isHeartBeatingNow();
+    const saInh = (state.currentActivity === 1 && state.saInhibited);
+    if (!beating) {
+      if (state.currentActivity === 1 && state.myogenStage === 0) {
+        return { elec: "Silence électrique (myocarde banal sans tissu nodal)", mech: "Aucune contraction spontanée (repos)" };
+      }
+      return { elec: "Silence électrique (absence d'O₂ / 37°C / milieu)", mech: "Arrêt en diastole (aucune contraction)" };
+    }
+    if (state.currentActivity === 1 && state.myogenStage === 1 && !saInh) {
+      if (ph < 0.22) {
+        return { elec: "Onde P seule : dépolarisation auriculaire (Nœud sinusal)", mech: ph < 0.14 ? "Décalage électro-mécanique" : "Contraction des oreillettes" };
+      }
+      return { elec: "Blocage AV (faisceau de His & Purkinje absents)", mech: "Ventricules immobiles (pas de QRS ni de systole ventriculaire)" };
+    }
+    if (ph < 0.20) {
+      return saInh
+        ? { elec: "Pause auriculaire (nœud sinusal inhibé)", mech: "Oreillettes au repos (pas de systole auriculaire)" }
+        : { elec: "Onde P : dépolarisation des oreillettes (NS)", mech: ph < 0.14 ? "Décalage électro-mécanique" : "Début contraction des oreillettes" };
+    } else if (ph < 0.34) {
+      return { elec: "Délai nodal (nœud auriculo-ventriculaire)", mech: saInh ? "Remplissage passif" : "Contraction mécanique des oreillettes" };
+    } else if (ph < 0.48) {
+      return { elec: "Complexe QRS : dépolarisation des ventricules", mech: ph < 0.43 ? "Relâchement auriculaire" : "Début contraction des ventricules" };
+    } else if (ph < 0.64) {
+      return { elec: "Segment ST (plateau ventriculaire)", mech: "Contraction maximale des ventricules (systole)" };
+    } else if (ph < 0.82) {
+      return { elec: "Onde T : repolarisation des ventricules", mech: "Relâchement mécanique des ventricules (diastole)" };
+    } else {
+      return { elec: "Repos électrique (diastole générale)", mech: "Relâchement complet et remplissage" };
+    }
+  }
+
+  function update3DAnimations() {
+    const ph = state.cyclePhase;
+    const beating = isHeartBeatingNow();
+    const saInh = (state.currentActivity === 1 && state.saInhibited);
+
+    // Nerfs cardiaques (Scène 1 connecté)
+    if (cnsGrp && cnsGrp.visible && nerveIntactGrp && nerveIntactGrp.visible) {
+      nerveImpulses.forEach((ni, i) => {
+        ni.visible = true;
+        const u = (ph * 1.5 + i * 0.4) % 1.0;
+        ni.position.copy(nerveCurves[i].getPoint(u));
+      });
+    } else {
+      nerveImpulses.forEach(ni => { ni.visible = false; });
+    }
+
+    nodalImpulses.forEach(imp => { imp.visible = false; });
+
+    if (!beating) {
+      mamSaNode.material.emissiveIntensity = 0.15;
+      mamAvNode.material.emissiveIntensity = 0.15;
+      mamAtriaGrp.scale.setScalar(1);
+      mamVentGrp.scale.setScalar(1);
+      return;
+    }
+
+    // Nœud sinusal
+    if (saInh) {
+      mamSaNode.material.color.setHex(0x94a3b8);
+      mamSaNode.material.emissiveIntensity = 0.08;
+    } else {
+      mamSaNode.material.color.setHex(0xfbbf24);
+      mamSaNode.material.emissiveIntensity = 0.75 + pulseWave(ph, 0.0, 0.14) * 1.5;
+    }
+
+    // Nœud AV
+    const avGlow = saInh ? pulseWave(ph, 0.22, 0.16) : pulseWave(ph, 0.20, 0.16);
+    mamAvNode.material.emissiveIntensity = 0.55 + avGlow * 1.4;
+
+    // Propagation lumineuse dans le tissu nodal (synchronisée avec P et QRS)
+    if (nodalGrp.visible && (state.currentActivity !== 1 || state.myogenStage >= 2)) {
+      if (!saInh && ph < 0.20) {
+        const u = ph / 0.20;
+        nodalImpulses[0].visible = true; nodalImpulses[0].position.copy(nodalCurves.inter1.getPoint(u));
+        nodalImpulses[1].visible = true; nodalImpulses[1].position.copy(nodalCurves.bachmann.getPoint(u));
+      } else if (ph >= 0.34 && ph < 0.40) {
+        const u = (ph - 0.34) / 0.06;
+        nodalImpulses[0].visible = true; nodalImpulses[0].position.copy(nodalCurves.his.getPoint(Math.min(1, u)));
+      } else if (ph >= 0.40 && ph < 0.45) {
+        const u = (ph - 0.40) / 0.05;
+        nodalImpulses[0].visible = true; nodalImpulses[0].position.copy(nodalCurves.brR.getPoint(Math.min(1, u)));
+        nodalImpulses[1].visible = true; nodalImpulses[1].position.copy(nodalCurves.brL.getPoint(Math.min(1, u)));
+      } else if (ph >= 0.45 && ph < 0.52) {
+        const u = (ph - 0.45) / 0.07;
+        nodalImpulses[0].visible = true; nodalImpulses[0].position.copy(nodalCurves.purkR.getPoint(Math.min(1, u)));
+        nodalImpulses[1].visible = true; nodalImpulses[1].position.copy(nodalCurves.purkL.getPoint(Math.min(1, u)));
+      }
+    }
+
+    // Contraction mécanique cohérentes (strictement après les ondes électriques P et QRS)
+    const atrMech = evalAtrialMech(ph, beating, saInh);
+    const ventMech = evalVentMech(ph, beating);
+    mamAtriaGrp.scale.setScalar(1 - atrMech * 0.07);
+    mamVentGrp.scale.set(1 - ventMech * 0.085, 1 - ventMech * 0.05, 1 - ventMech * 0.085);
+  }
+
+  // =========================================================================
+  // 6. TABLEAU DE BORD GRAPHIQUE CANVAS 2D (ECG + MÉCANIQUE EN MOUVEMENT)
+  // =========================================================================
+  function drawTracksCanvas() {
+    const c = document.getElementById("tracks-canvas");
+    if (!c) return;
+    const parent = c.parentElement;
+    if (c.width !== parent.clientWidth || c.height !== parent.clientHeight) {
+      c.width = parent.clientWidth || 380;
+      c.height = parent.clientHeight || 420;
+    }
+    const ctx = c.getContext("2d");
+    const w = c.width, h = c.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#0b172a";
+    ctx.fillRect(0, 0, w, h);
+
+    const beating = isHeartBeatingNow();
+    const saInh = (state.currentActivity === 1 && state.saInhibited);
+    const onlySA = (state.currentActivity === 1 && state.myogenStage === 1 && !saInh);
+    const isSec = (state.currentActivity === 0 && state.isoMode === "sectioned");
+    const bpm = !beating ? 0 : (isSec ? 100 : (saInh ? 45 : 72));
+
+    const padL = 18, padR = 14, padT = 36, padB = 26;
+    const gw = w - padL - padR;
+    const totalH = h - padT - padB;
+
+    // Échelle de temps fixe (2.0 s) pour visualiser directement le resserrement des cycles ECG lorsque la fréquence passe de 72 à 100 bpm
+    const windowSec = 2.0;
+    const cycleDur = getCycleDuration();
+    const totalCycles = windowSec / cycleDur;
+
+    const tracks = [
+      {
+        title: !beating
+          ? (state.currentActivity === 1 && state.myogenStage === 0
+            ? "1. Électrocardiogramme (ECG) — Ligne plate (myocarde sans tissu nodal)"
+            : "1. Électrocardiogramme (ECG) — Arrêt d'activité électrique")
+          : (onlySA
+            ? "1. Électrocardiogramme (ECG) — Onde P seule (~72 bpm, pas de QRS)"
+            : `1. Électrocardiogramme (ECG) — Phénomènes ÉLECTRIQUES (~${bpm} bpm${isSec ? ' : levée du frein vagal' : ''})`),
+        color: "#38bdf8",
+        fn: ph => evalECGPhase(ph, beating, saInh),
+        isECG: true
+      },
+      {
+        title: !beating
+          ? "2. Contraction mécanique des OREILLETTES (absente)"
+          : (saInh
+            ? "2. Contraction mécanique des OREILLETTES (absente : NS inhibé)"
+            : `2. Contraction mécanique des OREILLETTES (~${bpm} bpm, suit l'onde P)`),
+        color: "#fb7185",
+        fn: ph => evalAtrialMech(ph, beating, saInh),
+        isECG: false
+      },
+      {
+        title: (!beating || onlySA)
+          ? (onlySA ? "3. Contraction mécanique des VENTRICULES (absente : His/Purkinje absents)" : "3. Contraction mécanique des VENTRICULES (absente)")
+          : `3. Contraction mécanique des VENTRICULES (~${bpm} bpm, suit le complexe QRS)`,
+        color: "#f87171",
+        fn: ph => evalVentMech(ph, beating),
+        isECG: false
+      }
+    ];
+
+    const bandH = totalH / tracks.length;
+
+    // Grille verticale ECG défilante (synchronisée avec le mouvement du tracé)
+    const gridOffset = ((state.cyclePhase * totalCycles) % 0.1) / 0.1;
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.14)";
+    ctx.lineWidth = 1;
+    for (let g = 0; g <= 20; g++) {
+      const gx = padL + ((g - gridOffset) / 20) * gw;
+      if (gx >= padL && gx <= padL + gw) {
+        ctx.beginPath(); ctx.moveTo(gx, padT); ctx.lineTo(gx, h - padB); ctx.stroke();
+      }
+    }
+
+    tracks.forEach((tr, i) => {
+      const yTop = padT + i * bandH + 5;
+      const yBot = padT + (i + 1) * bandH - 7;
+      const plotH = Math.max(28, yBot - yTop - 20);
+
+      ctx.fillStyle = "rgba(30, 58, 95, 0.48)";
+      ctx.fillRect(padL, yTop, gw, yBot - yTop);
+      ctx.strokeStyle = "rgba(203, 213, 225, 0.42)";
+      ctx.lineWidth = 1.3;
+      ctx.strokeRect(padL, yTop, gw, yBot - yTop);
+
+      ctx.fillStyle = tr.color;
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(tr.title, padL + 7, yTop + 15);
+
+      ctx.save();
+      ctx.shadowColor = tr.color;
+      ctx.shadowBlur = 6;
+      ctx.strokeStyle = tr.color;
+      ctx.lineWidth = 3.0;
+      ctx.beginPath();
+      const samples = 240;
+      for (let k = 0; k <= samples; k++) {
+        const frac = k / samples;
+        // À frac = 1.0 (bord droit), la phase vaut exactement state.cyclePhase ; vers la gauche, elle remonte dans le temps
+        const ph = ((state.cyclePhase - (1.0 - frac) * totalCycles) % 1.0 + 1.0) % 1.0;
+        const val = Math.max(0, Math.min(1.22, tr.fn(ph)));
+        const x = padL + frac * gw;
+        const y = yBot - 6 - (val / 1.22) * (plotH - 6);
+        if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Repères mobiles P, QRS, T qui défilent avec le tracé ECG
+      if (tr.isECG && beating) {
+        const waveMarkers = [
+          ...(saInh ? [] : [{ lbl: "P", ph: 0.10, col: "#fde047" }]),
+          ...(onlySA ? [] : [{ lbl: "QRS", ph: 0.40, col: "#38bdf8" }, { lbl: "T", ph: 0.72, col: "#c084fc" }])
+        ];
+        waveMarkers.forEach(wm => {
+          for (let cIdx = 0; cIdx < 5; cIdx++) {
+            const deltaPh = ((state.cyclePhase - wm.ph + 1.0) % 1.0) + cIdx;
+            const fracPos = 1.0 - (deltaPh / totalCycles);
+            if (fracPos > 0.04 && fracPos < 0.98) {
+              const wx = padL + fracPos * gw;
+              const wy = yBot - 6 - (tr.fn(wm.ph) / 1.22) * (plotH - 6) - 6;
+              ctx.fillStyle = wm.col;
+              ctx.font = "900 11px sans-serif";
+              ctx.textAlign = "center";
+              ctx.fillText(wm.lbl, wx, Math.max(yTop + 26, wy));
+            }
+          }
+        });
+      }
+
+      // Point lumineux actif fixé à l'instant présent (bord droit x = padL + gw)
+      const curX = padL + gw;
+      const curVal = Math.max(0, Math.min(1.22, tr.fn(state.cyclePhase)));
+      const curY = yBot - 6 - (curVal / 1.22) * (plotH - 6);
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath(); ctx.arc(curX, curY, 5.2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 1.5; ctx.stroke();
+    });
+
+    // Ligne verticale d'instant présent fixe à droite
+    const lineX = padL + gw;
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(lineX, padT); ctx.lineTo(lineX, h - padB); ctx.stroke();
+
+    ctx.fillStyle = "#fde047";
+    ctx.font = "bold 11px sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(`Instant présent (cycle : ${Math.round(state.cyclePhase * 100)}%)`, lineX, h - 8);
+  }
+
+  // =========================================================================
+  // 7. CONTRÔLES INTERACTIFS (CURSEUR TEMPOREL, ONDES, CAMÉRA, ÉTIQUETTES)
+  // =========================================================================
+  function scrubCycle(percentVal) {
+    state.simPaused = true;
+    syncPauseButtons();
+    state.cyclePhase = Math.max(0, Math.min(0.999, parseFloat(percentVal) / 100));
+    state.selectedWave = null;
+    updateConsoleReadoutOnly();
+  }
+
+  function stepCycle(dir) {
+    playClick();
+    state.simPaused = true;
+    syncPauseButtons();
+    state.cyclePhase = (state.cyclePhase + dir * 0.05 + 1.0) % 1.0;
+    state.selectedWave = null;
+    renderConsoleSubPanel();
+  }
+
+  function jumpToWave(wave) {
+    playClick();
+    state.simPaused = true;
+    syncPauseButtons();
+    state.selectedWave = wave;
+    if (wave === "P") state.cyclePhase = 0.10;
+    else if (wave === "QRS") state.cyclePhase = 0.40;
+    else if (wave === "T") state.cyclePhase = 0.72;
+    renderConsoleSubPanel();
+  }
+
+  function setIsoMode(mode) {
+    playClick();
+    state.isoMode = mode;
+    applySceneContext();
+    renderConsoleSubPanel();
+    if (state.activeTab === "learn") renderActivitiesCard();
+  }
+
+  function togglePerfCond(cond) {
+    playClick();
+    state[cond] = !state[cond];
+    renderConsoleSubPanel();
+  }
+
+  function setMyogenStage(lvl) {
+    playClick();
+    state.myogenStage = lvl;
+    if (lvl === 0) state.saInhibited = false;
+    applySceneContext();
+    renderConsoleSubPanel();
+  }
+
+  function toggleSaInhibited(inh) {
+    playClick();
+    state.saInhibited = inh;
+    renderConsoleSubPanel();
+  }
+
+  function setCameraView(side) {
+    playClick();
+    state.camSide = side;
+    if (side === "ventral") {
+      state.cam.targetYaw = 0.14; state.cam.targetPitch = 0.10;
+    } else {
+      state.cam.targetYaw = Math.PI - 0.14; state.cam.targetPitch = 0.10;
+    }
+    document.getElementById("btn-cam-ventral").classList.toggle("active", side === "ventral");
+    document.getElementById("btn-cam-dorsal").classList.toggle("active", side === "dorsal");
+  }
+
+  function toggleCutaway() {
+    playClick();
+    state.cutawayMode = !state.cutawayMode;
+    document.getElementById("btn-cut-toggle").classList.toggle("active", state.cutawayMode);
+    if (state.cutawayMode && state.myoOpacity > 0.45) setMyoOpacity(0.26);
+    applySceneContext();
+  }
+
+  function setMyoOpacity(val) {
+    state.myoOpacity = parseFloat(val);
+    if (myoVentMat) myoVentMat.opacity = state.myoOpacity;
+    if (myoAtriaMat) myoAtriaMat.opacity = state.myoOpacity;
+    const lbl = document.getElementById("op-val-lbl");
+    if (lbl) lbl.textContent = `${Math.round(state.myoOpacity * 100)}%`;
+  }
+
+  function selectStructure(key) {
+    playClick();
+    state.selectedStruct = key;
+    renderConsoleSubPanel();
+  }
+
+  function togglePauseResume() {
+    playClick();
+    state.simPaused = !state.simPaused;
+    syncPauseButtons();
+    renderConsoleSubPanel();
+  }
+  function syncPauseButtons() {
+    document.getElementById("btn-pause").textContent = state.simPaused ? "▶" : "⏸";
+    document.getElementById("btn-pause-main").textContent = state.simPaused ? "▶ Reprendre" : "⏸ Pause";
+  }
+  function resetSimulation() {
+    playClick();
+    state.cyclePhase = 0.0;
+    state.elapsedTime = 0.0;
+    state.selectedWave = null;
+    if (state.currentActivity === 0) {
+      state.condMedium = true; state.condTemp = true; state.condO2 = true;
+    }
+    if (state.currentActivity === 1) {
+      state.saInhibited = false;
+    }
+    renderConsoleSubPanel();
+  }
+  function restartSimulation() {
+    state.simPaused = false;
+    syncPauseButtons();
+    resetSimulation();
+  }
+  function slowerSpeed() {
+    playClick();
+    state.speedIdx = Math.max(0, state.speedIdx - 1);
+    document.getElementById("btn-speed").textContent = `⏱ ${state.speeds[state.speedIdx]}×`;
+  }
+  function fasterSpeed() {
+    playClick();
+    state.speedIdx = Math.min(state.speeds.length - 1, state.speedIdx + 1);
+    document.getElementById("btn-speed").textContent = `⏱ ${state.speeds[state.speedIdx]}×`;
+  }
+  function cycleSpeed() {
+    playClick();
+    state.speedIdx = (state.speedIdx + 1) % state.speeds.length;
+    document.getElementById("btn-speed").textContent = `⏱ ${state.speeds[state.speedIdx]}×`;
+  }
+
+  function zoomCam(d) { playClick(); state.cam.targetDist = Math.max(2.4, Math.min(9.5, state.cam.targetDist + d)); }
+  function resetCam() {
+    state.cam.targetDist = 5.1;
+    setCameraView("ventral");
+  }
+
+  function bindSmoothOrbit(hostId, camState) {
+    const host = document.getElementById(hostId);
+    if (!host) return;
+    host.addEventListener("pointerdown", e => { camState.dragging = true; camState.px = e.clientX; camState.py = e.clientY; });
+    window.addEventListener("pointermove", e => {
+      if (!camState.dragging) return;
+      const dx = e.clientX - camState.px, dy = e.clientY - camState.py;
+      camState.px = e.clientX; camState.py = e.clientY;
+      camState.velYaw = -dx * 0.0085; camState.velPitch = dy * 0.0075;
+      camState.targetYaw += camState.velYaw;
+      camState.targetPitch = Math.max(-1.35, Math.min(1.35, camState.targetPitch + camState.velPitch));
+    });
+    window.addEventListener("pointerup", () => { camState.dragging = false; });
+    host.addEventListener("wheel", e => {
+      e.preventDefault();
+      camState.targetDist = Math.max(2.4, Math.min(9.5, camState.targetDist + e.deltaY * 0.004));
+    }, { passive: false });
+  }
+
+  function updateCameraSmooth(cam, cState) {
+    if (!cState.dragging) {
+      cState.targetYaw += cState.velYaw;
+      cState.targetPitch = Math.max(-1.35, Math.min(1.35, cState.targetPitch + cState.velPitch));
+      cState.velYaw *= 0.88; cState.velPitch *= 0.88;
+    }
+    cState.yaw += (cState.targetYaw - cState.yaw) * 0.14;
+    cState.pitch += (cState.targetPitch - cState.pitch) * 0.14;
+    cState.dist += (cState.targetDist - cState.dist) * 0.14;
+    cam.position.x = Math.sin(cState.yaw) * Math.cos(cState.pitch) * cState.dist;
+    cam.position.y = Math.sin(cState.pitch) * cState.dist;
+    cam.position.z = Math.cos(cState.yaw) * Math.cos(cState.pitch) * cState.dist;
+    cam.lookAt(0, 0, 0);
+  }
+
+  function updateSyncedLabels() {
+    const ov = document.getElementById("left-labels-overlay");
+    if (!state.showLabels) { ov.innerHTML = ""; return; }
+    const host = document.getElementById("left-canvas-host");
+    const w = host.clientWidth || 380, h = host.clientHeight || 380;
+
+    let items = [];
+    if (state.currentActivity === 0 && (state.isoMode === "connected" || state.isoMode === "sectioned")) {
+      items = [
+        { key: "cns", pos: new THREE.Vector3(-2.35, 1.35, -0.2), dx: 18, dy: -22, cls: "amber", txt: "Encéphale & Moelle (SNC)" },
+        { key: "vagus", pos: new THREE.Vector3(-0.92, 0.84, 0.04), dx: 0, dy: -24, cls: state.isoMode === "sectioned" ? "pink" : "blue", txt: state.isoMode === "sectioned" ? "✂️ Nerfs cardiaques sectionnés" : "Nerfs cardiaques" },
+        { key: "myocardium", pos: new THREE.Vector3(0.55, -0.55, 0.25), dx: 48, dy: 14, cls: "pink", txt: state.isoMode === "sectioned" ? "Cœur (~100 bpm : accéléré)" : "Cœur (~72 bpm)" }
+      ];
+    } else if (state.currentActivity === 0 && state.isoMode === "isolated") {
+      items = [
+        { key: "perfusion", pos: new THREE.Vector3(1.45, 0.95, 0.2), dx: -38, dy: -16, cls: "blue", txt: "Perfusion (37°C, Milieu, O₂)" },
+        { key: "sa_node", pos: new THREE.Vector3(-0.46, 0.65, 0.04), dx: -56, dy: -20, cls: "amber", txt: "Nœud sinusal (~72 bpm)" },
+        { key: "myocardium", pos: new THREE.Vector3(0.25, -0.75, 0.25), dx: 54, dy: 12, cls: "pink", txt: "Cœur isolé" }
+      ];
+    } else {
+      items = [
+        ...(state.currentActivity !== 1 || state.myogenStage >= 1 ? [{ key: "sa_node", pos: new THREE.Vector3(-0.54, 0.74, 0.04), dx: -68, dy: -20, cls: "amber", txt: "Nœud sinusal (OD/VCS)" }] : []),
+        ...(state.currentActivity !== 1 || state.myogenStage >= 2 ? [
+          { key: "internodal", pos: new THREE.Vector3(0.22, 0.62, 0.0), dx: 68, dy: -22, cls: "blue", txt: "Voies auriculaires" },
+          { key: "av_node", pos: new THREE.Vector3(-0.14, 0.20, 0.04), dx: -76, dy: 6, cls: "purple", txt: "Nœud AV (délai)" },
+          { key: "his", pos: new THREE.Vector3(0.04, -0.22, 0.08), dx: 74, dy: -8, cls: "blue", txt: "Faisceau de His" },
+          { key: "branches", pos: new THREE.Vector3(0.22, -0.82, 0.14), dx: 74, dy: 12, cls: "blue", txt: "Branches D & G" },
+          { key: "purkinje", pos: new THREE.Vector3(-0.52, -0.65, 0.18), dx: -66, dy: 20, cls: "green", txt: "Réseau de Purkinje" }
+        ] : [])
+      ];
+    }
+
+    let lines = "", tags = "";
+    items.forEach(it => {
+      const v = it.pos.clone().project(camera);
+      if (v.z >= 1) return;
+      const px = (v.x * 0.5 + 0.5) * w, py = (-v.y * 0.5 + 0.5) * h;
+      const lx = Math.max(70, Math.min(w - 70, px + it.dx));
+      const ly = Math.max(38, Math.min(h - 44, py + it.dy));
+      lines += `<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#ffffff" stroke-width="2" stroke-dasharray="4 2"/>`;
+      tags += `<div class="tag-3d ${it.cls} ${state.selectedStruct===it.key?'active-tag':''}" style="left:${lx.toFixed(1)}px; top:${ly.toFixed(1)}px;" onclick="selectStructure('${it.key}')">${it.txt}</div>`;
+    });
+    ov.innerHTML = `<svg class="tag-leader-svg">${lines}</svg>${tags}`;
+  }
+
+  function handleResize() {
+    const host = document.getElementById("left-canvas-host");
+    if (host && renderer && camera && host.clientWidth > 0) {
+      camera.aspect = host.clientWidth / host.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(host.clientWidth, host.clientHeight);
+    }
+  }
+
+  function setViewMode(mode) {
+    playClick();
+    state.viewMode = mode;
+    const grid = document.getElementById("dual-stage-grid");
+    const pL = document.getElementById("pane-left"), pR = document.getElementById("pane-right");
+    document.getElementById("btn-view-both").classList.toggle("active", mode === "both");
+    document.getElementById("btn-view-left").classList.toggle("active", mode === "left");
+    document.getElementById("btn-view-right").classList.toggle("active", mode === "right");
+    if (mode === "both") { grid.classList.add("split-mode"); pL.style.display = "block"; pR.style.display = "block"; }
+    else if (mode === "left") { grid.classList.remove("split-mode"); pL.style.display = "block"; pR.style.display = "none"; }
+    else { grid.classList.remove("split-mode"); pL.style.display = "none"; pR.style.display = "block"; }
+    setTimeout(handleResize, 40);
+  }
+
+  function selectActivity(idx) {
+    playClick();
+    state.currentActivity = idx;
+    state.selectedStruct = null;
+    state.selectedWave = null;
+    if (idx !== 1) state.saInhibited = false;
+    applySceneContext();
+    syncAllUI();
+  }
+  function prevActivity() { selectActivity(Math.max(0, state.currentActivity - 1)); }
+  function nextActivity() { selectActivity(Math.min(2, state.currentActivity + 1)); }
+
+  function renderSceneStrip() {
+    document.getElementById("scene-strip").innerHTML = ACTIVITY_META.map((m, idx) => `
+      <button class="scene-pill ${idx === state.currentActivity ? 'active' : ''} ${state.learnChecked[idx] ? 'done' : ''}" onclick="selectActivity(${idx})">
+        ${m.tab} ${state.learnChecked[idx] ? '✓' : ''}
+      </button>
+    `).join("");
+  }
+
+  function updateConsoleReadoutOnly() {
+    const slider = document.getElementById("cycle-scrubber");
+    const pctLbl = document.getElementById("cycle-pct-lbl");
+    if (slider) slider.value = Math.round(state.cyclePhase * 100);
+    if (pctLbl) pctLbl.textContent = `${Math.round(state.cyclePhase * 100)}%`;
+
+    const phys = getCyclePhysiologyState(state.cyclePhase);
+    const elBox = document.getElementById("live-elec-pill");
+    const meBox = document.getElementById("live-mech-pill");
+    if (elBox) elBox.innerHTML = `⚡ <strong>Électrique :</strong> ${phys.elec}`;
+    if (meBox) meBox.innerHTML = `💓 <strong>Mécanique :</strong> ${phys.mech}`;
+  }
+
+  function renderConsoleSubPanel() {
+    const panel = document.getElementById("console-sub-panel");
+    const sInfo = state.selectedStruct ? STRUCTURES_INFO[state.selectedStruct] : null;
+    const phys = getCyclePhysiologyState(state.cyclePhase);
+    let controlsHtml = "", statusHtml = "";
+
+    if (state.currentActivity === 0) {
+      const beating = isHeartBeatingNow();
+      const freqTxt = !beating ? '0 bpm' : (state.isoMode === 'sectioned' ? '~100 bpm (accéléré)' : '~72 bpm');
+      controlsHtml = `
+        <div class="slider-header"><span>🧠 Test de la théorie neurogène : Section des nerfs &amp; Cœur isolé</span><span>Fréquence : ${freqTxt}</span></div>
+        <div class="laws-quick-row">
+          <button class="law-chip ${state.isoMode==='connected'?'active':''}" onclick="setIsoMode('connected')">🔗 Nerfs intacts (~72 bpm)</button>
+          <button class="law-chip warn ${state.isoMode==='sectioned'?'active':''}" onclick="setIsoMode('sectioned')">✂️ Sectionner les nerfs cardiaques (~100 bpm)</button>
+          <button class="law-chip warn ${state.isoMode==='isolated'?'active':''}" onclick="setIsoMode('isolated')">🧪 Cœur isolé perfusé (37°C, Milieu + O₂)</button>
+        </div>
+        ${state.isoMode === "isolated" ? `
+          <div class="laws-quick-row" style="margin-top:6px;">
+            <button class="law-chip ${state.condMedium?'ok-cond':'ko-cond'}" onclick="togglePerfCond('condMedium')">${state.condMedium?'✅':'❌'} Milieu physiologique</button>
+            <button class="law-chip ${state.condTemp?'ok-cond':'ko-cond'}" onclick="togglePerfCond('condTemp')">${state.condTemp?'✅':'❌'} Température 37 °C</button>
+            <button class="law-chip ${state.condO2?'ok-cond':'ko-cond'}" onclick="togglePerfCond('condO2')">${state.condO2?'✅':'❌'} Oxygénation O₂</button>
+          </div>
+        ` : `<div style="font-size:0.74rem; color:#475569; margin-top:4px; font-weight:700;">Clique sur « ✂️ Sectionner les nerfs cardiaques » ou « 🧪 Cœur isolé perfusé » pour éprouver la théorie neurogène.</div>`}
+      `;
+      statusHtml = state.isoMode === "connected"
+        ? "Nerfs intacts (~72 bpm) : au repos, le nerf vague (parasympathique) exerce un frein permanent modérant le rythme du cœur."
+        : (state.isoMode === "sectioned"
+          ? "✂️ Nerfs cardiaques sectionnés : le cœur ne s'arrête pas (théorie neurogène réfutée) et sa fréquence s'accélère à ~100 bpm (levée du frein vagal, révélant le rythme propre élevé du nœud sinusal sur le cœur 3D et l'ECG) !"
+          : (beating
+            ? "Cœur totalement isolé et perfusé (37 °C, milieu physiologique + O₂) : il continue de battre spontanément (~72 bpm) !"
+            : "Condition physiologique manquante : sans milieu adapté, température de 37 °C ou O₂, le cœur isolé s'arrête par épuisement énergétique."));
+    } else if (state.currentActivity === 1) {
+      controlsHtml = `
+        <div class="slider-header"><span>❤️ Théorie myogène &amp; Tissu nodal • Opacité myocarde : <strong id="op-val-lbl">${Math.round(state.myoOpacity * 100)}%</strong></span></div>
+        <input type="range" class="op-slider" min="0.12" max="0.98" step="0.02" value="${state.myoOpacity}" oninput="setMyoOpacity(this.value)">
+        <div class="laws-quick-row">
+          <button class="law-chip ${state.myogenStage===0?'active':''}" onclick="setMyogenStage(0)">1. Myocarde</button>
+          <button class="law-chip ${state.myogenStage===1?'active':''}" onclick="setMyogenStage(1)">2. + Nœud sinusal</button>
+          <button class="law-chip ${state.myogenStage===2?'active':''}" onclick="setMyogenStage(2)">3. + Tissu nodal complet</button>
+        </div>
+        <div class="laws-quick-row" style="margin-top:6px;">
+          <button class="law-chip ${!state.saInhibited?'active':''}" onclick="toggleSaInhibited(false)" ${state.myogenStage<2?'disabled':''}>⚡ Nœud sinusal actif (~72 bpm)</button>
+          <button class="law-chip warn ${state.saInhibited?'active':''}" onclick="toggleSaInhibited(true)" ${state.myogenStage<2?'disabled':''}>🧪 Inhibition nœud sinusal (Relais NAV ~45 bpm)</button>
+        </div>
+      `;
+      statusHtml = state.myogenStage === 0
+        ? "1. Myocarde banal seul : sans tissu nodal, aucune excitation électrique spontanée ne naît ; l'ECG reste plat et le cœur est immobile."
+        : (state.myogenStage === 1
+          ? "2. + Nœud sinusal seul : le nœud sinusal déclenche spontanément une dépolarisation auriculaire (Onde P seule sur l'ECG + contraction des oreillettes), mais l'excitation n'atteint pas les ventricules."
+          : (!state.saInhibited
+            ? "3. + Tissu nodal complet (~72 bpm) : l'excitation du nœud sinusal se propage via le NAV, le faisceau de His, ses branches et le réseau de Purkinje → tracé ECG P-QRS-T complet et contractions coordonnées."
+            : "Inhibition du nœud sinusal : le nœud auriculo-ventriculaire (NAV) prend le relais en tant que pacemaker secondaire à un rythme plus lent (~45 bpm)."));
+    } else {
+      controlsHtml = `
+        <div class="slider-header">
+          <span>⏱ Curseur temporel synchronisé (Horloge unique déterministe)</span>
+          <span id="cycle-pct-lbl">${Math.round(state.cyclePhase * 100)}%</span>
+        </div>
+        <input id="cycle-scrubber" type="range" class="time-slider" min="0" max="99" step="1" value="${Math.round(state.cyclePhase * 100)}" oninput="scrubCycle(this.value)">
+        <div class="laws-quick-row">
+          <button class="law-chip ${state.selectedWave==='P'?'active':''}" onclick="jumpToWave('P')">🌊 Onde P</button>
+          <button class="law-chip ${state.selectedWave==='QRS'?'active':''}" onclick="jumpToWave('QRS')">⚡ Complexe QRS</button>
+          <button class="law-chip ${state.selectedWave==='T'?'active':''}" onclick="jumpToWave('T')">🔄 Onde T</button>
+          <button class="law-chip" onclick="restartSimulation()">▶ Cycle continu</button>
+        </div>
+      `;
+      statusHtml = state.selectedWave === "P"
+        ? "Onde P : dépolarisation des oreillettes initiée par le nœud sinusal ; précède et déclenche la contraction mécanique des oreillettes."
+        : (state.selectedWave === "QRS"
+          ? "Complexe QRS : dépolarisation des ventricules via le faisceau de His, ses branches et le réseau de Purkinje (repolarisation auriculaire masquée) ; précède la contraction ventriculaire."
+          : (state.selectedWave === "T"
+            ? "Onde T : repolarisation des ventricules (retour électrique au repos) accompagnée de leur relâchement mécanique."
+            : "Déplace le curseur ou clique sur Onde P, Complexe QRS, Onde T : le cœur 3D et le tracé ECG évoluent sur la même horloge."));
+    }
+
+    panel.innerHTML = `
+      <div>${controlsHtml}</div>
+      <div class="obs-readout">
+        ${sInfo ? `<strong>🔍 ${sInfo.name} :</strong> ${sInfo.desc}<br>` : ""}
+        <strong>📍 Observation :</strong> ${statusHtml}
+        <div class="status-pills">
+          <div id="live-elec-pill" class="ev-pill ev-elec">⚡ <strong>Électrique :</strong> ${phys.elec}</div>
+          <div id="live-mech-pill" class="ev-pill ev-mech">💓 <strong>Mécanique :</strong> ${phys.mech}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function syncAllUI() {
+    const act = state.currentActivity;
+    document.getElementById("stage-title").textContent = ACTIVITY_META[act].title;
+    document.getElementById("badge-left").textContent = ACTIVITY_META[act].badge;
+    document.getElementById("btn-prev").disabled = (act === 0);
+    document.getElementById("btn-next").disabled = (act === 2);
+    document.getElementById("progress-fill").style.width = `${((act + 1) / 3) * 100}%`;
+    renderSceneStrip();
+    renderConsoleSubPanel();
+    if (state.activeTab === "learn") { renderLearnCard(); renderActivitiesCard(); }
+  }
+
+  // =========================================================================
+  // 8. ONGLET APPRENDRE (DÉMARCHE D'INVESTIGATION + TABLEAUX + ANALYSE ECG)
+  // =========================================================================
+  const INQUIRY_DATA = [
+    {
+      phase: "ACTIVITÉ 4 • SCÈNE 1 : THÉORIE NEUROGÈNE VS CŒUR ISOLÉ",
+      title: "Confronter la théorie neurogène à l'expérience du cœur isolé perfusé",
+      situation: "Historiquement, la théorie neurogène affirmait que l'automatisme cardiaque dépendait d'une commande nerveuse permanente envoyée par le système nerveux central via les nerfs cardiaques.",
+      support: "Modèle 3D interactif permettant de passer du « Cœur connecté » au « Cœur isolé perfusé (37 °C, milieu physiologique + O₂) ».",
+      hypoQ: "Hypothèse : Le cœur a-t-il besoin d'une commande nerveuse permanente pour produire ses contractions rythmiques ?",
+      hypoOpts: [
+        "Non, le cœur possède une capacité intrinsèque à battre rythmiquement même séparé du système nerveux central.",
+        "Oui, sans impulsions permanentes du cerveau via les nerfs cardiaques, le cœur s'arrête immédiatement."
+      ],
+      protocol: "Observe le cœur connecté, puis clique sur « 🧪 Cœur isolé perfusé (37°C, Milieu + O₂) » et teste ensuite l'effet de la suppression d'une condition physiologique (Milieu, 37 °C ou O₂).",
+      question: "Si le cœur continue à battre sans connexion nerveuse avec le système nerveux central, quelle théorie est remise en question ?",
+      opts: [
+        "La théorie neurogène est remise en question : le système nerveux régule la fréquence mais n'est pas à l'origine du déclenchement spontané du rythme cardiaque.",
+        "La théorie myogène est remise en question car le cœur isolé ne peut jamais battre."
+      ],
+      ok: 0,
+      hint1: "💡 Indice 1 : En mode « Cœur isolé perfusé », toutes les connexions nerveuses sont interrompues, pourtant l'ECG et les contractions persistent à ~72 bpm.",
+      hint2: "💡 Indice 2 : Décoche « Oxygénation O₂ » ou « Température 37 °C » : le cœur isolé a besoin de conditions physiologiques pour maintenir son métabolisme cellulaire.",
+      conclusion: "La théorie neurogène est réfutée : le système nerveux central n'est pas indispensable au déclenchement spontané du rythme cardiaque. L'automatisme est interne au cœur."
+    },
+    {
+      phase: "ACTIVITÉ 4 • SCÈNE 2 : THÉORIE MYOGÈNE & TISSU NODAL",
+      title: "Expliquer l'origine myogène de l'automatisme cardiaque et la hiérarchie du tissu nodal",
+      situation: "Puisque l'origine du battement est interne au cœur, quelles cellules cardiaques déclenchent spontanément l'excitation électrique ?",
+      support: "Cœur de mammifère 3D avec révélation progressive du tissu nodal et test d'inhibition du nœud sinusal.",
+      hypoQ: "Hypothèse : Quelle structure cardiaque est à l'origine de l'activité rythmique spontanée ?",
+      hypoOpts: [
+        "Des cellules musculaires cardiaques spécialisées constituant le tissu nodal (origine myogène), dirigées par le nœud sinusal.",
+        "Les vaisseaux coronaires qui pompent passivement le myocarde."
+      ],
+      protocol: "Révèle progressivement « 2. + Nœud sinusal » puis « 3. + Tissu nodal complet », clique sur chaque élément (Nœud sinusal, Nœud AV, Faisceau de His, Branches D/G, Purkinje), puis teste « 🧪 Inhibition nœud sinusal ».",
+      question: "Quelle structure cardiaque est capable de déclencher spontanément l'activité électrique qui organise le rythme cardiaque normal ?",
+      opts: [
+        "Le nœud sinusal (paroi supérieure de l'oreillette droite à l'abouchement de la VCS, ~72 bpm) ; s'il est inhibé, le nœud AV prend le relais plus lentement (~45 bpm).",
+        "Les nerfs sympathiques reliés à la moelle épinière."
+      ],
+      ok: 0,
+      hint1: "💡 Indice 1 : Repère la sphère ambre en haut de l'oreillette droite (nœud sinusal) qui s'illumine la première à chaque cycle.",
+      hint2: "💡 Indice 2 : Ne pas confondre origine myogène du rythme (tissu nodal) et régulation nerveuse (modification de fréquence par le système nerveux).",
+      conclusion: "L'automatisme cardiaque est d'origine myogène. Le cœur possède des cellules spécialisées (tissu nodal, piloté par le nœud sinusal) capables de produire spontanément des excitations électriques. Le système nerveux peut modifier la fréquence cardiaque, mais il n'est pas indispensable au déclenchement spontané du rythme."
+    },
+    {
+      phase: "ACTIVITÉ 5 • SCÈNE 3 : SYNCHRONISATION CŒUR 3D ↔ ECG (P, QRS, T)",
+      title: "Mettre en relation l'activité électrique (ECG) et l'activité mécanique du cœur",
+      situation: "L'électrocardiogramme (ECG) enregistre les variations de potentiel électrique du cœur. Comment les ondes P, QRS et T s'articulent-elles avec la propagation nodale et les contractions mécaniques ?",
+      support: "Simulation synchronisée Cœur 3D ↔ ECG (horloge unique déterministe) avec curseur temporel, mode pas-à-pas (+5%) et sélection directe des ondes P, QRS et T.",
+      hypoQ: "Hypothèse : Quel lien chronologique unit les ondes de l'ECG et les contractions mécaniques des cavités cardiaques ?",
+      hypoOpts: [
+        "Les phénomènes électriques (dépolarisation / repolarisation) précèdent et organisent toujours les phénomènes mécaniques (contraction / relâchement).",
+        "L'onde P et le complexe QRS mesurent directement la force mécanique des contractions."
+      ],
+      protocol: "Utilise les boutons « 🌊 Onde P », « ⚡ Complexe QRS », « 🔄 Onde T », puis déplace le curseur temporel de 0% à 100% (ou clique sur « ⏭ +5% (Pas) ») en comparant la piste ECG et les deux pistes mécaniques.",
+      question: "Quelle correspondance exacte relie l'ECG aux événements électriques et mécaniques du cycle cardiaque ?",
+      opts: [
+        "Onde P = dépolarisation des oreillettes (précède la contraction auriculaire) ; QRS = dépolarisation des ventricules (repolarisation auriculaire masquée ; précède la contraction ventriculaire) ; Onde T = repolarisation des ventricules (accompagne le relâchement ventriculaire).",
+        "Onde P = contraction des ventricules ; QRS = relâchement des oreillettes ; Onde T = arrêt cardiaque."
+      ],
+      ok: 0,
+      hint1: "💡 Indice 1 : Observe le décalage temporel sur le graphique : l'onde P précède la courbe mécanique auriculaire, et le complexe QRS précède la courbe mécanique ventriculaire.",
+      hint2: "💡 Indice 2 : Pendant l'onde T, les ventricules se repolarisent et se relâchent mécaniquement.",
+      conclusion: "L'ECG enregistre les variations de potentiel électrique du cœur (P, QRS, T) et non directement la force des contractions. L'activité électrique précède et organise toujours l'activité mécanique."
+    }
+  ];
+
+  function pickHypo(actIdx, optIdx) { playClick(); state.learnHypo[actIdx] = optIdx; renderActivitiesCard(); }
+  function answerInquiry(actIdx, optIdx) {
+    state.learnInputs[actIdx] = optIdx;
+    if (optIdx === INQUIRY_DATA[actIdx].ok) { state.learnChecked[actIdx] = true; playSuccess(); }
+    else playError();
+    renderSceneStrip(); renderActivitiesCard();
+  }
+  function requestHint(actIdx) {
+    playClick(); state.learnHints[actIdx] = Math.min(2, (state.learnHints[actIdx] || 0) + 1);
+    renderActivitiesCard();
+  }
+
+  function renderLearnCard() {
+    const act = state.currentActivity, item = INQUIRY_DATA[act];
+    document.getElementById("learn-card").innerHTML = `
+      <span class="badge-phase">${item.phase} • Scène ${act + 1} / 3</span>
+      <h2 style="font-size:0.98rem; font-weight:900; color:#0f293a; margin-bottom:6px;">${item.title}</h2>
+      <div class="act-block act-pb" style="margin-bottom:6px;"><span class="act-label">1. Situation-problème</span>${item.situation}</div>
+      <div class="act-block act-obs" style="margin-bottom:0;"><span class="act-label">2. Support expérimental</span>${item.support}</div>
+    `;
+  }
+
+  function renderActivitiesCard() {
+    const act = state.currentActivity, item = INQUIRY_DATA[act];
+    const hypoPicked = state.learnHypo[act];
+    const hintLvl = state.learnHints[act] || 0, solved = Boolean(state.learnChecked[act]);
+    const picked = state.learnInputs[act];
+
+    let extraBlock = "";
+    if (act === 0) {
+      extraBlock = `
+        <div style="margin-bottom:8px;">
+          <span class="act-label">5. Tableau comparatif : Théorie neurogène vs Théorie myogène</span>
+          <table class="data-table">
+            <thead><tr><th>Critères</th><th>Théorie neurogène (Historique)</th><th>Théorie myogène (Validée)</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Idée essentielle</strong></td><td>L'automatisme proviendrait d'une commande nerveuse permanente du SNC.</td><td>L'automatisme naît spontanément dans le tissu musculaire cardiaque spécialisé (tissu nodal).</td></tr>
+              <tr><td><strong>Argument expérimental</strong></td><td>Présence de nerfs cardiaques (vague et sympathiques) reliés au cœur.</td><td>Section des nerfs cardiaques et maintien d'un cœur isolé perfusé (37 °C, milieu adapté, O₂).</td></tr>
+              <tr><td><strong>Observations</strong></td><td>Réfutée : le cœur continue de battre sans connexion avec le système nerveux central.</td><td>Le nœud sinusal génère spontanément des excitations rythmiques (~72 bpm).</td></tr>
+              <tr><td><strong>Conclusion</strong></td><td>Hypothèse abandonnée pour l'origine du rythme.</td><td>Origine myogène ; le système nerveux régule la fréquence sans créer le rythme spontané.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+    } else if (act === 2) {
+      const pOk = state.ecgAssocAns.P === "depol_a";
+      const qrsOk = state.ecgAssocAns.QRS === "depol_v";
+      const tOk = state.ecgAssocAns.T === "repol_v";
+      extraBlock = `
+        <div style="background:#f0f9ff; border:1.5px solid #7dd3fc; border-radius:9px; padding:9px 11px; margin-bottom:8px;">
+          <span class="act-label">5. Exercice interactif : Associer chaque onde ECG à son phénomène électrique</span>
+          <div style="display:grid; gap:6px; margin-top:6px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <strong style="font-size:0.8rem; color:#0369a1;">Onde P :</strong>
+              <select class="comp-select" style="max-width:265px;" onchange="state.ecgAssocAns.P=this.value; playClick(); renderActivitiesCard();">
+                <option value="">-- Choisir le phénomène électrique --</option>
+                <option value="depol_a" ${state.ecgAssocAns.P==='depol_a'?'selected':''}>Dépolarisation des oreillettes</option>
+                <option value="depol_v" ${state.ecgAssocAns.P==='depol_v'?'selected':''}>Dépolarisation des ventricules</option>
+                <option value="repol_v" ${state.ecgAssocAns.P==='repol_v'?'selected':''}>Repolarisation des ventricules</option>
+              </select>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <strong style="font-size:0.8rem; color:#0369a1;">Complexe QRS :</strong>
+              <select class="comp-select" style="max-width:265px;" onchange="state.ecgAssocAns.QRS=this.value; playClick(); renderActivitiesCard();">
+                <option value="">-- Choisir le phénomène électrique --</option>
+                <option value="depol_a" ${state.ecgAssocAns.QRS==='depol_a'?'selected':''}>Dépolarisation des oreillettes</option>
+                <option value="depol_v" ${state.ecgAssocAns.QRS==='depol_v'?'selected':''}>Dépolarisation des ventricules (repol. auric. masquée)</option>
+                <option value="repol_v" ${state.ecgAssocAns.QRS==='repol_v'?'selected':''}>Repolarisation des ventricules</option>
+              </select>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <strong style="font-size:0.8rem; color:#0369a1;">Onde T :</strong>
+              <select class="comp-select" style="max-width:265px;" onchange="state.ecgAssocAns.T=this.value; playClick(); renderActivitiesCard();">
+                <option value="">-- Choisir le phénomène électrique --</option>
+                <option value="depol_a" ${state.ecgAssocAns.T==='depol_a'?'selected':''}>Dépolarisation des oreillettes</option>
+                <option value="depol_v" ${state.ecgAssocAns.T==='depol_v'?'selected':''}>Dépolarisation des ventricules</option>
+                <option value="repol_v" ${state.ecgAssocAns.T==='repol_v'?'selected':''}>Repolarisation des ventricules</option>
+              </select>
+            </div>
+          </div>
+          ${(pOk && qrsOk && tOk) ? `<div class="fb-box fb-ok" style="margin-top:7px;">✅ Exact ! Onde P = dépolarisation des oreillettes ; QRS = dépolarisation des ventricules ; Onde T = repolarisation des ventricules.</div>` : ""}
+        </div>
+
+        <div style="margin-bottom:8px;">
+          <span class="act-label">Tableau de synthèse des 7 notions essentielles</span>
+          <table class="data-table">
+            <thead><tr><th>Notion</th><th>Signification scientifique</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Théorie neurogène</strong></td><td>Hypothèse historique attribuant l'origine de l'automatisme à une commande nerveuse</td></tr>
+              <tr><td><strong>Théorie myogène</strong></td><td>Origine de l'automatisme dans le tissu musculaire cardiaque spécialisé</td></tr>
+              <tr><td><strong>Tissu nodal</strong></td><td>Structures spécialisées dans la production et la conduction de l'excitation cardiaque</td></tr>
+              <tr><td><strong>ECG</strong></td><td>Enregistrement des variations de potentiel électrique du cœur</td></tr>
+              <tr><td><strong>Onde P</strong></td><td>Dépolarisation des oreillettes</td></tr>
+              <tr><td><strong>Complexe QRS</strong></td><td>Dépolarisation des ventricules</td></tr>
+              <tr><td><strong>Onde T</strong></td><td>Repolarisation des ventricules</td></tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    document.getElementById("activities-container").innerHTML = `
+      <div style="background:#f1f5f9; border-bottom:1.5px solid #cbd5e1; padding:8px 12px; font-size:0.83rem; font-weight:900; color:#0f293a;">
+        🔬 Démarche d'investigation scientifique
+      </div>
+      <div style="padding:11px 12px;">
+        <div style="background:#fffbeb; border:1px solid #fcd34d; border-radius:9px; padding:9px 11px; margin-bottom:8px;">
+          <span class="act-label">3. Formulation d'une hypothèse</span>
+          <div style="font-weight:800; color:#78350f; font-size:0.82rem; margin-bottom:6px;">${item.hypoQ}</div>
+          ${item.hypoOpts.map((opt, idx) => `
+            <button class="opt-btn ${hypoPicked===idx ? 'ok' : ''}" style="padding:7px 10px; font-size:0.8rem;" onclick="pickHypo(${act}, ${idx})">
+              ${hypoPicked===idx ? '📝' : '○'} ${opt}
+            </button>
+          `).join("")}
+        </div>
+        <div class="act-block act-obs"><span class="act-label">4. Expérience virtuelle &amp; Observation</span>${item.protocol}</div>
+        ${extraBlock}
+        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:9px; padding:9px 11px; margin-bottom:8px;">
+          <span class="act-label">6. Interprétation scientifique</span>
+          <div style="font-weight:800; color:#0f293a; font-size:0.83rem; margin-bottom:7px;">❓ ${item.question}</div>
+          ${item.opts.map((opt, idx) => `
+            <button class="opt-btn ${picked===idx ? (idx===item.ok?'ok':'ko') : ''}" style="padding:8px 10px; font-size:0.81rem;" onclick="answerInquiry(${act}, ${idx})">
+              ${picked===idx ? (idx===item.ok?'✅':'❌') : '○'} ${opt}
+            </button>
+          `).join("")}
+          <button class="law-chip" onclick="requestHint(${act})">💡 Demander un indice (${hintLvl}/2)</button>
+        </div>
+        ${hintLvl >= 1 ? `<div class="act-block act-hint">${item.hint1}${hintLvl >= 2 ? `<br><br>${item.hint2}` : ""}</div>` : ""}
+        ${solved ? `<div class="act-block act-conc"><span class="act-label">7. Conclusion scientifique</span>✅ ${item.conclusion}</div>` : ""}
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 9. ONGLET QUESTIONS (20 QUESTIONS INTERACTIVES)
+  // =========================================================================
+  const QUIZ_20 = [
+    { act: 0, q: "Qu'affirmait la théorie neurogène (hypothèse historique) ?", opts: ["Que l'origine de l'automatisme cardiaque résidait dans une commande nerveuse permanente", "Que le cœur battait grâce à ses cellules musculaires spécialisées", "Que le sang propulsait passivement les parois du cœur"], ok: 0, exp: "La théorie neurogène supposait que chaque contraction cardiaque était déclenchée par une impulsion issue du système nerveux." },
+    { act: 0, q: "Qu'observe-t-on lorsqu'on isole complètement le cœur de ses connexions nerveuses avec le système nerveux central ?", opts: ["Le cœur continue de battre rythmiquement et spontanément", "Le cœur s'arrête instantanément et définitivement", "Les ventricules battent mais les oreillettes disparaissent"], ok: 0, exp: "La persistance des battements malgré l'absence de connexions nerveuses réfute la théorie neurogène." },
+    { act: 0, q: "Quelles conditions sont nécessaires pour maintenir en activité un cœur de mammifère isolé ?", opts: ["Un milieu physiologique adapté, une température appropriée (37 °C) et une oxygénation suffisante", "Le laisser à l'air libre sec à température ambiante", "Le maintenir relié à la moelle épinière"], ok: 0, exp: "Le myocarde a besoin d'O₂, d'un équilibre ionique/énergétique et de 37 °C pour assurer son métabolisme." },
+    { act: 0, q: "Un cœur isolé peut-il battre indéfiniment dans n'importe quelles conditions ?", opts: ["Non, sans oxygénation, milieu adapté ou température physiologique (37 °C), son activité cesse", "Oui, il bat éternellement même sans dioxygène", "Oui, tant qu'il est éclairé"], ok: 0, exp: "L'automatisme est intrinsèque au cœur, mais il dépend de l'énergie fournie par le métabolisme cellulaire." },
+    { act: 1, q: "Que signifie l'origine myogène de l'automatisme cardiaque ?", opts: ["L'excitation rythmique naît spontanément au sein de cellules musculaires cardiaques spécialisées", "L'excitation naît dans le cerveau puis descend par le nerf vague", "L'excitation est provoquée par la pression de l'aorte"], ok: 0, exp: "« Myogène » signifie engendré par le tissu musculaire cardiaque spécialisé lui-même (tissu nodal)." },
+    { act: 1, q: "Quel est le rôle réel du système nerveux (nerf vague et nerfs sympathiques) vis-à-vis du cœur ?", opts: ["Il régule (accélère ou ralentit) la fréquence cardiaque mais n'est pas indispensable au déclenchement spontané du rythme", "Il déclenche obligatoirement chaque systole", "Il n'a aucun lien avec le cœur"], ok: 0, exp: "Il faut distinguer l'origine myogène du rythme et sa régulation nerveuse." },
+    { act: 1, q: "Qu'est-ce que le tissu nodal ?", opts: ["Un ensemble de cellules myocardiques spécialisées dans la genèse spontanée et la conduction de l'excitation", "Un réseau de nerfs provenant du cerveau", "Les valvules empêchant le reflux du sang"], ok: 0, exp: "Le tissu nodal assure l'automatisme et la propagation ordonnée de l'excitation électrique." },
+    { act: 1, q: "Où est localisé précisément le nœud sinusal chez le mammifère ?", opts: ["Dans la paroi supérieure de l'oreillette droite, près de l'abouchement de la veine cave supérieure", "À la pointe (apex) du ventricule gauche", "Au milieu du septum interventriculaire"], ok: 0, exp: "Le nœud sinusal (Keith et Flack) siège en haut de l'oreillette droite près de la VCS." },
+    { act: 1, q: "Quelle structure est le centre pacemaker principal du cœur de mammifère normal (~72 bpm) ?", opts: ["Le nœud sinusal", "Le réseau de Purkinje", "L'artère coronaire"], ok: 0, exp: "Le nœud sinusal impose sa fréquence spontanée (~72 bpm) à l'ensemble du cœur." },
+    { act: 1, q: "Que se passe-t-il si le nœud sinusal est inhibé expérimentalement ?", opts: ["Un centre secondaire (le nœud auriculo-ventriculaire) prend le relais à un rythme plus lent (~45 bpm)", "Le cœur accélère à 150 bpm", "Les oreillettes battent à 200 bpm"], ok: 0, exp: "Le tissu nodal possède une hiérarchie de pacemakers : le NAV peut prendre le relais à ~45 bpm." },
+    { act: 1, q: "Quel est le rôle physiologique du nœud auriculo-ventriculaire (Aschoff-Tawara) ?", opts: ["Introduire un délai physiologique (segment PR) avant la transmission de l'excitation aux ventricules", "Accélérer l'influx pour que oreillettes et ventricules se contractent en même temps", "Empêcher toute dépolarisation ventriculaire"], ok: 0, exp: "Ce délai permet aux oreillettes d'achever leur contraction et de remplir les ventricules." },
+    { act: 1, q: "Quel est l'ordre exact de propagation de l'excitation électrique dans le cœur ?", opts: ["Nœud sinusal → Oreillettes → Nœud AV → Faisceau de His → Branches D/G → Réseau de Purkinje → Ventricules", "Nœud AV → Nœud sinusal → Purkinje → Faisceau de His → Oreillettes", "Ventricules → Branches D/G → Faisceau de His → Nœud sinusal"], ok: 0, exp: "L'excitation suit rigoureusement cette séquence anatomique du tissu nodal." },
+    { act: 2, q: "Qu'est-ce qu'un électrocardiogramme (ECG) ?", opts: ["L'enregistrement des variations de potentiel électrique produites par l'activité du cœur", "La mesure directe de la pression artérielle en mmHg", "Une radiographie des vaisseaux coronaires"], ok: 0, exp: "L'ECG recueille les signaux électriques générés par la dépolarisation et la repolarisation du myocarde." },
+    { act: 2, q: "À quel événement électrique correspond l'onde P de l'ECG ?", opts: ["À la dépolarisation des oreillettes", "À la dépolarisation des ventricules", "À la repolarisation des ventricules"], ok: 0, exp: "L'onde P traduit la propagation de l'excitation dans le myocarde des oreillettes." },
+    { act: 2, q: "Quelle confusion faut-il éviter à propos de l'onde P ?", opts: ["Confondre l'onde P (phénomène électrique de dépolarisation) avec la contraction mécanique des oreillettes", "Associer l'onde P aux oreillettes", "Dire que l'onde P précède la contraction auriculaire"], ok: 0, exp: "L'onde P est un événement électrique qui précède et déclenche la contraction mécanique auriculaire." },
+    { act: 2, q: "À quel événement électrique correspond le complexe QRS ?", opts: ["À la dépolarisation des ventricules (la repolarisation des oreillettes étant généralement masquée)", "À la dépolarisation des oreillettes", "Au repos électrique complet du cœur"], ok: 0, exp: "Le complexe QRS traduit la dépolarisation rapide de la masse ventriculaire." },
+    { act: 2, q: "Que devient la repolarisation des oreillettes sur un tracé ECG normal ?", opts: ["Elle se produit approximativement pendant le complexe QRS et est généralement masquée par celui-ci", "Elle forme une grande onde après l'onde T", "Elle n'existe jamais chez les mammifères"], ok: 0, exp: "L'amplitude électrique de la dépolarisation ventriculaire (QRS) masque la repolarisation auriculaire." },
+    { act: 2, q: "À quel événement électrique correspond l'onde T de l'ECG ?", opts: ["À la repolarisation des ventricules", "À la dépolarisation des oreillettes", "À la contraction maximale des oreillettes"], ok: 0, exp: "L'onde T marque le retour progressif du myocarde ventriculaire vers son état électrique de repos." },
+    { act: 2, q: "Quel événement mécanique accompagne l'onde T (repolarisation ventriculaire) ?", opts: ["Le relâchement mécanique des ventricules (diastole ventriculaire)", "La contraction maximale des oreillettes", "Le déclenchement du nœud sinusal"], ok: 0, exp: "La repolarisation ventriculaire accompagne le relâchement mécanique des ventricules." },
+    { act: 2, q: "Quelle loi fondamentale relie l'activité électrique et l'activité mécanique du cœur ?", opts: ["L'activité électrique précède et organise toujours l'activité mécanique", "La contraction mécanique déclenche l'onde électrique", "L'ECG mesure directement la force mécanique des contractions"], ok: 0, exp: "La dépolarisation déclenche la contraction musculaire avec un décalage physiologique ; l'ECG reste purement électrique." }
+  ];
+
+  function answerQuiz(optIdx) {
+    const q = QUIZ_20[state.quizIdx];
+    state.quizAnswers[state.quizIdx] = optIdx;
+    if (optIdx === q.ok) playSuccess(); else playError();
+    renderQuizCard();
+  }
+
+  function renderQuizCard() {
+    const idx = state.quizIdx;
+    const item = QUIZ_20[idx], picked = state.quizAnswers[idx];
+    const solvedCount = QUIZ_20.filter((q, i) => state.quizAnswers[i] === q.ok).length;
+    const order = getShuffledOrder(state.quizOrders, idx, item.opts.length);
+
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+        <span class="badge-phase" style="margin:0;">Question ${idx + 1} / ${QUIZ_20.length} • Scène ${item.act + 1}</span>
+        <span style="font-size:0.78rem; font-weight:900; color:#16a34a;">✅ Score : ${solvedCount} / ${QUIZ_20.length}</span>
+      </div>
+      <div class="question-prompt">❓ ${item.q}</div>
+      ${order.map(origIdx => {
+        let cls = "opt-btn", ico = "○";
+        if (picked === origIdx) { cls += (origIdx === item.ok) ? " ok" : " ko"; ico = (origIdx === item.ok) ? "✅" : "❌"; }
+        else if (picked !== undefined && origIdx === item.ok) { cls += " ok"; ico = "✅"; }
+        return `<button class="${cls}" onclick="answerQuiz(${origIdx})">${ico} ${item.opts[origIdx]}</button>`;
+      }).join("")}
+      ${picked !== undefined ? `<div class="fb-box ${picked === item.ok ? 'fb-ok' : 'fb-ko'}">${picked === item.ok ? "✅ Exact ! " : "⚠️ Correction : "} ${item.exp}</div>` : ""}
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px;">
+        <button class="cmd-btn" onclick="state.quizIdx=Math.max(0, ${idx}-1); playClick(); renderQuizCard();" ${idx === 0 ? 'disabled' : ''}>⬅ Précédente</button>
+        <button class="cmd-btn active" onclick="selectActivity(${item.act}); switchTab('learn');">👁️ Voir en 3D</button>
+        <button class="cmd-btn" onclick="state.quizIdx=Math.min(${QUIZ_20.length - 1}, ${idx}+1); playClick(); renderQuizCard();" ${idx === QUIZ_20.length - 1 ? 'disabled' : ''}>Suivante ➔</button>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 10. ONGLET JEUX (3 JEUX PÉDAGOGIQUES COMPLETS /300)
+  // =========================================================================
+  const GAME1_ITEMS = [
+    { text: "Le rythme cardiaque naît spontanément dans des cellules musculaires spécialisées du cœur.", ans: "myo" },
+    { text: "Chaque battement cardiaque serait déclenché par une impulsion venue du système nerveux central.", ans: "neuro" },
+    { text: "Un cœur isolé maintenu à 37 °C dans un milieu perfusé oxygéné continue de battre spontanément.", ans: "myo" },
+    { text: "La section des nerfs cardiaques devrait provoquer l'arrêt immédiat et définitif du cœur.", ans: "neuro" },
+    { text: "Le nœud sinusal produit spontanément les excitations électriques qui organisent le rythme.", ans: "myo" },
+    { text: "Le système nerveux accélère ou ralentit la fréquence cardiaque mais ne crée pas le rythme spontané.", ans: "myo" }
+  ];
+
+  const GAME2_STEPS = [
+    "Déclenchement spontané au niveau du nœud sinusal",
+    "Propagation dans le myocarde des oreillettes",
+    "Passage par le nœud auriculo-ventriculaire (avec délai)",
+    "Propagation dans le faisceau de His",
+    "Propagation dans les branches droite et gauche",
+    "Distribution dans le réseau de Purkinje",
+    "Dépolarisation du myocarde ventriculaire"
+  ];
+
+  function renderGameCard() {
+    const gIdx = state.gameIdx;
+    const header = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+        <div class="laws-quick-row" style="margin:0;">
+          <button class="law-chip ${gIdx === 0 ? 'active' : ''}" onclick="state.gameIdx=0; playClick(); renderGameCard();">1. Neurogenèse ou myogenèse ? ${state.gameCompleted[0] ? '✓' : ''}</button>
+          <button class="law-chip ${gIdx === 1 ? 'active' : ''}" onclick="state.gameIdx=1; playClick(); renderGameCard();">2. Trajet de l'excitation ${state.gameCompleted[1] ? '✓' : ''}</button>
+          <button class="law-chip ${gIdx === 2 ? 'active' : ''}" onclick="state.gameIdx=2; playClick(); renderGameCard();">3. Décrypter l'ECG ${state.gameCompleted[2] ? '✓' : ''}</button>
+        </div>
+        <span style="background:#fef3c7; color:#92400e; padding:4px 9px; border-radius:7px; font-size:0.78rem; font-weight:900;">⭐ Score : ${state.gameScore} / 300</span>
+      </div>
+    `;
+
+    let body = "";
+    if (gIdx === 0) {
+      body = `
+        <div class="question-prompt">🧠❤️ Jeu 1 : Classe chacune des 6 affirmations selon la théorie correspondante (Théorie neurogène ou Théorie myogène).</div>
+        ${GAME1_ITEMS.map((it, idx) => `
+          <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:9px; padding:8px 10px; margin-bottom:7px;">
+            <div style="font-size:0.8rem; font-weight:800; color:#0f172a; margin-bottom:6px;">${idx + 1}. ${it.text}</div>
+            <div style="display:flex; gap:6px;">
+              <button class="law-chip ${state.game1Choices[idx]==='neuro'?'active':''}" style="flex:1;" onclick="state.game1Choices[${idx}]='neuro'; playClick(); renderGameCard();">🧠 Théorie neurogène</button>
+              <button class="law-chip ${state.game1Choices[idx]==='myo'?'active':''}" style="flex:1;" onclick="state.game1Choices[${idx}]='myo'; playClick(); renderGameCard();">❤️ Théorie myogène</button>
+            </div>
+          </div>
+        `).join("")}
+        <div style="display:flex; gap:6px; margin-top:8px;">
+          <button class="cmd-btn start" style="flex:1;" onclick="validateGame1()">✅ Valider le classement</button>
+          <button class="cmd-btn" onclick="state.game1Choices={}; playClick(); renderGameCard();">↺ Recommencer</button>
+        </div>
+      `;
+    } else if (gIdx === 1) {
+      body = `
+        <div class="question-prompt">⚡ Jeu 2 : Reconstitue l'ordre physiologique exact des 7 étapes du trajet de l'excitation cardiaque.</div>
+        ${state.game2Order.map((si, pos) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; background:#f8fafc; padding:7px 10px; border-radius:8px; border:1px solid #cbd5e1;">
+            <span style="font-size:0.79rem; font-weight:800;">${pos + 1}. ${GAME2_STEPS[si]}</span>
+            <div style="display:flex; gap:4px;">
+              <button class="law-chip" onclick="moveOrder(${pos}, -1)" ${pos===0?'disabled':''}>⬆</button>
+              <button class="law-chip" onclick="moveOrder(${pos}, 1)" ${pos===6?'disabled':''}>⬇</button>
+            </div>
+          </div>
+        `).join("")}
+        <div style="display:flex; gap:6px; margin-top:8px;">
+          <button class="cmd-btn start" style="flex:1;" onclick="validateGame2()">✅ Vérifier la séquence</button>
+          <button class="cmd-btn" onclick="state.game2Order=[4,0,6,1,5,2,3]; playClick(); renderGameCard();">↺ Recommencer</button>
+        </div>
+      `;
+    } else {
+      body = `
+        <div class="question-prompt">📈 Jeu 3 : Décrypte le tracé ECG ci-dessous en associant chaque onde (P, QRS, T) à son événement électrique et à sa réponse mécanique associée.</div>
+        <svg viewBox="0 0 380 120" style="width:100%; max-width:420px; display:block; margin:0 auto 10px auto; background:#0b172a; border-radius:10px; border:1.5px solid #334155;">
+          <path d="M 10 82 L 55 82 Q 72 52 88 82 L 132 82 L 142 96 L 154 16 L 166 104 L 176 82 L 222 82 Q 248 44 274 82 L 365 82" fill="none" stroke="#38bdf8" stroke-width="3"/>
+          <circle cx="72" cy="67" r="5" fill="#fde047"/><text x="72" y="45" fill="#fde047" font-size="12" font-weight="bold" text-anchor="middle">Onde P</text>
+          <circle cx="154" cy="18" r="5" fill="#38bdf8"/><text x="154" y="12" fill="#38bdf8" font-size="12" font-weight="bold" text-anchor="middle">Complexe QRS</text>
+          <circle cx="248" cy="63" r="5" fill="#c084fc"/><text x="248" y="42" fill="#c084fc" font-size="12" font-weight="bold" text-anchor="middle">Onde T</text>
+        </svg>
+
+        <div style="display:grid; gap:7px; margin-bottom:8px;">
+          <div style="background:#f8fafc; padding:8px; border-radius:8px; border:1px solid #cbd5e1;">
+            <strong style="font-size:0.8rem; color:#b45309;">1. Onde P :</strong>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:5px;">
+              <select class="comp-select" onchange="state.game3Choices.P_e=this.value">
+                <option value="">-- Événement électrique --</option>
+                <option value="ok" ${state.game3Choices.P_e==='ok'?'selected':''}>Dépolarisation des oreillettes</option>
+                <option value="ko1" ${state.game3Choices.P_e==='ko1'?'selected':''}>Repolarisation des ventricules</option>
+              </select>
+              <select class="comp-select" onchange="state.game3Choices.P_m=this.value">
+                <option value="">-- Réponse mécanique associée --</option>
+                <option value="ok" ${state.game3Choices.P_m==='ok'?'selected':''}>Précède la contraction des oreillettes</option>
+                <option value="ko1" ${state.game3Choices.P_m==='ko1'?'selected':''}>Accompagne le relâchement ventriculaire</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="background:#f8fafc; padding:8px; border-radius:8px; border:1px solid #cbd5e1;">
+            <strong style="font-size:0.8rem; color:#0369a1;">2. Complexe QRS :</strong>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:5px;">
+              <select class="comp-select" onchange="state.game3Choices.QRS_e=this.value">
+                <option value="">-- Événement électrique --</option>
+                <option value="ok" ${state.game3Choices.QRS_e==='ok'?'selected':''}>Dépolarisation des ventricules</option>
+                <option value="ko1" ${state.game3Choices.QRS_e==='ko1'?'selected':''}>Dépolarisation des oreillettes</option>
+              </select>
+              <select class="comp-select" onchange="state.game3Choices.QRS_m=this.value">
+                <option value="">-- Réponse mécanique associée --</option>
+                <option value="ok" ${state.game3Choices.QRS_m==='ok'?'selected':''}>Précède la contraction des ventricules</option>
+                <option value="ko1" ${state.game3Choices.QRS_m==='ko1'?'selected':''}>Précède la contraction des oreillettes</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="background:#f8fafc; padding:8px; border-radius:8px; border:1px solid #cbd5e1;">
+            <strong style="font-size:0.8rem; color:#6d28d9;">3. Onde T :</strong>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:5px;">
+              <select class="comp-select" onchange="state.game3Choices.T_e=this.value">
+                <option value="">-- Événement électrique --</option>
+                <option value="ok" ${state.game3Choices.T_e==='ok'?'selected':''}>Repolarisation des ventricules</option>
+                <option value="ko1" ${state.game3Choices.T_e==='ko1'?'selected':''}>Dépolarisation des oreillettes</option>
+              </select>
+              <select class="comp-select" onchange="state.game3Choices.T_m=this.value">
+                <option value="">-- Réponse mécanique associée --</option>
+                <option value="ok" ${state.game3Choices.T_m==='ok'?'selected':''}>Accompagne le relâchement ventriculaire</option>
+                <option value="ko1" ${state.game3Choices.T_m==='ko1'?'selected':''}>Déclenche la systole auriculaire</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:6px;">
+          <button class="cmd-btn start" style="flex:1;" onclick="validateGame3()">✅ Valider le décryptage ECG</button>
+          <button class="cmd-btn" onclick="state.game3Choices={P_e:'',P_m:'',QRS_e:'',QRS_m:'',T_e:'',T_m:''}; playClick(); renderGameCard();">↺ Recommencer</button>
+        </div>
+      `;
+    }
+    document.getElementById("game-card").innerHTML = header + body;
+  }
+
+  function awardGame(idx) {
+    if (!state.gameCompleted[idx]) { state.gameCompleted[idx] = true; state.gameScore += 100; }
+    playSuccess(); showToast(`Bravo ! Jeu ${idx + 1} validé (+100 pts)`); renderGameCard();
+  }
+  function validateGame1() {
+    const allOk = GAME1_ITEMS.every((it, idx) => state.game1Choices[idx] === it.ans);
+    if (allOk) awardGame(0);
+    else { playError(); showToast("Certaines affirmations sont mal classées. Vérifie les arguments expérimentaux !"); }
+  }
+  function moveOrder(pos, dir) {
+    playClick(); const n = pos + dir;
+    [state.game2Order[pos], state.game2Order[n]] = [state.game2Order[n], state.game2Order[pos]];
+    renderGameCard();
+  }
+  function validateGame2() {
+    if (state.game2Order.every((v, i) => v === i)) awardGame(1);
+    else { playError(); showToast("Indice : Nœud sinusal → Oreillettes → Nœud AV → His → Branches → Purkinje → Ventricules."); }
+  }
+  function validateGame3() {
+    const c = state.game3Choices;
+    if (c.P_e === "ok" && c.P_m === "ok" && c.QRS_e === "ok" && c.QRS_m === "ok" && c.T_e === "ok" && c.T_m === "ok") awardGame(2);
+    else { playError(); showToast("Vérifie chaque association onde ECG ↔ phénomène électrique et mécanique !"); }
+  }
+
+  // =========================================================================
+  // 11. ONGLETS INFÉRIEURS & COPIE TRACE ÉCRITE
+  // =========================================================================
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    document.querySelector(".app-header").style.display = isNotes ? "none" : "flex";
+    document.getElementById("scene-strip").style.display = isNotes ? "none" : "flex";
+    document.querySelector(".progress-bar").style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    document.getElementById("legend-bar").style.display = showStage ? "flex" : "none";
+
+    if (showStage) setTimeout(handleResize, 40);
+    if (tabName === "quiz") renderQuizCard();
+    if (tabName === "game") renderGameCard();
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText
+      .replace("📋 Copier la trace écrite", "").replace("🖨️ Imprimer / PDF", "").trim();
+    const ta = document.createElement("textarea"); ta.value = text;
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); playSuccess(); showToast("Trace écrite copiée !"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  // =========================================================================
+  // 12. BOUCLE DE SIMULATION DÉTERMINISTE UNIQUE
+  // =========================================================================
+  let lastTs = 0;
+  let uiSyncCounter = 0;
+
+  function animateLoop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.08, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    if (!state.simPaused && isHeartBeatingNow()) {
+      const dur = getCycleDuration();
+      const stepPhase = (dt * state.speeds[state.speedIdx]) / dur;
+      state.cyclePhase = (state.cyclePhase + stepPhase) % 1.0;
+      state.elapsedTime += dt * state.speeds[state.speedIdx];
+    }
+
+    updateCameraSmooth(camera, state.cam);
+    update3DAnimations();
+    drawTracksCanvas();
+    updateSyncedLabels();
+
+    uiSyncCounter++;
+    if (uiSyncCounter % 6 === 0 && state.currentActivity === 2 && !state.simPaused) {
+      updateConsoleReadoutOnly();
+    }
+
+    renderer.render(scene, camera);
+    requestAnimationFrame(animateLoop);
+  }
+
+  window.addEventListener("resize", handleResize);
+
+  window.onload = function () {
+    build3DWorld();
+    bindSmoothOrbit("left-canvas-host", state.cam);
+    state.currentActivity = 0;
+    applySceneContext();
+    syncAllUI();
+    renderQuizCard();
+    renderGameCard();
+    requestAnimationFrame(animateLoop);
+  };
+</script>
+</body>
+</html>
