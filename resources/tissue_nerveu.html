@@ -1,0 +1,3227 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tissu Nerveux — M. NDAO</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --accent: #0284c7;
+    --purple: #7e22ce;
+    --crimson: #e11d48;
+    --amber: #d97706;
+    --green: #16a34a;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 82px;
+  }
+
+  /* En-tête sticky */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 11px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.24);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.92rem;
+    font-weight: 900;
+    line-height: 1.22;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.72rem;
+    color: #bae6fd;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  /* Bandeau horizontal des 7 scènes */
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scene-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.77rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 41, 58, 0.25);
+  }
+
+  .scene-pill.done {
+    border-color: var(--green);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: #e2e8f0;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 14%;
+    background: linear-gradient(90deg, #7e22ce, #0284c7, #e11d48, #d97706);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Légende dynamique haute lisibilité */
+  .legend-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px 11px;
+    font-size: 0.71rem;
+    font-weight: 800;
+    color: #1e293b;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 1px solid rgba(15, 23, 42, 0.28);
+  }
+
+  /* Zone centrale de visualisation */
+  .stage-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stage-title {
+    font-size: 0.79rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-transform: uppercase;
+  }
+
+  .stage-nav-btns {
+    display: flex;
+    gap: 5px;
+  }
+
+  .nav-arrow {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .nav-arrow:disabled {
+    background: #cbd5e1;
+    color: #64748b;
+  }
+
+  .stage-viewport {
+    position: relative;
+    width: 100%;
+    height: 375px;
+    background: radial-gradient(circle at 50% 42%, #cbd5e1 0%, #64748b 100%);
+    overflow: hidden;
+  }
+
+  @media (min-width: 640px) {
+    .stage-viewport {
+      height: 455px;
+    }
+  }
+
+  #webgl-canvas-host {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  #webgl-canvas-host:active {
+    cursor: grabbing;
+  }
+
+  #microscope-host {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: #f8fafc;
+    display: none;
+    overflow: hidden;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  #overlay-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 12;
+  }
+
+  /* Badge scientifique rigoureux (Microscopie vs Modèle 3D) */
+  .mode-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 16;
+    background: rgba(15, 41, 58, 0.92);
+    color: #ffffff;
+    border: 1px solid #38bdf8;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 0.67rem;
+    font-weight: 800;
+    pointer-events: none;
+  }
+
+  .mode-badge.micro {
+    background: rgba(88, 28, 135, 0.92);
+    border-color: #e9d5ff;
+  }
+
+  /* Vues prédéfinies */
+  .views-bar {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 16;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+    max-width: 65%;
+  }
+
+  .view-chip {
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid #94a3b8;
+    color: #0f172a;
+    border-radius: 6px;
+    padding: 4px 7px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+  }
+
+  .view-chip:hover, .view-chip.active {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+  }
+
+  /* Étiquettes 3D & microscopiques interactives */
+  .tag-3d {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: rgba(255, 255, 255, 0.96);
+    border: 2px solid #0f293a;
+    color: #0f172a;
+    border-radius: 8px;
+    padding: 3px 8px;
+    font-size: 0.71rem;
+    font-weight: 900;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18);
+    pointer-events: auto;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+
+  .tag-3d:hover {
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+
+  .tag-3d.active-tag {
+    transform: translate(-50%, -50%) scale(1.09);
+    background: #fef08a;
+    border-color: #b45309;
+    color: #78350f;
+    box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.45), 0 6px 16px rgba(15, 23, 42, 0.25);
+    z-index: 14;
+  }
+
+  .tag-3d.purple { border-color: #7e22ce; color: #581c87; background: #faf5ff; }
+  .tag-3d.red { border-color: #e11d48; color: #9f1239; background: #fff1f2; }
+  .tag-3d.amber { border-color: #d97706; color: #78350f; background: #fffbeb; }
+  .tag-3d.blue { border-color: #0284c7; color: #075985; background: #f0f9ff; }
+  .tag-3d.green { border-color: #16a34a; color: #14532d; background: #f0fdf4; }
+
+  .tag-leader-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* Contrôles caméra bas-droite */
+  .camera-controls {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 16;
+    display: flex;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid #94a3b8;
+    border-radius: 9px;
+    padding: 4px 6px;
+    align-items: center;
+  }
+
+  .zoom-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 6px;
+    font-size: 0.85rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .zoom-btn.pan-active {
+    background: #d97706;
+  }
+
+  /* Cartes pédagogiques */
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-phase {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .card-h2 {
+    font-size: 1.02rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .step-box {
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-size: 0.84rem;
+    line-height: 1.46;
+    margin-bottom: 8px;
+  }
+
+  .step-obs { background: #fffbeb; border-left: 4px solid #d97706; color: #78350f; font-weight: 700; }
+  .step-know { background: #f0f9ff; border-left: 4px solid #0284c7; color: #0c4a6e; font-weight: 700; }
+  .step-inst { background: #f0fdf4; border-left: 4px solid #16a34a; color: #14532d; font-weight: 800; }
+
+  .ctrl-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+    margin-top: 6px;
+  }
+
+  .ctrl-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .toggle-chip {
+    background: #f8fafc;
+    border: 1.5px solid #94a3b8;
+    border-radius: 9px;
+    padding: 8px 6px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+
+  .toggle-chip.active {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+    box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.2);
+  }
+
+  .toggle-chip:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .dissection-panel {
+    background: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 11px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+
+  .dissection-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 0.8rem;
+    font-weight: 900;
+    color: var(--primary);
+  }
+
+  .dissection-slider {
+    width: 100%;
+    accent-color: #0284c7;
+    margin: 6px 0 8px 0;
+    cursor: pointer;
+  }
+
+  .dissection-btns {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+
+  /* Activités pédagogiques SVT */
+  .activity-card {
+    margin-top: 10px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    background: #ffffff;
+    overflow: hidden;
+  }
+
+  .activity-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: #f1f5f9;
+    border-bottom: 1.5px solid #cbd5e1;
+  }
+
+  .act-tab {
+    border: none;
+    background: transparent;
+    padding: 9px 4px;
+    font-size: 0.75rem;
+    font-weight: 900;
+    color: #475569;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+  }
+
+  .act-tab.active {
+    background: #ffffff;
+    color: var(--primary);
+    border-bottom-color: #0284c7;
+  }
+
+  .activity-body {
+    padding: 12px 13px;
+  }
+
+  .view-panel {
+    display: none;
+  }
+
+  .view-panel.active {
+    display: block;
+  }
+
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.89rem;
+    font-weight: 800;
+    color: #78350f;
+    margin-bottom: 10px;
+    line-height: 1.45;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #94a3b8;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 8px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+
+  .opt-btn.ok {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+    font-weight: 800;
+  }
+
+  .opt-btn.ko {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+  }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+
+  .fb-ok { background: #f0fdf4; border: 1.5px solid #22c55e; color: #14532d; }
+  .fb-ko { background: #fef2f2; border: 1.5px solid #ef4444; color: #991b1b; }
+
+  /* Sous-onglets Jeux (5 types d'exercices interactifs) */
+  .game-mode-tabs {
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+    border-bottom: 1.5px solid #e2e8f0;
+    scrollbar-width: none;
+  }
+
+  .game-mode-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .gm-tab {
+    flex-shrink: 0;
+    background: #f1f5f9;
+    border: 1.5px solid #cbd5e1;
+    color: #334155;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .gm-tab.active {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+  }
+
+  .order-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f8fafc;
+    border: 1.5px solid #94a3b8;
+    border-radius: 9px;
+    padding: 8px 11px;
+    margin-bottom: 6px;
+    font-size: 0.84rem;
+    font-weight: 800;
+  }
+
+  .order-btns {
+    display: flex;
+    gap: 4px;
+  }
+
+  .order-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    width: 28px;
+    height: 28px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  /* Trace écrite */
+  .notes-hero {
+    background: linear-gradient(135deg, #0f293a 0%, #16425b 100%);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+
+  .notes-hero h2 { font-size: 1.03rem; font-weight: 900; margin-bottom: 3px; }
+  .notes-hero p { font-size: 0.78rem; color: #bae6fd; font-weight: 600; }
+
+  .fiche-card {
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    border: 1.5px solid;
+    background: #ffffff;
+  }
+
+  .fiche-purple { border-color: #7e22ce; background: #faf5ff; }
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-amber { border-color: #d97706; background: #fffbeb; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+
+  .fiche-title { font-size: 0.9rem; font-weight: 900; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+  .fiche-purple .fiche-title { color: #6b21a8; }
+  .fiche-blue .fiche-title { color: #0369a1; }
+  .fiche-amber .fiche-title { color: #92400e; }
+  .fiche-green .fiche-title { color: #14532d; }
+
+  .fiche-body { font-size: 0.85rem; line-height: 1.52; color: #1e293b; }
+  .fiche-body ul { padding-left: 18px; margin-top: 5px; }
+  .fiche-body li { margin-bottom: 5px; }
+
+  .trajet-box {
+    background: #ffffff;
+    border: 1.5px dashed #64748b;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.81rem;
+    font-weight: 900;
+    text-align: center;
+    color: #0f293a;
+    margin-top: 7px;
+  }
+
+  .export-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-export {
+    border: none;
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  /* Navigation inférieure fixe */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .tab-btn .ico { font-size: 1.15rem; line-height: 1; }
+  .tab-btn.active { background: #f1f5f9; color: var(--primary); font-weight: 900; }
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: #0f293a;
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    display: none;
+  }
+
+  html.is-fullscreen, body.is-fullscreen {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+  }
+
+  body.is-fullscreen .stage-viewport {
+    height: 52vh;
+    min-height: 290px;
+  }
+
+  body.is-fullscreen .container {
+    max-width: 1060px;
+  }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row {
+      display: none !important;
+    }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- En-tête sticky -->
+  <header class="app-header">
+    <div>
+      <div class="app-title">🧬 TISSU NERVEUX</div>
+      <div class="app-sub">M. NDAO — Neuroanatomie & Histologie SVT</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-labels" class="btn-mini active" onclick="toggleLabels()" title="Afficher/Masquer les légendes">🏷️</button>
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="btn-mini" onclick="toggleAutoPlay()">▶ Auto</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <!-- Bandeau horizontal des 7 scènes progressives -->
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <!-- Barre de légende dynamique -->
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#7e22ce"></i>Substance grise / Corps cellulaire</span>
+      <span class="legend-item"><i class="dot" style="background:#38bdf8"></i>Substance blanche / Gaine de myéline</span>
+      <span class="legend-item"><i class="dot" style="background:#e11d48"></i>Axone / Racine antérieure</span>
+      <span class="legend-item"><i class="dot" style="background:#d97706"></i>Nerf rachidien / Cellules de Schwann</span>
+    </div>
+
+    <!-- Zone centrale de visualisation (Microscope optique & Modèles 3D) -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">1. MOELLE ÉPINIÈRE AU MICROSCOPE OPTIQUE</span>
+        <div class="stage-nav-btns">
+          <button id="btn-prev" class="nav-arrow" onclick="prevScene()">⬅</button>
+          <button id="btn-next" class="nav-arrow" onclick="nextScene()">➔</button>
+        </div>
+      </div>
+
+      <div id="stage-viewport" class="stage-viewport">
+        <div id="mode-badge" class="mode-badge micro">🔬 Représentation histologique (Microscope optique)</div>
+
+        <!-- Vues prédéfinies / Grossissements -->
+        <div id="views-bar" class="views-bar"></div>
+
+        <!-- Hôte Microscope Optique (Scène 1) -->
+        <div id="microscope-host"></div>
+
+        <!-- Hôte Modèles 3D Three.js (Scènes 2 à 7) -->
+        <div id="webgl-canvas-host"></div>
+
+        <!-- Calque des légendes interactives projetées -->
+        <div id="overlay-layer"></div>
+
+        <!-- Contrôles caméra -->
+        <div id="camera-controls" class="camera-controls">
+          <button id="btn-pan-mode" class="zoom-btn" onclick="togglePanMode()" title="Déplacer dans l'espace">✥</button>
+          <button class="zoom-btn" onclick="zoomCamera(-0.75)" aria-label="Zoomer">+</button>
+          <button class="zoom-btn" onclick="zoomCamera(0.75)" aria-label="Dézoomer">−</button>
+          <button class="zoom-btn" style="font-size:0.75rem;" onclick="resetCamera()" title="Réinitialiser la vue">↺</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Onglet 1 : APPRENDRE (Démarche active + Identification + 4 Activités SVT) -->
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+      <div id="activities-container" class="activity-card"></div>
+    </section>
+
+    <!-- Onglet 2 : QUESTIONS (Observation, description, explication, compréhension) -->
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 3 : JEUX (5 ateliers interactifs) -->
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 4 : TRACE ÉCRITE (Synthèse organisée des notions et des 4 activités) -->
+    <section id="view-notes" class="view-panel">
+      <div class="notes-hero">
+        <h2>📘 TRACE ÉCRITE — MOELLE ÉPINIÈRE, NERF, FIBRE NERVEUSE & NEURONE</h2>
+        <p>Synthèse des observations microscopiques, dissections 3D et activités SVT</p>
+      </div>
+
+      <div class="fiche-card fiche-purple">
+        <div class="fiche-title">🔬 Activité 1 : La moelle épinière observée au microscope optique</div>
+        <div class="fiche-body">
+          Une coupe transversale de moelle épinière colorée et observée au microscope optique révèle deux régions bien délimitées :
+          <ul>
+            <li><strong>La substance grise centrale :</strong> dessinant une forme caractéristique en <strong>« H » ou en papillon</strong>, elle présente deux <strong>cornes antérieures</strong> (larges), deux <strong>cornes postérieures</strong> (fines) et est percée en son centre par le <strong>canal central (canal de l'épendyme)</strong>. On y observe de nombreux <strong>corps cellulaires étoilés</strong> de neurones.</li>
+            <li><strong>La substance blanche périphérique :</strong> entoure complètement la substance grise. Elle montre de nombreuses sections circulaires de <strong>fibres nerveuses</strong> (axones entourés d'un anneau clair de myéline).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">🧵 Activité 2 : Organisation anatomique d'un nerf et d'une fibre nerveuse</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Le nerf :</strong> organe anatomique macroscopique entouré d'une gaine conjonctive externe résistante, l'<strong>épinèvre</strong>. Il regroupe plusieurs <strong>faisceaux nerveux</strong> séparés par des cloisons de <strong>périnèvre</strong>. À l'intérieur de chaque faisceau, chaque <strong>fibre nerveuse</strong> est entourée d'une fine gaine appelée <strong>endonèvre</strong>.</li>
+            <li><strong>La fibre nerveuse :</strong> constituée d'un prolongement cytoplasmique central (l'<strong>axone</strong>) entouré ou non d'une <strong>gaine de myéline</strong> discontinue formée par l'enroulement des <strong>cellules de Schwann</strong>. Les interruptions régulières entre deux cellules de Schwann sont les <strong>nœuds de Ranvier</strong> (absents dans les fibres amyéliniques).</li>
+            <li><strong>Le nerf rachidien :</strong> naît de la <strong>réunion</strong> de deux <strong>racines rachidiennes</strong> : la <strong>racine postérieure</strong> (portant le <strong>ganglion spinal</strong>, siège des corps cellulaires des neurones sensitifs) et la <strong>racine antérieure</strong> (motrice).</li>
+          </ul>
+          <div class="trajet-box">
+            Hiérarchie structurale : Fibre nerveuse ➔ Faisceau nerveux (périnèvre) ➔ Nerf entier (épinèvre)
+          </div>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">⚡ Activités 3 & 4 : Notion de neurone, structure et types de neurones</div>
+        <div class="fiche-body">
+          La continuité observée entre les corps cellulaires de la substance grise (ou du ganglion spinal) et les fibres nerveuses des racines et des nerfs prouve qu'il s'agit d'une seule et même cellule géante spécialisée : le <strong>neurone</strong> (unité structurale et fonctionnelle du système nerveux).
+          <ul>
+            <li><strong>Structure d'un neurone :</strong> un <strong>corps cellulaire (soma)</strong> contenant le <strong>noyau</strong>, des prolongements courts et ramifiés (les <strong>dendrites</strong>, qui reçoivent les signaux), un prolongement long (l'<strong>axone</strong>, qui conduit le message nerveux) et une <strong>arborisation terminale (terminaisons axonales)</strong>.</li>
+            <li><strong>Classification fonctionnelle des trois types de neurones :</strong>
+              <br>• <strong>Neurone sensitif :</strong> transmet les messages nerveux des récepteurs sensoriels vers les centres nerveux (corps cellulaire dans le ganglion spinal).
+              <br>• <strong>Neurone moteur (motoneurone) :</strong> transmet les messages nerveux des centres nerveux (corne antérieure) vers les organes effecteurs (muscles).
+              <br>• <strong>Interneurone (neurone d'association) :</strong> assure la communication entre neurones entièrement à l'intérieur des centres nerveux.</li>
+          </ul>
+          <div class="trajet-box">
+            Sens du message nerveux : Dendrites ➔ Corps cellulaire ➔ Axone ➔ Terminaisons axonales
+          </div>
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier le cours</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Enregistrer PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Navigation inférieure fixe -->
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>Apprendre</span>
+    </button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>Questions</span>
+    </button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>Jeux</span>
+    </button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <!-- Toast de notification -->
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. LES 7 SCÈNES PÉDAGOGIQUES PROGRESSIVES (DÉMARCHE ACTIVE EN 6 TEMPS)
+  // =========================================================================
+  const SCENES = [
+    {
+      id: 0,
+      tabLabel: "1. Moelle (MO)",
+      durationSec: 22,
+      title: "1. Observation de la moelle épinière au microscope optique",
+      phase: "ACTIVITÉ 1 • MICROSCOPIE OPTIQUE",
+      objective: "Identifier la disposition des deux substances et les éléments observables au microscope optique.",
+      observationPrompt: "Observe cette coupe transversale colorée de moelle épinière au faible grossissement (×40), puis utilise les grossissements ×100 et ×400 pour comparer la région centrale en H et la région périphérique.",
+      knowledgeConstruction: "Au faible grossissement, on distingue une région centrale colorée en forme de H (substance grise) entourée d'un anneau plus clair (substance blanche). Au fort grossissement (×400), la substance grise montre des corps cellulaires étoilés à noyau visible, tandis que la substance blanche présente des sections circulaires de fibres nerveuses.",
+      institutionalization: "Notion construite : La moelle épinière comporte une substance grise centrale en forme de papillon/H (corps cellulaires des neurones, cornes antérieures et postérieures, canal central) entourée d'une substance blanche périphérique (fibres nerveuses).",
+      question: "Quelle différence observe-t-on au microscope optique (×400) entre la substance grise centrale et la substance blanche périphérique ?",
+      options: [
+        "La substance grise contient des corps cellulaires étoilés de neurones, alors que la substance blanche montre des sections de fibres nerveuses entourées d'un anneau clair.",
+        "La substance blanche contient uniquement des os vertébraux et la substance grise ne renferme aucune cellule."
+      ],
+      correct: 0,
+      feedbackOk: "Exact ! Cette observation microscopique est le point de départ pour relier les corps cellulaires aux fibres nerveuses.",
+      feedbackKo: "Utilise le bouton « Grossissement ×400 » sur la coupe microscopique pour comparer les deux régions."
+    },
+    {
+      id: 1,
+      tabLabel: "2. Le Nerf",
+      durationSec: 24,
+      title: "2. Découverte de l'organisation d'un nerf",
+      phase: "ACTIVITÉ 2 • DISSECTION VIRTUELLE 3D",
+      objective: "Comprendre l'organisation hiérarchique d'un nerf périphérique de l'échelle globale aux fibres nerveuses.",
+      observationPrompt: "Déclenche la dissection progressive en 6 étapes du nerf isolé (coupe transversale, extraction d'un faisceau nerveux, apparition des fibres nerveuses) et fais tourner le modèle à 360°.",
+      knowledgeConstruction: "Un nerf n'est pas un fil unique : sous son enveloppe externe résistante (épinèvre), il est subdivisé par le périnèvre en plusieurs faisceaux nerveux. Chaque faisceau renferme de nombreuses fibres nerveuses individuelles séparées par l'endonèvre.",
+      institutionalization: "Notion de NERF : Organe du système nerveux périphérique constitué d'un ensemble de faisceaux de fibres nerveuses regroupés dans des enveloppes conjonctives (épinèvre, périnèvre, endonèvre).",
+      question: "Dans quel ordre rencontre-t-on les enveloppes conjonctives d'un nerf, de l'extérieur vers une fibre nerveuse isolée ?",
+      options: [
+        "Épinèvre (autour du nerf entier) ➔ Périnèvre (autour d'un faisceau nerveux) ➔ Endonèvre (autour de chaque fibre nerveuse).",
+        "Endonèvre ➔ Épinèvre ➔ Périnèvre."
+      ],
+      correct: 0,
+      feedbackOk: "Parfait ! Épinèvre (extérieur), périnèvre (faisceau) et endonèvre (fibre individuelle) assurent la cohésion et la protection du nerf.",
+      feedbackKo: "Observe les 6 étapes de la dissection 3D du nerf : l'épinèvre est externe, le périnèvre entoure un faisceau et l'endonèvre entoure la fibre."
+    },
+    {
+      id: 2,
+      tabLabel: "3. Fibre nerveuse",
+      durationSec: 24,
+      title: "3. Exploration de la fibre nerveuse",
+      phase: "ACTIVITÉ 2 • ULTRASTRUCTURE & MODÈLE 3D",
+      objective: "Identifier les constituants d'une fibre nerveuse et comparer fibre myélinisée et fibre amyélinique.",
+      observationPrompt: "Fais apparaître progressivement l'axone, les cellules de Schwann, la gaine de myéline et les nœuds de Ranvier. Compare ensuite la fibre myélinisée et la fibre amyélinique.",
+      knowledgeConstruction: "Au cœur de la fibre nerveuse se trouve un fin filament cytoplasmique : l'axone. Dans une fibre myélinisée, des cellules de Schwann s'enroulent autour de l'axone pour former une gaine de myéline interrompue régulièrement au niveau des nœuds de Ranvier.",
+      institutionalization: "Notion de FIBRE NERVEUSE : Prolongement d'un neurone (axone) entouré de cellules de Schwann formant (ou non) une gaine de myéline. Ne jamais confondre la fibre nerveuse (élément microscopique) avec le nerf (organe macroscopique).",
+      question: "Comment nomme-t-on les interruptions régulières de la gaine de myéline entre deux cellules de Schwann le long d'une fibre nerveuse ?",
+      options: [
+        "Les nœuds de Ranvier.",
+        "Les cornes antérieures."
+      ],
+      correct: 0,
+      feedbackOk: "Exact ! Les nœuds de Ranvier permettent une conduction rapide (saltatoire) du message nerveux le long de l'axone.",
+      feedbackKo: "Sélectionne la structure entre deux manchons de myéline sur le modèle 3D : il s'agit des nœuds de Ranvier."
+    },
+    {
+      id: 3,
+      tabLabel: "4. Nerf rachidien",
+      durationSec: 24,
+      title: "4. Organisation des racines rachidiennes et du nerf rachidien",
+      phase: "ACTIVITÉ 2 & 3 • CONNEXION MÉDULLAIRE",
+      objective: "Relier la moelle épinière au nerf périphérique par les racines antérieure et postérieure.",
+      observationPrompt: "Déclenche l'apparition progressive en 6 étapes : moelle épinière, racine antérieure, racine postérieure, ganglion spinal, réunion des deux racines et formation du nerf rachidien.",
+      knowledgeConstruction: "De chaque côté de la moelle épinière émergent deux racines : la racine postérieure porte un renflement (le ganglion spinal) tandis que la racine antérieure en est dépourvue. Leur réunion forme le nerf rachidien.",
+      institutionalization: "Notions de RACINE RACHIDIENNE et NERF RACHIDIEN : Les racines rachidiennes relient la moelle épinière au nerf rachidien. Le nerf rachidien résulte de la réunion de la racine postérieure (sensitive, avec ganglion spinal) et de la racine antérieure (motrice).",
+      question: "Quelle est l'origine anatomique exacte d'un nerf rachidien ?",
+      options: [
+        "Il résulte de la réunion de la racine postérieure (portant le ganglion spinal) et de la racine antérieure.",
+        "Il prolonge uniquement le canal central sans aucune racine."
+      ],
+      correct: 0,
+      feedbackOk: "Bravo ! Le nerf rachidien est formé par la fusion des deux racines, ce qui en fait un nerf mixte.",
+      feedbackKo: "Observe l'étape 5 et 6 de la scène : la racine antérieure et la racine postérieure se rejoignent pour former le nerf rachidien."
+    },
+    {
+      id: 4,
+      tabLabel: "5. Découv. Neurone",
+      durationSec: 22,
+      title: "5. Découverte du neurone (cellule nerveuse)",
+      phase: "ACTIVITÉ 3 • UNITÉ CELLULAIRE",
+      objective: "Comprendre que le corps cellulaire (substance grise/ganglion) et la fibre nerveuse (nerf) appartiennent à une même cellule : le neurone.",
+      observationPrompt: "Fais apparaître progressivement le corps cellulaire, les dendrites, l'axone et les terminaisons axonales, puis active l'animation du trajet général du message nerveux.",
+      knowledgeConstruction: "Les expériences de dégénérescence wallérienne et l'observation microscopique montrent que lorsqu'on sectionne une fibre nerveuse, le bout séparé du corps cellulaire dégénère : la fibre nerveuse est donc le prolongement cytoplasmique d'une cellule nerveuse.",
+      institutionalization: "Notion de NEURONE : Cellule hautement spécialisée constituant l'unité structurale et fonctionnelle du système nerveux, formée d'un corps cellulaire et de prolongements (dendrites et axone) capables de générer et conduire des messages nerveux.",
+      question: "Dans quel sens général circule le message nerveux le long d'un neurone ?",
+      options: [
+        "Des dendrites vers le corps cellulaire, puis le long de l'axone jusqu'aux terminaisons axonales.",
+        "Uniquement des terminaisons axonales vers le noyau sans jamais parcourir l'axone."
+      ],
+      correct: 0,
+      feedbackOk: "Parfait ! Le neurone est une cellule polarisée : réception par les dendrites/corps cellulaire et émission par l'axone.",
+      feedbackKo: "Active l'animation du trajet du message nerveux sur le neurone 3D pour suivre les flèches progressives."
+    },
+    {
+      id: 5,
+      tabLabel: "6. Struct. Neurone",
+      durationSec: 22,
+      title: "6. Étude détaillée de la structure du neurone",
+      phase: "ACTIVITÉ 4 • EXPLORATION APPROFONDIE",
+      objective: "Localiser et expliquer le rôle de chaque partie constitutive du neurone.",
+      observationPrompt: "Sélectionne individuellement chaque structure sur le modèle 3D agrandi : corps cellulaire, noyau, dendrites, axone et terminaisons axonales.",
+      knowledgeConstruction: "Le corps cellulaire (soma) renferme le noyau et assure la synthèse des constituants cellulaires ; les dendrites multiplient la surface de réception ; l'axone conduit l'influx nerveux jusqu'aux terminaisons axonales qui établissent des contacts (synapses) avec d'autres cellules.",
+      institutionalization: "Organisation cellulaire du neurone : Tout neurone possède une membrane plasmique, un cytoplasme, un noyau logé dans le corps cellulaire, ainsi que des prolongements spécialisés (dendrites réceptrices et axone conducteur).",
+      question: "Quelle structure du neurone contient le noyau et assure le maintien de la vie de toute la cellule (y compris de l'axone) ?",
+      options: [
+        "Le corps cellulaire (ou soma).",
+        "Uniquement le nœud de Ranvier."
+      ],
+      correct: 0,
+      feedbackOk: "Exact ! Le corps cellulaire contient le noyau et les organites indispensables à la survie de l'ensemble du neurone.",
+      feedbackKo: "Clique sur le bouton « Noyau » ou « Corps cellulaire » pour observer leur position au cœur du neurone."
+    },
+    {
+      id: 6,
+      tabLabel: "7. Types neurones",
+      durationSec: 24,
+      title: "7. Comparaison des différents types de neurones",
+      phase: "ACTIVITÉ 4 • CLASSIFICATION FONCTIONNELLE",
+      objective: "Distinguer les trois grands types fonctionnels de neurones et les différencier de la classification morphologique.",
+      observationPrompt: "Compare côte à côte les trois modèles 3D : 1. Neurone sensitif ; 2. Interneurone (neurone d'association) ; 3. Neurone moteur. Active le mode « Morphologie » pour comparer les formes (unipolaire en T, multipolaire).",
+      knowledgeConstruction: "Sur le plan fonctionnel, le neurone sensitif achemine l'information depuis un récepteur sensoriel vers le centre nerveux ; l'interneurone relie les neurones dans le centre nerveux ; le neurone moteur transmet l'ordre vers un organe effecteur (muscle).",
+      institutionalization: "Types de neurones (Classification fonctionnelle vs morphologique) : On distingue 3 types fonctionnels (neurone sensitif, interneurone, neurone moteur), à ne pas confondre avec la classification morphologique (neurone unipolaire/en T, bipolaire, multipolaire).",
+      question: "Quel type de neurone transmet les messages nerveux depuis les centres nerveux vers un organe effecteur (comme un muscle) ?",
+      options: [
+        "Le neurone moteur (ou motoneurone).",
+        "Le neurone sensitif."
+      ],
+      correct: 0,
+      feedbackOk: "Félicitations ! Tu as validé les 7 scènes et l'ensemble des notions du programme.",
+      feedbackKo: "Observe les trois modèles côte à côte : le neurone moteur relie le centre nerveux à l'organe effecteur."
+    }
+  ];
+
+  // =========================================================================
+  // 2. FICHES DÉTAILLÉES DES STRUCTURES (CLIC SUR LE MODÈLE 3D OU MICROSCOPE)
+  // =========================================================================
+  const STRUCTURE_INFO = {
+    // Scène 1 : Microscope optique
+    mo_grey_matter: {
+      title: "Substance grise centrale (Observation au microscope optique)",
+      desc: "Région centrale en forme de H ou de papillon. Au fort grossissement (×400), on observe de nombreux corps cellulaires étoilés de neurones contenant un noyau bien visible."
+    },
+    mo_white_matter: {
+      title: "Substance blanche périphérique (Observation au microscope optique)",
+      desc: "Entoure la substance grise. Au fort grossissement (×400), elle révèle des milliers de sections transversales de fibres nerveuses (point central = axone, anneau clair = gaine de myéline)."
+    },
+    mo_anterior_horn: {
+      title: "Corne antérieure de substance grise",
+      desc: "Prolongement antérieur large et arrondi du H gris, abritant les grands corps cellulaires étoilés des neurones moteurs (motoneurones)."
+    },
+    mo_posterior_horn: {
+      title: "Corne postérieure de substance grise",
+      desc: "Prolongement postérieur fin et effilé du H gris, recevant les terminaisons des fibres sensitives."
+    },
+    mo_central_canal: {
+      title: "Canal central (Canal de l'épendyme)",
+      desc: "Petit orifice situé au centre de la commissure grise de la moelle épinière, bordé par les cellules épendymaires et rempli de liquide céphalorachidien."
+    },
+    // Scène 2 : Nerf
+    epineurium: {
+      title: "Épinèvre (Enveloppe externe du nerf)",
+      desc: "Gaine conjonctive externe épaisse et résistante qui entoure l'ensemble du nerf périphérique et le protège contre les étirements."
+    },
+    perineurium: {
+      title: "Périnèvre (Enveloppe d'un faisceau nerveux)",
+      desc: "Cloison conjonctive regroupant un ensemble de fibres nerveuses en un faisceau nerveux distinct à l'intérieur du nerf."
+    },
+    fascicle: {
+      title: "Faisceau nerveux",
+      desc: "Regroupement cylindrique de plusieurs dizaines à centaines de fibres nerveuses délimité par le périnèvre."
+    },
+    endoneurium: {
+      title: "Endonèvre (Gaine individuelle de chaque fibre)",
+      desc: "Fin tissu conjonctif délicat entourant individuellement chaque fibre nerveuse à l'intérieur d'un faisceau."
+    },
+    nerve_fibers_bundle: {
+      title: "Fibres nerveuses (à l'intérieur du faisceau)",
+      desc: "Prolongements de neurones regroupés parallèlement dans le faisceau nerveux pour conduire les messages nerveux."
+    },
+    // Scène 3 : Fibre nerveuse
+    axon: {
+      title: "Axone (Cylindraxe)",
+      desc: "Prolongement cytoplasmique central d'un neurone, délimité par sa membrane plasmique, qui conduit le message nerveux."
+    },
+    myelin: {
+      title: "Gaine de myéline",
+      desc: "Manchon isolant riche en lipides formé par l'enroulement serré des membranes d'une cellule de Schwann autour de l'axone. Absente dans les fibres amyéliniques."
+    },
+    schwann: {
+      title: "Cellule de Schwann",
+      desc: "Cellule gliale du système nerveux périphérique qui s'enroule autour de l'axone (créant la gaine de myéline) ou entoure plusieurs axones sans former de myéline (fibre amyélinique)."
+    },
+    ranvier: {
+      title: "Nœud de Ranvier",
+      desc: "Étranglement régulier situé entre deux cellules de Schwann consécutives où la membrane de l'axone est à nu, accélérant la propagation du message nerveux."
+    },
+    // Scène 4 : Racines et nerf rachidien
+    spinal_cord_s4: {
+      title: "Moelle épinière (Centre nerveux)",
+      desc: "Centre nerveux logé dans le canal rachidien, présentant la substance grise centrale en H et la substance blanche périphérique."
+    },
+    ventral_root: {
+      title: "Racine antérieure (ventrale)",
+      desc: "Relie la face antérieure de la moelle épinière au nerf rachidien. Dépourvue de ganglion, elle contient les axones des neurones moteurs."
+    },
+    dorsal_root: {
+      title: "Racine postérieure (dorsale)",
+      desc: "Relie la face postérieure de la moelle épinière au nerf rachidien. Elle porte le ganglion spinal et conduit les messages sensitifs."
+    },
+    ganglion: {
+      title: "Ganglion spinal (Ganglion rachidien)",
+      desc: "Renflement ovoïde situé impérativement sur la racine postérieure ; il renferme les corps cellulaires des neurones sensitifs."
+    },
+    spinal_nerve: {
+      title: "Nerf rachidien (Nerf mixte)",
+      desc: "Formé par la réunion de la racine postérieure et de la racine antérieure. Il renferme à la fois des fibres sensitives et des fibres motrices."
+    },
+    // Scènes 5 & 6 : Neurone
+    soma: {
+      title: "Corps cellulaire (Soma ou péricaryon)",
+      desc: "Partie renflée et étoilée du neurone contenant le noyau et les organites cellulaires ; c'est le centre trophique et d'intégration de la cellule."
+    },
+    nucleus: {
+      title: "Noyau du neurone",
+      desc: "Organite volumineux situé au centre du corps cellulaire, renfermant le matériel génétique indispensable à la synthèse des protéines et à la survie de l'axone."
+    },
+    dendrites: {
+      title: "Dendrites",
+      desc: "Prolongements cytoplasmiques courts, nombreux et très ramifiés partant du corps cellulaire ; elles reçoivent les messages nerveux provenant d'autres neurones ou de récepteurs."
+    },
+    axon_neuron: {
+      title: "Axone du neurone",
+      desc: "Prolongement unique et souvent très long qui conduit le message nerveux depuis le corps cellulaire jusqu'à l'arborisation terminale."
+    },
+    terminals: {
+      title: "Terminaisons axonales (Arborisation terminale)",
+      desc: "Ramifications finales de l'axone terminées par des boutons synaptiques permettant de transmettre le message nerveux à un autre neurone ou à un muscle."
+    },
+    // Scène 7 : Types de neurones
+    sensory_neuron: {
+      title: "Neurone sensitif (Afférent)",
+      desc: "Fonction : transmet les messages nerveux provenant des récepteurs sensoriels vers les centres nerveux (moelle épinière/encéphale). Morphologie : neurone unipolaire (en T) dont le corps cellulaire est dans le ganglion spinal."
+    },
+    interneuron: {
+      title: "Interneurone (Neurone d'association)",
+      desc: "Fonction : assure la communication entre neurones entièrement au sein des centres nerveux (substance grise). Morphologie : neurone multipolaire à axone court."
+    },
+    motor_neuron: {
+      title: "Neurone moteur (Motoneurone / Efférent)",
+      desc: "Fonction : transmet les messages nerveux des centres nerveux vers les organes effecteurs (muscles, glandes). Morphologie : neurone multipolaire à corps cellulaire étoilé dans la corne antérieure."
+    }
+  };
+
+  // =========================================================================
+  // 3. LES 4 ACTIVITÉS PÉDAGOGIQUES IMPOSÉES (SVT SECONDAIRE)
+  // =========================================================================
+  const ACTIVITIES = [
+    {
+      id: 0,
+      shortTitle: "Activité 1",
+      fullTitle: "Activité 1 : Décrire la structure de la moelle épinière vue au microscope optique",
+      observation: "Scène 1 : Observe la coupe transversale colorée de moelle épinière aux grossissements ×40, ×100 et ×400.",
+      question: "Comment s'organisent les deux régions visibles sur la coupe microscopique de moelle épinière ?",
+      quizOptions: [
+        "La substance grise (corps cellulaires) occupe le centre en forme de H (cornes antérieures et postérieures, canal central) et la substance blanche (fibres nerveuses) occupe la périphérie.",
+        "La substance blanche forme un papillon au centre et la substance grise se trouve uniquement à l'extérieur."
+      ],
+      quizCorrect: 0,
+      conclusion: "Au microscope optique, la moelle épinière montre une substance grise centrale en forme de H (corps cellulaires étoilés, cornes antérieures et postérieures, canal central) entourée d'une substance blanche périphérique (fibres nerveuses)."
+    },
+    {
+      id: 1,
+      shortTitle: "Activité 2",
+      fullTitle: "Activité 2 : Décrire l'organisation du nerf",
+      observation: "Scènes 2, 3 et 4 : Dissèque le nerf périphérique en 6 étapes, explore la fibre nerveuse et observe la formation du nerf rachidien.",
+      question: "De quoi est constitué un nerf périphérique et comment se forme un nerf rachidien ?",
+      quizOptions: [
+        "Un nerf regroupe des faisceaux nerveux (périnèvre) faits de fibres nerveuses (endonèvre) sous un épinèvre ; le nerf rachidien naît de la réunion des racines antérieure et postérieure.",
+        "Un nerf est un tube creux rempli de sang relié uniquement au ganglion spinal."
+      ],
+      quizCorrect: 0,
+      conclusion: "Le nerf est formé de faisceaux de fibres nerveuses protégés par trois gaines (épinèvre, périnèvre, endonèvre). Chaque fibre comporte un axone entouré ou non de myéline (cellules de Schwann, nœuds de Ranvier). Le nerf rachidien résulte de la réunion des racines antérieure et postérieure."
+    },
+    {
+      id: 2,
+      shortTitle: "Activité 3",
+      fullTitle: "Activité 3 : Expliquer la notion de neurone",
+      observation: "Scène 5 : Relie les corps cellulaires observés dans la moelle épinière/ganglion spinal aux fibres nerveuses observées dans les nerfs.",
+      question: "Quelle relation existe-t-il entre le corps cellulaire de la substance grise et la fibre nerveuse du nerf ?",
+      quizOptions: [
+        "Ils appartiennent à une même cellule spécialisée : le neurone, dont la fibre nerveuse est un prolongement cytoplasmique.",
+        "Ce sont deux organismes indépendants sans aucun lien."
+      ],
+      quizCorrect: 0,
+      conclusion: "Le neurone est la cellule spécialisée du système nerveux : il associe un corps cellulaire (situé dans la substance grise ou un ganglion) et des prolongements (dendrites et axone formant les fibres nerveuses)."
+    },
+    {
+      id: 3,
+      shortTitle: "Activité 4",
+      fullTitle: "Activité 4 : Décrire la structure d'un neurone et distinguer les types de neurones",
+      observation: "Scènes 6 et 7 : Explore les 5 composants du neurone et compare les trois modèles 3D de neurones côte à côte.",
+      question: "Quels sont les trois types fonctionnels de neurones et leurs rôles respectifs ?",
+      quizOptions: [
+        "Neurone sensitif (récepteurs ➔ centres nerveux), interneurone (liaison dans les centres nerveux) et neurone moteur (centres nerveux ➔ effecteurs).",
+        "Neurone osseux, neurone sanguin et neurone digestif."
+      ],
+      quizCorrect: 0,
+      conclusion: "Tout neurone comprend un corps cellulaire (avec noyau), des dendrites, un axone et des terminaisons axonales. On distingue fonctionnellement les neurones sensitifs, les interneurones et les neurones moteurs."
+    }
+  ];
+
+  // =========================================================================
+  // 4. ÉTAT GLOBAL DE L'APPLICATION
+  // =========================================================================
+  const state = {
+    currentScene: 0,
+    activeTab: "learn",
+    activeActivity: 0,
+    activityAnswers: {},
+    autoPlay: false,
+    sceneElapsed: 0,
+    soundEnabled: true,
+    showLabels: true,
+
+    // Caméra 3D & panoramique
+    camYaw: -0.45,
+    camPitch: 0.28,
+    camDist: 6.4,
+    targetCamYaw: -0.45,
+    targetCamPitch: 0.28,
+    targetCamDist: 6.4,
+    panOffset: new THREE.Vector3(0, 0, 0),
+    targetPanOffset: new THREE.Vector3(0, 0, 0),
+    panMode: false,
+    isDragging: false,
+    isRightDrag: false,
+    prevX: 0,
+    prevY: 0,
+    downX: 0,
+    downY: 0,
+
+    // Scène 1 : Microscope optique
+    microZoom: 1, // 1 = x40, 2 = x100, 3 = x400
+    microPanX: 0,
+    microPanY: 0,
+
+    // Scène 2 : Dissection du nerf en 6 étapes
+    nerveStep: 1, // 1..6
+    nerveAuto: false,
+    nerveTimer: 0,
+
+    // Scène 3 : Fibre nerveuse
+    fiberStep: 4, // 1=Axone, 2=+Schwann, 3=+Myéline, 4=+Nœuds de Ranvier
+    fiberCompareMode: "both", // "both" | "myelinated" | "unmyelinated"
+
+    // Scène 4 : Racines rachidiennes & nerf rachidien (1..6)
+    rootStep: 6,
+    rootAuto: false,
+    rootTimer: 0,
+    showVentralRoot: true,
+    showDorsalRoot: true,
+    showGanglion: true,
+
+    // Scène 5 & 6 : Neurone & flux nerveux
+    neuronStep: 4, // 1=Soma, 2=+Dendrites, 3=+Axone, 4=+Terminaisons
+    impulseActive: true,
+
+    // Scène 7 : Types de neurones
+    neuronClassView: "functional", // "functional" | "morphological"
+
+    selectedStructure: null,
+
+    // Signaux visuels interpolés (0..1)
+    signalWeights: {
+      epineurium: 0, perineurium: 0, fascicle: 0, endoneurium: 0, nerve_fibers_bundle: 0,
+      axon: 0, myelin: 0, schwann: 0, ranvier: 0,
+      spinal_cord_s4: 0, ventral_root: 0, dorsal_root: 0, ganglion: 0, spinal_nerve: 0,
+      soma: 0, nucleus: 0, dendrites: 0, axon_neuron: 0, terminals: 0,
+      sensory_neuron: 0, interneuron: 0, motor_neuron: 0
+    },
+
+    shuffledSceneOrders: {},
+    shuffledActivityOrders: {},
+    quizAnswers: {},
+    quizCorrect: {}
+  };
+
+  function getShuffledOrder(cacheObj, key, len) {
+    if (!cacheObj[key] || cacheObj[key].length !== len) {
+      const order = Array.from({ length: len }, (_, i) => i);
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      cacheObj[key] = order;
+    }
+    return cacheObj[key];
+  }
+
+  // =========================================================================
+  // 5. AUDIO & NOTIFICATIONS
+  // =========================================================================
+  let audioCtx = null;
+
+  function playTone(freq, dur = 0.1, type = "sine", vol = 0.04) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
+
+  function playClick() { playTone(460, 0.05, "triangle", 0.035); }
+  function playSuccess() {
+    playTone(523.25, 0.11, "triangle", 0.06);
+    setTimeout(() => playTone(659.25, 0.14, "triangle", 0.06), 90);
+  }
+  function playError() { playTone(210, 0.16, "sawtooth", 0.045); }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  function toggleLabels() {
+    playClick();
+    state.showLabels = !state.showLabels;
+    document.getElementById("btn-labels").classList.toggle("active", state.showLabels);
+    if (!state.showLabels) document.getElementById("overlay-layer").innerHTML = "";
+    else if (state.currentScene === 0) renderMicroscopeLabels();
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  function isFullScreenActive() {
+    return Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.documentElement.classList.contains("is-fullscreen")
+    );
+  }
+
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active);
+    document.body.classList.toggle("is-fullscreen", active);
+    const btn = document.getElementById("btn-fullscreen");
+    if (btn) {
+      btn.textContent = active ? "🗗" : "⛶";
+      btn.classList.toggle("active", active);
+    }
+    setTimeout(handleResize, 60);
+  }
+
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(root);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.add("is-fullscreen");
+              document.body.classList.add("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.add("is-fullscreen");
+      document.body.classList.add("is-fullscreen");
+      syncFullScreenUI();
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          const p = exit.call(document);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.remove("is-fullscreen");
+              document.body.classList.remove("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+      syncFullScreenUI();
+    }
+  }
+
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+  document.addEventListener("webkitfullscreenchange", syncFullScreenUI);
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2200);
+  }
+
+  // =========================================================================
+  // 6. SCÈNE 1 : REPRÉSENTATION HISTOLOGIQUE AU MICROSCOPE OPTIQUE
+  // =========================================================================
+  function renderMicroscopeView() {
+    const host = document.getElementById("microscope-host");
+    const zoomScale = state.microZoom === 1 ? 1.0 : (state.microZoom === 2 ? 1.65 : 2.55);
+    const magText = state.microZoom === 1 ? "Grossissement ×40 (Vue d'ensemble)" : (state.microZoom === 2 ? "Grossissement ×100 (Substance grise / blanche)" : "Grossissement ×400 (Corps cellulaires & fibres)");
+    const sel = state.selectedStructure;
+
+    // Génération de points histologiques réalistes (corps cellulaires étoilés dans substance grise, fibres myélinisées dans substance blanche)
+    let greyCellsSvg = "";
+    const cellCoords = [
+      [345, 145], [358, 175], [340, 210], [355, 240], [372, 225],
+      [455, 145], [442, 175], [460, 210], [445, 240], [428, 225],
+      [378, 190], [422, 190], [352, 255], [448, 255]
+    ];
+    cellCoords.forEach(([cx, cy]) => {
+      greyCellsSvg += `
+        <g transform="translate(${cx},${cy})">
+          <polygon points="0,-7 2,-2 7,-3 3,1 6,6 0,3 -6,6 -3,1 -7,-3 -2,-2" fill="#581c87" opacity="0.88"/>
+          <circle cx="0" cy="0" r="2.2" fill="#f3e8ff"/>
+        </g>
+      `;
+    });
+
+    let whiteFibersSvg = "";
+    for (let a = 0; a < Math.PI * 2; a += 0.28) {
+      for (let r = 98; r <= 132; r += 16) {
+        const fx = 400 + Math.cos(a) * r * 1.18;
+        const fy = 195 + Math.sin(a) * r * 0.92;
+        if (Math.abs(fx - 400) < 16 && fy > 195) continue; // sillon médian antérieur
+        whiteFibersSvg += `
+          <circle cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" r="4.2" fill="#ffffff" stroke="#a855f7" stroke-width="0.9" opacity="0.9"/>
+          <circle cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" r="1.4" fill="#6b21a8"/>
+        `;
+      }
+    }
+
+    host.innerHTML = `
+      <div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:#e2e8f0;">
+        <svg id="microscope-svg" viewBox="0 0 800 390" style="width:100%; height:100%; transform:translate(${state.microPanX}px, ${state.microPanY}px) scale(${zoomScale}); transform-origin:center center; transition:transform 0.25s ease;">
+          <defs>
+            <radialGradient id="microField" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fdf4ff"/>
+              <stop offset="88%" stop-color="#f3e8ff"/>
+              <stop offset="100%" stop-color="#d8b4fe"/>
+            </radialGradient>
+          </defs>
+          <!-- Champ circulaire du microscope optique -->
+          <rect width="800" height="390" fill="#1e293b"/>
+          <circle cx="400" cy="195" r="182" fill="url(#microField)" stroke="#0f172a" stroke-width="6"/>
+
+          <!-- Substance blanche périphérique (anneau clair) -->
+          <path d="M 400,266 L 406,326 C 495,326 565,270 565,195 C 565,120 495,64 402,64 L 400,82 L 398,64 C 305,64 235,120 235,195 C 235,270 305,326 394,326 Z"
+                fill="${sel === 'mo_white_matter' ? '#bae6fd' : '#f5d0fe'}"
+                stroke="${sel === 'mo_white_matter' ? '#0284c7' : '#86198f'}"
+                stroke-width="${sel === 'mo_white_matter' ? '4.5' : '2.5'}"
+                style="cursor:pointer;" onclick="selectStructure('mo_white_matter')"/>
+
+          <!-- Fibres nerveuses observables au fort grossissement dans la substance blanche -->
+          <g style="pointer-events:none; opacity:${state.microZoom >= 2 ? 1 : 0.45};">${whiteFibersSvg}</g>
+
+          <!-- Substance grise centrale en forme de H / papillon -->
+          <path d="M 400,208
+                   C 422,208 438,242 465,258
+                   C 486,268 498,246 485,222
+                   C 476,204 474,186 480,168
+                   C 488,144 474,112 462,104
+                   C 452,98 440,120 432,148
+                   C 424,174 412,182 400,182
+                   C 388,182 376,174 368,148
+                   C 360,120 348,98 338,104
+                   C 326,112 312,144 320,168
+                   C 326,186 324,204 315,222
+                   C 302,246 314,268 335,258
+                   C 362,242 378,208 400,208 Z"
+                fill="${sel === 'mo_grey_matter' ? '#c084fc' : '#d8b4fe'}"
+                stroke="${sel === 'mo_grey_matter' ? '#eab308' : '#6b21a8'}"
+                stroke-width="${sel === 'mo_grey_matter' ? '4.5' : '2.8'}"
+                style="cursor:pointer;" onclick="selectStructure('mo_grey_matter')"/>
+
+          <!-- Zones interactives : Corne antérieure & Corne postérieure -->
+          <ellipse cx="468" cy="242" rx="22" ry="18"
+                   fill="${sel === 'mo_anterior_horn' ? '#fda4af' : 'transparent'}"
+                   stroke="${sel === 'mo_anterior_horn' ? '#e11d48' : 'transparent'}" stroke-width="3"
+                   style="cursor:pointer;" onclick="selectStructure('mo_anterior_horn')"/>
+          <ellipse cx="462" cy="126" rx="16" ry="22"
+                   fill="${sel === 'mo_posterior_horn' ? '#93c5fd' : 'transparent'}"
+                   stroke="${sel === 'mo_posterior_horn' ? '#0284c7' : 'transparent'}" stroke-width="3"
+                   style="cursor:pointer;" onclick="selectStructure('mo_posterior_horn')"/>
+
+          <!-- Corps cellulaires étoilés dans la substance grise -->
+          <g style="pointer-events:none; opacity:${state.microZoom >= 2 ? 1 : 0.6};">${greyCellsSvg}</g>
+
+          <!-- Canal central (canal de l'épendyme) -->
+          <circle cx="400" cy="195" r="${sel === 'mo_central_canal' ? '9' : '6'}"
+                  fill="${sel === 'mo_central_canal' ? '#facc15' : '#ffffff'}"
+                  stroke="#581c87" stroke-width="2.5"
+                  style="cursor:pointer;" onclick="selectStructure('mo_central_canal')"/>
+
+          <!-- Barre d'échelle histologique -->
+          <line x1="255" y1="352" x2="325" y2="352" stroke="#ffffff" stroke-width="3"/>
+          <text x="290" y="344" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">${state.microZoom === 3 ? '50 µm' : (state.microZoom === 2 ? '200 µm' : '500 µm')}</text>
+          <text x="530" y="352" text-anchor="middle" font-size="11" font-weight="800" fill="#bae6fd">${magText}</text>
+        </svg>
+      </div>
+    `;
+    renderMicroscopeLabels();
+  }
+
+  function renderMicroscopeLabels() {
+    const overlay = document.getElementById("overlay-layer");
+    if (state.currentScene !== 0 || !state.showLabels) {
+      if (state.currentScene === 0) overlay.innerHTML = "";
+      return;
+    }
+    const sel = state.selectedStructure;
+    overlay.innerHTML = `
+      <div class="tag-3d purple ${sel === 'mo_grey_matter' ? 'active-tag' : ''}" style="left:24%; top:34%;" onclick="selectStructure('mo_grey_matter')">🦋 Substance grise (en H)</div>
+      <div class="tag-3d blue ${sel === 'mo_white_matter' ? 'active-tag' : ''}" style="left:77%; top:28%;" onclick="selectStructure('mo_white_matter')">⬜ Substance blanche</div>
+      <div class="tag-3d red ${sel === 'mo_anterior_horn' ? 'active-tag' : ''}" style="left:76%; top:68%;" onclick="selectStructure('mo_anterior_horn')">🔴 Corne antérieure</div>
+      <div class="tag-3d purple ${sel === 'mo_posterior_horn' ? 'active-tag' : ''}" style="left:25%; top:20%;" onclick="selectStructure('mo_posterior_horn')">🟣 Corne postérieure</div>
+      <div class="tag-3d amber ${sel === 'mo_central_canal' ? 'active-tag' : ''}" style="left:24%; top:66%;" onclick="selectStructure('mo_central_canal')">🟡 Canal central</div>
+    `;
+  }
+
+  // =========================================================================
+  // 7. MODÉLISATION 3D THREE.JS (SCÈNES 2 À 7)
+  // =========================================================================
+  let scene3D, camera3D, renderer3D, raycaster, pointerNDC;
+  let nerveSceneGroup, epineuriumMesh, perineuriumGroup, fascicleMeshes = [], extractedFascicleGroup, endoneuriumMesh, nerveFibersGroup;
+  let fiberSceneGroup, myelinatedGroup, unmyelinatedGroup, fiberAxonMesh, schwannGroup, myelinGroup, ranvierGroup;
+  let rootsSceneGroup, cordS4Group, ventralRootS4, dorsalRootS4, ganglionS4, spinalNerveS4;
+  let neuronSceneGroup, somaMesh, nucleusMesh, dendritesGroup, axonNeuronMesh, terminalsGroup, impulsePulses = [];
+  let typesSceneGroup, sensoryGroup, interneuronGroup, motorGroup;
+  let interactiveMeshes = [];
+  const mats3D = {};
+
+  function registerInteractive(mesh, key) {
+    mesh.userData.structureKey = key;
+    interactiveMeshes.push(mesh);
+  }
+
+  function init3DScene() {
+    const host = document.getElementById("webgl-canvas-host");
+    const w = host.clientWidth || 360;
+    const h = host.clientHeight || 375;
+
+    scene3D = new THREE.Scene();
+    camera3D = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
+    camera3D.position.set(-2.5, 1.8, 5.6);
+
+    renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer3D.setSize(w, h);
+    renderer3D.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer3D.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer3D.toneMappingExposure = 1.12;
+    host.appendChild(renderer3D.domElement);
+
+    raycaster = new THREE.Raycaster();
+    pointerNDC = new THREE.Vector2();
+
+    scene3D.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.45));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.85);
+    keyLight.position.set(5, 8, 6);
+    scene3D.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.95);
+    fillLight.position.set(-5, -4, -6);
+    scene3D.add(fillLight);
+
+    buildNerve3DModel();
+    buildFiber3DModel();
+    buildRoots3DModel();
+    buildNeuron3DModel();
+    buildTypes3DModel();
+
+    setupPointerControls(host);
+    setupMicroscopeControls();
+    window.addEventListener("resize", handleResize);
+  }
+
+  // --- SCÈNE 2 : MODÈLE 3D D'UN NERF PÉRIPHÉRIQUE ---
+  function buildNerve3DModel() {
+    nerveSceneGroup = new THREE.Group();
+    scene3D.add(nerveSceneGroup);
+
+    mats3D.epineurium = new THREE.MeshPhysicalMaterial({
+      color: 0x0f766e, roughness: 0.38, clearcoat: 0.25, emissive: 0x042f2e, emissiveIntensity: 0.18
+    });
+    mats3D.perineurium = new THREE.MeshPhysicalMaterial({
+      color: 0x0284c7, roughness: 0.32, emissive: 0x075985, emissiveIntensity: 0.22
+    });
+    mats3D.fascicle = new THREE.MeshPhysicalMaterial({
+      color: 0xf59e0b, roughness: 0.34, emissive: 0x78350f, emissiveIntensity: 0.2
+    });
+    mats3D.endoneurium = new THREE.MeshPhysicalMaterial({
+      color: 0x9333ea, transparent: true, opacity: 0.78, roughness: 0.3, emissive: 0x581c87, emissiveIntensity: 0.25
+    });
+    mats3D.nerveFiber = new THREE.MeshPhysicalMaterial({
+      color: 0xe11d48, roughness: 0.28, emissive: 0x881337, emissiveIntensity: 0.25
+    });
+
+    // 1. Épinèvre (gaine externe cylindrique du nerf)
+    epineuriumMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.18, 3.6, 32, 1, false), mats3D.epineurium);
+    epineuriumMesh.rotation.z = Math.PI / 2;
+    epineuriumMesh.position.set(-0.75, 0, 0);
+    registerInteractive(epineuriumMesh, "epineurium");
+    nerveSceneGroup.add(epineuriumMesh);
+
+    // 2. Faisceaux nerveux entourés de périnèvre
+    perineuriumGroup = new THREE.Group();
+    const fascicleOffsets = [
+      [0, 0.56, 0], [0, -0.56, 0], [0, 0, 0.58], [0, 0, -0.58],
+      [0, 0.42, 0.42], [0, -0.42, -0.42]
+    ];
+    fascicleOffsets.forEach((off, idx) => {
+      const fMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 2.2, 20), idx % 2 === 0 ? mats3D.perineurium : mats3D.fascicle);
+      fMesh.rotation.z = Math.PI / 2;
+      fMesh.position.set(0.35, off[1], off[2]);
+      registerInteractive(fMesh, idx % 2 === 0 ? "perineurium" : "fascicle");
+      perineuriumGroup.add(fMesh);
+      fascicleMeshes.push(fMesh);
+    });
+    nerveSceneGroup.add(perineuriumGroup);
+
+    // 3. Faisceau extrait + endonèvre + fibres nerveuses
+    extractedFascicleGroup = new THREE.Group();
+    const extractedPeri = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 1.8, 22), mats3D.perineurium);
+    extractedPeri.rotation.z = Math.PI / 2;
+    extractedPeri.position.set(1.15, 0.42, -0.42);
+    registerInteractive(extractedPeri, "perineurium");
+    extractedFascicleGroup.add(extractedPeri);
+
+    endoneuriumMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 1.4, 18), mats3D.endoneurium);
+    endoneuriumMesh.rotation.z = Math.PI / 2;
+    endoneuriumMesh.position.set(2.15, 0.42, -0.42);
+    registerInteractive(endoneuriumMesh, "endoneurium");
+    extractedFascicleGroup.add(endoneuriumMesh);
+
+    nerveFibersGroup = new THREE.Group();
+    [
+      [0, 0], [0.11, 0.08], [-0.11, 0.08], [0.11, -0.08], [-0.11, -0.08], [0, 0.14], [0, -0.14]
+    ].forEach(([dy, dz]) => {
+      const fib = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 1.8, 12), mats3D.nerveFiber);
+      fib.rotation.z = Math.PI / 2;
+      fib.position.set(2.65, 0.42 + dy, -0.42 + dz);
+      registerInteractive(fib, "nerve_fibers_bundle");
+      nerveFibersGroup.add(fib);
+    });
+    extractedFascicleGroup.add(nerveFibersGroup);
+    nerveSceneGroup.add(extractedFascicleGroup);
+  }
+
+  // --- SCÈNE 3 : FIBRE NERVEUSE (MYÉLINISÉE VS AMYÉLINIQUE) ---
+  function buildFiber3DModel() {
+    fiberSceneGroup = new THREE.Group();
+    scene3D.add(fiberSceneGroup);
+
+    mats3D.axon = new THREE.MeshPhysicalMaterial({
+      color: 0xe11d48, roughness: 0.28, emissive: 0x881337, emissiveIntensity: 0.25
+    });
+    mats3D.myelin = new THREE.MeshPhysicalMaterial({
+      color: 0x38bdf8, roughness: 0.24, clearcoat: 0.45, emissive: 0x0369a1, emissiveIntensity: 0.2
+    });
+    mats3D.schwann = new THREE.MeshPhysicalMaterial({
+      color: 0xd97706, roughness: 0.34, emissive: 0x78350f, emissiveIntensity: 0.22
+    });
+    mats3D.ranvier = new THREE.MeshBasicMaterial({
+      color: 0xfacc15
+    });
+
+    // A. Fibre myélinisée (en haut y = +0.65)
+    myelinatedGroup = new THREE.Group();
+    myelinatedGroup.position.set(0, 0.65, 0);
+
+    fiberAxonMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 5.4, 24), mats3D.axon);
+    fiberAxonMesh.rotation.z = Math.PI / 2;
+    registerInteractive(fiberAxonMesh, "axon");
+    myelinatedGroup.add(fiberAxonMesh);
+
+    myelinGroup = new THREE.Group();
+    schwannGroup = new THREE.Group();
+    ranvierGroup = new THREE.Group();
+
+    const segCenters = [-1.75, 0, 1.75];
+    segCenters.forEach(cx => {
+      const mSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.48, 28), mats3D.myelin);
+      mSleeve.rotation.z = Math.PI / 2;
+      mSleeve.position.set(cx, 0, 0);
+      registerInteractive(mSleeve, "myelin");
+      myelinGroup.add(mSleeve);
+
+      // Cellule de Schwann avec noyau externe
+      const sOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.44, 28, 1, true), mats3D.schwann);
+      sOuter.rotation.z = Math.PI / 2;
+      sOuter.position.set(cx, 0, 0);
+      registerInteractive(sOuter, "schwann");
+      schwannGroup.add(sOuter);
+
+      const sNuc = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 12), mats3D.schwann);
+      sNuc.scale.set(1.5, 0.75, 0.85);
+      sNuc.position.set(cx, 0.46, 0);
+      registerInteractive(sNuc, "schwann");
+      schwannGroup.add(sNuc);
+    });
+
+    [-0.875, 0.875].forEach(nx => {
+      const rRing = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.045, 12, 24), mats3D.ranvier);
+      rRing.rotation.y = Math.PI / 2;
+      rRing.position.set(nx, 0, 0);
+      registerInteractive(rRing, "ranvier");
+      ranvierGroup.add(rRing);
+    });
+
+    myelinatedGroup.add(myelinGroup);
+    myelinatedGroup.add(schwannGroup);
+    myelinatedGroup.add(ranvierGroup);
+    fiberSceneGroup.add(myelinatedGroup);
+
+    // B. Fibre amyélinique (en bas y = -0.85 : plusieurs axones engainés par une cellule de Schwann sans myéline)
+    unmyelinatedGroup = new THREE.Group();
+    unmyelinatedGroup.position.set(0, -0.85, 0);
+
+    const unmyelSchwann = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.42, 4.6, 24),
+      new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.42, roughness: 0.35, depthWrite: false })
+    );
+    unmyelSchwann.rotation.z = Math.PI / 2;
+    registerInteractive(unmyelSchwann, "schwann");
+    unmyelinatedGroup.add(unmyelSchwann);
+
+    [
+      [0.16, 0.12], [-0.16, 0.12], [0.16, -0.12], [-0.16, -0.12]
+    ].forEach(([ay, az]) => {
+      const ax2 = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 5.2, 14), mats3D.axon);
+      ax2.rotation.z = Math.PI / 2;
+      ax2.position.set(0, ay, az);
+      registerInteractive(ax2, "axon");
+      unmyelinatedGroup.add(ax2);
+    });
+
+    fiberSceneGroup.add(unmyelinatedGroup);
+  }
+
+  // --- SCÈNE 4 : RACINES RACHIDIENNES ET NERF RACHIDIEN ---
+  function buildRoots3DModel() {
+    rootsSceneGroup = new THREE.Group();
+    scene3D.add(rootsSceneGroup);
+
+    cordS4Group = new THREE.Group();
+    const outerS = new THREE.Shape();
+    outerS.moveTo(0, 0.54);
+    outerS.lineTo(0.045, 0.72);
+    outerS.bezierCurveTo(0.55, 0.74, 0.96, 0.42, 0.96, 0.0);
+    outerS.bezierCurveTo(0.96, -0.44, 0.55, -0.74, 0.02, -0.74);
+    outerS.lineTo(0, -0.64);
+    outerS.lineTo(-0.02, -0.74);
+    outerS.bezierCurveTo(-0.55, -0.74, -0.96, -0.44, -0.96, 0.0);
+    outerS.bezierCurveTo(-0.96, 0.42, -0.55, 0.74, -0.045, 0.72);
+    outerS.lineTo(0, 0.54);
+
+    const cordGeom = new THREE.ExtrudeGeometry(outerS, { depth: 2.6, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2 });
+    cordGeom.rotateX(Math.PI / 2);
+    const cordMesh = new THREE.Mesh(cordGeom, new THREE.MeshPhysicalMaterial({ color: 0x7dd3fc, roughness: 0.3 }));
+    cordMesh.position.set(0, 1.3, 0);
+    registerInteractive(cordMesh, "spinal_cord_s4");
+    cordS4Group.add(cordMesh);
+
+    // Papillon gris visible au sommet
+    const greyS = new THREE.Shape();
+    greyS.moveTo(0, 0.11);
+    greyS.bezierCurveTo(0.14, 0.11, 0.24, 0.34, 0.42, 0.44);
+    greyS.bezierCurveTo(0.56, 0.50, 0.64, 0.36, 0.56, 0.20);
+    greyS.bezierCurveTo(0.45, 0.05, 0.44, -0.10, 0.40, -0.16);
+    greyS.bezierCurveTo(0.36, -0.28, 0.44, -0.52, 0.36, -0.60);
+    greyS.bezierCurveTo(0.30, -0.64, 0.22, -0.50, 0.18, -0.32);
+    greyS.bezierCurveTo(0.12, -0.14, 0.06, -0.10, 0, -0.10);
+    greyS.bezierCurveTo(-0.06, -0.10, -0.12, -0.14, -0.18, -0.32);
+    greyS.bezierCurveTo(-0.22, -0.50, -0.30, -0.64, -0.36, -0.60);
+    greyS.bezierCurveTo(-0.44, -0.52, -0.36, -0.28, -0.40, -0.16);
+    greyS.bezierCurveTo(-0.44, -0.10, -0.45, 0.05, -0.56, 0.20);
+    greyS.bezierCurveTo(-0.64, 0.36, -0.56, 0.50, -0.42, 0.44);
+    greyS.bezierCurveTo(-0.24, 0.34, -0.14, 0.11, 0, 0.11);
+
+    const gCap = new THREE.ExtrudeGeometry(greyS, { depth: 2.64, bevelEnabled: false });
+    gCap.rotateX(Math.PI / 2);
+    const gCapMesh = new THREE.Mesh(gCap, new THREE.MeshPhysicalMaterial({ color: 0x334155, roughness: 0.4 }));
+    gCapMesh.position.set(0, 1.32, 0);
+    registerInteractive(gCapMesh, "spinal_cord_s4");
+    cordS4Group.add(gCapMesh);
+    rootsSceneGroup.add(cordS4Group);
+
+    ventralRootS4 = new THREE.Group();
+    dorsalRootS4 = new THREE.Group();
+    ganglionS4 = new THREE.Group();
+    spinalNerveS4 = new THREE.Group();
+
+    const matVent = new THREE.MeshPhysicalMaterial({ color: 0xe11d48, roughness: 0.28, emissive: 0x881337, emissiveIntensity: 0.25 });
+    const matDors = new THREE.MeshPhysicalMaterial({ color: 0x7e22ce, roughness: 0.28, emissive: 0x4c1d95, emissiveIntensity: 0.25 });
+    const matNerv = new THREE.MeshPhysicalMaterial({ color: 0xd97706, roughness: 0.28, emissive: 0x78350f, emissiveIntensity: 0.25 });
+
+    [-1, 1].forEach(side => {
+      const junctionPt = new THREE.Vector3(side * 2.15, 0, 0);
+
+      const vCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(side * 0.44, -0.04, 0.56),
+        new THREE.Vector3(side * 1.25, -0.02, 0.46),
+        new THREE.Vector3(side * 1.78, -0.01, 0.24),
+        junctionPt
+      ]);
+      const vMesh = new THREE.Mesh(new THREE.TubeGeometry(vCurve, 24, 0.08, 12, false), matVent);
+      registerInteractive(vMesh, "ventral_root");
+      ventralRootS4.add(vMesh);
+
+      const dCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(side * 0.35, 0.04, -0.58),
+        new THREE.Vector3(side * 1.15, 0.03, -0.52),
+        new THREE.Vector3(side * 1.62, 0.02, -0.34),
+        junctionPt
+      ]);
+      const dMesh = new THREE.Mesh(new THREE.TubeGeometry(dCurve, 24, 0.08, 12, false), matDors);
+      registerInteractive(dMesh, "dorsal_root");
+      dorsalRootS4.add(dMesh);
+
+      const gMesh = new THREE.Mesh(new THREE.SphereGeometry(0.19, 18, 16), matDors);
+      gMesh.scale.set(1.48, 0.86, 0.88);
+      gMesh.rotation.y = side * -0.32;
+      gMesh.position.set(side * 1.56, 0.02, -0.36);
+      registerInteractive(gMesh, "ganglion");
+      ganglionS4.add(gMesh);
+
+      const nCurve = new THREE.CatmullRomCurve3([
+        junctionPt,
+        new THREE.Vector3(side * 2.68, -0.02, 0.02),
+        new THREE.Vector3(side * 3.22, -0.06, 0.04)
+      ]);
+      const nMesh = new THREE.Mesh(new THREE.TubeGeometry(nCurve, 18, 0.12, 14, false), matNerv);
+      registerInteractive(nMesh, "spinal_nerve");
+      spinalNerveS4.add(nMesh);
+    });
+
+    rootsSceneGroup.add(ventralRootS4);
+    rootsSceneGroup.add(dorsalRootS4);
+    rootsSceneGroup.add(ganglionS4);
+    rootsSceneGroup.add(spinalNerveS4);
+  }
+
+  // --- SCÈNES 5 & 6 : LE NEURONE COMPLET ---
+  let neuronFullCurve;
+  function buildNeuron3DModel() {
+    neuronSceneGroup = new THREE.Group();
+    scene3D.add(neuronSceneGroup);
+
+    mats3D.soma = new THREE.MeshPhysicalMaterial({
+      color: 0x7e22ce, roughness: 0.32, clearcoat: 0.35, emissive: 0x4c1d95, emissiveIntensity: 0.25
+    });
+    mats3D.nucleus = new THREE.MeshPhysicalMaterial({
+      color: 0xfacc15, roughness: 0.25, emissive: 0x854d0e, emissiveIntensity: 0.3
+    });
+    mats3D.dendrite = new THREE.MeshPhysicalMaterial({
+      color: 0x0284c7, roughness: 0.3, emissive: 0x075985, emissiveIntensity: 0.22
+    });
+    mats3D.axonN = new THREE.MeshPhysicalMaterial({
+      color: 0xe11d48, roughness: 0.28, emissive: 0x881337, emissiveIntensity: 0.25
+    });
+    mats3D.terminal = new THREE.MeshPhysicalMaterial({
+      color: 0xd97706, roughness: 0.28, emissive: 0x78350f, emissiveIntensity: 0.25
+    });
+
+    // 1. Corps cellulaire étoilé (en x = -1.75)
+    somaMesh = new THREE.Mesh(new THREE.DodecahedronGeometry(0.62, 2), mats3D.soma);
+    somaMesh.position.set(-1.75, 0, 0);
+    registerInteractive(somaMesh, "soma");
+    neuronSceneGroup.add(somaMesh);
+
+    // 2. Noyau central visible à travers ou en relief
+    nucleusMesh = new THREE.Mesh(new THREE.SphereGeometry(0.24, 20, 18), mats3D.nucleus);
+    nucleusMesh.position.set(-1.75, 0.05, 0.44);
+    registerInteractive(nucleusMesh, "nucleus");
+    neuronSceneGroup.add(nucleusMesh);
+
+    // 3. Dendrites ramifiées autour du soma
+    dendritesGroup = new THREE.Group();
+    const dendDirs = [
+      [-2.75, 0.85, 0.3], [-2.85, -0.75, 0.2], [-2.55, 0.95, -0.45],
+      [-2.65, -0.85, -0.4], [-1.95, 1.15, 0.25], [-1.95, -1.15, -0.25]
+    ];
+    dendDirs.forEach(end => {
+      const mid = [(end[0] - 1.75) * 0.55 - 1.75, end[1] * 0.52, end[2] * 0.52];
+      const dCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-1.75, 0, 0),
+        new THREE.Vector3(mid[0], mid[1], mid[2]),
+        new THREE.Vector3(end[0], end[1], end[2])
+      ]);
+      const dMesh = new THREE.Mesh(new THREE.TubeGeometry(dCurve, 16, 0.052, 8, false), mats3D.dendrite);
+      registerInteractive(dMesh, "dendrites");
+      dendritesGroup.add(dMesh);
+
+      // Ramification secondaire
+      const subCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(mid[0], mid[1], mid[2]),
+        new THREE.Vector3(end[0] + 0.15, end[1] + (end[1] > 0 ? 0.28 : -0.28), end[2] + 0.2)
+      ]);
+      const subMesh = new THREE.Mesh(new THREE.TubeGeometry(subCurve, 10, 0.032, 8, false), mats3D.dendrite);
+      registerInteractive(subMesh, "dendrites");
+      dendritesGroup.add(subMesh);
+    });
+    neuronSceneGroup.add(dendritesGroup);
+
+    // 4. Axone long (de x = -1.2 à x = +1.7)
+    neuronFullCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-1.25, 0, 0),
+      new THREE.Vector3(-0.2, 0.06, 0.05),
+      new THREE.Vector3(0.8, -0.05, -0.04),
+      new THREE.Vector3(1.75, 0, 0)
+    ]);
+    axonNeuronMesh = new THREE.Mesh(new THREE.TubeGeometry(neuronFullCurve, 32, 0.075, 12, false), mats3D.axonN);
+    registerInteractive(axonNeuronMesh, "axon_neuron");
+    neuronSceneGroup.add(axonNeuronMesh);
+
+    // 5. Terminaisons axonales (arborisation terminale + boutons synaptiques)
+    terminalsGroup = new THREE.Group();
+    const termTargets = [
+      [2.55, 0.65, 0.25], [2.65, -0.60, 0.2], [2.50, 0.45, -0.45], [2.60, -0.45, -0.4], [2.78, 0.02, 0.05]
+    ];
+    termTargets.forEach(tPos => {
+      const tCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(1.75, 0, 0),
+        new THREE.Vector3(2.15, tPos[1] * 0.45, tPos[2] * 0.45),
+        new THREE.Vector3(tPos[0], tPos[1], tPos[2])
+      ]);
+      const tMesh = new THREE.Mesh(new THREE.TubeGeometry(tCurve, 14, 0.038, 8, false), mats3D.terminal);
+      registerInteractive(tMesh, "terminals");
+      terminalsGroup.add(tMesh);
+
+      const bouton = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), mats3D.terminal);
+      bouton.position.set(tPos[0], tPos[1], tPos[2]);
+      registerInteractive(bouton, "terminals");
+      terminalsGroup.add(bouton);
+    });
+    neuronSceneGroup.add(terminalsGroup);
+
+    // Particules d'impulsion nerveuse animées (flèches/cônes de progression)
+    const coneGeom = new THREE.ConeGeometry(0.09, 0.22, 10);
+    const coneMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    for (let i = 0; i < 4; i++) {
+      const c = new THREE.Mesh(coneGeom, coneMat);
+      neuronSceneGroup.add(c);
+      impulsePulses.push({ mesh: c, t: i * 0.25 });
+    }
+  }
+
+  // --- SCÈNE 7 : COMPARAISON DES 3 TYPES DE NEURONES CÔTE À CÔTE ---
+  function buildTypes3DModel() {
+    typesSceneGroup = new THREE.Group();
+    scene3D.add(typesSceneGroup);
+
+    // 1. Neurone sensitif (à gauche x = -2.15) : neurone en T (unipolaire) avec soma latéral
+    sensoryGroup = new THREE.Group();
+    sensoryGroup.position.set(-2.15, 0, 0);
+    const matSens = new THREE.MeshPhysicalMaterial({ color: 0x7e22ce, roughness: 0.3, emissive: 0x4c1d95, emissiveIntensity: 0.22 });
+    const sensAxis = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 2.7, 14), matSens);
+    registerInteractive(sensAxis, "sensory_neuron");
+    sensoryGroup.add(sensAxis);
+    const sensStem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.45, 12), matSens);
+    sensStem.rotation.z = Math.PI / 2;
+    sensStem.position.set(-0.22, 0.1, 0);
+    registerInteractive(sensStem, "sensory_neuron");
+    sensoryGroup.add(sensStem);
+    const sensSoma = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 16), matSens);
+    sensSoma.position.set(-0.48, 0.1, 0);
+    registerInteractive(sensSoma, "sensory_neuron");
+    sensoryGroup.add(sensSoma);
+    typesSceneGroup.add(sensoryGroup);
+
+    // 2. Interneurone / Neurone d'association (au centre x = 0) : soma central + courtes ramifications
+    interneuronGroup = new THREE.Group();
+    interneuronGroup.position.set(0, 0, 0);
+    const matInter = new THREE.MeshPhysicalMaterial({ color: 0x0284c7, roughness: 0.3, emissive: 0x075985, emissiveIntensity: 0.22 });
+    const interSoma = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36, 1), matInter);
+    registerInteractive(interSoma, "interneuron");
+    interneuronGroup.add(interSoma);
+    [
+      [0, 1.05, 0], [0, -1.05, 0], [0.85, 0.55, 0.2], [-0.85, 0.55, -0.2], [0.75, -0.65, -0.2], [-0.75, -0.65, 0.2]
+    ].forEach(pt => {
+      const c = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(pt[0], pt[1], pt[2])]);
+      const br = new THREE.Mesh(new THREE.TubeGeometry(c, 10, 0.042, 8, false), matInter);
+      registerInteractive(br, "interneuron");
+      interneuronGroup.add(br);
+    });
+    typesSceneGroup.add(interneuronGroup);
+
+    // 3. Neurone moteur (à droite x = +2.15) : soma étoilé en haut + long axone vers l'effecteur en bas
+    motorGroup = new THREE.Group();
+    motorGroup.position.set(2.15, 0, 0);
+    const matMot = new THREE.MeshPhysicalMaterial({ color: 0xe11d48, roughness: 0.3, emissive: 0x881337, emissiveIntensity: 0.22 });
+    const motSoma = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 1), matMot);
+    motSoma.position.set(0, 0.85, 0);
+    registerInteractive(motSoma, "motor_neuron");
+    motorGroup.add(motSoma);
+    [[-0.55, 1.35, 0.2], [0.55, 1.35, -0.2], [-0.6, 0.85, -0.2], [0.6, 0.85, 0.2]].forEach(dp => {
+      const dc = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.85, 0), new THREE.Vector3(dp[0], dp[1], dp[2])]);
+      const dm = new THREE.Mesh(new THREE.TubeGeometry(dc, 8, 0.036, 8, false), matMot);
+      registerInteractive(dm, "motor_neuron");
+      motorGroup.add(dm);
+    });
+    const motAxon = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 2.15, 14), matMot);
+    motAxon.position.set(0, -0.25, 0);
+    registerInteractive(motAxon, "motor_neuron");
+    motorGroup.add(motAxon);
+    // Plaque motrice / terminaisons en bas
+    const motTerm = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.44, 0.14, 16), new THREE.MeshPhysicalMaterial({ color: 0xd97706, roughness: 0.35 }));
+    motTerm.position.set(0, -1.35, 0);
+    registerInteractive(motTerm, "motor_neuron");
+    motorGroup.add(motTerm);
+    typesSceneGroup.add(typesSceneGroup.add(motorGroup) ? motorGroup : motorGroup);
+  }
+
+  // =========================================================================
+  // 8. SÉLECTION DES STRUCTURES & SIGNAUX VISUELS (COLORATION + DÉTACHEMENT)
+  // =========================================================================
+  function selectStructure(key) {
+    if (!key) return;
+    playClick();
+
+    if (state.activeTab === "game" && gameState.mode === "id3d" && !gameState.id3dFinished) {
+      handleGame3DClick(key);
+      return;
+    }
+
+    if (state.selectedStructure === key) {
+      state.selectedStructure = null;
+    } else {
+      state.selectedStructure = key;
+      // Ouvrir automatiquement les étapes nécessaires si l'élève clique directement
+      if (state.currentScene === 1 && ["perineurium", "fascicle"].includes(key) && state.nerveStep < 3) state.nerveStep = 3;
+      if (state.currentScene === 1 && ["endoneurium", "nerve_fibers_bundle"].includes(key) && state.nerveStep < 5) state.nerveStep = 5;
+      if (state.currentScene === 2 && key === "schwann" && state.fiberStep < 2) state.fiberStep = 2;
+      if (state.currentScene === 2 && key === "myelin" && state.fiberStep < 3) state.fiberStep = 3;
+      if (state.currentScene === 2 && key === "ranvier" && state.fiberStep < 4) state.fiberStep = 4;
+    }
+
+    if (state.currentScene === 0) renderMicroscopeView();
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  // =========================================================================
+  // 9. VUES PRÉDÉFINIES, CONTRÔLES CAMÉRA & MICROSCOPE
+  // =========================================================================
+  function setPresetView(preset) {
+    playClick();
+    if (state.currentScene === 0) {
+      if (preset === "x40") state.microZoom = 1;
+      else if (preset === "x100") state.microZoom = 2;
+      else if (preset === "x400") state.microZoom = 3;
+      state.microPanX = 0;
+      state.microPanY = 0;
+      renderMicroscopeView();
+      if (state.activeTab === "learn") renderLearnCard();
+      return;
+    }
+    state.targetPanOffset.set(0, 0, 0);
+    if (preset === "front") {
+      state.targetCamYaw = 0;
+      state.targetCamPitch = 0.08;
+      state.targetCamDist = 6.2;
+    } else if (preset === "top") {
+      state.targetCamYaw = 0;
+      state.targetCamPitch = 1.38;
+      state.targetCamDist = 6.2;
+    } else if (preset === "side") {
+      state.targetCamYaw = -Math.PI / 2;
+      state.targetCamPitch = 0.1;
+      state.targetCamDist = 6.2;
+    } else if (preset === "oblique") {
+      state.targetCamYaw = -0.45;
+      state.targetCamPitch = 0.28;
+      state.targetCamDist = 6.4;
+    }
+  }
+
+  function togglePanMode() {
+    playClick();
+    state.panMode = !state.panMode;
+    document.getElementById("btn-pan-mode").classList.toggle("pan-active", state.panMode);
+  }
+
+  function zoomCamera(delta) {
+    playClick();
+    if (state.currentScene === 0) {
+      if (delta < 0) state.microZoom = Math.min(3, state.microZoom + 1);
+      else state.microZoom = Math.max(1, state.microZoom - 1);
+      renderMicroscopeView();
+      if (state.activeTab === "learn") renderLearnCard();
+      return;
+    }
+    state.targetCamDist = Math.max(2.6, Math.min(11.0, state.targetCamDist + delta));
+  }
+
+  function resetCamera() {
+    playClick();
+    if (state.currentScene === 0) {
+      state.microZoom = 1;
+      state.microPanX = 0;
+      state.microPanY = 0;
+      renderMicroscopeView();
+      if (state.activeTab === "learn") renderLearnCard();
+      return;
+    }
+    state.targetPanOffset.set(0, 0, 0);
+    state.targetCamYaw = (state.currentScene === 6) ? 0.0 : -0.45;
+    state.targetCamPitch = (state.currentScene === 6) ? 0.12 : 0.28;
+    state.targetCamDist = (state.currentScene === 6) ? 6.6 : 6.2;
+  }
+
+  function setupMicroscopeControls() {
+    const mHost = document.getElementById("microscope-host");
+    let dragging = false, sx = 0, sy = 0;
+    mHost.addEventListener("pointerdown", e => {
+      dragging = true; sx = e.clientX; sy = e.clientY;
+    });
+    window.addEventListener("pointermove", e => {
+      if (!dragging || state.currentScene !== 0) return;
+      state.microPanX = Math.max(-180, Math.min(180, state.microPanX + (e.clientX - sx)));
+      state.microPanY = Math.max(-120, Math.min(120, state.microPanY + (e.clientY - sy)));
+      sx = e.clientX; sy = e.clientY;
+      const svg = document.getElementById("microscope-svg");
+      const zoomScale = state.microZoom === 1 ? 1.0 : (state.microZoom === 2 ? 1.65 : 2.55);
+      if (svg) svg.style.transform = `translate(${state.microPanX}px, ${state.microPanY}px) scale(${zoomScale})`;
+    });
+    window.addEventListener("pointerup", () => { dragging = false; });
+  }
+
+  function setupPointerControls(host) {
+    let pinchDist = 0;
+    host.addEventListener("contextmenu", e => e.preventDefault());
+
+    host.addEventListener("pointerdown", e => {
+      state.isDragging = true;
+      state.isRightDrag = (e.button === 2);
+      state.prevX = e.clientX;
+      state.prevY = e.clientY;
+      state.downX = e.clientX;
+      state.downY = e.clientY;
+    });
+
+    window.addEventListener("pointermove", e => {
+      if (!state.isDragging) return;
+      const dx = e.clientX - state.prevX;
+      const dy = e.clientY - state.prevY;
+      state.prevX = e.clientX;
+      state.prevY = e.clientY;
+
+      if (state.panMode || state.isRightDrag) {
+        state.targetPanOffset.x = Math.max(-2.4, Math.min(2.4, state.targetPanOffset.x - dx * 0.006));
+        state.targetPanOffset.y = Math.max(-1.8, Math.min(1.8, state.targetPanOffset.y + dy * 0.006));
+      } else {
+        state.targetCamYaw -= dx * 0.009;
+        state.targetCamPitch = Math.max(-1.48, Math.min(1.48, state.targetCamPitch + dy * 0.008));
+      }
+    });
+
+    window.addEventListener("pointerup", e => {
+      if (!state.isDragging) return;
+      const moved = Math.hypot(e.clientX - state.downX, e.clientY - state.downY);
+      state.isDragging = false;
+      state.isRightDrag = false;
+
+      if (moved < 6 && state.currentScene > 0) {
+        const rect = host.getBoundingClientRect();
+        pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera3D);
+        const visibleTargets = interactiveMeshes.filter(m => {
+          let obj = m;
+          while (obj) {
+            if (obj.visible === false) return false;
+            obj = obj.parent;
+          }
+          return true;
+        });
+        const hits = raycaster.intersectObjects(visibleTargets, false);
+        if (hits.length > 0 && hits[0].object.userData.structureKey) {
+          selectStructure(hits[0].object.userData.structureKey);
+        }
+      }
+    });
+
+    host.addEventListener("wheel", e => {
+      e.preventDefault();
+      state.targetCamDist = Math.max(2.6, Math.min(11.0, state.targetCamDist + e.deltaY * 0.004));
+    }, { passive: false });
+
+    host.addEventListener("touchstart", e => {
+      if (e.touches.length === 2) {
+        pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      }
+    }, { passive: true });
+
+    host.addEventListener("touchmove", e => {
+      if (e.touches.length === 2 && pinchDist > 0) {
+        e.preventDefault();
+        const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        state.targetCamDist = Math.max(2.6, Math.min(11.0, state.targetCamDist + (pinchDist - nd) * 0.016));
+        pinchDist = nd;
+      }
+    }, { passive: false });
+  }
+
+  function handleResize() {
+    const host = document.getElementById("webgl-canvas-host");
+    if (!host || !renderer3D || !camera3D) return;
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    if (w > 0 && h > 0) {
+      camera3D.aspect = w / h;
+      camera3D.updateProjectionMatrix();
+      renderer3D.setSize(w, h);
+    }
+  }
+
+  // =========================================================================
+  // 10. PROJECTION 3D -> 2D DES LÉGENDES INTERACTIVES
+  // =========================================================================
+  function projectVec3(vec3) {
+    const v = vec3.clone().project(camera3D);
+    const host = document.getElementById("webgl-canvas-host");
+    return {
+      x: (v.x * 0.5 + 0.5) * host.clientWidth,
+      y: (-v.y * 0.5 + 0.5) * host.clientHeight,
+      visible: v.z < 1
+    };
+  }
+
+  function update3DLabels() {
+    const overlay = document.getElementById("overlay-layer");
+    const host = document.getElementById("webgl-canvas-host");
+    const s = state.currentScene;
+    if (s === 0) return; // Géré par renderMicroscopeLabels()
+
+    if (!overlay || !host || !state.showLabels || (state.activeTab === "game" && gameState.mode === "id3d")) {
+      overlay.innerHTML = "";
+      return;
+    }
+
+    const w = host.clientWidth || 360;
+    const h = host.clientHeight || 375;
+    const items = [];
+
+    if (s === 1) {
+      items.push({ key: "epineurium", pos: new THREE.Vector3(-0.85, 1.15, 0), dx: -72, dy: -16, cls: "green", txt: "🛡️ Épinèvre" });
+      if (state.nerveStep >= 3) {
+        items.push({ key: "perineurium", pos: new THREE.Vector3(0.45, -0.82, 0), dx: -68, dy: 18, cls: "blue", txt: "🔵 Périnèvre" });
+        items.push({ key: "fascicle", pos: new THREE.Vector3(0.55, 0.72, 0), dx: 72, dy: -16, cls: "amber", txt: "📦 Faisceau nerveux" });
+      }
+      if (state.nerveStep >= 5) {
+        items.push({ key: "endoneurium", pos: new THREE.Vector3(2.15, 0.52, -0.42), dx: 64, dy: -18, cls: "purple", txt: "🟣 Endonèvre" });
+        items.push({ key: "nerve_fibers_bundle", pos: new THREE.Vector3(2.85, 0.35, -0.42), dx: 64, dy: 20, cls: "red", txt: "🔴 Fibres nerveuses" });
+      }
+    } else if (s === 2) {
+      items.push({ key: "axon", pos: new THREE.Vector3(-2.35, 0.65, 0), dx: -68, dy: -18, cls: "red", txt: "🔴 Axone" });
+      if (state.fiberStep >= 2) items.push({ key: "schwann", pos: new THREE.Vector3(-1.75, 1.12, 0), dx: -68, dy: -16, cls: "amber", txt: "🟠 Cellule de Schwann" });
+      if (state.fiberStep >= 3) items.push({ key: "myelin", pos: new THREE.Vector3(1.75, 1.05, 0), dx: 72, dy: -16, cls: "blue", txt: "🔵 Gaine de myéline" });
+      if (state.fiberStep >= 4) items.push({ key: "ranvier", pos: new THREE.Vector3(0.875, 0.42, 0), dx: 72, dy: 20, cls: "amber", txt: "⚡ Nœud de Ranvier" });
+    } else if (s === 3) {
+      items.push({ key: "spinal_cord_s4", pos: new THREE.Vector3(0, 1.32, 0), dx: -74, dy: -16, cls: "blue", txt: "🧬 Moelle épinière" });
+      if (state.rootStep >= 2 && state.showVentralRoot) items.push({ key: "ventral_root", pos: new THREE.Vector3(1.25, -0.02, 0.46), dx: -72, dy: 22, cls: "red", txt: "🔴 Racine antérieure" });
+      if (state.rootStep >= 3 && state.showDorsalRoot) items.push({ key: "dorsal_root", pos: new THREE.Vector3(1.15, 0.04, -0.52), dx: 72, dy: -22, cls: "purple", txt: "🟣 Racine postérieure" });
+      if (state.rootStep >= 4 && state.showGanglion) items.push({ key: "ganglion", pos: new THREE.Vector3(1.56, 0.03, -0.36), dx: -74, dy: -24, cls: "purple", txt: "🔮 Ganglion spinal" });
+      if (state.rootStep >= 6) items.push({ key: "spinal_nerve", pos: new THREE.Vector3(2.75, -0.04, 0.03), dx: 48, dy: 22, cls: "amber", txt: "🟠 Nerf rachidien" });
+    } else if (s === 4 || s === 5) {
+      items.push({ key: "soma", pos: new THREE.Vector3(-1.75, 0.58, 0), dx: -68, dy: -18, cls: "purple", txt: "🟣 Corps cellulaire" });
+      if (s === 5) items.push({ key: "nucleus", pos: new THREE.Vector3(-1.75, 0.05, 0.44), dx: -70, dy: 22, cls: "amber", txt: "🟡 Noyau" });
+      if (state.neuronStep >= 2) items.push({ key: "dendrites", pos: new THREE.Vector3(-2.65, 0.85, 0.25), dx: -66, dy: -16, cls: "blue", txt: "🌿 Dendrites" });
+      if (state.neuronStep >= 3) items.push({ key: "axon_neuron", pos: new THREE.Vector3(0.3, 0.05, 0), dx: 0, dy: -26, cls: "red", txt: "🔴 Axone" });
+      if (state.neuronStep >= 4) items.push({ key: "terminals", pos: new THREE.Vector3(2.55, 0.55, 0.2), dx: 56, dy: -18, cls: "amber", txt: "⚡ Terminaisons axonales" });
+    } else if (s === 6) {
+      const isMorph = (state.neuronClassView === "morphological");
+      items.push({
+        key: "sensory_neuron", pos: new THREE.Vector3(-2.15, 1.35, 0), dx: 0, dy: -16, cls: "purple",
+        txt: isMorph ? "🟣 Unipolaire (en T)" : "🟣 Neurone sensitif"
+      });
+      items.push({
+        key: "interneuron", pos: new THREE.Vector3(0, 1.15, 0), dx: 0, dy: -16, cls: "blue",
+        txt: isMorph ? "🔵 Multipolaire court" : "🔵 Interneurone"
+      });
+      items.push({
+        key: "motor_neuron", pos: new THREE.Vector3(2.15, 1.35, 0), dx: 0, dy: -16, cls: "red",
+        txt: isMorph ? "🔴 Multipolaire long" : "🔴 Neurone moteur"
+      });
+    }
+
+    let svgLines = "";
+    let tagsHtml = "";
+    items.forEach(it => {
+      const p = projectVec3(it.pos);
+      if (!p.visible) return;
+      const lx = Math.max(58, Math.min(w - 58, p.x + it.dx));
+      const ly = Math.max(42, Math.min(h - 46, p.y + it.dy));
+      const isAct = (state.selectedStructure === it.key);
+      svgLines += `<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#0f293a" stroke-width="1.5" stroke-dasharray="3 2"/>`;
+      tagsHtml += `<div class="tag-3d ${it.cls} ${isAct ? 'active-tag' : ''}" style="left:${lx.toFixed(1)}px; top:${ly.toFixed(1)}px;" onclick="selectStructure('${it.key}')">${it.txt}</div>`;
+    });
+
+    overlay.innerHTML = `<svg class="tag-leader-svg">${svgLines}</svg>${tagsHtml}`;
+  }
+
+  // =========================================================================
+  // 11. BOUCLE D'ANIMATION 3D PRINCIPALE
+  // =========================================================================
+  let lastTs = 0, simTime = 0;
+
+  function animateLoop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.08, (ts - lastTs) / 1000);
+    lastTs = ts;
+    simTime += dt;
+
+    const s = state.currentScene;
+
+    // Lecture automatique des scènes
+    if (state.autoPlay) {
+      state.sceneElapsed += dt;
+      if (state.sceneElapsed >= SCENES[s].durationSec) {
+        if (s < SCENES.length - 1) goToScene(s + 1, true);
+        else {
+          state.autoPlay = false;
+          document.getElementById("btn-auto").textContent = "▶ Auto";
+          document.getElementById("btn-auto").classList.remove("active");
+        }
+      }
+    }
+
+    // Auto-dissection Scène 2 (Nerf)
+    if (s === 1 && state.nerveAuto) {
+      state.nerveTimer += dt;
+      if (state.nerveTimer >= 2.4) {
+        state.nerveTimer = 0;
+        if (state.nerveStep < 6) {
+          state.nerveStep++;
+          if (state.activeTab === "learn") renderLearnCard();
+        } else {
+          state.nerveAuto = false;
+          if (state.activeTab === "learn") renderLearnCard();
+        }
+      }
+    }
+
+    // Auto-apparition Scène 4 (Racines)
+    if (s === 3 && state.rootAuto) {
+      state.rootTimer += dt;
+      if (state.rootTimer >= 2.2) {
+        state.rootTimer = 0;
+        if (state.rootStep < 6) {
+          state.rootStep++;
+          if (state.activeTab === "learn") renderLearnCard();
+        } else {
+          state.rootAuto = false;
+          if (state.activeTab === "learn") renderLearnCard();
+        }
+      }
+    }
+
+    // Interpolation caméra
+    state.camYaw += (state.targetCamYaw - state.camYaw) * 0.12;
+    state.camPitch += (state.targetCamPitch - state.camPitch) * 0.12;
+    state.camDist += (state.targetCamDist - state.camDist) * 0.12;
+    state.panOffset.lerp(state.targetPanOffset, 0.14);
+
+    camera3D.position.x = state.panOffset.x + Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+    camera3D.position.y = state.panOffset.y + Math.sin(state.camPitch) * state.camDist + 0.1;
+    camera3D.position.z = state.panOffset.z + Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+    camera3D.lookAt(state.panOffset);
+
+    // Signaux visuels interpolés (coloration pulsée + détachement)
+    const sel = state.selectedStructure;
+    const pulse = 0.55 + 0.45 * Math.sin(simTime * 5.2);
+    Object.keys(state.signalWeights).forEach(k => {
+      const goal = (sel === k) ? 1 : 0;
+      state.signalWeights[k] += (goal - state.signalWeights[k]) * 0.12;
+    });
+
+    // Visibilité des groupes 3D selon la scène
+    nerveSceneGroup.visible = (s === 1);
+    fiberSceneGroup.visible = (s === 2);
+    rootsSceneGroup.visible = (s === 3);
+    neuronSceneGroup.visible = (s === 4 || s === 5);
+    typesSceneGroup.visible = (s === 6);
+
+    // Mise à jour Scène 2 : Nerf
+    if (s === 1) {
+      const ns = state.nerveStep;
+      epineuriumMesh.scale.set(1, ns >= 2 ? 0.65 : 1.0, 1);
+      epineuriumMesh.position.x = (ns >= 2 ? -1.15 : -0.4) - 0.25 * state.signalWeights.epineurium;
+      perineuriumGroup.visible = (ns >= 3);
+      perineuriumGroup.position.x = 0.25 * Math.max(state.signalWeights.perineurium, state.signalWeights.fascicle);
+      extractedFascicleGroup.visible = (ns >= 4);
+      extractedFascicleGroup.position.set(
+        (ns >= 4 ? 0.45 : 0) + 0.3 * state.signalWeights.endoneurium,
+        0.25 * state.signalWeights.endoneurium,
+        -0.25 * state.signalWeights.endoneurium
+      );
+      nerveFibersGroup.visible = (ns >= 5);
+      nerveFibersGroup.position.x = (ns >= 6 ? 0.55 : 0) + 0.35 * state.signalWeights.nerve_fibers_bundle;
+      if (ns === 6 && !state.isDragging) {
+        state.targetCamDist = 4.6;
+      }
+
+      mats3D.epineurium.emissiveIntensity = (sel === "epineurium") ? pulse * 0.7 : 0.18;
+      mats3D.perineurium.emissiveIntensity = (sel === "perineurium") ? pulse * 0.75 : 0.22;
+      mats3D.fascicle.emissiveIntensity = (sel === "fascicle") ? pulse * 0.75 : 0.2;
+      mats3D.endoneurium.emissiveIntensity = (sel === "endoneurium") ? pulse * 0.8 : 0.25;
+      mats3D.nerveFiber.emissiveIntensity = (sel === "nerve_fibers_bundle") ? pulse * 0.8 : 0.25;
+    }
+
+    // Mise à jour Scène 3 : Fibre nerveuse
+    if (s === 2) {
+      const fs = state.fiberStep;
+      myelinatedGroup.visible = (state.fiberCompareMode !== "unmyelinated");
+      unmyelinatedGroup.visible = (state.fiberCompareMode !== "myelinated");
+      myelinatedGroup.position.y = (state.fiberCompareMode === "myelinated") ? 0 : 0.65;
+      unmyelinatedGroup.position.y = (state.fiberCompareMode === "unmyelinated") ? 0 : -0.85;
+
+      schwannGroup.visible = (fs >= 2);
+      myelinGroup.visible = (fs >= 3);
+      ranvierGroup.visible = (fs >= 4);
+
+      myelinGroup.position.y = 0.22 * state.signalWeights.myelin;
+      schwannGroup.position.y = 0.28 * state.signalWeights.schwann;
+      ranvierGroup.scale.setScalar(1 + 0.28 * state.signalWeights.ranvier);
+
+      mats3D.axon.emissiveIntensity = (sel === "axon") ? pulse * 0.75 : 0.25;
+      mats3D.myelin.emissiveIntensity = (sel === "myelin") ? pulse * 0.75 : 0.2;
+      mats3D.schwann.emissiveIntensity = (sel === "schwann") ? pulse * 0.75 : 0.22;
+    }
+
+    // Mise à jour Scène 4 : Racines rachidiennes
+    if (s === 3) {
+      const rs = state.rootStep;
+      cordS4Group.visible = (rs >= 1);
+      ventralRootS4.visible = (rs >= 2) && state.showVentralRoot;
+      dorsalRootS4.visible = (rs >= 3) && state.showDorsalRoot;
+      ganglionS4.visible = (rs >= 4) && state.showGanglion && state.showDorsalRoot;
+      spinalNerveS4.visible = (rs >= 6);
+
+      ventralRootS4.position.set(0, 0.22 * state.signalWeights.ventral_root, 0.24 * state.signalWeights.ventral_root);
+      dorsalRootS4.position.set(0, 0.22 * state.signalWeights.dorsal_root, -0.24 * state.signalWeights.dorsal_root);
+      ganglionS4.position.set(0, 0.26 * state.signalWeights.ganglion, -0.18 * state.signalWeights.ganglion);
+      spinalNerveS4.position.set(0, 0.24 * state.signalWeights.spinal_nerve, 0);
+    }
+
+    // Mise à jour Scènes 5 & 6 : Neurone & flux nerveux
+    if (s === 4 || s === 5) {
+      const nStep = (s === 5) ? 4 : state.neuronStep;
+      somaMesh.visible = (nStep >= 1);
+      nucleusMesh.visible = (nStep >= 1);
+      dendritesGroup.visible = (nStep >= 2);
+      axonNeuronMesh.visible = (nStep >= 3);
+      terminalsGroup.visible = (nStep >= 4);
+
+      somaMesh.scale.setScalar(1 + 0.16 * state.signalWeights.soma);
+      nucleusMesh.position.set(-1.75, 0.05, 0.44 + 0.35 * state.signalWeights.nucleus);
+      dendritesGroup.position.x = -0.25 * state.signalWeights.dendrites;
+      axonNeuronMesh.position.y = 0.24 * state.signalWeights.axon_neuron;
+      terminalsGroup.position.x = 0.28 * state.signalWeights.terminals;
+
+      mats3D.soma.emissiveIntensity = (sel === "soma") ? pulse * 0.75 : 0.25;
+      mats3D.nucleus.emissiveIntensity = (sel === "nucleus") ? pulse * 0.85 : 0.3;
+      mats3D.dendrite.emissiveIntensity = (sel === "dendrites") ? pulse * 0.75 : 0.22;
+      mats3D.axonN.emissiveIntensity = (sel === "axon_neuron") ? pulse * 0.75 : 0.25;
+      mats3D.terminal.emissiveIntensity = (sel === "terminals") ? pulse * 0.75 : 0.25;
+
+      impulsePulses.forEach(p => {
+        p.mesh.visible = state.impulseActive && (nStep >= 3);
+        if (!p.mesh.visible) return;
+        p.t = (p.t + dt * 0.36) % 1;
+        p.mesh.position.copy(neuronFullCurve.getPointAt(p.t));
+        p.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), neuronFullCurve.getTangentAt(p.t).normalize());
+      });
+    }
+
+    // Mise à jour Scène 7 : Types de neurones
+    if (s === 6) {
+      sensoryGroup.position.y = 0.28 * state.signalWeights.sensory_neuron;
+      interneuronGroup.position.y = 0.28 * state.signalWeights.interneuron;
+      motorGroup.position.y = 0.28 * state.signalWeights.motor_neuron;
+    }
+
+    update3DLabels();
+    renderer3D.render(scene3D, camera3D);
+    requestAnimationFrame(animateLoop);
+  }
+
+  // =========================================================================
+  // 12. PANNEAU APPRENDRE (DÉMARCHE ACTIVE + CONTRÔLES + 4 ACTIVITÉS SVT)
+  // =========================================================================
+  function renderLearnCard() {
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    const sel = state.selectedStructure;
+    let controlsHtml = "";
+
+    if (s === 0) {
+      controlsHtml = `
+        <div class="ctrl-grid-3" style="margin-bottom:6px;">
+          <button class="toggle-chip ${state.microZoom === 1 ? 'active' : ''}" onclick="setPresetView('x40')">🔬 Vue ×40</button>
+          <button class="toggle-chip ${state.microZoom === 2 ? 'active' : ''}" onclick="setPresetView('x100')">🔬 Zoom ×100</button>
+          <button class="toggle-chip ${state.microZoom === 3 ? 'active' : ''}" onclick="setPresetView('x400')">🔬 Zoom ×400</button>
+        </div>
+        <div class="ctrl-grid-3">
+          <button class="toggle-chip ${sel === 'mo_grey_matter' ? 'active' : ''}" onclick="selectStructure('mo_grey_matter')">🦋 Substance grise</button>
+          <button class="toggle-chip ${sel === 'mo_white_matter' ? 'active' : ''}" onclick="selectStructure('mo_white_matter')">⬜ Substance blanche</button>
+          <button class="toggle-chip ${sel === 'mo_anterior_horn' ? 'active' : ''}" onclick="selectStructure('mo_anterior_horn')">🔴 Corne antérieure</button>
+          <button class="toggle-chip ${sel === 'mo_posterior_horn' ? 'active' : ''}" onclick="selectStructure('mo_posterior_horn')">🟣 Corne postérieure</button>
+          <button class="toggle-chip ${sel === 'mo_central_canal' ? 'active' : ''}" onclick="selectStructure('mo_central_canal')">🟡 Canal central</button>
+        </div>
+      `;
+    } else if (s === 1) {
+      const nerveLabels = [
+        "1. Nerf entier (épinèvre)", "2. Coupe transversale", "3. Faisceaux nerveux (périnèvre)",
+        "4. Extraction d'un faisceau", "5. Fibres nerveuses (endonèvre)", "6. Grossissement d'une fibre"
+      ];
+      controlsHtml = `
+        <div class="dissection-panel">
+          <div class="dissection-header">
+            <span>🔪 ${nerveLabels[state.nerveStep - 1]}</span>
+            <span>${state.nerveStep} / 6</span>
+          </div>
+          <input class="dissection-slider" type="range" min="1" max="6" value="${state.nerveStep}" oninput="state.nerveStep=parseInt(this.value,10); renderLearnCard();">
+          <div class="dissection-btns" style="margin-bottom:6px;">
+            <button class="toggle-chip" onclick="state.nerveStep=Math.max(1,state.nerveStep-1); playClick(); renderLearnCard();" ${state.nerveStep===1?'disabled':''}>⬅ Étape</button>
+            <button class="toggle-chip ${state.nerveAuto?'active':''}" onclick="state.nerveAuto=!state.nerveAuto; state.nerveTimer=0; playClick(); renderLearnCard();">${state.nerveAuto?'⏸ Pause':'▶ Auto'}</button>
+            <button class="toggle-chip" onclick="state.nerveStep=Math.min(6,state.nerveStep+1); playClick(); renderLearnCard();" ${state.nerveStep===6?'disabled':''}>Étape ➔</button>
+            <button class="toggle-chip" onclick="state.nerveStep=1; state.nerveAuto=false; resetCamera(); renderLearnCard();">↺ Reset</button>
+          </div>
+          <div class="ctrl-grid-3">
+            <button class="toggle-chip ${sel === 'epineurium' ? 'active' : ''}" onclick="selectStructure('epineurium')">🛡️ Épinèvre</button>
+            <button class="toggle-chip ${sel === 'perineurium' ? 'active' : ''}" onclick="selectStructure('perineurium')">🔵 Périnèvre</button>
+            <button class="toggle-chip ${sel === 'fascicle' ? 'active' : ''}" onclick="selectStructure('fascicle')">📦 Faisceaux</button>
+            <button class="toggle-chip ${sel === 'endoneurium' ? 'active' : ''}" onclick="selectStructure('endoneurium')">🟣 Endonèvre</button>
+            <button class="toggle-chip ${sel === 'nerve_fibers_bundle' ? 'active' : ''}" onclick="selectStructure('nerve_fibers_bundle')">🔴 Fibres nerveuses</button>
+          </div>
+        </div>
+      `;
+    } else if (s === 2) {
+      controlsHtml = `
+        <div class="ctrl-grid-3" style="margin-bottom:6px;">
+          <button class="toggle-chip ${state.fiberCompareMode==='both'?'active':''}" onclick="state.fiberCompareMode='both'; playClick(); renderLearnCard();">⚖️ Comparer les 2</button>
+          <button class="toggle-chip ${state.fiberCompareMode==='myelinated'?'active':''}" onclick="state.fiberCompareMode='myelinated'; playClick(); renderLearnCard();">🔵 Myélinisée seule</button>
+          <button class="toggle-chip ${state.fiberCompareMode==='unmyelinated'?'active':''}" onclick="state.fiberCompareMode='unmyelinated'; playClick(); renderLearnCard();">🟠 Amyélinique seule</button>
+        </div>
+        <div class="ctrl-grid">
+          <button class="toggle-chip ${sel === 'axon' ? 'active' : ''}" onclick="selectStructure('axon')">🔴 1. Axone</button>
+          <button class="toggle-chip ${sel === 'schwann' ? 'active' : ''}" onclick="selectStructure('schwann')">🟠 2. Cellules de Schwann</button>
+          <button class="toggle-chip ${sel === 'myelin' ? 'active' : ''}" onclick="selectStructure('myelin')">🔵 3. Gaine de myéline</button>
+          <button class="toggle-chip ${sel === 'ranvier' ? 'active' : ''}" onclick="selectStructure('ranvier')">⚡ 4. Nœuds de Ranvier</button>
+        </div>
+      `;
+    } else if (s === 3) {
+      const rootLabels = [
+        "1. Moelle épinière", "2. Racine antérieure", "3. Racine postérieure",
+        "4. Ganglion spinal", "5. Réunion des 2 racines", "6. Nerf rachidien formé"
+      ];
+      controlsHtml = `
+        <div class="dissection-panel">
+          <div class="dissection-header">
+            <span>🔌 ${rootLabels[state.rootStep - 1]}</span>
+            <span>${state.rootStep} / 6</span>
+          </div>
+          <div class="dissection-btns" style="margin-bottom:6px;">
+            <button class="toggle-chip" onclick="state.rootStep=Math.max(1,state.rootStep-1); playClick(); renderLearnCard();" ${state.rootStep===1?'disabled':''}>⬅ Étape</button>
+            <button class="toggle-chip ${state.rootAuto?'active':''}" onclick="state.rootAuto=!state.rootAuto; state.rootTimer=0; playClick(); renderLearnCard();">${state.rootAuto?'⏸ Pause':'▶ Auto'}</button>
+            <button class="toggle-chip" onclick="state.rootStep=Math.min(6,state.rootStep+1); playClick(); renderLearnCard();" ${state.rootStep===6?'disabled':''}>Étape ➔</button>
+            <button class="toggle-chip" onclick="state.rootStep=6; state.showVentralRoot=true; state.showDorsalRoot=true; state.showGanglion=true; playClick(); renderLearnCard();">👁️ Tout voir</button>
+          </div>
+          <div class="ctrl-grid-3">
+            <button class="toggle-chip ${state.showVentralRoot?'active':''}" onclick="state.showVentralRoot=!state.showVentralRoot; playClick(); renderLearnCard();">
+              ${state.showVentralRoot?'🔴 Racine ant. : ON':'○ Racine ant.'}
+            </button>
+            <button class="toggle-chip ${state.showDorsalRoot?'active':''}" onclick="state.showDorsalRoot=!state.showDorsalRoot; playClick(); renderLearnCard();">
+              ${state.showDorsalRoot?'🟣 Racine post. : ON':'○ Racine post.'}
+            </button>
+            <button class="toggle-chip ${state.showGanglion?'active':''}" onclick="state.showGanglion=!state.showGanglion; playClick(); renderLearnCard();">
+              ${state.showGanglion?'🔮 Ganglion : ON':'○ Ganglion'}
+            </button>
+          </div>
+        </div>
+      `;
+    } else if (s === 4) {
+      controlsHtml = `
+        <div class="ctrl-grid" style="margin-bottom:6px;">
+          <button class="toggle-chip ${state.neuronStep===1?'active':''}" onclick="state.neuronStep=1; playClick(); renderLearnCard();">1. Corps cellulaire</button>
+          <button class="toggle-chip ${state.neuronStep===2?'active':''}" onclick="state.neuronStep=2; playClick(); renderLearnCard();">2. + Dendrites</button>
+          <button class="toggle-chip ${state.neuronStep===3?'active':''}" onclick="state.neuronStep=3; playClick(); renderLearnCard();">3. + Axone</button>
+          <button class="toggle-chip ${state.neuronStep===4?'active':''}" onclick="state.neuronStep=4; playClick(); renderLearnCard();">4. + Terminaisons</button>
+        </div>
+        <button class="toggle-chip ${state.impulseActive?'active':''}" style="width:100%;" onclick="state.impulseActive=!state.impulseActive; playClick(); renderLearnCard();">
+          ${state.impulseActive ? '⚡ Trajet du message nerveux : Animé' : '⏸ Trajet du message nerveux : Pause'}
+        </button>
+      `;
+    } else if (s === 5) {
+      controlsHtml = `
+        <div class="ctrl-grid-3">
+          <button class="toggle-chip ${sel === 'soma' ? 'active' : ''}" onclick="selectStructure('soma')">🟣 Corps cellulaire</button>
+          <button class="toggle-chip ${sel === 'nucleus' ? 'active' : ''}" onclick="selectStructure('nucleus')">🟡 Noyau</button>
+          <button class="toggle-chip ${sel === 'dendrites' ? 'active' : ''}" onclick="selectStructure('dendrites')">🌿 Dendrites</button>
+          <button class="toggle-chip ${sel === 'axon_neuron' ? 'active' : ''}" onclick="selectStructure('axon_neuron')">🔴 Axone</button>
+          <button class="toggle-chip ${sel === 'terminals' ? 'active' : ''}" onclick="selectStructure('terminals')">⚡ Terminaisons</button>
+        </div>
+      `;
+    } else if (s === 6) {
+      controlsHtml = `
+        <div class="ctrl-grid" style="margin-bottom:6px;">
+          <button class="toggle-chip ${state.neuronClassView==='functional'?'active':''}" onclick="state.neuronClassView='functional'; playClick(); renderLearnCard();">⚙️ Classification fonctionnelle</button>
+          <button class="toggle-chip ${state.neuronClassView==='morphological'?'active':''}" onclick="state.neuronClassView='morphological'; playClick(); renderLearnCard();">📐 Classification morphologique</button>
+        </div>
+        <div class="ctrl-grid-3">
+          <button class="toggle-chip ${sel === 'sensory_neuron' ? 'active' : ''}" onclick="selectStructure('sensory_neuron')">🟣 Neurone sensitif</button>
+          <button class="toggle-chip ${sel === 'interneuron' ? 'active' : ''}" onclick="selectStructure('interneuron')">🔵 Interneurone</button>
+          <button class="toggle-chip ${sel === 'motor_neuron' ? 'active' : ''}" onclick="selectStructure('motor_neuron')">🔴 Neurone moteur</button>
+        </div>
+      `;
+    }
+
+    const infoHtml = (sel && STRUCTURE_INFO[sel]) ? `
+      <div style="background:#fefce8; border:1.5px solid #eab308; border-radius:9px; padding:8px 10px; margin-top:8px; font-size:0.8rem; color:#713f12;">
+        <strong>📍 ${STRUCTURE_INFO[sel].title} :</strong> ${STRUCTURE_INFO[sel].desc}
+      </div>
+    ` : "";
+
+    document.getElementById("learn-card").innerHTML = `
+      ${controlsHtml}
+      ${infoHtml}
+      <div style="margin-top:10px;">
+        <span class="badge-phase">${sc.phase} • Scène ${s + 1} / 7</span>
+        <h2 class="card-h2">🎯 Objectif : ${sc.objective}</h2>
+        <div class="step-box step-obs"><strong>1. Situation d'observation & exploration :</strong> ${sc.observationPrompt}</div>
+        <div class="step-box step-know"><strong>2. Construction des connaissances :</strong> ${sc.knowledgeConstruction}</div>
+        <div class="step-box step-inst"><strong>3. Institutionnalisation :</strong> ${sc.institutionalization}</div>
+      </div>
+    `;
+  }
+
+  function selectActivityTab(idx) {
+    playClick();
+    state.activeActivity = idx;
+    renderActivitiesCard();
+  }
+
+  function answerActivityQuiz(actIdx, optIdx) {
+    state.activityAnswers[actIdx] = optIdx;
+    if (optIdx === ACTIVITIES[actIdx].quizCorrect) playSuccess();
+    else playError();
+    renderActivitiesCard();
+  }
+
+  function renderActivitiesCard() {
+    const act = ACTIVITIES[state.activeActivity];
+    const picked = state.activityAnswers[state.activeActivity];
+    const order = getShuffledOrder(state.shuffledActivityOrders, state.activeActivity, act.quizOptions.length);
+
+    document.getElementById("activities-container").innerHTML = `
+      <div class="activity-tabs">
+        ${ACTIVITIES.map((a, i) => `
+          <button class="act-tab ${i === state.activeActivity ? 'active' : ''}" onclick="selectActivityTab(${i})">
+            ${a.shortTitle} ${state.activityAnswers[i] === a.quizCorrect ? '✓' : ''}
+          </button>
+        `).join("")}
+      </div>
+      <div class="activity-body">
+        <div style="font-size:0.9rem; font-weight:900; color:#0f293a; margin-bottom:7px;">🔬 ${act.fullTitle}</div>
+        <div class="step-box step-obs" style="margin-bottom:7px;"><strong>Support :</strong> ${act.observation}</div>
+        <div style="font-weight:800; font-size:0.84rem; color:#0f293a; margin-bottom:6px;">❓ ${act.question}</div>
+        ${order.map(origIdx => {
+          const opt = act.quizOptions[origIdx];
+          let cls = "opt-btn";
+          let ico = "○";
+          if (picked === origIdx) {
+            cls += (origIdx === act.quizCorrect) ? " ok" : " ko";
+            ico = (origIdx === act.quizCorrect) ? "✅" : "❌";
+          }
+          return `<button class="${cls}" style="padding:8px 10px; font-size:0.81rem;" onclick="answerActivityQuiz(${state.activeActivity}, ${origIdx})">${ico} ${opt}</button>`;
+        }).join("")}
+        ${picked === act.quizCorrect ? `
+          <div class="step-box step-inst" style="margin-top:6px;"><strong>✅ Bilan de l'activité :</strong> ${act.conclusion}</div>
+        ` : ""}
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 13. ONGLET QUESTIONS (ÉVALUATION PAR SCÈNE AVEC PROPOSITIONS MÉLANGÉES)
+  // =========================================================================
+  function answerSceneQuiz(optIdx) {
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    state.quizAnswers[s] = optIdx;
+    if (optIdx === sc.correct) {
+      state.quizCorrect[s] = true;
+      playSuccess();
+    } else {
+      playError();
+    }
+    renderSceneStrip();
+    renderQuizCard();
+  }
+
+  function renderQuizCard() {
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    const picked = state.quizAnswers[s];
+    const solved = Boolean(state.quizCorrect[s]);
+    const totalSolved = Object.keys(state.quizCorrect).length;
+    const order = getShuffledOrder(state.shuffledSceneOrders, s, sc.options.length);
+
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
+        <span class="badge-phase" style="margin:0;">Vérification • Scène ${s + 1}/7</span>
+        <span style="font-size:0.78rem; font-weight:900; color:#16a34a;">✅ Validées : ${totalSolved} / 7</span>
+      </div>
+      <div style="font-size:0.8rem; font-weight:800; color:#475569; margin-bottom:8px;">${sc.title}</div>
+      <div class="question-prompt">❓ ${sc.question}</div>
+      ${order.map(origIdx => {
+        const opt = sc.options[origIdx];
+        let cls = "opt-btn";
+        let icon = "○";
+        if (picked === origIdx) {
+          if (origIdx === sc.correct) { cls += " ok"; icon = "✅"; }
+          else { cls += " ko"; icon = "❌"; }
+        } else if (solved && origIdx === sc.correct) {
+          cls += " ok"; icon = "✅";
+        }
+        return `<button class="${cls}" onclick="answerSceneQuiz(${origIdx})">${icon} ${opt}</button>`;
+      }).join("")}
+      ${picked !== undefined ? `
+        <div class="fb-box ${picked === sc.correct ? 'fb-ok' : 'fb-ko'}">
+          ${picked === sc.correct ? "✅ " + sc.feedbackOk : "⚠️ " + sc.feedbackKo}
+        </div>
+      ` : ""}
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px;">
+        <button class="toggle-chip" onclick="prevScene()" ${s === 0 ? 'disabled' : ''}>⬅ Précédente</button>
+        <button class="toggle-chip active" onclick="switchTab('learn')">👁️ Observer</button>
+        <button class="toggle-chip" onclick="nextScene()" ${s === SCENES.length - 1 ? 'disabled' : ''}>Suivante ➔</button>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 14. ONGLET JEUX (5 ATELIERS : IDENTIFICATION 3D, ASSOCIATION, CLASSEMENT, LÉGENDES, REMISE EN ORDRE)
+  // =========================================================================
+  const GAME_ID3D_LIST = [
+    { scene: 1, accept: ["epineurium"], prompt: "🎯 Clique sur l'ÉPINÈVRE (gaine externe du nerf entier) sur le modèle 3D !" },
+    { scene: 2, accept: ["ranvier"], prompt: "🎯 Clique sur un NŒUD DE RANVIER entre deux manchons de myéline !" },
+    { scene: 3, accept: ["ganglion"], prompt: "🎯 Clique sur le GANGLION SPINAL porté par la racine postérieure !" },
+    { scene: 5, accept: ["dendrites"], prompt: "🎯 Clique sur les DENDRITES ramifiées du neurone !" },
+    { scene: 6, accept: ["motor_neuron"], prompt: "🎯 Clique sur le NEURONE MOTEUR parmi les trois neurones !" }
+  ];
+
+  const GAME_ASSOC_LIST = [
+    { item: "Épinèvre", options: ["Enveloppe conjonctive externe du nerf entier", "Gaine d'une seule fibre nerveuse", "Cavité centrale de la moelle"], correct: 0 },
+    { item: "Ganglion spinal", options: ["Renflement de la racine postérieure contenant les corps cellulaires sensitifs", "Enveloppe du cervelet", "Terminaison axonale sur un muscle"], correct: 0 },
+    { item: "Nœud de Ranvier", options: ["Interruption régulière de la gaine de myéline entre deux cellules de Schwann", "Noyau du neurone moteur", "Canal central de l'épendyme"], correct: 0 },
+    { item: "Interneurone", options: ["Neurone assurant la communication entre neurones au sein des centres nerveux", "Neurone reliant l'œil au muscle du pied", "Enveloppe externe du nerf"], correct: 0 }
+  ];
+
+  const GAME_CLASS_LIST = [
+    { item: "Enveloppe entourant chaque fibre nerveuse individuellement", cat: "Nerf & Fibre", choices: ["Moelle épinière", "Nerf & Fibre", "Neurone"] },
+    { item: "Substance grise centrale en forme de H avec cornes antérieures et postérieures", cat: "Moelle épinière", choices: ["Moelle épinière", "Nerf & Fibre", "Neurone"] },
+    { item: "Dendrites recevant les signaux et terminaisons axonales les transmettant", cat: "Neurone", choices: ["Moelle épinière", "Nerf & Fibre", "Neurone"] },
+    { item: "Cellule de Schwann formant un manchon de myéline autour de l'axone", cat: "Nerf & Fibre", choices: ["Moelle épinière", "Nerf & Fibre", "Neurone"] }
+  ];
+
+  const GAME_LEGEND_LIST = [
+    { sentence: "Le ______ résulte de la réunion de la racine postérieure et de la racine antérieure.", options: ["nerf rachidien", "canal central", "périnèvre"], correct: 0 },
+    { sentence: "Dans le neurone, le ______ contient le noyau et assure la survie de l'axone.", options: ["corps cellulaire", "nœud de Ranvier", "faisceau nerveux"], correct: 0 },
+    { sentence: "Le ______ transmet les messages nerveux des centres nerveux vers les muscles effecteurs.", options: ["neurone moteur", "neurone sensitif", "épinèvre"], correct: 0 }
+  ];
+
+  const ORDER_CORRECT = [
+    "1. Noyau et corps cellulaire du neurone",
+    "2. Axone entouré de sa gaine de myéline (Fibre nerveuse)",
+    "3. Endonèvre entourant la fibre individuelle",
+    "4. Faisceau nerveux entouré du périnèvre",
+    "5. Nerf entier entouré de l'épinèvre"
+  ];
+
+  const gameState = {
+    mode: "id3d", // "id3d" | "assoc" | "class" | "legend" | "order"
+    score: 0,
+    id3dIdx: 0, id3dMsg: "", id3dOk: false, id3dFinished: false,
+    assocIdx: 0, assocPicked: null,
+    classIdx: 0, classPicked: null,
+    legendIdx: 0, legendPicked: null,
+    userOrder: [
+      "4. Faisceau nerveux entouré du périnèvre",
+      "1. Noyau et corps cellulaire du neurone",
+      "5. Nerf entier entouré de l'épinèvre",
+      "2. Axone entouré de sa gaine de myéline (Fibre nerveuse)",
+      "3. Endonèvre entourant la fibre individuelle"
+    ],
+    orderValidated: false
+  };
+
+  function switchGameMode(m) {
+    playClick();
+    gameState.mode = m;
+    if (m === "id3d" && !gameState.id3dFinished) {
+      goToScene(GAME_ID3D_LIST[gameState.id3dIdx].scene, true);
+    }
+    switchTab("game");
+  }
+
+  function handleGame3DClick(key) {
+    const task = GAME_ID3D_LIST[gameState.id3dIdx];
+    state.selectedStructure = key;
+    if (task.accept.includes(key)) {
+      gameState.score += 100;
+      gameState.id3dOk = true;
+      gameState.id3dMsg = `✅ Bravo ! ${STRUCTURE_INFO[key].title} identifié(e) !`;
+      playSuccess();
+      setTimeout(() => {
+        if (gameState.id3dIdx < GAME_ID3D_LIST.length - 1) {
+          gameState.id3dIdx++;
+          gameState.id3dMsg = "";
+          state.selectedStructure = null;
+          goToScene(GAME_ID3D_LIST[gameState.id3dIdx].scene, true);
+        } else {
+          gameState.id3dFinished = true;
+        }
+        renderGameCard();
+      }, 1200);
+    } else {
+      gameState.id3dOk = false;
+      const nm = STRUCTURE_INFO[key] ? STRUCTURE_INFO[key].title : key;
+      gameState.id3dMsg = `❌ Tu as cliqué sur « ${nm} ». Réessaie !`;
+      playError();
+    }
+    renderGameCard();
+  }
+
+  function moveOrderItem(idx, dir) {
+    playClick();
+    const ni = idx + dir;
+    if (ni < 0 || ni >= gameState.userOrder.length) return;
+    const arr = gameState.userOrder;
+    [arr[idx], arr[ni]] = [arr[ni], arr[idx]];
+    gameState.orderValidated = false;
+    renderGameCard();
+  }
+
+  function checkOrder() {
+    const ok = gameState.userOrder.every((v, i) => v === ORDER_CORRECT[i]);
+    gameState.orderValidated = true;
+    if (ok) {
+      gameState.score += 150;
+      playSuccess();
+    } else {
+      playError();
+    }
+    renderGameCard();
+  }
+
+  function renderGameCard() {
+    const card = document.getElementById("game-card");
+    const m = gameState.mode;
+
+    const tabsHtml = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span style="font-size:0.82rem; font-weight:900; color:#0f293a;">🎮 Ateliers interactifs SVT</span>
+        <span style="background:#fef3c7; color:#92400e; padding:3px 9px; border-radius:6px; font-size:0.78rem; font-weight:900;">⭐ ${gameState.score} pts</span>
+      </div>
+      <div class="game-mode-tabs">
+        <button class="gm-tab ${m==='id3d'?'active':''}" onclick="switchGameMode('id3d')">1. Identification 3D</button>
+        <button class="gm-tab ${m==='assoc'?'active':''}" onclick="switchGameMode('assoc')">2. Associations</button>
+        <button class="gm-tab ${m==='class'?'active':''}" onclick="switchGameMode('class')">3. Classement</button>
+        <button class="gm-tab ${m==='legend'?'active':''}" onclick="switchGameMode('legend')">4. Légendes</button>
+        <button class="gm-tab ${m==='order'?'active':''}" onclick="switchGameMode('order')">5. Remise en ordre</button>
+      </div>
+    `;
+
+    let bodyHtml = "";
+    if (m === "id3d") {
+      if (gameState.id3dFinished) {
+        bodyHtml = `
+          <div style="text-align:center; padding:12px;">
+            <h3 style="font-size:1.05rem; font-weight:900; color:#14532d; margin-bottom:8px;">🏆 Identification 3D terminée !</h3>
+            <button class="btn-export" style="background:#0f293a; color:#fff; width:100%;" onclick="gameState.id3dIdx=0; gameState.id3dFinished=false; gameState.id3dMsg=''; switchGameMode('id3d');">🔁 Rejouer l'identification 3D</button>
+          </div>
+        `;
+      } else {
+        const t = GAME_ID3D_LIST[gameState.id3dIdx];
+        bodyHtml = `
+          <span class="badge-phase">Cible ${gameState.id3dIdx + 1} / ${GAME_ID3D_LIST.length}</span>
+          <div class="question-prompt">${t.prompt}</div>
+          ${gameState.id3dMsg ? `<div class="fb-box ${gameState.id3dOk?'fb-ok':'fb-ko'}">${gameState.id3dMsg}</div>` : ""}
+        `;
+      }
+    } else if (m === "assoc") {
+      const q = GAME_ASSOC_LIST[gameState.assocIdx];
+      bodyHtml = `
+        <span class="badge-phase">Association ${gameState.assocIdx + 1} / ${GAME_ASSOC_LIST.length}</span>
+        <div class="question-prompt">🔗 Associe la structure suivante à sa définition exacte : <strong>${q.item}</strong></div>
+        ${q.options.map((opt, idx) => {
+          let cls = "opt-btn";
+          if (gameState.assocPicked !== null) {
+            if (idx === q.correct) cls += " ok";
+            else if (idx === gameState.assocPicked) cls += " ko";
+          }
+          return `<button class="${cls}" onclick="gameState.assocPicked=${idx}; if(${idx}===${q.correct}){gameState.score+=80; playSuccess();}else{playError();} renderGameCard();">${opt}</button>`;
+        }).join("")}
+        ${gameState.assocPicked !== null ? `
+          <button class="btn-export" style="background:#0f293a; color:#fff; width:100%; margin-top:6px;" onclick="gameState.assocIdx=(gameState.assocIdx+1)%GAME_ASSOC_LIST.length; gameState.assocPicked=null; playClick(); renderGameCard();">Suivant ➔</button>
+        ` : ""}
+      `;
+    } else if (m === "class") {
+      const q = GAME_CLASS_LIST[gameState.classIdx];
+      bodyHtml = `
+        <span class="badge-phase">Classement ${gameState.classIdx + 1} / ${GAME_CLASS_LIST.length}</span>
+        <div class="question-prompt">📂 À quel niveau d'organisation appartient cet élément ?<br>« ${q.item} »</div>
+        <div class="ctrl-grid-3">
+          ${q.choices.map(c => {
+            let cls = "toggle-chip";
+            if (gameState.classPicked !== null) {
+              if (c === q.cat) cls += " active";
+            }
+            return `<button class="${cls}" onclick="gameState.classPicked='${c}'; if('${c}'==='${q.cat}'){gameState.score+=80; playSuccess();}else{playError();} renderGameCard();">${c}</button>`;
+          }).join("")}
+        </div>
+        ${gameState.classPicked !== null ? `
+          <div class="fb-box ${gameState.classPicked === q.cat ? 'fb-ok' : 'fb-ko'}">
+            ${gameState.classPicked === q.cat ? "✅ Exact ! Catégorie : " + q.cat : "❌ Catégorie attendue : " + q.cat}
+          </div>
+          <button class="btn-export" style="background:#0f293a; color:#fff; width:100%; margin-top:8px;" onclick="gameState.classIdx=(gameState.classIdx+1)%GAME_CLASS_LIST.length; gameState.classPicked=null; playClick(); renderGameCard();">Suivant ➔</button>
+        ` : ""}
+      `;
+    } else if (m === "legend") {
+      const q = GAME_LEGEND_LIST[gameState.legendIdx];
+      bodyHtml = `
+        <span class="badge-phase">Légende à compléter ${gameState.legendIdx + 1} / ${GAME_LEGEND_LIST.length}</span>
+        <div class="question-prompt">✍️ Complète la phrase scientifique :<br>« ${q.sentence} »</div>
+        ${q.options.map((opt, idx) => {
+          let cls = "opt-btn";
+          if (gameState.legendPicked !== null) {
+            if (idx === q.correct) cls += " ok";
+            else if (idx === gameState.legendPicked) cls += " ko";
+          }
+          return `<button class="${cls}" onclick="gameState.legendPicked=${idx}; if(${idx}===${q.correct}){gameState.score+=80; playSuccess();}else{playError();} renderGameCard();">${opt}</button>`;
+        }).join("")}
+        ${gameState.legendPicked !== null ? `
+          <button class="btn-export" style="background:#0f293a; color:#fff; width:100%; margin-top:6px;" onclick="gameState.legendIdx=(gameState.legendIdx+1)%GAME_LEGEND_LIST.length; gameState.legendPicked=null; playClick(); renderGameCard();">Suivant ➔</button>
+        ` : ""}
+      `;
+    } else if (m === "order") {
+      const isOk = gameState.userOrder.every((v, i) => v === ORDER_CORRECT[i]);
+      bodyHtml = `
+        <span class="badge-phase">Remise en ordre hiérarchique</span>
+        <div class="question-prompt">🔢 Classe ces structures du niveau microscopique interne jusqu'à l'organe entier :</div>
+        ${gameState.userOrder.map((txt, idx) => `
+          <div class="order-item">
+            <span>${txt}</span>
+            <div class="order-btns">
+              <button class="order-btn" onclick="moveOrderItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>▲</button>
+              <button class="order-btn" onclick="moveOrderItem(${idx}, 1)" ${idx === gameState.userOrder.length - 1 ? 'disabled' : ''}>▼</button>
+            </div>
+          </div>
+        `).join("")}
+        <button class="btn-export" style="background:#0284c7; color:#fff; width:100%; margin-top:8px;" onclick="checkOrder()">✅ Vérifier l'ordre</button>
+        ${gameState.orderValidated ? `
+          <div class="fb-box ${isOk ? 'fb-ok' : 'fb-ko'}">
+            ${isOk ? "🏆 Parfait ! Tu as reconstitué l'organisation complète du neurone jusqu'au nerf entier." : "⚠️ L'ordre n'est pas encore exact : pars du noyau/corps cellulaire vers l'axone, l'endonèvre, le faisceau (périnèvre) puis le nerf (épinèvre)."}
+          </div>
+        ` : ""}
+      `;
+    }
+
+    card.innerHTML = tabsHtml + bodyHtml;
+  }
+
+  // =========================================================================
+  // 15. NAVIGATION ENTRE LES 7 SCÈNES ET LES 4 ONGLETS
+  // =========================================================================
+  function renderSceneStrip() {
+    const strip = document.getElementById("scene-strip");
+    strip.innerHTML = SCENES.map((sc, idx) => `
+      <button class="scene-pill ${idx === state.currentScene ? 'active' : ''} ${state.quizCorrect[idx] ? 'done' : ''}" onclick="goToScene(${idx})">
+        ${sc.tabLabel} ${state.quizCorrect[idx] ? '✓' : ''}
+      </button>
+    `).join("");
+    const activePill = strip.children[state.currentScene];
+    if (activePill) activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }
+
+  function goToScene(idx, keepAuto = false) {
+    if (!keepAuto) playClick();
+    state.currentScene = Math.max(0, Math.min(SCENES.length - 1, idx));
+    state.sceneElapsed = 0;
+
+    const s = state.currentScene;
+    document.getElementById("stage-title").textContent = SCENES[s].title;
+    document.getElementById("btn-prev").disabled = (s === 0);
+    document.getElementById("btn-next").disabled = (s === SCENES.length - 1);
+    document.getElementById("progress-fill").style.width = `${(((s + 1) / SCENES.length) * 100).toFixed(0)}%`;
+
+    const modeBadge = document.getElementById("mode-badge");
+    const viewsBar = document.getElementById("views-bar");
+    const microHost = document.getElementById("microscope-host");
+    const webglHost = document.getElementById("webgl-canvas-host");
+
+    if (s === 0) {
+      modeBadge.textContent = "🔬 Représentation histologique (Microscope optique)";
+      modeBadge.classList.add("micro");
+      microHost.style.display = "block";
+      webglHost.style.display = "none";
+      viewsBar.innerHTML = `
+        <button class="view-chip" onclick="setPresetView('x40')">×40</button>
+        <button class="view-chip" onclick="setPresetView('x100')">×100</button>
+        <button class="view-chip" onclick="setPresetView('x400')">×400</button>
+      `;
+      renderMicroscopeView();
+    } else {
+      modeBadge.textContent = "🧬 Modélisation 3D anatomique";
+      modeBadge.classList.remove("micro");
+      microHost.style.display = "none";
+      webglHost.style.display = "block";
+      viewsBar.innerHTML = `
+        <button class="view-chip" onclick="setPresetView('oblique')">3D</button>
+        <button class="view-chip" onclick="setPresetView('front')">Face</button>
+        <button class="view-chip" onclick="setPresetView('top')">Dessus</button>
+        <button class="view-chip" onclick="setPresetView('side')">Profil</button>
+      `;
+      setTimeout(handleResize, 20);
+    }
+
+    // Réglages initiaux propres à chaque scène 3D
+    if (s === 1) {
+      state.nerveStep = 1; state.nerveAuto = false;
+      state.targetCamYaw = -0.45; state.targetCamPitch = 0.28; state.targetCamDist = 6.2;
+    } else if (s === 2) {
+      state.fiberStep = 4; state.fiberCompareMode = "both";
+      state.targetCamYaw = 0.0; state.targetCamPitch = 0.18; state.targetCamDist = 6.4;
+    } else if (s === 3) {
+      state.rootStep = 1; state.rootAuto = false;
+      state.targetCamYaw = 0.35; state.targetCamPitch = 0.65; state.targetCamDist = 6.4;
+    } else if (s === 4) {
+      state.neuronStep = 1; state.impulseActive = true;
+      state.targetCamYaw = 0.0; state.targetCamPitch = 0.16; state.targetCamDist = 6.5;
+    } else if (s === 5) {
+      state.neuronStep = 4; state.impulseActive = true;
+      state.targetCamYaw = -0.25; state.targetCamPitch = 0.22; state.targetCamDist = 5.6;
+    } else if (s === 6) {
+      state.neuronClassView = "functional";
+      state.targetCamYaw = 0.0; state.targetCamPitch = 0.12; state.targetCamDist = 6.8;
+    }
+
+    renderSceneStrip();
+    renderLearnCard();
+    renderQuizCard();
+  }
+
+  function prevScene() { goToScene(state.currentScene - 1); }
+  function nextScene() { goToScene(state.currentScene + 1); }
+
+  function toggleAutoPlay() {
+    playClick();
+    state.autoPlay = !state.autoPlay;
+    const btn = document.getElementById("btn-auto");
+    btn.textContent = state.autoPlay ? "⏸ Pause" : "▶ Auto";
+    btn.classList.toggle("active", state.autoPlay);
+    if (state.autoPlay && state.currentScene === SCENES.length - 1) goToScene(0, true);
+  }
+
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    document.querySelector(".app-header").style.display = isNotes ? "none" : "flex";
+    document.getElementById("scene-strip").style.display = isNotes ? "none" : "flex";
+    document.querySelector(".progress-bar").style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn") || (tabName === "game" && gameState.mode === "id3d");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    document.getElementById("legend-bar").style.display = (tabName === "learn") ? "flex" : "none";
+
+    if (tabName === "game") {
+      if (gameState.mode === "id3d" && !gameState.id3dFinished) {
+        goToScene(GAME_ID3D_LIST[gameState.id3dIdx].scene, true);
+      }
+      renderGameCard();
+    }
+
+    window.scrollTo({ top: 0, behavior: "instant" });
+    if (showStage) setTimeout(handleResize, 50);
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText
+      .replace("📋 Copier le cours", "")
+      .replace("🖨️ Enregistrer PDF", "")
+      .trim();
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      playSuccess();
+      showToast("Trace écrite copiée !");
+    } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  window.onload = function () {
+    init3DScene();
+    renderActivitiesCard();
+    renderGameCard();
+    goToScene(0, true);
+    requestAnimationFrame(animateLoop);
+  };
+</script>
+</body>
+</html>
