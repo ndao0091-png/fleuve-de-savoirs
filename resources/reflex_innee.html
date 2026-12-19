@@ -1,0 +1,3929 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Les Réflexes Innés — SVT 3D</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --accent: #0284c7;
+    --pink: #be185d;
+    --amber: #d97706;
+    --green: #16a34a;
+    --purple: #6d28d9;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 84px;
+  }
+
+  /* En-tête sticky (fidèle à « Organisation de l'encéphale ») */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 11px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.24);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.96rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.72rem;
+    color: #bae6fd;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  /* Barre de navigation des 6 modules */
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scene-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 41, 58, 0.25);
+  }
+
+  .scene-pill.done {
+    border-color: var(--green);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: #e2e8f0;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 16%;
+    background: linear-gradient(90deg, #0284c7, #be185d, #d97706, #16a34a);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Légende dynamique */
+  .legend-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px 11px;
+    font-size: 0.71rem;
+    font-weight: 800;
+    color: #1e293b;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 1px solid rgba(15, 23, 42, 0.2);
+  }
+
+  /* Zone centrale de visualisation 3D */
+  .stage-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stage-title {
+    font-size: 0.78rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-transform: uppercase;
+  }
+
+  .stage-nav-btns {
+    display: flex;
+    gap: 5px;
+  }
+
+  .nav-arrow {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .nav-arrow:disabled {
+    background: #cbd5e1;
+    color: #64748b;
+  }
+
+  .stage-viewport {
+    position: relative;
+    width: 100%;
+    height: 385px;
+    background: radial-gradient(circle at 50% 42%, #f8fafc 0%, #cbd5e1 100%);
+    overflow: hidden;
+  }
+
+  @media (min-width: 640px) {
+    .stage-viewport {
+      height: 455px;
+    }
+  }
+
+  #webgl-canvas-host {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  #webgl-canvas-host:active {
+    cursor: grabbing;
+  }
+
+  #overlay-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  #overlay-layer.interactive {
+    pointer-events: auto;
+    background: #f8fafc;
+    overflow-y: auto;
+    padding: 10px;
+  }
+
+  /* Badge de distinction Modèle 3D vs Galerie/Schéma */
+  .mode-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 16;
+    background: rgba(15, 41, 58, 0.92);
+    color: #ffffff;
+    border: 1px solid #38bdf8;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    pointer-events: none;
+  }
+
+  .mode-badge.schema {
+    background: rgba(120, 53, 15, 0.94);
+    border-color: #fbbf24;
+  }
+
+  /* Barre de vues prédéfinies */
+  .views-bar {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 16;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+    max-width: 62%;
+  }
+
+  .view-chip {
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid #94a3b8;
+    color: #0f172a;
+    border-radius: 6px;
+    padding: 4px 7px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+  }
+
+  .view-chip:hover, .view-chip.active {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+  }
+
+  /* Bandeau temps réel dans le viewport */
+  .live-hud {
+    position: absolute;
+    bottom: 46px;
+    left: 8px;
+    right: 8px;
+    z-index: 15;
+    background: rgba(15, 41, 58, 0.93);
+    border: 1px solid #38bdf8;
+    color: #ffffff;
+    border-radius: 9px;
+    padding: 6px 10px;
+    font-size: 0.74rem;
+    line-height: 1.35;
+    pointer-events: none;
+    display: none;
+  }
+
+  .live-hud strong {
+    color: #fde047;
+    display: block;
+    font-size: 0.77rem;
+  }
+
+  /* Étiquettes 3D projetées */
+  .tag-3d {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: rgba(255, 255, 255, 0.95);
+    border: 2px solid #0f293a;
+    color: #0f172a;
+    border-radius: 8px;
+    padding: 3px 8px;
+    font-size: 0.69rem;
+    font-weight: 900;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18);
+    pointer-events: auto;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+
+  .tag-3d:hover {
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+
+  .tag-3d.active-tag {
+    transform: translate(-50%, -50%) scale(1.09);
+    background: #fef08a;
+    border-color: #b45309;
+    color: #78350f;
+    box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.45), 0 6px 16px rgba(15, 23, 42, 0.25);
+    z-index: 14;
+  }
+
+  .tag-3d.pink { border-color: #be185d; color: #831843; background: #fdf2f8; }
+  .tag-3d.blue { border-color: #0284c7; color: #075985; background: #f0f9ff; }
+  .tag-3d.amber { border-color: #d97706; color: #78350f; background: #fffbeb; }
+  .tag-3d.purple { border-color: #6d28d9; color: #4c1d95; background: #f5f3ff; }
+  .tag-3d.green { border-color: #16a34a; color: #14532d; background: #f0fdf4; }
+
+  .tag-leader-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* Contrôles caméra et animation bas de viewport */
+  .camera-controls {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 16;
+    display: flex;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid #94a3b8;
+    border-radius: 9px;
+    padding: 4px 6px;
+    align-items: center;
+  }
+
+  .sim-bar-left {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    z-index: 16;
+    display: flex;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid #94a3b8;
+    border-radius: 9px;
+    padding: 4px 6px;
+    align-items: center;
+  }
+
+  .zoom-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 7px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .zoom-btn.pan-active {
+    background: #d97706;
+  }
+
+  /* Cartes pédagogiques */
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-phase {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .card-h2 {
+    font-size: 1.02rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .key-box {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #0c4a6e;
+    line-height: 1.48;
+    margin-bottom: 8px;
+  }
+
+  .ctrl-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+    margin-top: 6px;
+  }
+
+  .ctrl-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .toggle-chip {
+    background: #f8fafc;
+    border: 1.5px solid #94a3b8;
+    border-radius: 9px;
+    padding: 8px 6px;
+    font-size: 0.77rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+
+  .toggle-chip.active {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+  }
+
+  .toggle-chip.primary-act {
+    background: #0f293a;
+    border-color: #0f293a;
+    color: #ffffff;
+  }
+
+  .toggle-chip.warn {
+    background: #fef3c7;
+    border-color: #d97706;
+    color: #78350f;
+  }
+
+  .toggle-chip:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .sim-panel {
+    background: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 11px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+
+  .sim-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 0.8rem;
+    font-weight: 900;
+    color: var(--primary);
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  /* Tableaux scientifiques */
+  .obs-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.77rem;
+    margin-top: 6px;
+  }
+
+  .obs-table th, .obs-table td {
+    border: 1px solid #cbd5e1;
+    padding: 7px 6px;
+    text-align: left;
+    line-height: 1.38;
+  }
+
+  .obs-table th {
+    background: #0f293a;
+    color: #ffffff;
+    font-weight: 900;
+  }
+
+  .obs-table tr:nth-child(even) td {
+    background: #f8fafc;
+  }
+
+  /* Glisser-déposer / Reconstitution de l'arc réflexe */
+  .dnd-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 6px;
+  }
+
+  .dnd-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    background: #ffffff;
+    border: 1.5px solid #94a3b8;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.79rem;
+    font-weight: 800;
+    cursor: grab;
+  }
+
+  .dnd-item.ok {
+    border-color: #16a34a;
+    background: #f0fdf4;
+    color: #14532d;
+  }
+
+  .dnd-item.ko {
+    border-color: #dc2626;
+    background: #fef2f2;
+    color: #7f1d1d;
+  }
+
+  .dnd-arrows button {
+    background: #e2e8f0;
+    border: none;
+    border-radius: 5px;
+    padding: 3px 7px;
+    font-weight: 900;
+    cursor: pointer;
+    margin-left: 3px;
+  }
+
+  .blank-select {
+    width: 100%;
+    padding: 5px;
+    border-radius: 6px;
+    border: 1.5px solid #0284c7;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: #ffffff;
+    color: #0f172a;
+  }
+
+  /* Démarche pédagogique en 9 étapes */
+  .activity-card {
+    margin-top: 10px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    background: #ffffff;
+    overflow: hidden;
+  }
+
+  .activity-header-bar {
+    background: #f1f5f9;
+    border-bottom: 1.5px solid #cbd5e1;
+    padding: 9px 12px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    color: var(--primary);
+  }
+
+  .activity-body {
+    padding: 12px 13px;
+  }
+
+  .act-block {
+    border-radius: 9px;
+    padding: 8px 11px;
+    margin-bottom: 8px;
+    font-size: 0.83rem;
+    line-height: 1.44;
+  }
+
+  .act-pb { background: #fffbeb; border-left: 4px solid #d97706; color: #78350f; }
+  .act-obs { background: #f0f9ff; border-left: 4px solid #0284c7; color: #0c4a6e; }
+  .act-q { background: #f8fafc; border: 1px solid #cbd5e1; color: #0f172a; }
+  .act-conc { background: #f0fdf4; border-left: 4px solid #16a34a; color: #14532d; }
+
+  .act-label {
+    font-size: 0.71rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 3px;
+    display: block;
+  }
+
+  .view-panel {
+    display: none;
+  }
+
+  .view-panel.active {
+    display: block;
+  }
+
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: #78350f;
+    margin-bottom: 10px;
+    line-height: 1.45;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #94a3b8;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 8px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+
+  .opt-btn.ok {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+    font-weight: 800;
+  }
+
+  .opt-btn.ko {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+  }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+
+  .fb-ok {
+    background: #f0fdf4;
+    border: 1.5px solid #22c55e;
+    color: #14532d;
+  }
+
+  .fb-ko {
+    background: #fef2f2;
+    border: 1.5px solid #ef4444;
+    color: #991b1b;
+  }
+
+  /* Trace écrite en 10 points */
+  .notes-hero {
+    background: linear-gradient(135deg, #0f293a 0%, #16425b 100%);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+
+  .notes-hero h2 {
+    font-size: 1.04rem;
+    font-weight: 900;
+    margin-bottom: 3px;
+  }
+
+  .notes-hero p {
+    font-size: 0.78rem;
+    color: #bae6fd;
+    font-weight: 600;
+  }
+
+  .fiche-card {
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    border: 1.5px solid;
+    background: #ffffff;
+  }
+
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-pink { border-color: #be185d; background: #fdf2f8; }
+  .fiche-amber { border-color: #d97706; background: #fffbeb; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+  .fiche-purple { border-color: #6d28d9; background: #f5f3ff; }
+
+  .fiche-title {
+    font-size: 0.9rem;
+    font-weight: 900;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .fiche-blue .fiche-title { color: #0369a1; }
+  .fiche-pink .fiche-title { color: #9d174d; }
+  .fiche-amber .fiche-title { color: #92400e; }
+  .fiche-green .fiche-title { color: #14532d; }
+  .fiche-purple .fiche-title { color: #4c1d95; }
+
+  .fiche-body {
+    font-size: 0.85rem;
+    line-height: 1.52;
+    color: #1e293b;
+  }
+
+  .fiche-body ul, .fiche-body ol {
+    padding-left: 18px;
+    margin-top: 4px;
+  }
+
+  .fiche-body li {
+    margin-bottom: 5px;
+  }
+
+  .export-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-export {
+    border: none;
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  /* Navigation inférieure fixe */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .tab-btn .ico {
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+
+  .tab-btn.active {
+    background: #f1f5f9;
+    color: var(--primary);
+    font-weight: 900;
+  }
+
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: #0f293a;
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    display: none;
+  }
+
+  html.is-fullscreen, body.is-fullscreen {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+  }
+
+  body.is-fullscreen .stage-viewport {
+    height: 52vh;
+    min-height: 300px;
+  }
+
+  body.is-fullscreen .container {
+    max-width: 1060px;
+  }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row {
+      display: none !important;
+    }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- En-tête sticky -->
+  <header class="app-header">
+    <div>
+      <div class="app-title">🧠 LES RÉFLEXES INNÉS</div>
+      <div class="app-sub">M. NDAO</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="btn-mini" onclick="toggleAutoPlay()">▶ Auto</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <!-- Bandeau horizontal des 6 modules -->
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <!-- Barre de légende dynamique -->
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#f59e0b"></i>Voie sensitive (afférente)</span>
+      <span class="legend-item"><i class="dot" style="background:#16a34a"></i>Voie motrice excitatrice</span>
+      <span class="legend-item"><i class="dot" style="background:#dc2626"></i>Interneurone inhibiteur</span>
+      <span class="legend-item"><i class="dot" style="background:#0284c7"></i>Centre nerveux (Moelle / Encéphale)</span>
+    </div>
+
+    <!-- Zone centrale de visualisation 3D -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">MODULE 1 : LABORATOIRE VIRTUEL DE LA GRENOUILLE</span>
+        <div class="stage-nav-btns">
+          <button id="btn-prev" class="nav-arrow" onclick="prevScene()">⬅</button>
+          <button id="btn-next" class="nav-arrow" onclick="nextScene()">➔</button>
+        </div>
+      </div>
+
+      <div id="stage-viewport" class="stage-viewport">
+        <div id="mode-badge" class="mode-badge">🧬 Modélisation 3D interactive</div>
+
+        <!-- Vues anatomiques prédéfinies -->
+        <div id="views-bar" class="views-bar">
+          <button class="view-chip active" data-view="threequarter" onclick="setCameraPreset('threequarter')">Vue 3/4</button>
+          <button class="view-chip" data-view="dorsal" onclick="setCameraPreset('dorsal')">Dorsale</button>
+          <button class="view-chip" data-view="profile" onclick="setCameraPreset('profile')">Profil</button>
+          <button class="view-chip" data-view="closeup" onclick="setCameraPreset('closeup')">Zoom</button>
+        </div>
+
+        <!-- Bandeau temps réel dans le viewport -->
+        <div id="live-hud" class="live-hud"></div>
+
+        <div id="webgl-canvas-host"></div>
+        <div id="overlay-layer"></div>
+
+        <!-- Contrôles d'animation (Pause, Ralenti, Accéléré, Rejeu) bas-gauche -->
+        <div id="sim-bar-left" class="sim-bar-left">
+          <button id="btn-sim-pause" class="zoom-btn" onclick="toggleSimPause()" title="Lecture / Pause">⏸</button>
+          <button id="btn-sim-speed" class="zoom-btn" onclick="cycleSimSpeed()" title="Vitesse (0.35× / 1× / 1.8×)">⏱ 1×</button>
+          <button class="zoom-btn" onclick="replayCurrentAnimation()" title="Rejouer depuis le début">⏮</button>
+        </div>
+
+        <!-- Contrôles de caméra bas-droite -->
+        <div id="camera-controls" class="camera-controls">
+          <button id="btn-labels-toggle" class="zoom-btn" onclick="toggleLabels()" title="Afficher/Masquer les légendes 3D">🏷️</button>
+          <button id="btn-pan-mode" class="zoom-btn" onclick="togglePanMode()" title="Déplacer dans l'espace (Panoramique)">✥</button>
+          <button class="zoom-btn" onclick="zoomCamera(-0.75)" aria-label="Zoomer">+</button>
+          <button class="zoom-btn" onclick="zoomCamera(0.75)" aria-label="Dézoomer">−</button>
+          <button class="zoom-btn" style="font-size:0.75rem;" onclick="resetCamera()" title="Réinitialiser la vue">↺</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Onglet 1 : APPRENDRE (Expériences 3D + Démarche pédagogique en 9 étapes) -->
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+      <div id="activities-container" class="activity-card"></div>
+    </section>
+
+    <!-- Onglet 2 : QUESTIONS (Questions d'observation, analyse & QCM par module) -->
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 3 : JEUX (Défis interactifs : légendage, reconstitution, classement) -->
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 4 : TRACE ÉCRITE (Synthèse organisée en 10 points + schémas) -->
+    <section id="view-notes" class="view-panel">
+      <div class="notes-hero">
+        <h2>📘 TRACE ÉCRITE — LES RÉFLEXES INNÉS</h2>
+        <p>Synthèse complète des notions et circuits nerveux du programme</p>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">1. Définition du réflexe inné &amp; 3. Caractéristiques</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Réflexe inné :</strong> réaction motrice ou sécrétoire rapide, <strong>automatique et involontaire</strong> déclenchée par une excitation précise (<strong>stimulus</strong>), présente dès la naissance sans aucun apprentissage préalable de cette réponse.</li>
+            <li><strong>Caractéristiques générales des réflexes innés :</strong>
+              <br>• <strong>Automatique et involontaire :</strong> s'exécute sans intervention de la volonté ;
+              <br>• <strong>Rapide :</strong> assure une protection ou une adaptation immédiate de l'organisme ;
+              <br>• <strong>Stéréotypé :</strong> pour un même stimulus et dans des conditions comparables, la réponse observée est toujours identique.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">2. L'arc réflexe &amp; 4. Le réflexe médullaire</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Arc réflexe :</strong> trajet anatomique parcouru par le message nerveux depuis le récepteur sensoriel jusqu'à l'organe effecteur. Il comprend successivement :
+              <br><em>1. Récepteur sensoriel ➔ 2. Neurone sensitif (corps cellulaire dans le ganglion spinal, trajet par la racine dorsale) ➔ 3. Centre nerveux (avec ou sans interneurone) ➔ 4. Neurone moteur (corps cellulaire dans la corne antérieure, trajet par la racine ventrale puis le nerf moteur) ➔ 5. Organe effecteur.</em></li>
+            <li><strong>Réflexe médullaire :</strong> réflexe dont le centre nerveux intégrateur est situé dans la <strong>moelle épinière</strong>. Chez la grenouille, la destruction de l'encéphale (<strong>décérébration</strong>) laisse persister les réflexes médullaires, tandis que la destruction de la moelle épinière (<strong>démédullation</strong>) les abolit définitivement.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">5. Réflexe rotulien &amp; 6. Réflexe myotatique</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Réflexe myotatique :</strong> contraction réflexe d'un muscle squelettique en réponse à son <strong>propre étirement</strong>. Il joue un rôle fondamental dans le maintien de la posture et de l'équilibre.</li>
+            <li><strong>Réflexe rotulien :</strong> exemple type de réflexe myotatique médullaire. La percussion du tendon rotulien étire le muscle <strong>quadriceps</strong>, stimule les <strong>fuseaux neuromusculaires</strong> (récepteurs internes du muscle) et déclenche un message sensitif (fibre Ia) qui active directement dans la moelle épinière le motoneurone du quadriceps, provoquant sa contraction et l'extension de la jambe.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-purple">
+        <div class="fiche-title">7, 8 &amp; 9. Agoniste, antagoniste et inhibition réciproque</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Circuit du muscle agoniste (quadriceps) :</strong> la fibre sensitive Ia issue du fuseau neuromusculaire établit une synapse <strong>excitatrice directe</strong> (circuit monosynaptique) avec le motoneurone $\alpha$ du quadriceps, provoquant sa contraction.</li>
+            <li><strong>Circuit du muscle antagoniste (ischio-jambiers) &amp; Inhibition réciproque :</strong> une collatérale de la même fibre sensitive Ia active un <strong>interneurone inhibiteur médullaire</strong>. Cet interneurone libère un neurotransmetteur inhibiteur sur le motoneurone des ischio-jambiers, diminuant son activité motrice et provoquant le <strong>relâchement du muscle antagoniste</strong>. Cette coordination rend possible l'extension fluide de la jambe.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-pink">
+        <div class="fiche-title">10. Classification des réflexes innés &amp; Schémas bilans</div>
+        <div class="fiche-body">
+          On classe les réflexes innés selon des critères précis (un même réflexe appartient à plusieurs catégories selon le critère choisi) :
+          <ul>
+            <li><strong>Selon le centre nerveux :</strong> <em>réflexes médullaires</em> (rotulien, retrait cutané) vs <em>réflexes encéphaliques / bulbaires</em> (palpébral, pupillaire, salivaire inné).</li>
+            <li><strong>Selon l'effecteur :</strong> <em>réflexes somatiques</em> (muscle squelettique : rotulien, retrait, palpébral) vs <em>réflexes végétatifs</em> (muscle lisse ou glande : pupillaire, salivaire).</li>
+            <li><strong>Selon la localisation du récepteur :</strong> <em>réflexes superficiels / extéroceptifs</em> (peau, cornée : retrait, palpébral) vs <em>réflexes profonds / proprioceptifs</em> (fuseau neuromusculaire : rotulien).</li>
+          </ul>
+
+          <!-- Schémas scientifiques légendés intégrés -->
+          <svg viewBox="0 0 740 230" style="width:100%; height:auto; background:#ffffff; border-radius:10px; border:1px solid #cbd5e1; margin-top:8px;">
+            <rect x="10" y="8" width="720" height="28" rx="6" fill="#0f293a"/>
+            <text x="370" y="27" text-anchor="middle" font-size="12" font-weight="900" fill="#ffffff">SCHÉMA DE L'ARC RÉFLEXE MYOTATIQUE ET DE L'INNERVATION RÉCIPROQUE</text>
+
+            <!-- Moelle épinière -->
+            <ellipse cx="370" cy="128" rx="88" ry="66" fill="#f1f5f9" stroke="#475569" stroke-width="2"/>
+            <path d="M 332 92 Q 355 112 370 112 Q 385 112 408 92 Q 396 128 408 164 Q 385 144 370 144 Q 355 144 332 164 Q 344 128 332 92 Z" fill="#cbd5e1" stroke="#334155" stroke-width="1.5"/>
+            <circle cx="370" cy="128" r="4" fill="#0f172a"/>
+            <text x="370" y="208" text-anchor="middle" font-size="10.5" font-weight="900" fill="#0f293a">Moelle épinière (SG / SB)</text>
+
+            <!-- Récepteur fuseau neuromusculaire -->
+            <rect x="20" y="54" width="155" height="38" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+            <text x="97" y="71" text-anchor="middle" font-size="10" font-weight="900" fill="#78350f">Fuseau neuromusculaire</text>
+            <text x="97" y="84" text-anchor="middle" font-size="9" font-weight="700" fill="#92400e">(Récepteur d'étirement)</text>
+
+            <!-- Fibre sensitive Ia + ganglion spinal -->
+            <path d="M 175 73 L 265 73 L 342 106" fill="none" stroke="#d97706" stroke-width="2.6"/>
+            <circle cx="245" cy="73" r="9" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+            <text x="245" y="58" text-anchor="middle" font-size="9" font-weight="900" fill="#92400e">Ganglion spinal (Racine dorsale)</text>
+
+            <!-- Synapse excitatrice (+) -->
+            <circle cx="348" cy="144" r="6" fill="#16a34a"/>
+            <text x="334" y="140" font-size="11" font-weight="900" fill="#16a34a">+</text>
+
+            <!-- Interneurone inhibiteur (-) -->
+            <line x1="342" y1="106" x2="386" y2="118" stroke="#d97706" stroke-width="2"/>
+            <circle cx="390" cy="120" r="7" fill="#dc2626"/>
+            <line x1="390" y1="127" x2="392" y2="146" stroke="#dc2626" stroke-width="2.2"/>
+            <text x="404" y="138" font-size="12" font-weight="900" fill="#dc2626">−</text>
+            <text x="468" y="80" text-anchor="middle" font-size="9" font-weight="900" fill="#dc2626">Interneurone inhibiteur</text>
+
+            <!-- Motoneurone agoniste -->
+            <path d="M 348 144 L 245 176 L 175 176" fill="none" stroke="#16a34a" stroke-width="2.6"/>
+            <rect x="20" y="156" width="155" height="38" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8"/>
+            <text x="97" y="173" text-anchor="middle" font-size="10" font-weight="900" fill="#14532d">Quadriceps (Agoniste)</text>
+            <text x="97" y="186" text-anchor="middle" font-size="9" font-weight="800" fill="#16a34a">➔ Contraction</text>
+
+            <!-- Motoneurone antagoniste inhibé -->
+            <path d="M 392 146 L 495 176 L 565 176" fill="none" stroke="#64748b" stroke-width="2.4" stroke-dasharray="4 3"/>
+            <rect x="565" y="156" width="155" height="38" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8"/>
+            <text x="642" y="173" text-anchor="middle" font-size="10" font-weight="900" fill="#7f1d1d">Ischio-jambiers (Antagoniste)</text>
+            <text x="642" y="186" text-anchor="middle" font-size="9" font-weight="800" fill="#dc2626">➔ Relâchement (Inhibé)</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier le cours</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Enregistrer PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Navigation inférieure fixe -->
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>Apprendre</span>
+    </button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>Questions</span>
+    </button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>Jeux</span>
+    </button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <!-- Toast de notification -->
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. DONNÉES PÉDAGOGIQUES DES 6 MODULES DU PROGRAMME
+  // =========================================================================
+  const MODULES = [
+    {
+      id: 0,
+      tabLabel: "1. Grenouille (Labo)",
+      durationSec: 26,
+      title: "Module 1 : Laboratoire virtuel de physiologie de la grenouille",
+      phase: "MODULE 1 • EXPÉRIMENTATION VIRTUELLE",
+      heading: "Rôle de l'encéphale et de la moelle épinière dans les réflexes",
+      keyIdea: "Compare trois préparations virtuelles (grenouille vivante intacte, grenouille décérébrée, grenouille décérébrée et démédullée) en appliquant différentes stimulations simulées. Observe la persistance de la flexion réflexe après décérébration et son abolition après démédullation.",
+      situation: "Chez la grenouille, une stimulation de la patte déclenche un retrait rapide (flexion). Quels centres nerveux (encéphale ou moelle épinière) sont indispensables à cette réaction ?",
+      support: "Utilise le modèle 3D de la grenouille avec son axe cérébro-spinal translucide et teste successivement les préparations A, B et C.",
+      reflexion: "Temps de réflexion : pourquoi une grenouille dont seul l'encéphale est détruit (décérébrée) reste-t-elle immobile spontanément mais retire encore sa patte lorsqu'on la stimule ?",
+      question: "Quelle conclusion expérimentale peut-on tirer de la comparaison entre la grenouille décérébrée et la grenouille décérébrée et démédullée ?",
+      options: [
+        "La moelle épinière est le centre nerveux indispensable à la réalisation des réflexes médullaires ; l'encéphale commande les mouvements spontanés volontaires.",
+        "L'encéphale est indispensable à tous les réflexes de la patte et la moelle épinière ne joue aucun rôle."
+      ],
+      correct: 0,
+      feedbackOk: "Exact ! La décérébration abolit la motricité volontaire mais laisse intacts les réflexes médullaires ; la démédullation abolit tout réflexe médullaire.",
+      feedbackKo: "Compare les colonnes B et C du tableau : tant que la moelle épinière est intacte (grenouille décérébrée), la flexion réflexe persiste."
+    },
+    {
+      id: 1,
+      tabLabel: "2. Arc réflexe 3D",
+      durationSec: 26,
+      title: "Module 2 : Découverte de l'arc réflexe & Coupe de la moelle épinière",
+      phase: "MODULE 2 • ANATOMIE FONCTIONNELLE",
+      heading: "Coupe transversale de la moelle épinière et trajet du message nerveux",
+      keyIdea: "Explore la coupe transversale 3D de la moelle épinière (substance grise interne en H, substance blanche externe, racine dorsale avec ganglion spinal, racine ventrale). Clique sur chaque structure pour découvrir son rôle, puis reconstitue l'ordre de l'arc réflexe.",
+      situation: "Comment le signal né au niveau de la peau ou d'un muscle parvient-il à déclencher la contraction d'un muscle précis en quelques millisecondes ?",
+      support: "Manipule la coupe 3D de la moelle épinière (clique sur les structures) et lance l'animation du message nerveux (circuit direct ou avec interneurone).",
+      reflexion: "Temps de réflexion : par quelle racine (dorsale ou ventrale) le message sensitif pénètre-t-il dans la moelle épinière, et où se situe le corps cellulaire du neurone sensitif ?",
+      question: "Quel est l'ordre exact des structures traversées par le message nerveux lors d'un arc réflexe médullaire ?",
+      options: [
+        "Récepteur sensoriel ➔ Neurone sensitif (ganglion spinal, racine dorsale) ➔ Moelle épinière ➔ Neurone moteur (racine ventrale) ➔ Muscle effecteur.",
+        "Muscle effecteur ➔ Racine dorsale ➔ Ganglion spinal ➔ Moelle épinière ➔ Récepteur sensoriel."
+      ],
+      correct: 0,
+      feedbackOk: "Parfait ! L'information sensitive entre par la racine dorsale (où se trouve le ganglion spinal) et la commande motrice sort par la racine ventrale.",
+      feedbackKo: "Observe les flèches colorées sur la coupe 3D : voie sensitive jaune/orange par la racine dorsale, voie motrice verte par la racine ventrale."
+    },
+    {
+      id: 2,
+      tabLabel: "3. Réflexe rotulien",
+      durationSec: 26,
+      title: "Module 3 : Réflexe rotulien et réflexe myotatique",
+      phase: "MODULE 3 • RÉFLEXE MYOTATIQUE",
+      heading: "Percussion du tendon rotulien, fuseau neuromusculaire et extension",
+      keyIdea: "Utilise le marteau à réflexes virtuel pour percuter le tendon rotulien : l'étirement du quadriceps active les fuseaux neuromusculaires, générant un message sensitif vers la moelle épinière qui commande en retour la contraction du quadriceps et l'extension de la jambe.",
+      situation: "Lors d'un examen médical, un choc sec sur le tendon situé sous la rotule provoque une brusque extension involontaire de la jambe.",
+      support: "Déclenche la percussion au marteau sur le modèle 3D du membre inférieur humain (utilisable au ralenti 0.35×).",
+      reflexion: "Temps de réflexion : quel est le véritable stimulus perçu par les fuseaux neuromusculaires à l'intérieur du quadriceps lors du choc sur le tendon ?",
+      question: "Pourquoi le réflexe rotulien est-il qualifié de réflexe myotatique ?",
+      options: [
+        "Parce qu'il correspond à la contraction réflexe d'un muscle (le quadriceps) en réponse à son propre étirement détecté par les fuseaux neuromusculaires.",
+        "Parce qu'il s'agit d'un mouvement volontaire appris lors de la marche."
+      ],
+      correct: 0,
+      feedbackOk: "Bravo ! Le réflexe myotatique est la contraction automatique d'un muscle en réponse à son propre étirement ; il assure le maintien de la posture.",
+      feedbackKo: "Le choc sur le tendon étire le quadriceps : ce sont les fuseaux neuromusculaires qui détectent cet étirement et déclenchent la contraction."
+    },
+    {
+      id: 3,
+      tabLabel: "4. Muscle antagoniste",
+      durationSec: 28,
+      title: "Module 4 : Circuit neuronique du muscle antagoniste & Inhibition réciproque",
+      phase: "MODULE 4 • COORDINATION MUSCULAIRE",
+      heading: "Activation de l'agoniste (quadriceps) et inhibition de l'antagoniste (ischio-jambiers)",
+      keyIdea: "Observe simultanément les deux circuits médullaires : la fibre sensitive Ia excite directement le motoneurone du quadriceps (contraction), tandis qu'une branche active un interneurone inhibiteur qui freine le motoneurone des ischio-jambiers (relâchement).",
+      situation: "Pour que la jambe s'étende lors de la contraction du quadriceps, que doit-il impérativement se passer au niveau des muscles fléchisseurs opposés (ischio-jambiers) ?",
+      support: "Observe les deux circuits simultanés en 3D et teste les boutons permettant d'afficher isolément le circuit excitateur ou le circuit inhibiteur.",
+      reflexion: "Temps de réflexion : pourquoi l'inhibition des ischio-jambiers n'est-elle pas une simple absence de message, et quel neurone médullaire la réalise ?",
+      question: "Comment la moelle épinière assure-t-elle le relâchement des muscles antagonistes (ischio-jambiers) lors du réflexe rotulien ?",
+      options: [
+        "Une collatérale de la fibre sensitive Ia active un interneurone inhibiteur médullaire qui inhibe le motoneurone des ischio-jambiers (inhibition réciproque).",
+        "La fibre sensitive Ia coupe physiquement le nerf des ischio-jambiers."
+      ],
+      correct: 0,
+      feedbackOk: "Exact ! L'interneurone inhibiteur reçoit le signal de la fibre Ia et libère un message inhibiteur sur le motoneurone antagoniste.",
+      feedbackKo: "Observe le neurone rouge dans la substance grise : c'est l'interneurone inhibiteur qui freine activement le motoneurone des ischio-jambiers."
+    },
+    {
+      id: 4,
+      tabLabel: "5. Classification",
+      durationSec: 24,
+      title: "Module 5 : Galerie et classification des réflexes innés",
+      phase: "MODULE 5 • DIVERSITÉ DES RÉFLEXES",
+      heading: "Analyse comparée et classement selon des critères rigoureux",
+      keyIdea: "Explore les 6 réflexes innés de la galerie (rotulien, achilléen, retrait cutané, palpébral, pupillaire, salivaire inné) en distinguant trois critères indépendants : le centre nerveux (médullaire vs encéphalique), l'effecteur (somatique vs végétatif) et le récepteur.",
+      situation: "Tous les réflexes innés ont en commun d'être automatiques et involontaires, mais leurs centres nerveux et leurs organes effecteurs sont variés.",
+      support: "Parcours la galerie interactive de réflexes innés et réalise l'exercice de classement par critères séparés.",
+      reflexion: "Temps de réflexion : pourquoi un même réflexe (comme le réflexe rotulien) peut-il être classé à la fois comme médullaire, somatique et profond ?",
+      question: "Quelle distinction permet de classer correctement le réflexe pupillaire et le réflexe palpébral par rapport au réflexe rotulien ?",
+      options: [
+        "Les réflexes pupillaire et palpébral ont leurs centres nerveux dans l'encéphale (tronc cérébral), alors que le réflexe rotulien est un réflexe médullaire.",
+        "Les réflexes pupillaire et palpébral sont des mouvements volontaires."
+      ],
+      correct: 0,
+      feedbackOk: "Parfait ! Tous les réflexes innés ne sont pas médullaires : plusieurs réflexes crâniens (pupillaire, palpébral, salivaire) ont leur centre dans l'encéphale.",
+      feedbackKo: "Consulte la fiche du réflexe pupillaire et du réflexe palpébral dans la galerie : leur centre nerveux est situé dans l'encéphale."
+    },
+    {
+      id: 5,
+      tabLabel: "6. Bilan & Évaluation",
+      durationSec: 24,
+      title: "Module 6 : Bilan scientifique, évaluation et trace écrite",
+      phase: "MODULE 6 • SYNTHÈSE GLOBALE",
+      heading: "Validation des acquis sur l'ensemble des 6 modules",
+      keyIdea: "Vérifie ta maîtrise globale des réflexes innés : expériences de la grenouille, structures de l'arc réflexe, réflexe myotatique rotulien, inhibition réciproque du muscle antagoniste et classification des réflexes innés.",
+      situation: "Tu as exploré l'ensemble des expériences et circuits neuronaux des réflexes innés.",
+      support: "Utilise le schéma récapitulatif dans la fenêtre centrale, l'onglet Questions, les défis de l'onglet Jeux et la Trace écrite en 10 points.",
+      reflexion: "Temps de réflexion : comment l'organisation anatomique de l'arc réflexe explique-t-elle à la fois la rapidité et le caractère stéréotypé d'un réflexe inné ?",
+      question: "Quelle proposition résume correctement le mécanisme complet du réflexe myotatique rotulien ?",
+      options: [
+        "Étirement du quadriceps ➔ Fuseau neuromusculaire ➔ Fibre sensitive Ia ➔ Moelle épinière (excitation du motoneurone agoniste + inhibition réciproque de l'antagoniste) ➔ Extension.",
+        "Contraction des ischio-jambiers ➔ Racine ventrale ➔ Ganglion spinal ➔ Encéphale ➔ Flexion volontaire."
+      ],
+      correct: 0,
+      feedbackOk: "Félicitations ! Tu maîtrises l'intégralité du fonctionnement anatomique et physiologique des réflexes innés.",
+      feedbackKo: "Relis la chaîne complète dans la trace écrite : étirement ➔ fuseau ➔ fibre Ia ➔ moelle épinière (excitation agoniste + inhibition antagoniste)."
+    }
+  ];
+
+  // =========================================================================
+  // 2. FICHES ANATOMIQUES & PHYSIOLOGIQUES (CLIC 3D)
+  // =========================================================================
+  const STRUCTURE_INFO = {
+    frog_skin: {
+      title: "Peau et récepteurs cutanés (Grenouille)",
+      desc: "Contient les récepteurs sensoriels (tactiles, thermiques) qui convertissent la stimulation en message nerveux sensitif acheminé vers la moelle épinière."
+    },
+    frog_brain: {
+      title: "Encéphale (Cerveau de la grenouille)",
+      desc: "Centre des mouvements spontanés volontaires et de la posture redressée. Sa destruction (décérébration) supprime les mouvements spontanés mais laisse persister les réflexes médullaires."
+    },
+    frog_spinal: {
+      title: "Moelle épinière (Centre réflexe médullaire)",
+      desc: "Située dans le canal rachidien. Elle intègre les messages sensitifs issus des pattes et commande les réflexes de flexion. Sa destruction (démédullation) abolit définitivement les réflexes médullaires."
+    },
+    frog_leg: {
+      title: "Muscles fléchisseurs du membre postérieur (Effecteur)",
+      desc: "Se contractent sous l'action des motoneurones médullaires, provoquant le repli (flexion) de la patte stimulée."
+    },
+    receptor: {
+      title: "1. Récepteur sensoriel",
+      desc: "Structure spécialisée (terminaison cutanée ou fuseau neuromusculaire) sensible à un stimulus précis ; il génère le message nerveux sensitif."
+    },
+    sensory_neuron: {
+      title: "2. Neurone sensitif (Voie afférente)",
+      desc: "Conduit les potentiels d'action depuis le récepteur sensoriel jusqu'à la substance grise de la moelle épinière en passant par la racine dorsale."
+    },
+    spinal_ganglion: {
+      title: "3. Ganglion spinal (Racine dorsale)",
+      desc: "Renflement situé sur la racine dorsale du nerf spinal ; il renferme les corps cellulaires des neurones sensitifs (neurones en T)."
+    },
+    dorsal_root: {
+      title: "4. Racine dorsale (postérieure)",
+      desc: "Voie d'entrée exclusive des fibres nerveuses sensitives dans la corne postérieure de la moelle épinière."
+    },
+    grey_matter: {
+      title: "5a. Substance grise de la moelle épinière",
+      desc: "Zone centrale en forme de papillon (H) constituée des corps cellulaires des neurones (motoneurones dans la corne antérieure, interneurones) et des synapses."
+    },
+    white_matter: {
+      title: "5b. Substance blanche de la moelle épinière",
+      desc: "Zone périphérique entourant la substance grise, formée d'axones myélinisés assurant la conduction ascendante et descendante le long de la moelle."
+    },
+    central_canal: {
+      title: "5c. Canal central (épendymaire)",
+      desc: "Fin conduit situé au centre de la commissure grise, rempli de liquide céphalorachidien."
+    },
+    interneuron: {
+      title: "6. Interneurone (Neurone d'association)",
+      desc: "Neurone entièrement situé dans la substance grise médullaire, reliant un neurone sensitif à un motoneurone (excitateur ou inhibiteur selon le circuit)."
+    },
+    motor_neuron: {
+      title: "7. Neurone moteur (Motoneurone α)",
+      desc: "Son corps cellulaire est localisé dans la corne antérieure de la substance grise ; son axone emprunte la racine ventrale puis le nerf moteur jusqu'au muscle."
+    },
+    ventral_root: {
+      title: "8. Racine ventrale (antérieure)",
+      desc: "Voie de sortie exclusive des axones des neurones moteurs quittant la moelle épinière."
+    },
+    motor_nerve: {
+      title: "9 & 10. Nerf spinal / moteur et Muscle effecteur",
+      desc: "Le nerf mixte conduit le message moteur jusqu'aux fibres musculaires (organe effecteur), déclenchant leur contraction."
+    },
+    spindle: {
+      title: "Fuseau neuromusculaire (Récepteur d'étirement)",
+      desc: "Mécanorécepteur encapsulé situé parallèlement aux fibres du quadriceps. L'étirement du muscle déforme ses terminaisons et déclenche des potentiels d'action sur la fibre Ia."
+    },
+    quadriceps: {
+      title: "Muscle quadriceps (Muscle agoniste extenseur)",
+      desc: "Muscle antérieur de la cuisse dont la contraction entraîne l'extension de la jambe."
+    },
+    hamstrings: {
+      title: "Muscles ischio-jambiers (Muscles antagonistes fléchisseurs)",
+      desc: "Muscles postérieurs de la cuisse. Lors du réflexe rotulien, leur motoneurone est inhibé par un interneurone inhibiteur afin de permettre leur relâchement."
+    }
+  };
+
+  // =========================================================================
+  // 3. GALERIE DES RÉFLEXES INNÉS (MODULE 5)
+  // =========================================================================
+  const REFLEX_GALLERY = [
+    {
+      id: "rotulien",
+      name: "Réflexe rotulien",
+      stimulus: "Percussion du tendon rotulien (étirement du quadriceps)",
+      receptor: "Fuseaux neuromusculaires du quadriceps",
+      center: "Moelle épinière (lombaire)",
+      pathway: "Fibre sensitive Ia (racine dorsale) ➔ Synapse directe + interneurone inhibiteur ➔ Motoneurones (racine ventrale)",
+      effector: "Quadriceps (contraction) & Ischio-jambiers (relâchement)",
+      response: "Extension brusque de la jambe",
+      catCenter: "medullaire",
+      catEffector: "somatique",
+      catReceptor: "profond"
+    },
+    {
+      id: "achilleen",
+      name: "Réflexe achilléen",
+      stimulus: "Percussion du tendon d'Achille (étirement du triceps sural)",
+      receptor: "Fuseaux neuromusculaires du mollet",
+      center: "Moelle épinière (sacrée)",
+      pathway: "Fibre sensitive Ia ➔ Moelle épinière ➔ Motoneurone du triceps sural",
+      effector: "Muscle triceps sural (mollet)",
+      response: "Extension plantaire du pied",
+      catCenter: "medullaire",
+      catEffector: "somatique",
+      catReceptor: "profond"
+    },
+    {
+      id: "retrait",
+      name: "Réflexe de retrait (flexion)",
+      stimulus: "Stimulation cutanée nociceptive ou thermique intense",
+      receptor: "Nocicepteurs et thermorécepteurs cutanés",
+      center: "Moelle épinière (polysynaptique)",
+      pathway: "Fibres sensitives ➔ Interneurones médullaires ➔ Motoneurones fléchisseurs",
+      effector: "Muscles fléchisseurs du membre stimulé",
+      response: "Retrait rapide du membre loin du stimulus",
+      catCenter: "medullaire",
+      catEffector: "somatique",
+      catReceptor: "superficiel"
+    },
+    {
+      id: "palpebral",
+      name: "Réflexe palpébral (clignement)",
+      stimulus: "Contact léger sur la cornée, souffle d'air ou approche brusque",
+      receptor: "Récepteurs cornéens / conjonctivaux",
+      center: "Encéphale (tronc cérébral — protubérance)",
+      pathway: "Nerf trijumeau (V, sensitif) ➔ Tronc cérébral ➔ Nerf facial (VII, moteur)",
+      effector: "Muscle orbiculaire des paupières",
+      response: "Fermeture immédiate des paupières",
+      catCenter: "encephalique",
+      catEffector: "somatique",
+      catReceptor: "superficiel"
+    },
+    {
+      id: "pupillaire",
+      name: "Réflexe pupillaire (photomoteur)",
+      stimulus: "Variation brusque de l'intensité lumineuse reçue par l'œil",
+      receptor: "Photorécepteurs de la rétine",
+      center: "Encéphale (mésencéphale)",
+      pathway: "Nerf optique (II) ➔ Mésencéphale ➔ Nerf oculomoteur (III, fibres végétatives)",
+      effector: "Muscles lisses de l'iris (sphincter pupillaire)",
+      response: "Rétrécissement de la pupille (myosis) à la lumière vive",
+      catCenter: "encephalique",
+      catEffector: "vegetatif",
+      catReceptor: "superficiel"
+    },
+    {
+      id: "salivaire",
+      name: "Réflexe salivaire inné (gustatif)",
+      stimulus: "Contact d'un aliment ou d'une substance acide sur la langue",
+      receptor: "Bourgeons du goût (récepteurs gustatifs)",
+      center: "Encéphale (bulbe rachidien)",
+      pathway: "Nerfs gustatifs ➔ Noyaux salivaires bulbaires ➔ Nerfs sécrétoires",
+      effector: "Glandes salivaires",
+      response: "Sécrétion immédiate de salive",
+      catCenter: "encephalique",
+      catEffector: "vegetatif",
+      catReceptor: "superficiel"
+    }
+  ];
+
+  // =========================================================================
+  // 4. ÉTAT GLOBAL DE L'APPLICATION
+  // =========================================================================
+  const state = {
+    currentScene: 0,
+    activeTab: "learn",
+    activityAnswers: {},
+    autoPlay: false,
+    sceneElapsed: 0,
+    soundEnabled: true,
+    showLabels: true,
+
+    // Contrôles animation (Pause, Vitesse 0.35x / 1x / 1.8x)
+    simPaused: false,
+    simSpeedIdx: 1, // 0 -> 0.35, 1 -> 1.0, 2 -> 1.8
+    simSpeeds: [0.35, 1.0, 1.8],
+
+    // Caméra orbitale & panoramique
+    camYaw: -0.45,
+    camPitch: 0.35,
+    camDist: 6.4,
+    targetCamYaw: -0.45,
+    targetCamPitch: 0.35,
+    targetCamDist: 6.4,
+    panOffset: new THREE.Vector3(0, 0.2, 0),
+    targetPanOffset: new THREE.Vector3(0, 0.2, 0),
+    panMode: false,
+    isDragging: false,
+    isRightDrag: false,
+    prevX: 0,
+    prevY: 0,
+    downX: 0,
+    downY: 0,
+    activeViewPreset: "threequarter",
+    selectedStructure: null,
+
+    // Module 1 : Grenouille
+    frogPrep: "intact", // "intact" | "decerebrate" | "pithed"
+    frogStimulus: "patte", // "tactile" | "patte" | "thermique"
+    frogAnimActive: false,
+    frogPhase: 0,
+    frogTableRevealed: false,
+
+    // Module 2 : Arc réflexe
+    arcCircuitType: "polysynaptic", // "monosynaptic" | "polysynaptic"
+    arcAnimActive: false,
+    arcPhase: 0,
+    arcOrderItems: [
+      { id: 4, text: "4. Racine dorsale & Ganglion spinal" },
+      { id: 1, text: "1. Récepteur sensoriel" },
+      { id: 7, text: "7. Muscle effecteur (Réponse)" },
+      { id: 5, text: "5. Substance grise de la moelle épinière" },
+      { id: 2, text: "2. Neurone sensitif" },
+      { id: 6, text: "6. Neurone moteur & Racine ventrale" },
+      { id: 3, text: "3. Nerf spinal (voie afférente)" }
+    ],
+    arcOrderChecked: false,
+
+    // Module 3 : Réflexe rotulien & myotatique
+    patellarAnimActive: false,
+    patellarPhase: 0,
+
+    // Module 4 : Inhibition réciproque (agoniste + antagoniste)
+    recipAnimActive: false,
+    recipPhase: 0,
+    showExcitatoryCircuit: true,
+    showInhibitoryCircuit: true,
+
+    // Module 5 : Galerie & Classification
+    galleryIdx: 0,
+    classCriterion: "center", // "center" | "effector" | "receptor"
+    classAnswers: {},
+    classChecked: false,
+
+    // Zoom schéma bilan
+    svgZoom: 1.0,
+
+    // Mélanges QCM
+    shuffledSceneOrders: {},
+    shuffledActivityOrders: {},
+    quizAnswers: {},
+    quizCorrect: {}
+  };
+
+  function getShuffledOrder(cacheObj, key, len) {
+    if (!cacheObj[key] || cacheObj[key].length !== len) {
+      const order = Array.from({ length: len }, (_, i) => i);
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      cacheObj[key] = order;
+    }
+    return cacheObj[key];
+  }
+
+  // =========================================================================
+  // 5. AUDIO & PLEIN ÉCRAN
+  // =========================================================================
+  let audioCtx = null;
+
+  function playTone(freq, dur = 0.1, type = "sine", vol = 0.04) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
+
+  function playClick() { playTone(460, 0.05, "triangle", 0.035); }
+  function playSuccess() {
+    playTone(523.25, 0.11, "triangle", 0.06);
+    setTimeout(() => playTone(659.25, 0.14, "triangle", 0.06), 90);
+  }
+  function playError() { playTone(210, 0.16, "sawtooth", 0.045); }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  function isFullScreenActive() {
+    return Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.documentElement.classList.contains("is-fullscreen")
+    );
+  }
+
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active);
+    document.body.classList.toggle("is-fullscreen", active);
+    const btn = document.getElementById("btn-fullscreen");
+    if (btn) {
+      btn.textContent = active ? "🗗" : "⛶";
+      btn.classList.toggle("active", active);
+    }
+    setTimeout(handleResize, 60);
+  }
+
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(root);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.add("is-fullscreen");
+              document.body.classList.add("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.add("is-fullscreen");
+      document.body.classList.add("is-fullscreen");
+      syncFullScreenUI();
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          const p = exit.call(document);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.remove("is-fullscreen");
+              document.body.classList.remove("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+      syncFullScreenUI();
+    }
+  }
+
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+  document.addEventListener("webkitfullscreenchange", syncFullScreenUI);
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2200);
+  }
+
+  // =========================================================================
+  // 6. INITIALISATION THREE.JS & MODÈLES 3D DES MODULES 1, 2, 3 ET 4
+  // =========================================================================
+  let scene3D, camera3D, renderer3D, raycaster, pointerNDC;
+  let interactiveMeshes = [];
+
+  // Module 1 : Grenouille 3D
+  let frogWorldGroup, frogBodyGroup, frogBrainMesh, frogSpinalMesh, frogRightThighPivot, frogRightCalfPivot, frogStimProbe, frogPulseDot;
+
+  // Module 2 : Arc réflexe & Coupe transversale de la moelle épinière
+  let arcWorldGroup, arcInterneuronGroup, arcPulseSphere, arcMuscleMesh;
+
+  // Module 3 : Réflexe rotulien & myotatique
+  let patellarWorldGroup, patLegPivot, patHammerPivot, patQuadricepsMesh, patSpindleMesh, patPulseDot;
+
+  // Module 4 : Inhibition réciproque (agoniste + antagoniste)
+  let recipWorldGroup, recipLegPivot, recipQuadMesh, recipHamMesh, recipExcitPulse, recipInhibInterneuron, recipInhibPulse;
+
+  function registerInteractive(mesh, key) {
+    mesh.userData.structureKey = key;
+    interactiveMeshes.push(mesh);
+  }
+
+  function init3DScene() {
+    const host = document.getElementById("webgl-canvas-host");
+    const w = host.clientWidth || 360;
+    const h = host.clientHeight || 385;
+
+    scene3D = new THREE.Scene();
+    camera3D = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
+    camera3D.position.set(-2.8, 2.2, 5.4);
+
+    renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer3D.setSize(w, h);
+    renderer3D.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer3D.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer3D.toneMappingExposure = 1.15;
+    host.appendChild(renderer3D.domElement);
+
+    raycaster = new THREE.Raycaster();
+    pointerNDC = new THREE.Vector2();
+
+    scene3D.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.45));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.85);
+    keyLight.position.set(5, 8, 6);
+    scene3D.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.9);
+    fillLight.position.set(-6, -3, -5);
+    scene3D.add(fillLight);
+
+    buildModule1FrogModel();
+    buildModule2ReflexArcModel();
+    buildModule3PatellarModel();
+    buildModule4ReciprocalModel();
+
+    setupPointerControls(host);
+    window.addEventListener("resize", handleResize);
+  }
+
+  // --- MODULE 1 : MODÈLE 3D DE LA GRENOUILLE ---
+  function createFrogSkinTexture() {
+    const c = document.createElement("canvas");
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext("2d");
+
+    // Dégradé naturel vert olive à vert mousse avec flancs dorés
+    const grad = ctx.createLinearGradient(0, 0, 512, 0);
+    grad.addColorStop(0, "#789236");
+    grad.addColorStop(0.25, "#4d8b31");
+    grad.addColorStop(0.5, "#3a6b24");
+    grad.addColorStop(0.75, "#4d8b31");
+    grad.addColorStop(1, "#789236");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Ligne vertébrale dorsale claire caractéristique (Pelophylax)
+    ctx.fillStyle = "rgba(217, 249, 157, 0.45)";
+    ctx.fillRect(249, 0, 14, 512);
+
+    // Taches sombres organiques de camouflage avec liseré clair
+    const spots = [
+      [110, 90, 26, 18], [165, 160, 32, 22], [95, 250, 28, 20], [155, 340, 34, 24], [120, 430, 25, 18],
+      [395, 85, 28, 19], [345, 175, 30, 21], [410, 265, 26, 19], [355, 355, 33, 22], [385, 440, 24, 17],
+      [205, 115, 18, 14], [305, 125, 19, 14], [195, 280, 21, 15], [315, 295, 20, 15], [210, 405, 17, 13],
+      [140, 215, 22, 16], [372, 220, 23, 16]
+    ];
+    spots.forEach(([x, y, rx, ry], idx) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate((idx % 5) * 0.35);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(20, 38, 14, 0.58)";
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "rgba(190, 242, 100, 0.42)";
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Micro-granulation cutanée humide (verrucosités dorsales)
+    for (let i = 0; i < 850; i++) {
+      const gx = (i * 73) % 512;
+      const gy = (i * 137) % 512;
+      ctx.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.10)";
+      ctx.beginPath();
+      ctx.arc(gx, gy, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  function createFrogBumpTexture() {
+    const c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#808080";
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 420; i++) {
+      const x = (i * 53) % 256;
+      const y = (i * 97) % 256;
+      const r = 1.5 + (i % 3);
+      ctx.fillStyle = i % 3 === 0 ? "#b8b8b8" : "#585858";
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  function createSculptedFrogBodyGeometry() {
+    const geom = new THREE.SphereGeometry(1, 52, 40);
+    const pos = geom.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      let x = pos.getX(i);
+      let y = pos.getY(i);
+      let z = pos.getZ(i);
+
+      // Allongement antéro-postérieur (Z: +1 = museau, -1 = urostyle/arrière)
+      const zNorm = z;
+      let widthFactor = 0.88;
+      let heightFactor = 0.56;
+
+      if (zNorm > 0.28) {
+        // Tête triangulaire large aux commissures et effilée vers le museau
+        const t = (zNorm - 0.28) / 0.72;
+        widthFactor *= (1 - 0.46 * Math.pow(t, 1.55));
+        heightFactor *= (1 - 0.34 * t);
+      } else if (zNorm < -0.22) {
+        // Bassin légèrement resserré vers l'urostyle
+        const t = (-zNorm - 0.22) / 0.78;
+        widthFactor *= (1 - 0.34 * t * t);
+        heightFactor *= (1 - 0.20 * t);
+      } else {
+        // Élargissement abdominal naturel au milieu du tronc
+        widthFactor *= 1.12;
+      }
+
+      // Bosse sacrée caractéristique sur le dos vers z = -0.32 et légère constriction cervicale vers z = 0.35
+      if (y > 0) {
+        const sacralBump = Math.exp(-Math.pow((zNorm + 0.32) / 0.34, 2)) * 0.16;
+        const neckDip = Math.exp(-Math.pow((zNorm - 0.36) / 0.18, 2)) * 0.05;
+        const dorsalGroove = Math.exp(-Math.pow(x / 0.15, 2)) * 0.045;
+        y = y * heightFactor + sacralBump - neckDip - dorsalGroove;
+      } else {
+        // Ventre souple avec léger renflement abdominal
+        const bellyBulge = Math.exp(-Math.pow((zNorm + 0.05) / 0.45, 2)) * 0.06;
+        y = y * (heightFactor * 0.54) - bellyBulge;
+      }
+
+      x *= widthFactor;
+      z *= 1.68;
+      pos.setXYZ(i, x, y, z);
+    }
+    geom.computeVertexNormals();
+    return geom;
+  }
+
+  function buildOrganicLimbSegment(rTop, rBot, length, mat) {
+    const geom = new THREE.CylinderGeometry(rTop, rBot, length, 24, 10);
+    const pos = geom.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      let x = pos.getX(i);
+      let y = pos.getY(i);
+      let z = pos.getZ(i);
+      const t = (y + length * 0.5) / length; // 0 à 1
+      // Galbe musculaire anatomique (gastrocnémien / quadriceps)
+      const muscleBulge = 1 + 0.30 * Math.sin(Math.pow(t, 0.85) * Math.PI);
+      x *= muscleBulge;
+      z *= muscleBulge * 0.86;
+      pos.setXYZ(i, x, y, z);
+    }
+    geom.computeVertexNormals();
+    return new THREE.Mesh(geom, mat);
+  }
+
+  function buildWebbedFootGroup(mat, isRightSide) {
+    const footGroup = new THREE.Group();
+    const s = isRightSide ? 1 : -1;
+    // Palmure triangulaire fine et translucide entre les orteils
+    const webShape = new THREE.Shape();
+    webShape.moveTo(0, 0);
+    webShape.lineTo(s * -0.24, -0.48);
+    webShape.lineTo(s * 0.02, -0.56);
+    webShape.lineTo(s * 0.25, -0.46);
+    webShape.closePath();
+
+    const webGeom = new THREE.ExtrudeGeometry(webShape, { depth: 0.012, bevelEnabled: false });
+    const webMat = new THREE.MeshPhysicalMaterial({
+      color: 0xa3e635, transparent: true, opacity: 0.62, roughness: 0.3
+    });
+    const webMesh = new THREE.Mesh(webGeom, webMat);
+    webMesh.rotation.x = Math.PI / 2;
+    footGroup.add(webMesh);
+
+    // 4 longs doigts articulés rayonnants avec pelotes terminales
+    [-0.36, -0.12, 0.12, 0.34].forEach((angle, idx) => {
+      const toeLen = idx === 1 || idx === 2 ? 0.54 : 0.44;
+      const toe = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.013, toeLen, 10), mat);
+      toe.rotation.x = Math.PI / 2;
+      toe.rotation.z = angle;
+      const tx = Math.sin(angle) * toeLen * 0.48;
+      const tz = -Math.cos(angle) * toeLen * 0.48;
+      toe.position.set(tx, 0.01, tz);
+      footGroup.add(toe);
+
+      const pad = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), mat);
+      pad.scale.set(1.1, 0.7, 1.2);
+      pad.position.set(Math.sin(angle) * toeLen * 0.96, 0.01, -Math.cos(angle) * toeLen * 0.96);
+      footGroup.add(pad);
+    });
+
+    return footGroup;
+  }
+
+  function buildModule1FrogModel() {
+    frogWorldGroup = new THREE.Group();
+    scene3D.add(frogWorldGroup);
+
+    const skinTex = createFrogSkinTexture();
+    const skinBump = createFrogBumpTexture();
+    const dorsalSkin = new THREE.MeshPhysicalMaterial({
+      map: skinTex,
+      bumpMap: skinBump,
+      bumpScale: 0.014,
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.76,
+      roughness: 0.32,
+      clearcoat: 0.62,
+      clearcoatRoughness: 0.18
+    });
+    const limbSkin = new THREE.MeshPhysicalMaterial({
+      map: skinTex,
+      bumpMap: skinBump,
+      bumpScale: 0.012,
+      color: 0xd9f99d,
+      roughness: 0.34,
+      clearcoat: 0.52
+    });
+    const bellyMat = new THREE.MeshPhysicalMaterial({ color: 0xfefce8, roughness: 0.48, clearcoat: 0.25 });
+    const eyeGold = new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, roughness: 0.12, clearcoat: 0.95 });
+    const tympanMat = new THREE.MeshPhysicalMaterial({ color: 0x365314, roughness: 0.42 });
+
+    // Plateau d'observation de laboratoire
+    const supportTray = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.75, 2.85, 0.12, 40),
+      new THREE.MeshPhysicalMaterial({ color: 0xe2e8f0, roughness: 0.55 })
+    );
+    supportTray.position.y = -0.26;
+    frogWorldGroup.add(supportTray);
+
+    frogBodyGroup = new THREE.Group();
+
+    // Corps sculpté anatomique (tête + tronc fusionnés organiquement)
+    const bodyMesh = new THREE.Mesh(createSculptedFrogBodyGeometry(), dorsalSkin);
+    bodyMesh.position.set(0, 0.24, 0.12);
+    registerInteractive(bodyMesh, "frog_skin");
+    frogBodyGroup.add(bodyMesh);
+
+    // Mâchoire inférieure & gorge (sac vocal souple)
+    const lowerJaw = new THREE.Mesh(new THREE.SphereGeometry(0.56, 24, 18), bellyMat);
+    lowerJaw.scale.set(0.84, 0.24, 1.15);
+    lowerJaw.position.set(0, 0.11, 1.02);
+    frogBodyGroup.add(lowerJaw);
+
+    // Fente buccale arquée réaliste
+    const mouthCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.56, 0.18, 0.72),
+      new THREE.Vector3(-0.34, 0.20, 1.48),
+      new THREE.Vector3(0, 0.21, 1.78),
+      new THREE.Vector3(0.34, 0.20, 1.48),
+      new THREE.Vector3(0.56, 0.18, 0.72)
+    ]);
+    const mouthLine = new THREE.Mesh(
+      new THREE.TubeGeometry(mouthCurve, 28, 0.012, 8, false),
+      new THREE.MeshBasicMaterial({ color: 0x1a2e05 })
+    );
+    frogBodyGroup.add(mouthLine);
+
+    // Face ventrale claire
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.76, 26, 20), bellyMat);
+    belly.scale.set(0.86, 0.24, 1.45);
+    belly.position.set(0, 0.04, 0.05);
+    frogBodyGroup.add(belly);
+
+    // Plis dorso-latéraux caractéristiques
+    [-0.44, 0.44].forEach(sideX => {
+      const foldCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(sideX * 0.85, 0.38, 0.82),
+        new THREE.Vector3(sideX * 1.12, 0.44, 0.10),
+        new THREE.Vector3(sideX * 0.92, 0.38, -0.78)
+      ]);
+      const fold = new THREE.Mesh(
+        new THREE.TubeGeometry(foldCurve, 20, 0.026, 8, false),
+        new THREE.MeshPhysicalMaterial({ color: 0xbef264, roughness: 0.38 })
+      );
+      frogBodyGroup.add(fold);
+    });
+
+    // Yeux globuleux dorsaux avec arcade sourcilière, pupille horizontale et tympans
+    [-0.38, 0.38].forEach(ex => {
+      const brow = new THREE.Mesh(new THREE.SphereGeometry(0.20, 18, 14), limbSkin);
+      brow.scale.set(0.95, 0.72, 1.15);
+      brow.position.set(ex, 0.48, 1.05);
+      frogBodyGroup.add(brow);
+
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 16), eyeGold);
+      eye.position.set(ex * 1.04, 0.51, 1.09);
+      frogBodyGroup.add(eye);
+
+      // Pupille horizontale ovale d'amphibien
+      const pupil = new THREE.Mesh(
+        new THREE.SphereGeometry(0.088, 14, 12),
+        new THREE.MeshBasicMaterial({ color: 0x090d16 })
+      );
+      pupil.scale.set(0.68, 0.58, 1.32);
+      pupil.position.set(ex * 1.19, 0.52, 1.13);
+      frogBodyGroup.add(pupil);
+
+      // Tympan circulaire bordé d'un anneau derrière chaque œil
+      const tympan = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.02, 20), tympanMat);
+      tympan.rotation.z = Math.PI / 2;
+      tympan.position.set(ex * 1.38, 0.34, 0.78);
+      frogBodyGroup.add(tympan);
+
+      // Narine antérieure
+      const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 8), tympanMat);
+      nostril.position.set(ex * 0.38, 0.34, 1.65);
+      frogBodyGroup.add(nostril);
+    });
+
+    // Axe cérébro-spinal interne bien visible par transparence (Encéphale + Moelle épinière)
+    frogBrainMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.22, 20, 16),
+      new THREE.MeshPhysicalMaterial({ color: 0xf43f5e, emissive: 0xbe185d, emissiveIntensity: 0.42 })
+    );
+    frogBrainMesh.scale.set(0.82, 0.52, 1.38);
+    frogBrainMesh.position.set(0, 0.35, 0.96);
+    registerInteractive(frogBrainMesh, "frog_brain");
+    frogBodyGroup.add(frogBrainMesh);
+
+    frogSpinalMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.075, 0.055, 1.85, 16),
+      new THREE.MeshPhysicalMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.48 })
+    );
+    frogSpinalMesh.rotation.x = Math.PI / 2;
+    frogSpinalMesh.position.set(0, 0.34, -0.22);
+    registerInteractive(frogSpinalMesh, "frog_spinal");
+    frogBodyGroup.add(frogSpinalMesh);
+
+    // Membres antérieurs articulés (bras + avant-bras + 4 doigts)
+    [-1, 1].forEach(side => {
+      const armGroup = new THREE.Group();
+      armGroup.position.set(side * 0.66, 0.14, 0.58);
+
+      const upperArm = buildOrganicLimbSegment(0.11, 0.09, 0.52, limbSkin);
+      upperArm.rotation.set(0.35, 0, side * -0.58);
+      upperArm.position.set(side * 0.18, -0.10, -0.06);
+      armGroup.add(upperArm);
+
+      const foreArm = buildOrganicLimbSegment(0.095, 0.075, 0.54, limbSkin);
+      foreArm.rotation.set(-0.42, 0, side * 0.22);
+      foreArm.position.set(side * 0.26, -0.24, 0.18);
+      armGroup.add(foreArm);
+
+      // 4 petits doigts antérieurs tournés vers l'intérieur
+      [-0.35, -0.1, 0.15, 0.38].forEach(ang => {
+        const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.012, 0.22, 8), limbSkin);
+        finger.rotation.x = Math.PI / 2;
+        finger.rotation.z = ang + side * 0.35;
+        finger.position.set(side * 0.22 + Math.sin(ang) * 0.08, -0.32, 0.42);
+        armGroup.add(finger);
+      });
+
+      frogBodyGroup.add(armGroup);
+    });
+
+    // Membre postérieur gauche replié naturellement en Z (cuisse, jambe, tarse, pied palmé)
+    const leftLegGroup = new THREE.Group();
+    leftLegGroup.position.set(-0.48, 0.12, -1.05);
+
+    const lThigh = buildOrganicLimbSegment(0.21, 0.15, 1.08, limbSkin);
+    lThigh.rotation.set(Math.PI / 2 - 0.12, 0, -0.72);
+    lThigh.position.set(-0.38, -0.02, -0.34);
+    leftLegGroup.add(lThigh);
+
+    const lCalf = buildOrganicLimbSegment(0.16, 0.10, 1.12, limbSkin);
+    lCalf.rotation.set(Math.PI / 2 + 0.08, 0, 0.68);
+    lCalf.position.set(-0.42, -0.08, -0.96);
+    leftLegGroup.add(lCalf);
+
+    const lTarsus = buildOrganicLimbSegment(0.09, 0.07, 0.56, limbSkin);
+    lTarsus.rotation.set(Math.PI / 2, 0, -0.25);
+    lTarsus.position.set(-0.18, -0.14, -1.48);
+    leftLegGroup.add(lTarsus);
+
+    const lFoot = buildWebbedFootGroup(limbSkin, false);
+    lFoot.position.set(-0.24, -0.17, -1.72);
+    leftLegGroup.add(lFoot);
+    frogBodyGroup.add(leftLegGroup);
+
+    // Membre postérieur droit articulé en Z (répondant aux stimulations réflexes)
+    frogRightThighPivot = new THREE.Group();
+    frogRightThighPivot.position.set(0.48, 0.12, -1.05);
+
+    const rightThigh = buildOrganicLimbSegment(0.21, 0.15, 1.08, limbSkin);
+    rightThigh.rotation.set(Math.PI / 2 - 0.12, 0, 0.72);
+    rightThigh.position.set(0.38, -0.02, -0.34);
+    registerInteractive(rightThigh, "frog_leg");
+    frogRightThighPivot.add(rightThigh);
+
+    frogRightCalfPivot = new THREE.Group();
+    frogRightCalfPivot.position.set(0.72, -0.05, -0.66);
+
+    const rightCalf = buildOrganicLimbSegment(0.16, 0.10, 1.12, limbSkin);
+    rightCalf.rotation.set(Math.PI / 2 + 0.08, 0, -0.68);
+    rightCalf.position.set(-0.30, -0.04, -0.32);
+    registerInteractive(rightCalf, "frog_leg");
+    frogRightCalfPivot.add(rightCalf);
+
+    const rightTarsus = buildOrganicLimbSegment(0.09, 0.07, 0.56, limbSkin);
+    rightTarsus.rotation.set(Math.PI / 2, 0, 0.25);
+    rightTarsus.position.set(-0.54, -0.09, -0.82);
+    registerInteractive(rightTarsus, "frog_leg");
+    frogRightCalfPivot.add(rightTarsus);
+
+    const webbedFoot = buildWebbedFootGroup(limbSkin, true);
+    webbedFoot.position.set(-0.48, -0.12, -1.06);
+    registerInteractive(webbedFoot, "frog_skin");
+    frogRightCalfPivot.add(webbedFoot);
+
+    frogRightThighPivot.add(frogRightCalfPivot);
+    frogBodyGroup.add(frogRightThighPivot);
+
+    frogWorldGroup.add(frogBodyGroup);
+
+    // Dispositif de stimulation virtuelle & sphère d'influx nerveux
+    frogStimProbe = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.035, 0.035, 0.85, 12),
+      new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.6 })
+    );
+    frogStimProbe.rotation.x = 0.65;
+    frogStimProbe.position.set(0.28, 0.35, -2.55);
+    frogStimProbe.visible = false;
+    frogWorldGroup.add(frogStimProbe);
+
+    frogPulseDot = new THREE.Mesh(
+      new THREE.SphereGeometry(0.095, 14, 12),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+    );
+    frogPulseDot.visible = false;
+    frogWorldGroup.add(frogPulseDot);
+  }
+
+  // --- MODULE 2 : ARC RÉFLEXE & COUPE TRANSVERSALE DE LA MOELLE ÉPINIÈRE ---
+  function buildModule2ReflexArcModel() {
+    arcWorldGroup = new THREE.Group();
+    arcWorldGroup.visible = false;
+    scene3D.add(arcWorldGroup);
+
+    // Coupe transversale 3D de la moelle épinière (substance blanche + papillon de substance grise)
+    const whiteShape = new THREE.Shape();
+    whiteShape.absellipse(0, 0, 1.35, 1.02, 0, Math.PI * 2, false, 0);
+    const whiteExtrude = new THREE.ExtrudeGeometry(whiteShape, { depth: 0.42, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04 });
+    const whiteMat = new THREE.MeshPhysicalMaterial({ color: 0xf8fafc, roughness: 0.35, clearcoat: 0.2 });
+    const whiteMesh = new THREE.Mesh(whiteExtrude, whiteMat);
+    whiteMesh.position.set(0.35, 0.35, -0.21);
+    registerInteractive(whiteMesh, "white_matter");
+    arcWorldGroup.add(whiteMesh);
+
+    // Substance grise en H (cornes dorsales fines, cornes ventrales larges)
+    const greyShape = new THREE.Shape();
+    greyShape.moveTo(-0.62, 0.58);
+    greyShape.quadraticCurveTo(-0.22, 0.24, 0, 0.24);
+    greyShape.quadraticCurveTo(0.22, 0.24, 0.62, 0.58);
+    greyShape.quadraticCurveTo(0.42, 0.05, 0.72, -0.52);
+    greyShape.quadraticCurveTo(0.28, -0.25, 0, -0.25);
+    greyShape.quadraticCurveTo(-0.28, -0.25, -0.72, -0.52);
+    greyShape.quadraticCurveTo(-0.42, 0.05, -0.62, 0.58);
+
+    const greyExtrude = new THREE.ExtrudeGeometry(greyShape, { depth: 0.46, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02 });
+    const greyMat = new THREE.MeshPhysicalMaterial({ color: 0x94a3b8, roughness: 0.45 });
+    const greyMesh = new THREE.Mesh(greyExtrude, greyMat);
+    greyMesh.position.set(0.35, 0.35, -0.23);
+    registerInteractive(greyMesh, "grey_matter");
+    arcWorldGroup.add(greyMesh);
+
+    // Canal central
+    const canal = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.055, 0.055, 0.52, 14),
+      new THREE.MeshBasicMaterial({ color: 0x0284c7 })
+    );
+    canal.rotation.x = Math.PI / 2;
+    canal.position.set(0.35, 0.35, 0);
+    registerInteractive(canal, "central_canal");
+    arcWorldGroup.add(canal);
+
+    // Racine dorsale + Ganglion spinal + Neurone sensitif (Jaune/Ambre)
+    const sensMat = new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.35 });
+    const dorsalCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-2.45, 0.95, 0),
+      new THREE.Vector3(-1.35, 1.05, 0),
+      new THREE.Vector3(-0.62, 0.95, 0),
+      new THREE.Vector3(-0.18, 0.78, 0)
+    ]);
+    const dorsalTube = new THREE.Mesh(new THREE.TubeGeometry(dorsalCurve, 32, 0.055, 12, false), sensMat);
+    registerInteractive(dorsalTube, "dorsal_root");
+    arcWorldGroup.add(dorsalTube);
+
+    const ganglion = new THREE.Mesh(new THREE.SphereGeometry(0.18, 20, 16), sensMat);
+    ganglion.scale.set(1.35, 0.85, 0.85);
+    ganglion.position.set(-1.35, 1.05, 0);
+    registerInteractive(ganglion, "spinal_ganglion");
+    arcWorldGroup.add(ganglion);
+
+    // Récepteur sensoriel cutané/musculaire
+    const receptorBox = new THREE.Mesh(
+      new THREE.BoxGeometry(0.45, 0.38, 0.38),
+      new THREE.MeshPhysicalMaterial({ color: 0xea580c, roughness: 0.3 })
+    );
+    receptorBox.position.set(-2.65, 0.95, 0);
+    registerInteractive(receptorBox, "receptor");
+    arcWorldGroup.add(receptorBox);
+
+    // Interneurone dans la substance grise (optionnel selon circuit)
+    arcInterneuronGroup = new THREE.Group();
+    const interCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.18, 0.78, 0.06),
+      new THREE.Vector3(-0.12, 0.36, 0.06),
+      new THREE.Vector3(-0.22, -0.05, 0.06)
+    ]);
+    const interTube = new THREE.Mesh(
+      new THREE.TubeGeometry(interCurve, 16, 0.042, 10, false),
+      new THREE.MeshPhysicalMaterial({ color: 0x7e22ce, emissive: 0x6b21a8, emissiveIntensity: 0.45 })
+    );
+    registerInteractive(interTube, "interneuron");
+    arcInterneuronGroup.add(interTube);
+    arcWorldGroup.add(arcInterneuronGroup);
+
+    // Neurone moteur + Racine ventrale + Nerf moteur (Vert)
+    const motorMat = new THREE.MeshPhysicalMaterial({ color: 0x16a34a, emissive: 0x15803d, emissiveIntensity: 0.35 });
+    const motorSoma = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 14), motorMat);
+    motorSoma.position.set(-0.22, -0.05, 0);
+    registerInteractive(motorSoma, "motor_neuron");
+    arcWorldGroup.add(motorSoma);
+
+    const ventralCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.22, -0.05, 0),
+      new THREE.Vector3(-0.72, -0.35, 0),
+      new THREE.Vector3(-1.45, -0.45, 0),
+      new THREE.Vector3(-2.45, -0.45, 0)
+    ]);
+    const ventralTube = new THREE.Mesh(new THREE.TubeGeometry(ventralCurve, 32, 0.055, 12, false), motorMat);
+    registerInteractive(ventralTube, "ventral_root");
+    arcWorldGroup.add(ventralTube);
+
+    // Muscle effecteur
+    arcMuscleMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.45, 22, 18),
+      new THREE.MeshPhysicalMaterial({ color: 0xdc2626, roughness: 0.38 })
+    );
+    arcMuscleMesh.scale.set(1.45, 0.58, 0.65);
+    arcMuscleMesh.position.set(-2.75, -0.45, 0);
+    registerInteractive(arcMuscleMesh, "motor_nerve");
+    arcWorldGroup.add(arcMuscleMesh);
+
+    // Sphère animée représentant le potentiel d'action
+    arcPulseSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.12, 16, 14),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+    );
+    arcPulseSphere.visible = false;
+    arcWorldGroup.add(arcPulseSphere);
+  }
+
+  // --- MODULE 3 : RÉFLEXE ROTULIEN & RÉFLEXE MYOTATIQUE ---
+  function createStriatedMuscleTexture() {
+    const c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext("2d");
+
+    const grad = ctx.createLinearGradient(0, 0, 256, 0);
+    grad.addColorStop(0, "#f8fafc");
+    grad.addColorStop(0.14, "#dc2626");
+    grad.addColorStop(0.5, "#b91c1c");
+    grad.addColorStop(0.86, "#dc2626");
+    grad.addColorStop(1, "#f8fafc");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Faisceaux longitudinaux de fibres musculaires striées
+    for (let y = 0; y < 256; y += 4) {
+      ctx.strokeStyle = y % 8 === 0 ? "rgba(254, 202, 202, 0.34)" : "rgba(69, 10, 10, 0.28)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      for (let x = 0; x <= 256; x += 32) {
+        ctx.lineTo(x, y + Math.sin(x * 0.04 + y * 0.1) * 1.4);
+      }
+      ctx.stroke();
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  function createMuscleBellyGeometry(length, rY, rZ, archY = 0.06) {
+    const geom = new THREE.SphereGeometry(1, 36, 24);
+    const pos = geom.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      let x = pos.getX(i);
+      let y = pos.getY(i);
+      let z = pos.getZ(i);
+
+      // Fusiforme anatomique effilé vers les extrémités tendineuses (x = -1 et +1)
+      const taper = Math.pow(Math.max(0.06, 1 - x * x), 0.68);
+      y = y * rY * taper + archY * (1 - x * x);
+      z = z * rZ * taper;
+      x *= length * 0.5;
+      pos.setXYZ(i, x, y, z);
+    }
+    geom.computeVertexNormals();
+    return geom;
+  }
+
+  function createPatellaGeometry() {
+    // Rotule (patella) triangulaire arrondie : base supérieure large, apex inférieur pointu, face antérieure convexe
+    const geom = new THREE.SphereGeometry(1, 28, 22);
+    const pos = geom.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      let x = pos.getX(i);
+      let y = pos.getY(i);
+      let z = pos.getZ(i);
+
+      // Rétrécissement vers l'apex inférieur (y < 0)
+      const widthScale = y < 0 ? (1 + 0.45 * y) : (1 - 0.12 * y);
+      // Face postérieure articulaire plus plane, face antérieure bombée
+      const depthScale = x > 0 ? 1.15 : 0.45;
+      x *= 0.095 * depthScale;
+      y *= 0.19;
+      z *= 0.165 * Math.max(0.32, widthScale);
+      pos.setXYZ(i, x, y, z);
+    }
+    geom.computeVertexNormals();
+    return geom;
+  }
+
+  function createLongBoneGeometry(length, rShaft, rProx, rDist) {
+    const geom = new THREE.CylinderGeometry(1, 1, length, 24, 18);
+    const pos = geom.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      let x = pos.getX(i);
+      let y = pos.getY(i);
+      let z = pos.getZ(i);
+      const t = (y + length * 0.5) / length; // 0 (distal) à 1 (proximal)
+      const proxFlare = Math.exp(-Math.pow((1 - t) / 0.18, 2)) * (rProx - rShaft);
+      const distFlare = Math.exp(-Math.pow(t / 0.18, 2)) * (rDist - rShaft);
+      const r = rShaft + proxFlare + distFlare;
+      x *= r;
+      z *= r * 1.12; // Élargissement médio-latéral des condyles / plateaux
+      pos.setXYZ(i, x, y, z);
+    }
+    geom.computeVertexNormals();
+    return geom;
+  }
+
+  function buildModule3PatellarModel() {
+    patellarWorldGroup = new THREE.Group();
+    patellarWorldGroup.visible = false;
+    scene3D.add(patellarWorldGroup);
+
+    const muscleTex = createStriatedMuscleTexture();
+    const boneMat = new THREE.MeshPhysicalMaterial({ color: 0xfef3c7, roughness: 0.34, clearcoat: 0.22 });
+    const cartilageMat = new THREE.MeshPhysicalMaterial({ color: 0xe0f2fe, roughness: 0.2, clearcoat: 0.5 });
+    const tendonMat = new THREE.MeshPhysicalMaterial({ color: 0xf8fafc, roughness: 0.24, clearcoat: 0.45 });
+    const quadMat = new THREE.MeshPhysicalMaterial({
+      map: muscleTex, color: 0xffffff, transparent: true, opacity: 0.88, roughness: 0.36, clearcoat: 0.25
+    });
+    const hamMat = new THREE.MeshPhysicalMaterial({
+      map: muscleTex, color: 0xdbeafe, transparent: true, opacity: 0.84, roughness: 0.40
+    });
+
+    // Fémur sculpté (cuisse horizontale en position assise avec condyles fémoraux distaux)
+    const femur = new THREE.Mesh(createLongBoneGeometry(2.05, 0.16, 0.25, 0.29), boneMat);
+    femur.rotation.z = Math.PI / 2;
+    femur.position.set(-0.98, 0.65, 0);
+    patellarWorldGroup.add(femur);
+
+    // Cartilage articulaire trochléen distal du fémur
+    const femoralCartilage = new THREE.Mesh(new THREE.SphereGeometry(0.24, 20, 16), cartilageMat);
+    femoralCartilage.scale.set(0.85, 1.05, 1.15);
+    femoralCartilage.position.set(0.02, 0.64, 0);
+    patellarWorldGroup.add(femoralCartilage);
+
+    // Quadriceps sculpté (ventre fusiforme + vaste latéral/médial + tendon quadricipital)
+    patQuadricepsMesh = new THREE.Group();
+    const rectusFemoris = new THREE.Mesh(createMuscleBellyGeometry(1.78, 0.25, 0.27, 0.08), quadMat);
+    rectusFemoris.position.set(-0.92, 0.96, 0);
+    registerInteractive(rectusFemoris, "quadriceps");
+    patQuadricepsMesh.add(rectusFemoris);
+
+    [-0.14, 0.14].forEach(zSide => {
+      const vastus = new THREE.Mesh(createMuscleBellyGeometry(1.56, 0.19, 0.18, 0.04), quadMat);
+      vastus.position.set(-0.88, 0.87, zSide);
+      registerInteractive(vastus, "quadriceps");
+      patQuadricepsMesh.add(vastus);
+    });
+
+    // Tendon quadricipital reliant le quadriceps à la base supérieure de la rotule
+    const quadTendon = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.11, 0.26, 14), tendonMat);
+    quadTendon.rotation.z = Math.PI / 2 - 0.28;
+    quadTendon.position.set(0.06, 0.84, 0);
+    patQuadricepsMesh.add(quadTendon);
+    patellarWorldGroup.add(patQuadricepsMesh);
+
+    // Fuseau neuromusculaire visible à l'intérieur du quadriceps
+    patSpindleMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.15, 16, 14),
+      new THREE.MeshPhysicalMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.72 })
+    );
+    patSpindleMesh.scale.set(2.2, 0.52, 0.52);
+    patSpindleMesh.position.set(-0.78, 0.99, 0.25);
+    registerInteractive(patSpindleMesh, "spindle");
+    patellarWorldGroup.add(patSpindleMesh);
+
+    // Ischio-jambiers sculptés (biceps fémoral & semi-tendineux antagonistes)
+    const hamGroup = new THREE.Group();
+    [-0.11, 0.11].forEach(zSide => {
+      const hamBelly = new THREE.Mesh(createMuscleBellyGeometry(1.72, 0.18, 0.17, -0.05), hamMat);
+      hamBelly.position.set(-0.92, 0.36, zSide);
+      registerInteractive(hamBelly, "hamstrings");
+      hamGroup.add(hamBelly);
+    });
+    patellarWorldGroup.add(hamGroup);
+
+    // Rotule (patella) triangulaire anatomique réaliste
+    const patella = new THREE.Mesh(createPatellaGeometry(), boneMat);
+    patella.position.set(0.24, 0.65, 0);
+    patellarWorldGroup.add(patella);
+
+    // Tendon rotulien (ligament patellaire) rubané reliant l'apex de la rotule à la tubérosité tibiale
+    const tendonCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.23, 0.48, 0),
+      new THREE.Vector3(0.24, 0.34, 0),
+      new THREE.Vector3(0.19, 0.18, 0)
+    ]);
+    const tendon = new THREE.Mesh(
+      new THREE.TubeGeometry(tendonCurve, 16, 0.062, 12, false),
+      new THREE.MeshPhysicalMaterial({ color: 0xe2e8f0, roughness: 0.22, clearcoat: 0.5 })
+    );
+    tendon.scale.set(0.75, 1.0, 1.48);
+    patellarWorldGroup.add(tendon);
+
+    // Jambe mobile (Tibia sculpté avec plateau tibial + Péroné/Fibula + Pied anatomique)
+    patLegPivot = new THREE.Group();
+    patLegPivot.position.set(0.05, 0.58, 0);
+
+    const tibia = new THREE.Mesh(createLongBoneGeometry(1.86, 0.13, 0.24, 0.18), boneMat);
+    tibia.position.set(0.04, -0.92, 0.03);
+    patLegPivot.add(tibia);
+
+    const fibula = new THREE.Mesh(createLongBoneGeometry(1.68, 0.055, 0.09, 0.09), boneMat);
+    fibula.position.set(-0.04, -0.96, -0.14);
+    patLegPivot.add(fibula);
+
+    const foot = new THREE.Mesh(createMuscleBellyGeometry(0.68, 0.10, 0.16, 0.03), boneMat);
+    foot.position.set(0.25, -1.84, 0);
+    patLegPivot.add(foot);
+    patellarWorldGroup.add(patLegPivot);
+
+    // Moelle épinière de référence + liaison nerveuse
+    const spineNode = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.36, 0.36, 0.22, 22),
+      new THREE.MeshPhysicalMaterial({ color: 0x0284c7, roughness: 0.3 })
+    );
+    spineNode.rotation.x = Math.PI / 2;
+    spineNode.position.set(-2.35, 1.35, 0);
+    patellarWorldGroup.add(spineNode);
+
+    const nerveLine = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.75, 0.98, 0.22),
+        new THREE.Vector3(-1.55, 1.25, 0.12),
+        new THREE.Vector3(-2.35, 1.35, 0)
+      ]), 20, 0.032, 8, false),
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+    );
+    patellarWorldGroup.add(nerveLine);
+
+    // Marteau à réflexes virtuel (positionné pour frapper directement sur le tendon rotulien sous la rotule)
+    patHammerPivot = new THREE.Group();
+    patHammerPivot.position.set(0.84, 0.28, 0);
+    const hStick = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.85, 10), new THREE.MeshPhysicalMaterial({ color: 0x64748b, metalness: 0.7 }));
+    hStick.position.set(0, -0.35, 0);
+    patHammerPivot.add(hStick);
+    const hHead = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.34, 14), new THREE.MeshPhysicalMaterial({ color: 0xbe185d }));
+    hHead.rotation.z = Math.PI / 2;
+    hHead.position.set(-0.24, 0.06, 0);
+    patHammerPivot.add(hHead);
+    patellarWorldGroup.add(patHammerPivot);
+
+    patPulseDot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+    patPulseDot.visible = false;
+    patellarWorldGroup.add(patPulseDot);
+  }
+
+  // --- MODULE 4 : CIRCUIT NEURONIQUE DU MUSCLE ANTAGONISTE (INHIBITION RÉCIPROQUE) ---
+  let recipExcitGroup, recipInhibGroup;
+
+  function buildModule4ReciprocalModel() {
+    recipWorldGroup = new THREE.Group();
+    recipWorldGroup.visible = false;
+    scene3D.add(recipWorldGroup);
+
+    const muscleTex = createStriatedMuscleTexture();
+
+    // Moelle épinière centrale en coupe 3D
+    const spineBg = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.15, 1.15, 0.28, 32),
+      new THREE.MeshPhysicalMaterial({ color: 0xf1f5f9, roughness: 0.4 })
+    );
+    spineBg.rotation.x = Math.PI / 2;
+    spineBg.scale.set(1.15, 0.92, 1.0);
+    spineBg.position.set(0.55, 0.45, -0.18);
+    recipWorldGroup.add(spineBg);
+
+    const spineGrey = new THREE.Mesh(
+      new THREE.BoxGeometry(0.95, 0.95, 0.32),
+      new THREE.MeshPhysicalMaterial({ color: 0x94a3b8, roughness: 0.5 })
+    );
+    spineGrey.position.set(0.55, 0.45, -0.16);
+    recipWorldGroup.add(spineGrey);
+
+    // Muscle agoniste : Quadriceps fusiforme strié (en haut à gauche)
+    recipQuadMesh = new THREE.Mesh(
+      createMuscleBellyGeometry(1.48, 0.25, 0.26, 0.05),
+      new THREE.MeshPhysicalMaterial({ map: muscleTex, color: 0xbbf7d0, roughness: 0.35 })
+    );
+    recipQuadMesh.position.set(-2.05, 1.15, 0);
+    registerInteractive(recipQuadMesh, "quadriceps");
+    recipWorldGroup.add(recipQuadMesh);
+
+    // Muscle antagoniste : Ischio-jambiers fusiformes striés (en bas à gauche)
+    recipHamMesh = new THREE.Mesh(
+      createMuscleBellyGeometry(1.48, 0.24, 0.25, -0.05),
+      new THREE.MeshPhysicalMaterial({ map: muscleTex, color: 0xfecdd3, roughness: 0.38 })
+    );
+    recipHamMesh.position.set(-2.05, -0.35, 0);
+    registerInteractive(recipHamMesh, "hamstrings");
+    recipWorldGroup.add(recipHamMesh);
+
+    // Fibre sensitive Ia commune issue du fuseau du quadriceps
+    const iaCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-1.45, 1.18, 0),
+      new THREE.Vector3(-0.45, 1.18, 0),
+      new THREE.Vector3(0.25, 0.85, 0)
+    ]);
+    const iaTube = new THREE.Mesh(
+      new THREE.TubeGeometry(iaCurve, 24, 0.05, 10, false),
+      new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.4 })
+    );
+    recipWorldGroup.add(iaTube);
+
+    // GROUPE A : Circuit excitateur du quadriceps (Vert)
+    recipExcitGroup = new THREE.Group();
+    const excitBranch = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.25, 0.85, 0),
+        new THREE.Vector3(0.22, 0.45, 0)
+      ]), 12, 0.045, 10, false),
+      new THREE.MeshPhysicalMaterial({ color: 0x16a34a, emissive: 0x15803d, emissiveIntensity: 0.45 })
+    );
+    recipExcitGroup.add(excitBranch);
+
+    const motoQuadTube = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.22, 0.45, 0),
+        new THREE.Vector3(-0.65, 0.72, 0),
+        new THREE.Vector3(-1.45, 1.05, 0)
+      ]), 22, 0.05, 10, false),
+      new THREE.MeshPhysicalMaterial({ color: 0x16a34a, emissive: 0x15803d, emissiveIntensity: 0.45 })
+    );
+    recipExcitGroup.add(motoQuadTube);
+    recipWorldGroup.add(recipExcitGroup);
+
+    // GROUPE B : Circuit inhibiteur des ischio-jambiers (Interneurone inhibiteur Rouge + Motoneurone antagoniste)
+    recipInhibGroup = new THREE.Group();
+    const inhibCollat = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.25, 0.85, 0.05),
+        new THREE.Vector3(0.85, 0.65, 0.05)
+      ]), 12, 0.045, 10, false),
+      new THREE.MeshPhysicalMaterial({ color: 0xf59e0b })
+    );
+    recipInhibGroup.add(inhibCollat);
+
+    // Interneurone inhibiteur explicite dans la substance grise
+    recipInhibInterneuron = new THREE.Mesh(
+      new THREE.SphereGeometry(0.15, 18, 16),
+      new THREE.MeshPhysicalMaterial({ color: 0xdc2626, emissive: 0xb91c1c, emissiveIntensity: 0.65 })
+    );
+    recipInhibInterneuron.position.set(0.88, 0.62, 0.05);
+    registerInteractive(recipInhibInterneuron, "interneuron");
+    recipInhibGroup.add(recipInhibInterneuron);
+
+    const inhibAxon = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.88, 0.62, 0.05),
+        new THREE.Vector3(0.85, 0.12, 0.05)
+      ]), 12, 0.045, 10, false),
+      new THREE.MeshPhysicalMaterial({ color: 0xdc2626, emissive: 0xb91c1c, emissiveIntensity: 0.55 })
+    );
+    recipInhibGroup.add(inhibAxon);
+
+    // Motoneurone du muscle antagoniste (ischio-jambiers)
+    const motoHamTube = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.85, 0.12, 0.05),
+        new THREE.Vector3(-0.35, -0.25, 0.05),
+        new THREE.Vector3(-1.45, -0.35, 0.05)
+      ]), 22, 0.048, 10, false),
+      new THREE.MeshPhysicalMaterial({ color: 0x0284c7, roughness: 0.35 })
+    );
+    recipInhibGroup.add(motoHamTube);
+    recipWorldGroup.add(recipInhibGroup);
+
+    recipExcitPulse = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
+    recipExcitPulse.visible = false;
+    recipWorldGroup.add(recipExcitPulse);
+
+    recipInhibPulse = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), new THREE.MeshBasicMaterial({ color: 0xf87171 }));
+    recipInhibPulse.visible = false;
+    recipWorldGroup.add(recipInhibPulse);
+  }
+
+  // =========================================================================
+  // 7. DÉCLENCHEMENT DES EXPÉRIENCES INTERACTIVES
+  // =========================================================================
+  function runFrogExperiment(prep, stim) {
+    playClick();
+    if (prep) state.frogPrep = prep;
+    if (stim) state.frogStimulus = stim;
+    state.frogAnimActive = true;
+    state.frogPhase = 0.01;
+    state.simPaused = false;
+
+    // Mise à jour visuelle immédiate de l'état de l'encéphale et de la moelle épinière
+    frogBrainMesh.material.color.setHex(state.frogPrep === "intact" ? 0xf43f5e : 0x475569);
+    frogBrainMesh.material.emissiveIntensity = state.frogPrep === "intact" ? 0.45 : 0.0;
+    frogSpinalMesh.material.color.setHex(state.frogPrep === "pithed" ? 0x475569 : 0x0284c7);
+    frogSpinalMesh.material.emissiveIntensity = state.frogPrep === "pithed" ? 0.0 : 0.5;
+
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  function runReflexArcAnim(circuitType) {
+    playClick();
+    if (circuitType) state.arcCircuitType = circuitType;
+    arcInterneuronGroup.visible = (state.arcCircuitType === "polysynaptic");
+    state.arcAnimActive = true;
+    state.arcPhase = 0.01;
+    state.simPaused = false;
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  function runPatellarAnim() {
+    playClick();
+    state.patellarAnimActive = true;
+    state.patellarPhase = 0.01;
+    state.simPaused = false;
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  function runReciprocalAnim() {
+    playClick();
+    state.recipAnimActive = true;
+    state.recipPhase = 0.01;
+    state.simPaused = false;
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  function toggleSimPause() {
+    playClick();
+    state.simPaused = !state.simPaused;
+    document.getElementById("btn-sim-pause").textContent = state.simPaused ? "▶" : "⏸";
+  }
+
+  function cycleSimSpeed() {
+    playClick();
+    state.simSpeedIdx = (state.simSpeedIdx + 1) % state.simSpeeds.length;
+    const sp = state.simSpeeds[state.simSpeedIdx];
+    const btn = document.getElementById("btn-sim-speed");
+    btn.textContent = `⏱ ${sp}×`;
+    btn.classList.toggle("pan-active", sp !== 1.0);
+  }
+
+  function replayCurrentAnimation() {
+    playClick();
+    state.simPaused = false;
+    document.getElementById("btn-sim-pause").textContent = "⏸";
+    const s = state.currentScene;
+    if (s === 0) runFrogExperiment();
+    else if (s === 1) runReflexArcAnim();
+    else if (s === 2) runPatellarAnim();
+    else if (s === 3) runReciprocalAnim();
+  }
+
+  // =========================================================================
+  // 8. CAMÉRA, VUES PRÉDÉFINIES & CONTRÔLES SOURIS/TACTILE
+  // =========================================================================
+  function setCameraPreset(preset) {
+    playClick();
+    state.activeViewPreset = preset;
+    document.querySelectorAll(".view-chip").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.view === preset);
+    });
+    state.targetPanOffset.set(0, 0.25, 0);
+
+    if (preset === "threequarter") {
+      state.targetCamYaw = -0.38;
+      state.targetCamPitch = 0.32;
+      state.targetCamDist = 6.2;
+    } else if (preset === "dorsal") {
+      state.targetCamYaw = 0;
+      state.targetCamPitch = 1.38;
+      state.targetCamDist = 6.2;
+    } else if (preset === "profile") {
+      state.targetCamYaw = 0;
+      state.targetCamPitch = 0.12;
+      state.targetCamDist = 6.0;
+    } else if (preset === "closeup") {
+      state.targetCamYaw = -0.15;
+      state.targetCamPitch = 0.22;
+      state.targetCamDist = 4.2;
+    }
+  }
+
+  function toggleLabels() {
+    playClick();
+    state.showLabels = !state.showLabels;
+    document.getElementById("btn-labels-toggle").classList.toggle("pan-active", !state.showLabels);
+    if (!state.showLabels) {
+      const ov = document.getElementById("overlay-layer");
+      if (ov && state.currentScene < 4) ov.innerHTML = "";
+    }
+  }
+
+  function togglePanMode() {
+    playClick();
+    state.panMode = !state.panMode;
+    document.getElementById("btn-pan-mode").classList.toggle("pan-active", state.panMode);
+  }
+
+  function applySvgZoom() {
+    const overlay = document.getElementById("overlay-layer");
+    if (!overlay || state.currentScene !== 5) return;
+    const inner = overlay.firstElementChild;
+    if (inner) {
+      inner.style.transformOrigin = "top left";
+      inner.style.transform = `scale(${state.svgZoom.toFixed(2)})`;
+      inner.style.width = `${(100 * state.svgZoom).toFixed(0)}%`;
+    }
+  }
+
+  function zoomCamera(delta) {
+    playClick();
+    if (state.currentScene === 5) {
+      const step = delta < 0 ? 0.25 : -0.25;
+      state.svgZoom = Math.max(1.0, Math.min(2.4, state.svgZoom + step));
+      applySvgZoom();
+      return;
+    }
+    state.targetCamDist = Math.max(3.0, Math.min(11.5, state.targetCamDist + delta));
+  }
+
+  function resetCamera() {
+    playClick();
+    if (state.currentScene === 5) {
+      state.svgZoom = 1.0;
+      applySvgZoom();
+      return;
+    }
+    setCameraPreset("threequarter");
+  }
+
+  function selectStructure(key) {
+    if (!key) return;
+    playClick();
+    state.selectedStructure = (state.selectedStructure === key) ? null : key;
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  function setupPointerControls(host) {
+    let pinchDist = 0;
+
+    host.addEventListener("contextmenu", e => e.preventDefault());
+
+    host.addEventListener("pointerdown", e => {
+      state.isDragging = true;
+      state.isRightDrag = (e.button === 2);
+      state.prevX = e.clientX;
+      state.prevY = e.clientY;
+      state.downX = e.clientX;
+      state.downY = e.clientY;
+    });
+
+    window.addEventListener("pointermove", e => {
+      if (!state.isDragging) return;
+      const dx = e.clientX - state.prevX;
+      const dy = e.clientY - state.prevY;
+      state.prevX = e.clientX;
+      state.prevY = e.clientY;
+
+      if (state.panMode || state.isRightDrag) {
+        state.targetPanOffset.x = Math.max(-3.0, Math.min(3.0, state.targetPanOffset.x - dx * 0.006));
+        state.targetPanOffset.y = Math.max(-2.0, Math.min(2.0, state.targetPanOffset.y + dy * 0.006));
+      } else {
+        state.targetCamYaw -= dx * 0.009;
+        state.targetCamPitch = Math.max(-1.42, Math.min(1.42, state.targetCamPitch + dy * 0.008));
+      }
+    });
+
+    window.addEventListener("pointerup", e => {
+      if (!state.isDragging) return;
+      const moved = Math.hypot(e.clientX - state.downX, e.clientY - state.downY);
+      state.isDragging = false;
+      state.isRightDrag = false;
+
+      if (moved < 6 && state.currentScene < 4) {
+        const rect = host.getBoundingClientRect();
+        pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera3D);
+        const visibleTargets = interactiveMeshes.filter(m => {
+          let obj = m;
+          while (obj) {
+            if (obj.visible === false) return false;
+            obj = obj.parent;
+          }
+          return true;
+        });
+        const hits = raycaster.intersectObjects(visibleTargets, false);
+        if (hits.length > 0 && hits[0].object.userData.structureKey) {
+          selectStructure(hits[0].object.userData.structureKey);
+        }
+      }
+    });
+
+    host.addEventListener("wheel", e => {
+      e.preventDefault();
+      state.targetCamDist = Math.max(3.0, Math.min(11.5, state.targetCamDist + e.deltaY * 0.004));
+    }, { passive: false });
+
+    host.addEventListener("touchstart", e => {
+      if (e.touches.length === 2) {
+        pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      }
+    }, { passive: true });
+
+    host.addEventListener("touchmove", e => {
+      if (e.touches.length === 2 && pinchDist > 0) {
+        e.preventDefault();
+        const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        state.targetCamDist = Math.max(3.0, Math.min(11.5, state.targetCamDist + (pinchDist - nd) * 0.016));
+        pinchDist = nd;
+      }
+    }, { passive: false });
+  }
+
+  function handleResize() {
+    const host = document.getElementById("webgl-canvas-host");
+    if (!host || !renderer3D || !camera3D) return;
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    if (w > 0 && h > 0) {
+      camera3D.aspect = w / h;
+      camera3D.updateProjectionMatrix();
+      renderer3D.setSize(w, h);
+    }
+  }
+
+  // =========================================================================
+  // 9. ÉTIQUETTES 3D, GALERIE MODULE 5 & SCHÉMA SYNTHÈSE MODULE 6
+  // =========================================================================
+  function projectVec3(vec3) {
+    const v = vec3.clone().project(camera3D);
+    const host = document.getElementById("webgl-canvas-host");
+    return {
+      x: (v.x * 0.5 + 0.5) * host.clientWidth,
+      y: (-v.y * 0.5 + 0.5) * host.clientHeight,
+      visible: v.z < 1
+    };
+  }
+
+  function update3DLabels() {
+    const overlay = document.getElementById("overlay-layer");
+    const host = document.getElementById("webgl-canvas-host");
+    const s = state.currentScene;
+    if (!overlay || !host || s >= 4) return;
+
+    if (!state.showLabels) {
+      overlay.innerHTML = "";
+      return;
+    }
+
+    const w = host.clientWidth || 360;
+    const h = host.clientHeight || 385;
+    const items = [];
+
+    if (s === 0) {
+      items.push({ key: "frog_brain", pos: new THREE.Vector3(0, 0.42, 1.18), dx: -68, dy: -22, cls: state.frogPrep === "intact" ? "pink" : "", txt: state.frogPrep === "intact" ? "🧠 Encéphale (Actif)" : "✖ Encéphale détruit" });
+      items.push({ key: "frog_spinal", pos: new THREE.Vector3(0, 0.38, -0.05), dx: 74, dy: -18, cls: state.frogPrep !== "pithed" ? "blue" : "", txt: state.frogPrep !== "pithed" ? "🦴 Moelle épinière (Active)" : "✖ Moelle détruite" });
+      items.push({ key: "frog_leg", pos: new THREE.Vector3(0.55, 0.05, -1.35), dx: 68, dy: 16, cls: "green", txt: "🦵 Patte (Effecteur)" });
+    } else if (s === 1) {
+      items.push({ key: "receptor", pos: new THREE.Vector3(-2.65, 0.95, 0), dx: 0, dy: -24, cls: "amber", txt: "1. Récepteur" });
+      items.push({ key: "spinal_ganglion", pos: new THREE.Vector3(-1.35, 1.05, 0), dx: 0, dy: -24, cls: "amber", txt: "3. Ganglion spinal" });
+      items.push({ key: "grey_matter", pos: new THREE.Vector3(0.55, 0.65, 0), dx: 72, dy: -16, cls: "", txt: "5. Substance grise" });
+      items.push({ key: "ventral_root", pos: new THREE.Vector3(-1.1, -0.42, 0), dx: 0, dy: 24, cls: "green", txt: "8. Racine ventrale" });
+      items.push({ key: "motor_nerve", pos: new THREE.Vector3(-2.75, -0.45, 0), dx: 0, dy: 24, cls: "pink", txt: "10. Muscle effecteur" });
+    } else if (s === 2) {
+      items.push({ key: "spindle", pos: new THREE.Vector3(-0.75, 0.98, 0.22), dx: -40, dy: -26, cls: "amber", txt: "⚡ Fuseau neuromusculaire" });
+      items.push({ key: "quadriceps", pos: new THREE.Vector3(-0.85, 0.96, 0), dx: 55, dy: -20, cls: "pink", txt: "💪 Quadriceps" });
+      items.push({ key: "hamstrings", pos: new THREE.Vector3(-0.88, 0.36, 0), dx: -68, dy: 18, cls: "purple", txt: "Ischio-jambiers" });
+    } else if (s === 3) {
+      if (state.showExcitatoryCircuit) {
+        items.push({ key: "quadriceps", pos: new THREE.Vector3(-2.05, 1.15, 0), dx: 0, dy: -24, cls: "green", txt: "💪 Quadriceps (Agoniste +)" });
+      }
+      if (state.showInhibitoryCircuit) {
+        items.push({ key: "interneuron", pos: new THREE.Vector3(0.88, 0.62, 0.05), dx: 64, dy: -18, cls: "pink", txt: "🛑 Interneurone inhibiteur (−)" });
+        items.push({ key: "hamstrings", pos: new THREE.Vector3(-2.05, -0.35, 0), dx: 0, dy: 24, cls: "purple", txt: "🦵 Ischio-jambiers (Relâché)" });
+      }
+    }
+
+    let svgLines = "";
+    let tagsHtml = "";
+    items.forEach(it => {
+      const p = projectVec3(it.pos);
+      if (!p.visible) return;
+      const lx = Math.max(66, Math.min(w - 66, p.x + it.dx));
+      const ly = Math.max(44, Math.min(h - 76, p.y + it.dy));
+      const isAct = (state.selectedStructure === it.key);
+      svgLines += `<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#0f293a" stroke-width="1.5" stroke-dasharray="3 2"/>`;
+      tagsHtml += `<div class="tag-3d ${it.cls} ${isAct ? 'active-tag' : ''}" style="left:${lx.toFixed(1)}px; top:${ly.toFixed(1)}px;" onclick="selectStructure('${it.key}')">${it.txt}</div>`;
+    });
+
+    overlay.innerHTML = `<svg class="tag-leader-svg">${svgLines}</svg>${tagsHtml}`;
+  }
+
+  function renderGalleryOverlay() {
+    const overlay = document.getElementById("overlay-layer");
+    overlay.classList.add("interactive");
+    const r = REFLEX_GALLERY[state.galleryIdx];
+    overlay.innerHTML = `
+      <div style="background:#ffffff; border:1.5px solid #cbd5e1; border-radius:12px; padding:12px;">
+        <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;">
+          ${REFLEX_GALLERY.map((item, idx) => `
+            <button class="toggle-chip ${idx === state.galleryIdx ? 'primary-act' : ''}" style="padding:5px 9px; font-size:0.74rem;" onclick="state.galleryIdx=${idx}; playClick(); renderGalleryOverlay();">
+              ${item.name}
+            </button>
+          `).join("")}
+        </div>
+        <div style="background:#f0f9ff; border-left:4px solid #0284c7; border-radius:8px; padding:8px 10px; margin-bottom:8px;">
+          <strong style="color:#0f293a; font-size:0.95rem;">🔍 ${r.name}</strong>
+        </div>
+        <table class="obs-table">
+          <tr><th style="width:32%;">Stimulus</th><td>${r.stimulus}</td></tr>
+          <tr><th>Récepteur</th><td>${r.receptor}</td></tr>
+          <tr><th>Centre nerveux</th><td><strong>${r.center}</strong></td></tr>
+          <tr><th>Trajet du message</th><td>${r.pathway}</td></tr>
+          <tr><th>Organe effecteur</th><td>${r.effector}</td></tr>
+          <tr><th>Réponse observée</th><td><strong>${r.response}</strong></td></tr>
+        </table>
+      </div>
+    `;
+  }
+
+  function renderFinalSynthesisOverlay() {
+    const overlay = document.getElementById("overlay-layer");
+    overlay.classList.add("interactive");
+    overlay.innerHTML = `
+      <svg viewBox="0 0 760 330" style="width:100%; height:auto; background:#ffffff; border-radius:10px; border:1px solid #cbd5e1;">
+        <rect x="14" y="10" width="732" height="36" rx="9" fill="#0f293a"/>
+        <text x="380" y="33" text-anchor="middle" font-size="13.5" font-weight="900" fill="#ffffff">BILAN GÉNÉRAL — ORGANISATION ET MÉCANISMES DES RÉFLEXES INNÉS</text>
+
+        <rect x="16" y="58" width="234" height="255" rx="11" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+        <text x="133" y="80" text-anchor="middle" font-size="11.5" font-weight="900" fill="#14532d">1. EXPÉRIENCES GRENOUILLE</text>
+        <text x="133" y="106" text-anchor="middle" font-size="10.2" font-weight="800" fill="#0f172a">• Intacte : posture + réflexes</text>
+        <text x="133" y="130" text-anchor="middle" font-size="10.2" font-weight="800" fill="#0369a1">• Décérébrée : plus de mouvement</text>
+        <text x="133" y="145" text-anchor="middle" font-size="10.2" font-weight="800" fill="#0369a1">spontané, mais réflexes conservés</text>
+        <text x="133" y="172" text-anchor="middle" font-size="10.2" font-weight="800" fill="#dc2626">• Décérébrée + démédullée :</text>
+        <text x="133" y="187" text-anchor="middle" font-size="10.2" font-weight="800" fill="#dc2626">abolition totale des réflexes</text>
+        <rect x="28" y="212" width="210" height="84" rx="8" fill="#ffffff" stroke="#16a34a" stroke-width="1.4"/>
+        <text x="133" y="236" text-anchor="middle" font-size="10.5" font-weight="900" fill="#14532d">➔ Rôle de la moelle épinière :</text>
+        <text x="133" y="255" text-anchor="middle" font-size="10" font-weight="700" fill="#1e293b">Centre nerveux indispensable</text>
+        <text x="133" y="271" text-anchor="middle" font-size="10" font-weight="700" fill="#1e293b">des réflexes médullaires.</text>
+
+        <rect x="263" y="58" width="234" height="255" rx="11" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+        <text x="380" y="80" text-anchor="middle" font-size="11.5" font-weight="900" fill="#92400e">2. ARC RÉFLEXE MÉDULLAIRE</text>
+        <text x="380" y="106" text-anchor="middle" font-size="10.2" font-weight="800" fill="#0f172a">1. Récepteur sensoriel</text>
+        <text x="380" y="128" text-anchor="middle" font-size="10.2" font-weight="800" fill="#b45309">2. Neurone sensitif (Racine dorsale)</text>
+        <text x="380" y="150" text-anchor="middle" font-size="10.2" font-weight="800" fill="#0369a1">3. Substance grise médullaire</text>
+        <text x="380" y="172" text-anchor="middle" font-size="10.2" font-weight="800" fill="#15803d">4. Neurone moteur (Racine ventrale)</text>
+        <text x="380" y="194" text-anchor="middle" font-size="10.2" font-weight="800" fill="#be185d">5. Organe effecteur (Muscle)</text>
+        <rect x="275" y="212" width="210" height="84" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="1.4"/>
+        <text x="380" y="236" text-anchor="middle" font-size="10.5" font-weight="900" fill="#92400e">➔ Propriétés du réflexe inné :</text>
+        <text x="380" y="255" text-anchor="middle" font-size="10" font-weight="700" fill="#1e293b">Automatique, involontaire,</text>
+        <text x="380" y="271" text-anchor="middle" font-size="10" font-weight="700" fill="#1e293b">rapide et stéréotypé.</text>
+
+        <rect x="510" y="58" width="234" height="255" rx="11" fill="#fdf2f8" stroke="#be185d" stroke-width="2"/>
+        <text x="627" y="80" text-anchor="middle" font-size="11.5" font-weight="900" fill="#9d174d">3. RÉFLEXE MYOTATIQUE</text>
+        <text x="627" y="106" text-anchor="middle" font-size="10.2" font-weight="800" fill="#0f172a">Contraction d'un muscle en</text>
+        <text x="627" y="121" text-anchor="middle" font-size="10.2" font-weight="800" fill="#0f172a">réponse à son propre étirement.</text>
+        <text x="627" y="148" text-anchor="middle" font-size="10.2" font-weight="800" fill="#16a34a">• Agoniste (Quadriceps) : excité</text>
+        <text x="627" y="163" text-anchor="middle" font-size="10.2" font-weight="800" fill="#16a34a">directement (contraction)</text>
+        <text x="627" y="186" text-anchor="middle" font-size="10.2" font-weight="800" fill="#dc2626">• Antagoniste (Ischio-jambiers) :</text>
+        <text x="627" y="201" text-anchor="middle" font-size="10.2" font-weight="800" fill="#dc2626">freiné par interneurone inhibiteur</text>
+        <rect x="522" y="218" width="210" height="78" rx="8" fill="#ffffff" stroke="#be185d" stroke-width="1.4"/>
+        <text x="627" y="242" text-anchor="middle" font-size="10.5" font-weight="900" fill="#9d174d">➔ Inhibition réciproque :</text>
+        <text x="627" y="261" text-anchor="middle" font-size="10" font-weight="700" fill="#1e293b">Coordination indispensable à</text>
+        <text x="627" y="277" text-anchor="middle" font-size="10" font-weight="700" fill="#1e293b">l'extension fluide de la jambe.</text>
+      </svg>
+    `;
+  }
+
+  // =========================================================================
+  // 10. BOUCLE D'ANIMATION 3D PRINCIPALE
+  // =========================================================================
+  let lastTs = 0, simTime = 0;
+
+  function animateLoop(ts) {
+    if (!lastTs) lastTs = ts;
+    const rawDt = Math.min(0.08, (ts - lastTs) / 1000);
+    lastTs = ts;
+    const speedFactor = state.simPaused ? 0 : state.simSpeeds[state.simSpeedIdx];
+    const dt = rawDt * speedFactor;
+    simTime += dt;
+
+    const s = state.currentScene;
+
+    if (state.autoPlay && !state.simPaused) {
+      state.sceneElapsed += rawDt;
+      if (state.sceneElapsed >= MODULES[s].durationSec) {
+        if (s < MODULES.length - 1) goToScene(s + 1, true);
+        else {
+          state.autoPlay = false;
+          document.getElementById("btn-auto").textContent = "▶ Auto";
+          document.getElementById("btn-auto").classList.remove("active");
+        }
+      }
+    }
+
+    // Caméra orbitale & panoramique
+    state.camYaw += (state.targetCamYaw - state.camYaw) * 0.12;
+    state.camPitch += (state.targetCamPitch - state.camPitch) * 0.12;
+    state.camDist += (state.targetCamDist - state.camDist) * 0.12;
+    state.panOffset.lerp(state.targetPanOffset, 0.14);
+
+    camera3D.position.x = state.panOffset.x + Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+    camera3D.position.y = state.panOffset.y + Math.sin(state.camPitch) * state.camDist + 0.1;
+    camera3D.position.z = state.panOffset.z + Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+    camera3D.lookAt(state.panOffset);
+
+    const hud = document.getElementById("live-hud");
+
+    // --- MODULE 1 : GRENOUILLE ---
+    if (s === 0) {
+      frogWorldGroup.visible = true;
+      arcWorldGroup.visible = false;
+      patellarWorldGroup.visible = false;
+      recipWorldGroup.visible = false;
+
+      // Attitude posturale selon la préparation (intacte vs décérébrée vs décérébrée+démédullée)
+      const targetBodyY = state.frogPrep === "intact" ? 0.08 : (state.frogPrep === "decerebrate" ? 0.0 : -0.10);
+      const targetPitch = state.frogPrep === "intact" ? -0.12 : 0.04;
+      frogBodyGroup.position.y += (targetBodyY - frogBodyGroup.position.y) * 0.1;
+      frogBodyGroup.rotation.x += (targetPitch - frogBodyGroup.rotation.x) * 0.1;
+
+      if (state.frogAnimActive) {
+        state.frogPhase += dt * 0.65;
+        const p = state.frogPhase;
+        frogStimProbe.visible = p < 0.38;
+        frogStimProbe.position.z = -2.35 + Math.min(0.38, p) * 1.1;
+
+        if (state.frogPrep === "pithed") {
+          frogPulseDot.visible = false;
+          hud.style.display = "block";
+          hud.innerHTML = `<strong>Grenouille décérébrée et démédullée (Stimulation : ${state.frogStimulus})</strong>Moelle épinière détruite : <u>aucune réaction réflexe</u> (abolition des réflexes médullaires).`;
+        } else {
+          if (p >= 0.25 && p <= 0.72) {
+            const t = (p - 0.25) / 0.47;
+            frogPulseDot.visible = true;
+            frogPulseDot.position.set(0.35 * (1 - t), 0.34, -1.6 + t * 1.55);
+            hud.style.display = "block";
+            hud.innerHTML = `<strong>Message nerveux ➔ Moelle épinière (${state.frogPrep === "intact" ? "Grenouille intacte" : "Grenouille décérébrée"})</strong>Transmission vers le centre nerveux médullaire fonctionnel.`;
+          } else if (p > 0.72 && p <= 1.35) {
+            frogPulseDot.visible = false;
+            const flex = Math.sin(((p - 0.72) / 0.63) * Math.PI);
+            frogRightThighPivot.rotation.y = 0.55 * flex;
+            frogRightCalfPivot.rotation.y = -0.75 * flex;
+            hud.style.display = "block";
+            hud.innerHTML = `<strong>Réponse motrice : Flexion réflexe du membre postérieur !</strong>Réaction conservée tant que la moelle épinière est intacte.`;
+          } else {
+            frogPulseDot.visible = false;
+            frogRightThighPivot.rotation.y = 0;
+            frogRightCalfPivot.rotation.y = 0;
+          }
+        }
+
+        if (p >= 1.5) {
+          state.frogAnimActive = false;
+          state.frogPhase = 0;
+          frogStimProbe.visible = false;
+          frogPulseDot.visible = false;
+          frogRightThighPivot.rotation.y = 0;
+          frogRightCalfPivot.rotation.y = 0;
+          hud.style.display = "none";
+        }
+      } else {
+        hud.style.display = "none";
+      }
+    }
+
+    // --- MODULE 2 : ARC RÉFLEXE ---
+    else if (s === 1) {
+      frogWorldGroup.visible = false;
+      arcWorldGroup.visible = true;
+      patellarWorldGroup.visible = false;
+      recipWorldGroup.visible = false;
+
+      if (state.arcAnimActive) {
+        state.arcPhase += dt * 0.55;
+        const p = state.arcPhase;
+        arcPulseSphere.visible = true;
+
+        if (p < 0.45) {
+          const t = p / 0.45;
+          arcPulseSphere.material.color.setHex(0xfacc15);
+          arcPulseSphere.position.set(-2.55 + t * 2.37, 0.98 + Math.sin(t * Math.PI) * 0.08, 0);
+          hud.style.display = "block";
+          hud.innerHTML = `<strong>1. Voie sensitive (afférente) : Récepteur ➔ Ganglion spinal ➔ Racine dorsale</strong>Le message nerveux pénètre dans la corne postérieure de la moelle épinière.`;
+        } else if (p < 0.75) {
+          const t = (p - 0.45) / 0.30;
+          arcPulseSphere.material.color.setHex(state.arcCircuitType === "polysynaptic" ? 0xc084fc : 0x38bdf8);
+          arcPulseSphere.position.set(-0.18 - t * 0.04, 0.78 - t * 0.83, 0.05);
+          hud.style.display = "block";
+          hud.innerHTML = state.arcCircuitType === "polysynaptic"
+            ? `<strong>2. Intégration médullaire via un interneurone (Circuit polysynaptique)</strong>Relais dans la substance grise vers le neurone moteur.`
+            : `<strong>2. Synapse directe dans la substance grise (Circuit monosynaptique)</strong>Transmission directe au corps cellulaire du motoneurone.`;
+        } else if (p < 1.25) {
+          const t = (p - 0.75) / 0.50;
+          arcPulseSphere.material.color.setHex(0x4ade80);
+          arcPulseSphere.position.set(-0.22 - t * 2.35, -0.05 - Math.sin(t * Math.PI * 0.5) * 0.40, 0);
+          hud.style.display = "block";
+          hud.innerHTML = `<strong>3. Voie motrice (efférente) : Corne antérieure ➔ Racine ventrale ➔ Muscle</strong>Départ du message moteur vers l'organe effecteur.`;
+        } else if (p < 1.65) {
+          arcPulseSphere.visible = false;
+          const squeeze = Math.sin(((p - 1.25) / 0.40) * Math.PI);
+          arcMuscleMesh.scale.set(1.45 - 0.32 * squeeze, 0.58 + 0.24 * squeeze, 0.65 + 0.2 * squeeze);
+          hud.style.display = "block";
+          hud.innerHTML = `<strong>4. Contraction du muscle effecteur (Réponse réflexe exécutée !)</strong>`;
+        } else {
+          state.arcAnimActive = false;
+          state.arcPhase = 0;
+          arcPulseSphere.visible = false;
+          arcMuscleMesh.scale.set(1.45, 0.58, 0.65);
+          hud.style.display = "none";
+        }
+      } else {
+        hud.style.display = "none";
+      }
+    }
+
+    // --- MODULE 3 : RÉFLEXE ROTULIEN & MYOTATIQUE ---
+    else if (s === 2) {
+      frogWorldGroup.visible = false;
+      arcWorldGroup.visible = false;
+      patellarWorldGroup.visible = true;
+      recipWorldGroup.visible = false;
+
+      if (state.patellarAnimActive) {
+        state.patellarPhase += dt * 0.52;
+        const p = state.patellarPhase;
+
+        if (p < 0.32) {
+          patHammerPivot.rotation.z = Math.sin((p / 0.32) * Math.PI) * 0.72;
+          hud.style.display = "block";
+          hud.innerHTML = `<strong>1. Percussion du tendon rotulien (sous la rotule) ➔ Étirement du quadriceps</strong>Activation immédiate des fuseaux neuromusculaires.`;
+        } else if (p < 0.68) {
+          patHammerPivot.rotation.z = 0;
+          const t = (p - 0.32) / 0.36;
+          patPulseDot.visible = true;
+          patPulseDot.material.color.setHex(0xfacc15);
+          patPulseDot.position.set(-0.75 - t * 1.60, 0.98 + t * 0.37, 0.15);
+          hud.style.display = "block";
+          hud.innerHTML = `<strong>2. Propagation du message sensitif (Fibre Ia) ➔ Moelle épinière</strong>Transmission vers le centre nerveux médullaire.`;
+        } else if (p < 1.02) {
+          const t = (p - 0.68) / 0.34;
+          patPulseDot.material.color.setHex(0x4ade80);
+          patPulseDot.position.set(-2.35 + t * 1.50, 1.35 - t * 0.39, 0.15);
+          hud.style.display = "block";
+          hud.innerHTML = `<strong>3. Activation directe du motoneurone α du quadriceps</strong>Retour rapide du message moteur vers le muscle étiré.`;
+        } else if (p < 1.65) {
+          patPulseDot.visible = false;
+          const ext = Math.sin(((p - 1.02) / 0.63) * Math.PI);
+          patLegPivot.rotation.z = 0.72 * ext;
+          patQuadricepsMesh.scale.set(1 - 0.14 * ext, 1 + 0.22 * ext, 1 + 0.08 * ext);
+          hud.style.display = "block";
+          hud.innerHTML = `<strong>4. Contraction du quadriceps ➔ Extension involontaire de la jambe !</strong>Réflexe myotatique : contraction du muscle en réponse à son propre étirement.`;
+        } else {
+          state.patellarAnimActive = false;
+          state.patellarPhase = 0;
+          patLegPivot.rotation.z = 0;
+          patQuadricepsMesh.scale.set(1, 1, 1);
+          hud.style.display = "none";
+        }
+      } else {
+        hud.style.display = "none";
+      }
+    }
+
+    // --- MODULE 4 : CIRCUIT NEURONIQUE DU MUSCLE ANTAGONISTE ---
+    else if (s === 3) {
+      frogWorldGroup.visible = false;
+      arcWorldGroup.visible = false;
+      patellarWorldGroup.visible = false;
+      recipWorldGroup.visible = true;
+
+      recipExcitGroup.visible = state.showExcitatoryCircuit;
+      recipInhibGroup.visible = state.showInhibitoryCircuit;
+
+      if (state.recipAnimActive) {
+        state.recipPhase += dt * 0.52;
+        const p = state.recipPhase;
+
+        if (p < 0.42) {
+          const t = p / 0.42;
+          recipExcitPulse.visible = true;
+          recipExcitPulse.material.color.setHex(0xfacc15);
+          recipExcitPulse.position.set(-1.45 + t * 1.70, 1.18 - t * 0.33, 0);
+          recipInhibPulse.visible = false;
+          hud.style.display = "block";
+          hud.innerHTML = `<strong>1. Arrivée du message sensitif (Fibre Ia) dans la moelle épinière</strong>La fibre Ia se divise en deux branches fonctionnelles.`;
+        } else if (p < 0.85) {
+          const t = (p - 0.42) / 0.43;
+          recipExcitPulse.visible = state.showExcitatoryCircuit;
+          recipExcitPulse.material.color.setHex(0x4ade80);
+          recipExcitPulse.position.set(0.22 - t * 1.67, 0.45 + t * 0.60, 0);
+
+          recipInhibPulse.visible = state.showInhibitoryCircuit;
+          recipInhibPulse.material.color.setHex(0xf87171);
+          recipInhibPulse.position.set(0.88 - t * 2.33, 0.62 - t * 0.97, 0.05);
+          hud.style.display = "block";
+          hud.innerHTML = `<strong>2. Action simultanée : Excitation du motoneurone agoniste (+) &amp; Activation de l'interneurone inhibiteur (−)</strong>L'interneurone inhibiteur freine le motoneurone des ischio-jambiers.`;
+        } else if (p < 1.55) {
+          recipExcitPulse.visible = false;
+          recipInhibPulse.visible = false;
+          const act = Math.sin(((p - 0.85) / 0.70) * Math.PI);
+          if (state.showExcitatoryCircuit) {
+            recipQuadMesh.scale.set(1 - 0.16 * act, 1 + 0.24 * act, 1 + 0.08 * act);
+          }
+          if (state.showInhibitoryCircuit) {
+            recipHamMesh.scale.set(1 + 0.14 * act, 1 - 0.16 * act, 1);
+          }
+          hud.style.display = "block";
+          hud.innerHTML = `<strong>3. Coordination parfaite : Contraction du quadriceps + Relâchement des ischio-jambiers !</strong>L'inhibition réciproque évite toute résistance opposée au mouvement.`;
+        } else {
+          state.recipAnimActive = false;
+          state.recipPhase = 0;
+          recipQuadMesh.scale.set(1, 1, 1);
+          recipHamMesh.scale.set(1, 1, 1);
+          hud.style.display = "none";
+        }
+      } else {
+        hud.style.display = "none";
+      }
+    }
+
+    update3DLabels();
+    renderer3D.render(scene3D, camera3D);
+    requestAnimationFrame(animateLoop);
+  }
+
+  // =========================================================================
+  // 11. PANNEAU APPRENDRE & DÉMARCHE PÉDAGOGIQUE EN 9 ÉTAPES
+  // =========================================================================
+  function renderLearnCard() {
+    const s = state.currentScene;
+    const mod = MODULES[s];
+    const sel = state.selectedStructure;
+    let controlsHtml = "";
+
+    if (s === 0) {
+      controlsHtml = `
+        <div class="sim-panel">
+          <div class="sim-header">
+            <span>🐸 Préparations virtuelles &amp; Stimulations simulées</span>
+          </div>
+          <div class="ctrl-grid-3">
+            <button class="toggle-chip ${state.frogPrep === 'intact' ? 'active' : ''}" onclick="runFrogExperiment('intact', null)">A. Grenouille intacte</button>
+            <button class="toggle-chip ${state.frogPrep === 'decerebrate' ? 'active' : ''}" onclick="runFrogExperiment('decerebrate', null)">B. Décérébrée</button>
+            <button class="toggle-chip ${state.frogPrep === 'pithed' ? 'active' : ''}" onclick="runFrogExperiment('pithed', null)">C. Décérébrée + Démédullée</button>
+          </div>
+          <div class="ctrl-grid-3" style="margin-top:6px;">
+            <button class="toggle-chip primary-act" onclick="runFrogExperiment(null, 'tactile')">🪶 Stim. tactile</button>
+            <button class="toggle-chip primary-act" onclick="runFrogExperiment(null, 'patte')">⚡ Stim. patte</button>
+            <button class="toggle-chip primary-act" onclick="runFrogExperiment(null, 'thermique')">🌡️ Stim. thermique</button>
+          </div>
+
+          <table class="obs-table">
+            <thead>
+              <tr><th>Préparation</th><th>Centres nerveux</th><th>Réaction simulée</th></tr>
+            </thead>
+            <tbody>
+              <tr style="${state.frogPrep === 'intact' ? 'background:#dcfce7; font-weight:800;' : ''}">
+                <td>A. Intacte</td><td>Encéphale + Moelle actifs</td><td>Posture tonique + Flexion réflexe</td>
+              </tr>
+              <tr style="${state.frogPrep === 'decerebrate' ? 'background:#dcfce7; font-weight:800;' : ''}">
+                <td>B. Décérébrée</td><td>Encéphale détruit, Moelle active</td><td>Pas de mouvement spontané, <strong>flexion conservée</strong></td>
+              </tr>
+              <tr style="${state.frogPrep === 'pithed' ? 'background:#fee2e2; font-weight:800;' : ''}">
+                <td>C. Décérébrée + Démédullée</td><td>Encéphale + Moelle détruits</td><td>Flaccidité, <strong>aucune réaction réflexe</strong></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <button class="toggle-chip ${state.frogTableRevealed ? 'active' : 'warn'}" style="width:100%; margin-top:7px;" onclick="state.frogTableRevealed=!state.frogTableRevealed; playClick(); renderLearnCard();">
+            ${state.frogTableRevealed ? '🙈 Masquer la conclusion expérimentale' : '💡 J\'ai réfléchi : afficher la conclusion sur le rôle des centres nerveux'}
+          </button>
+          ${state.frogTableRevealed ? `
+            <div class="fb-box fb-ok">
+              ✅ <strong>Conclusion (données pédagogiques simulées) :</strong> L'encéphale commande la motricité volontaire et le tonus postural dressé. La <strong>moelle épinière</strong> est le centre nerveux indispensable à l'exécution des réflexes médullaires.
+            </div>
+          ` : ""}
+        </div>
+      `;
+    } else if (s === 1) {
+      const items = state.arcOrderItems;
+      controlsHtml = `
+        <div class="sim-panel">
+          <div class="sim-header">
+            <span>⚡ Trajet du message nerveux dans l'arc réflexe</span>
+          </div>
+          <div class="ctrl-grid-3">
+            <button class="toggle-chip ${state.arcCircuitType === 'monosynaptic' ? 'active' : ''}" onclick="runReflexArcAnim('monosynaptic')">▶ Direct (monosynaptique)</button>
+            <button class="toggle-chip ${state.arcCircuitType === 'polysynaptic' ? 'active' : ''}" onclick="runReflexArcAnim('polysynaptic')">▶ Avec interneurone</button>
+            <button class="toggle-chip" onclick="replayCurrentAnimation()">⏮ Rejouer</button>
+          </div>
+
+          <div style="margin-top:9px; font-size:0.79rem; font-weight:900; color:#0f293a;">
+            🧩 Reconstitution par glisser-déposer (ou flèches ↑/↓) de l'ordre de l'arc réflexe :
+          </div>
+          <div class="dnd-list">
+            ${items.map((it, idx) => {
+              let cls = "dnd-item";
+              if (state.arcOrderChecked) cls += (it.id === idx + 1) ? " ok" : " ko";
+              return `
+                <div class="${cls}" draggable="true" ondragstart="onDragStartArc(event, ${idx})" ondragover="event.preventDefault()" ondrop="onDropArc(event, ${idx})">
+                  <span>${it.text}</span>
+                  <div class="dnd-arrows">
+                    <button onclick="moveArcItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>↑</button>
+                    <button onclick="moveArcItem(${idx}, 1)" ${idx === items.length - 1 ? 'disabled' : ''}>↓</button>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+          <button class="toggle-chip primary-act" style="width:100%; margin-top:6px;" onclick="checkArcOrder()">✅ Vérifier l'ordre de l'arc réflexe</button>
+        </div>
+      `;
+    } else if (s === 2) {
+      controlsHtml = `
+        <div class="sim-panel">
+          <div class="sim-header">
+            <span>🔨 Expérience virtuelle du réflexe rotulien</span>
+          </div>
+          <div class="ctrl-grid">
+            <button class="toggle-chip primary-act" onclick="runPatellarAnim()">🔨 Percuter le tendon rotulien</button>
+            <button class="toggle-chip" onclick="replayCurrentAnimation()">⏮ Rejouer au ralenti (⏱)</button>
+          </div>
+          <table class="obs-table">
+            <thead><tr><th>Caractères généraux des réflexes innés</th><th>Caractères propres au réflexe myotatique</th></tr></thead>
+            <tbody>
+              <tr><td>• Automatique et involontaire</td><td>• Stimulus = étirement du muscle lui-même</td></tr>
+              <tr><td>• Rapide et stéréotypé</td><td>• Récepteur = fuseau neuromusculaire interne</td></tr>
+              <tr><td>• Récepteur ➔ Centre ➔ Effecteur</td><td>• Effecteur = le même muscle étiré (maintien posture)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+    } else if (s === 3) {
+      controlsHtml = `
+        <div class="sim-panel">
+          <div class="sim-header">
+            <span>🔄 Visualisation simultanée des circuits agoniste et antagoniste</span>
+          </div>
+          <div class="ctrl-grid-3">
+            <button class="toggle-chip primary-act" onclick="runReciprocalAnim()">▶ Lancer les 2 circuits</button>
+            <button class="toggle-chip ${state.showExcitatoryCircuit ? 'active' : ''}" onclick="state.showExcitatoryCircuit=!state.showExcitatoryCircuit; playClick(); renderLearnCard();">
+              ${state.showExcitatoryCircuit ? '✅ Excitateur (Agoniste)' : '○ Excitateur (Agoniste)'}
+            </button>
+            <button class="toggle-chip ${state.showInhibitoryCircuit ? 'active' : ''}" onclick="state.showInhibitoryCircuit=!state.showInhibitoryCircuit; playClick(); renderLearnCard();">
+              ${state.showInhibitoryCircuit ? '✅ Inhibiteur (Antagoniste)' : '○ Inhibiteur (Antagoniste)'}
+            </button>
+          </div>
+          <div style="background:#fffbeb; border-left:4px solid #d97706; border-radius:8px; padding:8px 10px; margin-top:7px; font-size:0.8rem; color:#78350f;">
+            <strong>❓ Question clé :</strong> Pourquoi le muscle antagoniste (ischio-jambiers) doit-il être inhibé lors du réflexe rotulien ?
+            <br><span style="color:#14532d; font-weight:800;">➔ Pour éviter sa contraction simultanée qui bloquerait l'extension de la jambe.</span>
+          </div>
+        </div>
+      `;
+    } else if (s === 4) {
+      controlsHtml = `
+        <div class="sim-panel">
+          <div class="sim-header">
+            <span>🗂️ Exercice de classification par critère (choisis un critère séparé)</span>
+          </div>
+          <div class="ctrl-grid-3">
+            <button class="toggle-chip ${state.classCriterion === 'center' ? 'active' : ''}" onclick="state.classCriterion='center'; state.classChecked=false; playClick(); renderLearnCard();">Critère 1 : Centre nerveux</button>
+            <button class="toggle-chip ${state.classCriterion === 'effector' ? 'active' : ''}" onclick="state.classCriterion='effector'; state.classChecked=false; playClick(); renderLearnCard();">Critère 2 : Effecteur</button>
+            <button class="toggle-chip ${state.classCriterion === 'receptor' ? 'active' : ''}" onclick="state.classCriterion='receptor'; state.classChecked=false; playClick(); renderLearnCard();">Critère 3 : Récepteur</button>
+          </div>
+          <table class="obs-table">
+            <thead><tr><th>Réflexe inné</th><th>Catégorie selon le critère choisi</th></tr></thead>
+            <tbody>
+              ${REFLEX_GALLERY.slice(0, 5).map(r => {
+                const key = `${state.classCriterion}_${r.id}`;
+                const val = state.classAnswers[key] || "";
+                const opts = state.classCriterion === "center"
+                  ? [["medullaire", "Réflexe médullaire (moelle épinière)"], ["encephalique", "Réflexe encéphalique (tronc cérébral)"]]
+                  : state.classCriterion === "effector"
+                  ? [["somatique", "Réflexe somatique (muscle squelettique)"], ["vegetatif", "Réflexe végétatif (muscle lisse / glande)"]]
+                  : [["superficiel", "Réflexe superficiel (cutané / muqueux)"], ["profond", "Réflexe profond (proprioceptif)"]];
+                return `
+                  <tr>
+                    <td><strong>${r.name}</strong></td>
+                    <td>
+                      <select class="blank-select" onchange="state.classAnswers['${key}']=this.value">
+                        <option value="">-- Classer --</option>
+                        ${opts.map(o => `<option value="${o[0]}" ${val === o[0] ? 'selected' : ''}>${o[1]}</option>`).join("")}
+                      </select>
+                    </td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+          <button class="toggle-chip primary-act" style="width:100%; margin-top:6px;" onclick="checkClassificationExercise()">✅ Vérifier mon classement</button>
+          ${state.classChecked ? `<div class="fb-box fb-ok">✅ Classement vérifié ! Un même réflexe (ex. rotulien) appartient à plusieurs catégories selon le critère retenu (médullaire + somatique + profond).</div>` : ""}
+        </div>
+      `;
+    } else if (s === 5) {
+      controlsHtml = `
+        <div class="ctrl-grid">
+          <button class="toggle-chip" onclick="zoomCamera(-0.25)">🔍 Agrandir le schéma bilan (+)</button>
+          <button class="toggle-chip" onclick="resetCamera()">↺ Taille normale (100%)</button>
+        </div>
+      `;
+    }
+
+    const infoHtml = (sel && STRUCTURE_INFO[sel]) ? `
+      <div style="background:#fefce8; border:1.5px solid #eab308; border-radius:9px; padding:8px 10px; margin-bottom:8px; font-size:0.8rem; color:#713f12;">
+        <strong>📍 ${STRUCTURE_INFO[sel].title} :</strong> ${STRUCTURE_INFO[sel].desc}
+      </div>
+    ` : "";
+
+    document.getElementById("learn-card").innerHTML = `
+      ${controlsHtml}
+      ${infoHtml}
+      <div style="margin-top:8px;">
+        <span class="badge-phase">${mod.phase} • Module ${s + 1} / ${MODULES.length}</span>
+        <h2 class="card-h2">${mod.heading}</h2>
+        <div class="key-box">${mod.keyIdea}</div>
+      </div>
+    `;
+  }
+
+  // Glisser-déposer / ordonnancement Module 2
+  let draggedArcIdx = null;
+  function onDragStartArc(e, idx) { draggedArcIdx = idx; }
+  function onDropArc(e, targetIdx) {
+    e.preventDefault();
+    if (draggedArcIdx === null || draggedArcIdx === targetIdx) return;
+    const item = state.arcOrderItems.splice(draggedArcIdx, 1)[0];
+    state.arcOrderItems.splice(targetIdx, 0, item);
+    draggedArcIdx = null;
+    state.arcOrderChecked = false;
+    playClick();
+    renderLearnCard();
+  }
+  function moveArcItem(idx, dir) {
+    const target = idx + dir;
+    if (target < 0 || target >= state.arcOrderItems.length) return;
+    const tmp = state.arcOrderItems[idx];
+    state.arcOrderItems[idx] = state.arcOrderItems[target];
+    state.arcOrderItems[target] = tmp;
+    state.arcOrderChecked = false;
+    playClick();
+    renderLearnCard();
+  }
+  function checkArcOrder() {
+    state.arcOrderChecked = true;
+    const ok = state.arcOrderItems.every((it, idx) => it.id === idx + 1);
+    if (ok) {
+      playSuccess();
+      showToast("Ordre parfait de l'arc réflexe !");
+    } else {
+      playError();
+    }
+    renderLearnCard();
+  }
+
+  function checkClassificationExercise() {
+    state.classChecked = true;
+    let allOk = true;
+    REFLEX_GALLERY.slice(0, 5).forEach(r => {
+      const key = `${state.classCriterion}_${r.id}`;
+      const expected = state.classCriterion === "center" ? r.catCenter : (state.classCriterion === "effector" ? r.catEffector : r.catReceptor);
+      if (state.classAnswers[key] !== expected) allOk = false;
+    });
+    if (allOk) playSuccess();
+    else playError();
+    renderLearnCard();
+  }
+
+  function answerActivityQuiz(modIdx, optIdx) {
+    state.activityAnswers[modIdx] = optIdx;
+    if (optIdx === MODULES[modIdx].correct) playSuccess();
+    else playError();
+    renderActivitiesCard();
+  }
+
+  function renderActivitiesCard() {
+    const s = state.currentScene;
+    const mod = MODULES[s];
+    const picked = state.activityAnswers[s];
+    const order = getShuffledOrder(state.shuffledActivityOrders, s, mod.options.length);
+
+    document.getElementById("activities-container").innerHTML = `
+      <div class="activity-header-bar">🔬 Démarche scientifique progressive — Module ${s + 1}</div>
+      <div class="activity-body">
+        <div class="act-block act-pb">
+          <span class="act-label">1. Situation de départ</span>
+          ${mod.situation}
+        </div>
+
+        <div class="act-block act-obs">
+          <span class="act-label">2 &amp; 3. Support à exploiter et observation</span>
+          ${mod.support}
+        </div>
+
+        <div class="act-block act-q">
+          <span class="act-label">4, 5 &amp; 6. Temps de réflexion, question &amp; exploitation</span>
+          <div style="margin-bottom:6px; color:#0369a1; font-weight:700;">💭 ${mod.reflexion}</div>
+          <div style="font-weight:800; color:#0f293a; margin-bottom:6px;">❓ ${mod.question}</div>
+          ${order.map((origIdx) => {
+            const opt = mod.options[origIdx];
+            let cls = "opt-btn";
+            let ico = "○";
+            if (picked === origIdx) {
+              cls += (origIdx === mod.correct) ? " ok" : " ko";
+              ico = (origIdx === mod.correct) ? "✅" : "❌";
+            }
+            return `<button class="${cls}" style="padding:8px 10px; font-size:0.81rem;" onclick="answerActivityQuiz(${s}, ${origIdx})">${ico} ${opt}</button>`;
+          }).join("")}
+        </div>
+
+        ${picked === mod.correct ? `
+          <div class="act-block act-conc">
+            <span class="act-label">7 &amp; 8. Explication scientifique et conclusion</span>
+            ${mod.feedbackOk}
+          </div>
+        ` : ""}
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 12. ONGLET QUESTIONS (ÉVALUATION PAR MODULE)
+  // =========================================================================
+  function answerSceneQuiz(optIdx) {
+    const s = state.currentScene;
+    const mod = MODULES[s];
+    state.quizAnswers[s] = optIdx;
+    if (optIdx === mod.correct) {
+      state.quizCorrect[s] = true;
+      playSuccess();
+    } else {
+      playError();
+    }
+    renderSceneStrip();
+    renderQuizCard();
+  }
+
+  function renderQuizCard() {
+    const s = state.currentScene;
+    const mod = MODULES[s];
+    const picked = state.quizAnswers[s];
+    const solved = Boolean(state.quizCorrect[s]);
+    const totalSolved = Object.keys(state.quizCorrect).length;
+    const order = getShuffledOrder(state.shuffledSceneOrders, s, mod.options.length);
+
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
+        <span class="badge-phase" style="margin:0;">QCM • Module ${s + 1}/${MODULES.length}</span>
+        <span style="font-size:0.78rem; font-weight:900; color:#16a34a;">✅ Validés : ${totalSolved} / ${MODULES.length}</span>
+      </div>
+      <div style="font-size:0.8rem; font-weight:800; color:#475569; margin-bottom:8px;">${mod.title}</div>
+      <div class="question-prompt">❓ ${mod.question}</div>
+      ${order.map((origIdx) => {
+        const opt = mod.options[origIdx];
+        let cls = "opt-btn";
+        let icon = "○";
+        if (picked === origIdx) {
+          if (origIdx === mod.correct) { cls += " ok"; icon = "✅"; }
+          else { cls += " ko"; icon = "❌"; }
+        } else if (solved && origIdx === mod.correct) {
+          cls += " ok"; icon = "✅";
+        }
+        return `<button class="${cls}" onclick="answerSceneQuiz(${origIdx})">${icon} ${opt}</button>`;
+      }).join("")}
+      ${picked !== undefined ? `
+        <div class="fb-box ${picked === mod.correct ? 'fb-ok' : 'fb-ko'}">
+          ${picked === mod.correct ? "✅ " + mod.feedbackOk : "⚠️ " + mod.feedbackKo}
+        </div>
+      ` : ""}
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px;">
+        <button class="toggle-chip" onclick="prevScene()" ${s === 0 ? 'disabled' : ''}>⬅ Précédent</button>
+        <button class="toggle-chip active" onclick="switchTab('learn')">👁️ Observer 3D</button>
+        <button class="toggle-chip" onclick="nextScene()" ${s === MODULES.length - 1 ? 'disabled' : ''}>Suivant ➔</button>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 13. ONGLET JEUX (6 DÉFIS INTERACTIFS SVT)
+  // =========================================================================
+  const GAME_CHALLENGES = [
+    {
+      badge: "Défi 1 • Expériences sur la grenouille",
+      question: "Une grenouille décérébrée (moelle épinière intacte) reçoit une stimulation cutanée sur une patte. Que se passe-t-il ?",
+      options: [
+        "Elle se met à sauter volontairement dans tout le laboratoire",
+        "Elle effectue une flexion réflexe de la patte stimulée",
+        "Elle ne présente plus aucune réaction réflexe",
+        "Ses muscles sont totalement paralysés"
+      ],
+      correctIndex: 1,
+      feedback: "La décérébration supprime les mouvements spontanés volontaires, mais la moelle épinière intacte assure toujours les réflexes médullaires."
+    },
+    {
+      badge: "Défi 2 • Anatomie de la moelle épinière",
+      question: "Où se situent les corps cellulaires des neurones sensitifs de l'arc réflexe ?",
+      options: [
+        "Dans le ganglion spinal porté par la racine dorsale",
+        "Dans la racine ventrale",
+        "Dans le canal central",
+        "À l'intérieur du tendon rotulien"
+      ],
+      correctIndex: 0,
+      feedback: "Le ganglion spinal, situé sur la racine dorsale, abrite les corps cellulaires des neurones sensitifs."
+    },
+    {
+      badge: "Défi 3 • Réflexe myotatique",
+      question: "Quel est le récepteur sensoriel stimulé lors de la percussion du tendon rotulien ?",
+      options: [
+        "La rétine",
+        "Le fuseau neuromusculaire situé dans le quadriceps",
+        "Les bourgeons du goût",
+        "L'interneurone inhibiteur"
+      ],
+      correctIndex: 1,
+      feedback: "L'étirement du quadriceps active les fuseaux neuromusculaires, mécanorécepteurs sensibles à l'allongement du muscle."
+    },
+    {
+      badge: "Défi 4 • Inhibition réciproque",
+      question: "Comment est assuré le relâchement des ischio-jambiers (muscle antagoniste) pendant la contraction du quadriceps ?",
+      options: [
+        "Par un interneurone inhibiteur médullaire qui freine le motoneurone des ischio-jambiers",
+        "Par une excitation directe de la fibre Ia sur les ischio-jambiers",
+        "Par l'encéphale qui bloque la moelle épinière",
+        "Par l'absence totale de nerfs dans les ischio-jambiers"
+      ],
+      correctIndex: 0,
+      feedback: "Une collatérale de la fibre sensitive Ia active un interneurone inhibiteur qui inhibe le motoneurone du muscle antagoniste."
+    },
+    {
+      badge: "Défi 5 • Classification des réflexes innés",
+      question: "Parmi ces réflexes innés, lequel possède un centre nerveux situé dans l'encéphale et non dans la moelle épinière ?",
+      options: [
+        "Le réflexe rotulien",
+        "Le réflexe achilléen",
+        "Le réflexe pupillaire (photomoteur)",
+        "Le réflexe de flexion de la patte de grenouille"
+      ],
+      correctIndex: 2,
+      feedback: "Le réflexe pupillaire (ainsi que le réflexe palpébral) est intégré dans le tronc cérébral (encéphale)."
+    },
+    {
+      badge: "Défi 6 • Caractéristiques des réflexes innés",
+      question: "Quelle série regroupe uniquement des caractéristiques d'un réflexe inné ?",
+      options: [
+        "Volontaire, lent, acquis par apprentissage",
+        "Automatique, involontaire, rapide, stéréotypé, sans apprentissage préalable",
+        "Aléatoire, conscient, indépendant de tout stimulus",
+        "Exclusivement encéphalique et volontaire"
+      ],
+      correctIndex: 1,
+      feedback: "Un réflexe inné est une réponse rapide, automatique, involontaire et stéréotypée reposant sur un circuit nerveux préexistant."
+    }
+  ];
+
+  const game = { idx: 0, score: 0, streak: 0, answered: false, picked: null, finished: false, elapsedSec: 0, timerId: null };
+
+  function startGameTimer() {
+    stopGameTimer();
+    game.timerId = setInterval(() => {
+      if (!game.finished && state.activeTab === "game") {
+        game.elapsedSec++;
+        const el = document.getElementById("game-timer");
+        if (el) el.textContent = `⏱️ ${game.elapsedSec}s`;
+      }
+    }, 1000);
+  }
+
+  function stopGameTimer() {
+    if (game.timerId) {
+      clearInterval(game.timerId);
+      game.timerId = null;
+    }
+  }
+
+  function answerGame(idx) {
+    if (game.answered || game.finished) return;
+    const q = GAME_CHALLENGES[game.idx];
+    game.answered = true;
+    game.picked = idx;
+    if (idx === q.correctIndex) {
+      game.streak++;
+      game.score += 100 + (game.streak > 1 ? (game.streak - 1) * 25 : 0);
+      playSuccess();
+    } else {
+      game.streak = 0;
+      playError();
+    }
+    renderGameCard();
+  }
+
+  function nextGameStep() {
+    playClick();
+    if (game.idx < GAME_CHALLENGES.length - 1) {
+      game.idx++;
+      game.answered = false;
+      game.picked = null;
+    } else {
+      game.finished = true;
+      stopGameTimer();
+    }
+    renderGameCard();
+  }
+
+  function restartGame() {
+    playClick();
+    game.idx = 0;
+    game.score = 0;
+    game.streak = 0;
+    game.answered = false;
+    game.picked = null;
+    game.finished = false;
+    game.elapsedSec = 0;
+    startGameTimer();
+    renderGameCard();
+  }
+
+  function renderGameCard() {
+    const card = document.getElementById("game-card");
+    const hud = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #e2e8f0;">
+        <span style="font-size:0.8rem; font-weight:900; color:#0f293a;">🎯 Défi ${Math.min(game.idx + 1, 6)} / 6</span>
+        <div style="display:flex; gap:5px; align-items:center;">
+          <span id="game-timer" style="background:#e0f2fe; color:#0369a1; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">⏱️ ${game.elapsedSec}s</span>
+          <span style="background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">⭐ ${game.score} pts</span>
+          <span style="background:#dcfce7; color:#14532d; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">🔥 Série ${game.streak}</span>
+        </div>
+      </div>
+    `;
+
+    if (game.finished) {
+      const rank = game.score >= 550 ? "🏆 Expert en neurophysiologie des réflexes !" : (game.score >= 350 ? "🎖️ Observateur SVT confirmé !" : "📘 Apprenti neurobiologiste");
+      card.innerHTML = `
+        ${hud}
+        <div style="text-align:center; padding:12px 4px;">
+          <h3 style="font-size:1.1rem; font-weight:900; color:#0f293a; margin-bottom:6px;">${rank}</h3>
+          <p style="font-size:0.88rem; color:#334155; font-weight:700; margin-bottom:14px;">Score final : <strong>${game.score} points</strong> en <strong>${game.elapsedSec} secondes</strong></p>
+          <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%;" onclick="restartGame()">🔁 Rejouer l'évaluation</button>
+        </div>
+      `;
+      return;
+    }
+
+    const q = GAME_CHALLENGES[game.idx];
+    const isOk = game.answered && game.picked === q.correctIndex;
+
+    card.innerHTML = `
+      ${hud}
+      <span class="badge-phase">${q.badge}</span>
+      <h3 style="font-size:0.95rem; font-weight:900; color:#0f172a; margin-bottom:10px; line-height:1.4;">${q.question}</h3>
+      ${q.options.map((opt, idx) => {
+        let cls = "opt-btn";
+        if (game.answered) {
+          if (idx === q.correctIndex) cls += " ok";
+          else if (idx === game.picked) cls += " ko";
+        }
+        return `<button class="${cls}" ${game.answered ? "disabled" : ""} onclick="answerGame(${idx})"><strong>${["A","B","C","D"][idx]}.</strong> ${opt}</button>`;
+      }).join("")}
+      ${game.answered ? `
+        <div class="fb-box ${isOk ? 'fb-ok' : 'fb-ko'}">
+          ${isOk ? "✅ Bonne réponse ! " : "❌ À retenir : "} ${q.feedback}
+        </div>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%; margin-top:10px;" onclick="nextGameStep()">
+          ${game.idx < GAME_CHALLENGES.length - 1 ? "Défi suivant ➔" : "Voir mon résultat 🏆"}
+        </button>
+      ` : ""}
+    `;
+  }
+
+  // =========================================================================
+  // 14. NAVIGATION ENTRE LES 6 MODULES ET LES 4 ONGLETS
+  // =========================================================================
+  function renderSceneStrip() {
+    const strip = document.getElementById("scene-strip");
+    strip.innerHTML = MODULES.map((mod, idx) => `
+      <button class="scene-pill ${idx === state.currentScene ? 'active' : ''} ${state.quizCorrect[idx] ? 'done' : ''}" onclick="goToScene(${idx})">
+        ${mod.tabLabel} ${state.quizCorrect[idx] ? '✓' : ''}
+      </button>
+    `).join("");
+    const activePill = strip.children[state.currentScene];
+    if (activePill) activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }
+
+  function goToScene(idx, keepAuto = false) {
+    if (!keepAuto) playClick();
+    state.currentScene = Math.max(0, Math.min(MODULES.length - 1, idx));
+    state.sceneElapsed = 0;
+    state.selectedStructure = null;
+
+    const s = state.currentScene;
+    document.getElementById("stage-title").textContent = MODULES[s].title;
+    document.getElementById("btn-prev").disabled = (s === 0);
+    document.getElementById("btn-next").disabled = (s === MODULES.length - 1);
+    document.getElementById("progress-fill").style.width = `${(((s + 1) / MODULES.length) * 100).toFixed(0)}%`;
+
+    const modeBadge = document.getElementById("mode-badge");
+    const viewsBar = document.getElementById("views-bar");
+    const simBarLeft = document.getElementById("sim-bar-left");
+    const overlay = document.getElementById("overlay-layer");
+
+    if (s === 4) {
+      modeBadge.textContent = "🗂️ Galerie interactive des réflexes innés";
+      modeBadge.classList.add("schema");
+      viewsBar.style.display = "none";
+      simBarLeft.style.display = "none";
+      renderGalleryOverlay();
+    } else if (s === 5) {
+      modeBadge.textContent = "📐 Schéma bilan des 6 modules";
+      modeBadge.classList.add("schema");
+      viewsBar.style.display = "none";
+      simBarLeft.style.display = "none";
+      state.svgZoom = 1.0;
+      renderFinalSynthesisOverlay();
+    } else {
+      modeBadge.textContent = `🧬 Modélisation 3D — Module ${s + 1}`;
+      modeBadge.classList.remove("schema");
+      viewsBar.style.display = "flex";
+      simBarLeft.style.display = "flex";
+      overlay.classList.remove("interactive");
+      overlay.innerHTML = "";
+    }
+
+    if (s === 0) {
+      setCameraPreset("threequarter");
+    } else if (s === 1) {
+      state.targetPanOffset.set(-0.85, 0.35, 0);
+      state.targetCamYaw = 0;
+      state.targetCamPitch = 0.08;
+      state.targetCamDist = 6.4;
+    } else if (s === 2) {
+      state.targetPanOffset.set(-0.85, 0.25, 0);
+      state.targetCamYaw = 0;
+      state.targetCamPitch = 0.12;
+      state.targetCamDist = 6.2;
+    } else if (s === 3) {
+      state.targetPanOffset.set(-0.55, 0.45, 0);
+      state.targetCamYaw = 0;
+      state.targetCamPitch = 0.10;
+      state.targetCamDist = 6.2;
+    }
+
+    renderSceneStrip();
+    renderLearnCard();
+    renderActivitiesCard();
+    renderQuizCard();
+  }
+
+  function prevScene() { goToScene(state.currentScene - 1); }
+  function nextScene() { goToScene(state.currentScene + 1); }
+
+  function toggleAutoPlay() {
+    playClick();
+    state.autoPlay = !state.autoPlay;
+    const btn = document.getElementById("btn-auto");
+    btn.textContent = state.autoPlay ? "⏸ Pause" : "▶ Auto";
+    btn.classList.toggle("active", state.autoPlay);
+    if (state.autoPlay && state.currentScene === MODULES.length - 1) goToScene(0, true);
+  }
+
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    document.querySelector(".app-header").style.display = isNotes ? "none" : "flex";
+    document.getElementById("scene-strip").style.display = isNotes ? "none" : "flex";
+    document.querySelector(".progress-bar").style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    document.getElementById("legend-bar").style.display = showStage ? "flex" : "none";
+
+    window.scrollTo({ top: 0, behavior: "instant" });
+    if (showStage) setTimeout(handleResize, 50);
+    if (tabName === "game" && !game.finished && !game.timerId) startGameTimer();
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText
+      .replace("📋 Copier le cours", "")
+      .replace("🖨️ Enregistrer PDF", "")
+      .trim();
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      playSuccess();
+      showToast("Trace écrite copiée !");
+    } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  window.onload = function () {
+    init3DScene();
+    renderGameCard();
+    goToScene(0, true);
+    requestAnimationFrame(animateLoop);
+  };
+</script>
+</body>
+</html>
