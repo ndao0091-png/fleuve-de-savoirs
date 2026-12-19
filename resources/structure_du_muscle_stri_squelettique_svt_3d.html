@@ -1,0 +1,3216 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>STRUCTURE DU MUSCLE STRIÉ SQUELETTIQUE — SVT 3D</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --accent: #0284c7;
+    --pink: #be185d;
+    --amber: #d97706;
+    --green: #16a34a;
+    --purple: #6d28d9;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 84px;
+  }
+
+  /* En-tête sticky fidèle à l'animation de référence */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 11px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.24);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.92rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.72rem;
+    color: #bae6fd;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  /* Barre de navigation horizontale des activités (modèle de référence) */
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scene-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 41, 58, 0.25);
+  }
+
+  .scene-pill.done {
+    border-color: var(--green);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: #e2e8f0;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 25%;
+    background: linear-gradient(90deg, #0284c7, #be185d, #d97706, #16a34a);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Légende dynamique */
+  .legend-bar {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px 12px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 1.5px solid rgba(15, 23, 42, 0.35);
+  }
+
+  /* Zone centrale de visualisation 3D synchronisée */
+  .stage-card {
+    background: #ffffff;
+    border: 2px solid #94a3b8;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1.5px solid #cbd5e1;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stage-title {
+    font-size: 0.77rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-transform: uppercase;
+  }
+
+  .stage-nav-btns {
+    display: flex;
+    gap: 5px;
+  }
+
+  .nav-arrow {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .nav-arrow:disabled {
+    background: #cbd5e1;
+    color: #64748b;
+  }
+
+  .dual-stage-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+
+  @media (min-width: 760px) {
+    .dual-stage-grid.split-mode {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .pane-viewport {
+    position: relative;
+    width: 100%;
+    height: 365px;
+    background: radial-gradient(circle at 50% 42%, #1e3a5f 0%, #091322 100%);
+    overflow: hidden;
+    touch-action: none;
+    border-bottom: 1.5px solid #64748b;
+  }
+
+  @media (min-width: 760px) {
+    .pane-viewport {
+      height: 430px;
+      border-bottom: none;
+    }
+    .dual-stage-grid.split-mode .pane-viewport:first-child {
+      border-right: 3px solid #0f293a;
+    }
+  }
+
+  .canvas-host {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .canvas-host:active {
+    cursor: grabbing;
+  }
+
+  .microscope-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: none;
+    cursor: pointer;
+  }
+
+  .labels-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .pane-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 15;
+    background: rgba(15, 41, 58, 0.94);
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 0.70rem;
+    font-weight: 900;
+    pointer-events: none;
+  }
+
+  .pane-controls {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 15;
+    display: flex;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1.5px solid #64748b;
+    border-radius: 8px;
+    padding: 3px 5px;
+  }
+
+  .sim-bar-left {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    z-index: 15;
+    display: flex;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1.5px solid #64748b;
+    border-radius: 8px;
+    padding: 3px 5px;
+    align-items: center;
+  }
+
+  .zoom-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 6px;
+    font-size: 0.75rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .tag-3d {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: #ffffff;
+    border: 2.5px solid #0284c7;
+    color: #090d16;
+    border-radius: 7px;
+    padding: 3px 8px;
+    font-size: 0.69rem;
+    font-weight: 900;
+    white-space: nowrap;
+    box-shadow: 0 3px 14px rgba(0, 0, 0, 0.55);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .tag-3d.active-tag {
+    background: #fef08a;
+    border-color: #ca8a04;
+    color: #451a03;
+    z-index: 13;
+  }
+
+  .tag-3d.amber { border-color: #f59e0b; color: #451a03; background: #fef3c7; }
+  .tag-3d.green { border-color: #16a34a; color: #052e16; background: #dcfce7; }
+  .tag-3d.pink { border-color: #e11d48; color: #4c0519; background: #ffe4e6; }
+  .tag-3d.purple { border-color: #7c3aed; color: #2e1065; background: #ede9fe; }
+  .tag-3d.blue { border-color: #0284c7; color: #082f49; background: #e0f2fe; }
+
+  .tag-leader-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* Console de commandes placée sous les vues 3D */
+  .lab-console {
+    background: #f8fafc;
+    border-top: 2px solid #cbd5e1;
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .console-top-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .cmd-btn {
+    background: #ffffff;
+    border: 1.5px solid #94a3b8;
+    color: #0f172a;
+    border-radius: 9px;
+    padding: 7px 10px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .cmd-btn.active {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+  }
+
+  .cmd-btn.start { background: #16a34a; color: #ffffff; border-color: #15803d; }
+  .cmd-btn.pause { background: #d97706; color: #ffffff; border-color: #b45309; }
+  .cmd-btn.reset { background: #0f293a; color: #ffffff; border-color: #0f293a; }
+
+  .stim-panel {
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  @media (min-width: 760px) {
+    .stim-panel {
+      grid-template-columns: 1.32fr 1fr;
+      align-items: center;
+    }
+  }
+
+  .slider-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 5px;
+  }
+
+  input[type="range"].stim-slider {
+    width: 100%;
+    height: 10px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #94a3b8 0%, #38bdf8 30%, #f59e0b 65%, #dc2626 100%);
+    outline: none;
+    cursor: pointer;
+  }
+
+  .laws-quick-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+  }
+
+  .law-chip {
+    background: #f1f5f9;
+    border: 1.5px solid #94a3b8;
+    color: #0f172a;
+    border-radius: 7px;
+    padding: 5px 8px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .law-chip.active {
+    background: #0284c7;
+    color: #ffffff;
+    border-color: #0369a1;
+  }
+
+  .obs-readout {
+    background: #0f293a;
+    color: #ffffff;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.78rem;
+    line-height: 1.44;
+  }
+
+  .obs-readout strong {
+    color: #fde047;
+  }
+
+  /* Cartes pédagogiques */
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-phase {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .key-box {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #0c4a6e;
+    line-height: 1.46;
+    margin-bottom: 8px;
+  }
+
+  .act-block {
+    border-radius: 9px;
+    padding: 9px 11px;
+    margin-bottom: 8px;
+    font-size: 0.83rem;
+    line-height: 1.45;
+  }
+
+  .act-pb { background: #fffbeb; border-left: 4px solid #d97706; color: #78350f; }
+  .act-obs { background: #f0f9ff; border-left: 4px solid #0284c7; color: #0c4a6e; }
+  .act-conc { background: #f0fdf4; border-left: 4px solid #16a34a; color: #14532d; }
+
+  .act-label {
+    font-size: 0.71rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 3px;
+    display: block;
+  }
+
+  .comp-table-wrap {
+    overflow-x: auto;
+    margin-top: 8px;
+    border-radius: 10px;
+    border: 1.5px solid #cbd5e1;
+  }
+
+  .comp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.76rem;
+    min-width: 560px;
+  }
+
+  .comp-table th, .comp-table td {
+    border: 1px solid #cbd5e1;
+    padding: 7px 8px;
+    text-align: left;
+    line-height: 1.36;
+  }
+
+  .comp-table th {
+    background: #0f293a;
+    color: #ffffff;
+    font-weight: 900;
+  }
+
+  .view-panel {
+    display: none;
+  }
+
+  .view-panel.active {
+    display: block;
+  }
+
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #78350f;
+    margin-bottom: 9px;
+    line-height: 1.45;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #94a3b8;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.83rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 8px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+
+  .opt-btn.ok {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+    font-weight: 800;
+  }
+
+  .opt-btn.ko {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+  }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 0.83rem;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+
+  .fb-ok { background: #f0fdf4; border: 1.5px solid #22c55e; color: #14532d; }
+  .fb-ko { background: #fef2f2; border: 1.5px solid #ef4444; color: #991b1b; }
+
+  /* Trace écrite */
+  .notes-hero {
+    background: linear-gradient(135deg, #0f293a 0%, #16425b 100%);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+
+  .notes-hero h2 { font-size: 1.02rem; font-weight: 900; margin-bottom: 3px; }
+  .notes-hero p { font-size: 0.78rem; color: #bae6fd; font-weight: 600; }
+
+  .fiche-card {
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    border: 1.5px solid;
+    background: #ffffff;
+  }
+
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-pink { border-color: #be185d; background: #fdf2f8; }
+  .fiche-amber { border-color: #d97706; background: #fffbeb; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+  .fiche-purple { border-color: #6d28d9; background: #f5f3ff; }
+
+  .fiche-title {
+    font-size: 0.9rem;
+    font-weight: 900;
+    margin-bottom: 6px;
+  }
+
+  .fiche-blue .fiche-title { color: #0369a1; }
+  .fiche-pink .fiche-title { color: #9d174d; }
+  .fiche-amber .fiche-title { color: #92400e; }
+  .fiche-green .fiche-title { color: #14532d; }
+  .fiche-purple .fiche-title { color: #4c1d95; }
+
+  .fiche-body { font-size: 0.84rem; line-height: 1.52; color: #1e293b; }
+  .fiche-body ul { padding-left: 18px; margin-top: 4px; }
+  .fiche-body li { margin-bottom: 5px; }
+
+  .export-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-export {
+    border: none;
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  /* Navigation inférieure fixe */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .tab-btn .ico { font-size: 1.15rem; line-height: 1; }
+  .tab-btn.active { background: #f1f5f9; color: var(--primary); font-weight: 900; }
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: #0f293a;
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    display: none;
+  }
+
+  html.is-fullscreen, body.is-fullscreen {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+  }
+
+  body.is-fullscreen .pane-viewport {
+    height: 50vh;
+    min-height: 290px;
+  }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row {
+      display: none !important;
+    }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- En-tête sticky -->
+  <header class="app-header">
+    <div>
+      <div class="app-title">💪 STRUCTURE DU MUSCLE STRIÉ SQUELETTIQUE</div>
+      <div class="app-sub">M. NDAO</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="btn-mini" onclick="toggleAutoPlay()">▶ Auto</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()" title="Son">🔊</button>
+    </div>
+  </header>
+
+  <!-- Bandeau horizontal des 4 activités (modèle de référence) -->
+  <nav id="scene-strip" class="scene-strip"></nav>
+
+  <!-- Barre de progression -->
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <!-- Légende dynamique -->
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#dc2626"></i>Fibres musculaires / Filaments épais (Myosine)</span>
+      <span class="legend-item"><i class="dot" style="background:#0284c7"></i>Filaments fins (Actine) / Tubules T</span>
+      <span class="legend-item"><i class="dot" style="background:#d97706"></i>Neurone moteur / Acétylcholine (ACh)</span>
+      <span class="legend-item"><i class="dot" style="background:#16a34a"></i>Réticulum sarcoplasmique / Calcium (Ca²⁺)</span>
+    </div>
+
+    <!-- Zone centrale de visualisation 3D synchronisée -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">ACTIVITÉ 1 : STRUCTURE MACROSCOPIQUE DU MUSCLE SQUELETTIQUE</span>
+        <div class="stage-nav-btns">
+          <button id="btn-prev" class="nav-arrow" onclick="prevActivity()">⬅</button>
+          <button id="btn-next" class="nav-arrow" onclick="nextActivity()">➔</button>
+        </div>
+      </div>
+
+      <!-- Deux vues synchronisées -->
+      <div id="dual-stage-grid" class="dual-stage-grid split-mode">
+        <!-- VUE GAUCHE -->
+        <div id="pane-left" class="pane-viewport">
+          <div id="badge-left" class="pane-badge">💪 Muscle squelettique entier &amp; Dissection 3D</div>
+          <div id="left-canvas-host" class="canvas-host"></div>
+          <canvas id="left-micro-canvas" class="microscope-canvas"></canvas>
+          <div id="left-labels-overlay" class="labels-overlay"></div>
+          <div class="sim-bar-left">
+            <button id="btn-pause" class="zoom-btn" onclick="togglePause()" title="Lecture / Pause">⏸</button>
+            <button id="btn-speed" class="zoom-btn" onclick="cycleSpeed()" title="Vitesse">⏱ 1×</button>
+            <button class="zoom-btn" onclick="resetLab()" title="Réinitialiser">↺</button>
+          </div>
+          <div class="pane-controls">
+            <button id="btn-labels" class="zoom-btn" onclick="toggleLabels()" title="Afficher / Masquer les étiquettes">🏷️</button>
+            <button class="zoom-btn" onclick="zoomLeft(-0.55)" title="Zoomer">+</button>
+            <button class="zoom-btn" onclick="zoomLeft(0.55)" title="Dézoomer">−</button>
+            <button class="zoom-btn" onclick="resetLeftCam()" title="Réinitialiser la vue">⟲</button>
+          </div>
+        </div>
+
+        <!-- VUE DROITE -->
+        <div id="pane-right" class="pane-viewport">
+          <div id="badge-right" class="pane-badge">🔬 Organisation en faisceaux &amp; Voyage d'échelles</div>
+          <div id="right-canvas-host" class="canvas-host"></div>
+          <canvas id="right-micro-canvas" class="microscope-canvas"></canvas>
+          <div id="right-labels-overlay" class="labels-overlay"></div>
+          <div class="pane-controls">
+            <button class="zoom-btn" onclick="zoomRight(-0.55)" title="Zoomer">+</button>
+            <button class="zoom-btn" onclick="zoomRight(0.55)" title="Dézoomer">−</button>
+            <button class="zoom-btn" onclick="resetRightCam()" title="Réinitialiser">↺</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Console de commandes placée sous les vues 3D -->
+      <div class="lab-console">
+        <div id="console-sub-panel" class="stim-panel"></div>
+
+        <div class="console-top-row">
+          <div class="btn-group">
+            <button id="btn-view-both" class="cmd-btn active" onclick="setViewMode('both')">⏸ Double vue</button>
+            <button id="btn-view-left" class="cmd-btn" onclick="setViewMode('left')">◀ Vue gauche</button>
+            <button id="btn-view-right" class="cmd-btn" onclick="setViewMode('right')">▶ Vue droite</button>
+          </div>
+          <div class="btn-group">
+            <button id="btn-start" class="cmd-btn start" onclick="triggerLabAction()">⚡ DÉMARRER</button>
+            <button id="btn-step-prev" class="cmd-btn" onclick="stepCycle(-1)">⬅ Étape préc.</button>
+            <button id="btn-step-next" class="cmd-btn" onclick="stepCycle(1)">Étape suiv. ➔</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Onglet 1 : APPRENDRE -->
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+      <div id="activities-container" class="activity-card"></div>
+    </section>
+
+    <!-- Onglet 2 : QUESTIONS -->
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 3 : JEUX -->
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 4 : TRACE ÉCRITE -->
+    <section id="view-notes" class="view-panel">
+      <div class="notes-hero">
+        <h2>📘 TRACE ÉCRITE — STRUCTURE DU MUSCLE, MYOFIBRILLES, JONCTION NEUROMUSCULAIRE &amp; UNITÉ MOTRICE</h2>
+        <p>Synthèse complète de SVT : de l'organe macroscopique aux molécules contractiles et au recrutement moteur</p>
+      </div>
+
+      <div class="fiche-card fiche-pink">
+        <div class="fiche-title">I. Structure macroscopique du muscle squelettique</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Organisation générale :</strong> un muscle squelettique (ex. biceps brachial) comprend un <strong>ventre musculaire</strong> rouge et contractile prolongé aux deux extrémités par des <strong>tendons</strong> blancs et résistants qui l'insèrent sur les os. Il est richement <strong>vascularisé</strong> (artérioles, capillaires, veinules) et <strong>innervé</strong> par un nerf moteur.</li>
+            <li><strong>Enveloppes conjonctives emboîtées :</strong>
+              <br>• L'<strong>épimysium</strong> entoure l'ensemble du muscle entier ;
+              <br>• Le <strong>périmysium</strong> délimite des groupes de fibres appelés <strong>faisceaux musculaires</strong> ;
+              <br>• L'<strong>endomysium</strong> entoure individuellement chaque <strong>fibre musculaire</strong> (cellule musculaire striée). Toutes ces gaines conjonctives se prolongent en continuité dans les tendons.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">II. Structure microscopique (MO) et ultrastructure (ME)</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Au microscope optique (MO) :</strong> la fibre musculaire est une cellule géante allongée, cylindrique (profil polygonal en coupe transversale), <strong>plurinucléée</strong> (nombreux <strong>noyaux périphériques</strong> plaqués sous la membrane) et présentant une <strong>striation transversale</strong> régulière.</li>
+            <li><strong>Au microscope électronique (ME — Ultrastructure) :</strong>
+              <br>• Le <strong>sarcolemme</strong> (membrane plasmique) émet des invaginations profondes : les <strong>tubules transverses (tubules T)</strong> ;
+              <br>• Le <strong>sarcoplasme</strong> (cytoplasme) renferme de très nombreuses <strong>mitochondries</strong> (production d'ATP), un réseau développé de <strong>réticulum sarcoplasmique</strong> (réservoir d'ions calcium $\text{Ca}^{2+}$) et de nombreux faisceaux cylindriques parallèles : les <strong>myofibrilles</strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">III. Structure moléculaire des myofibrilles et mécanisme de contraction</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Le sarcomère :</strong> unité structurale et fonctionnelle répétitive de la myofibrille, délimitée par deux <strong>stries Z</strong> successives. On distingue :
+              <br>• La <strong>bande I</strong> (claire, contenant uniquement des filaments fins) ;
+              <br>• La <strong>bande A</strong> (sombre, correspondant à toute la longueur des filaments épais, chevauchés latéralement par des filaments fins) ;
+              <br>• La <strong>zone H</strong> (centre de la bande A contenant uniquement des filaments épais) traversée par la <strong>ligne M</strong>.</li>
+            <li><strong>Myofilaments constitutifs :</strong>
+              <br>• <strong>Filaments fins :</strong> constitués d'une double hélice d'<strong>actine</strong> associée à la <strong>tropomyosine</strong> (qui masque au repos les sites de fixation de la myosine) et aux complexes de <strong>troponine</strong> (sensibles au $\text{Ca}^{2+}$) ;
+              <br>• <strong>Filaments épais :</strong> assemblages de molécules de <strong>myosine</strong> comportant une queue fibreuse et deux <strong>têtes globulaires</strong> dotées d'un site de liaison à l'actine et d'un site de liaison/hydrolyse de l'<strong>ATP</strong>.</li>
+            <li><strong>Mécanisme du glissement des filaments :</strong> lors de la contraction, <strong>ni les filaments d'actine ni les filaments de myosine ne raccourcissent</strong> ; leur glissement relatif rapproche les stries Z, réduit la bande I et la zone H, tandis que la <strong>bande A conserve une longueur constante</strong>. Le $\text{Ca}^{2+}$ (libéré par le réticulum sarcoplasmique) se fixe sur la troponine et déplace la tropomyosine (démasquant l'actine), tandis que l'<strong>ATP</strong> permet le détachement et le réarmement mécanique des têtes de myosine.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-purple">
+        <div class="fiche-title">IV. Jonction neuromusculaire &amp; Couplage excitation-contraction</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Organisation :</strong> synapse spécialisée entre la <strong>terminaison axonale</strong> (bouton synaptique) d'un neurone moteur et le <strong>sarcolemme</strong> plissé (<strong>replis jonctionnels</strong>) d'une fibre musculaire, séparés par la <strong>fente synaptique</strong>.</li>
+            <li><strong>Fonctionnement :</strong> arrivée du potentiel d'action nerveux $\rightarrow$ entrée de $\text{Ca}^{2+}$ présynaptique $\rightarrow$ exocytose d'<strong>acétylcholine (ACh)</strong> $\rightarrow$ fixation sur les <strong>récepteurs nicotiniques</strong> postsynaptiques $\rightarrow$ entrée de $\text{Na}^+$ et potentiel de plaque motrice $\rightarrow$ déclenchement d'un <strong>potentiel d'action musculaire</strong> qui se propage dans les <strong>tubules T</strong> et déclenche la libération de $\text{Ca}^{2+}$ par le <strong>réticulum sarcoplasmique</strong>. L'<strong>acétylcholinestérase</strong> dégrade l'ACh dans la fente synaptique pour interrompre la stimulation.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">V. L'unité motrice et le contrôle de la force musculaire</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Définition :</strong> une <strong>unité motrice</strong> est constituée par <strong>un neurone moteur (motoneurone) et l'ensemble des fibres musculaires qu'il innerve</strong> grâce aux ramifications de son axone. Chaque fibre musculaire squelettique adulte reçoit une jonction neuromusculaire principale.</li>
+            <li><strong>Modulation de la force :</strong> la force développée par un muscle dépend du <strong>recrutement progressif des unités motrices</strong> (les petites unités à bas seuil d'excitabilité sont recrutées en premier, puis les plus grandes lorsque la demande de force augmente) ainsi que de la <strong>fréquence des potentiels d'action</strong> émis par les motoneurones.</li>
+          </ul>
+
+          <!-- Schémas scientifiques bilans imprimables -->
+          <svg viewBox="0 0 740 215" style="width:100%; height:auto; background:#ffffff; border-radius:10px; border:1px solid #cbd5e1; margin-top:8px;">
+            <rect x="10" y="8" width="720" height="26" rx="6" fill="#0f293a"/>
+            <text x="370" y="25" text-anchor="middle" font-size="11.5" font-weight="900" fill="#ffffff">SCHÉMA BILAN — DU SARCOMÈRE AU RECRUTEMENT DES UNITÉS MOTRICES</text>
+
+            <!-- Sarcomère -->
+            <rect x="18" y="46" width="340" height="155" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+            <text x="188" y="65" text-anchor="middle" font-size="10.5" font-weight="900" fill="#92400e">SARCOMÈRE (STRIE Z ➔ STRIE Z)</text>
+            <line x1="48" y1="84" x2="48" y2="162" stroke="#0f172a" stroke-width="3.5"/>
+            <line x1="328" y1="84" x2="328" y2="162" stroke="#0f172a" stroke-width="3.5"/>
+            <text x="48" y="176" text-anchor="middle" font-size="9.5" font-weight="900" fill="#0f172a">Strie Z</text>
+            <text x="328" y="176" text-anchor="middle" font-size="9.5" font-weight="900" fill="#0f172a">Strie Z</text>
+            <!-- Filaments fins (actine) -->
+            <line x1="48" y1="98" x2="158" y2="98" stroke="#0284c7" stroke-width="3"/>
+            <line x1="48" y1="124" x2="158" y2="124" stroke="#0284c7" stroke-width="3"/>
+            <line x1="48" y1="150" x2="158" y2="150" stroke="#0284c7" stroke-width="3"/>
+            <line x1="328" y1="98" x2="218" y2="98" stroke="#0284c7" stroke-width="3"/>
+            <line x1="328" y1="124" x2="218" y2="124" stroke="#0284c7" stroke-width="3"/>
+            <line x1="328" y1="150" x2="218" y2="150" stroke="#0284c7" stroke-width="3"/>
+            <!-- Filaments épais (myosine) -->
+            <line x1="112" y1="111" x2="264" y2="111" stroke="#dc2626" stroke-width="5.5"/>
+            <line x1="112" y1="137" x2="264" y2="137" stroke="#dc2626" stroke-width="5.5"/>
+            <line x1="188" y1="92" x2="188" y2="154" stroke="#7c3aed" stroke-width="2" stroke-dasharray="3 2"/>
+            <text x="80" y="78" text-anchor="middle" font-size="9" font-weight="800" fill="#0369a1">Bande I</text>
+            <text x="188" y="78" text-anchor="middle" font-size="9" font-weight="900" fill="#b91c1c">Bande A (constante)</text>
+            <text x="296" y="78" text-anchor="middle" font-size="9" font-weight="800" fill="#0369a1">Bande I</text>
+            <text x="188" y="192" text-anchor="middle" font-size="9" font-weight="800" fill="#6d28d9">Zone H &amp; Ligne M</text>
+
+            <!-- Unité motrice -->
+            <rect x="378" y="46" width="344" height="155" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8"/>
+            <text x="550" y="65" text-anchor="middle" font-size="10.5" font-weight="900" fill="#14532d">UNITÉ MOTRICE = 1 MOTONEURONE + SES FIBRES</text>
+            <circle cx="425" cy="122" r="16" fill="#d97706"/>
+            <text x="425" y="150" text-anchor="middle" font-size="9" font-weight="900" fill="#78350f">Motoneurone</text>
+            <path d="M 441 122 L 515 122 L 575 88 M 515 122 L 575 122 M 515 122 L 575 156" fill="none" stroke="#d97706" stroke-width="2.6"/>
+            <rect x="575" y="78" width="128" height="18" rx="6" fill="#bbf7d0" stroke="#16a34a" stroke-width="1.5"/>
+            <rect x="575" y="113" width="128" height="18" rx="6" fill="#bbf7d0" stroke="#16a34a" stroke-width="1.5"/>
+            <rect x="575" y="148" width="128" height="18" rx="6" fill="#bbf7d0" stroke="#16a34a" stroke-width="1.5"/>
+            <text x="639" y="90" text-anchor="middle" font-size="8.5" font-weight="900" fill="#14532d">Fibre musculaire 1</text>
+            <text x="639" y="125" text-anchor="middle" font-size="8.5" font-weight="900" fill="#14532d">Fibre musculaire 2</text>
+            <text x="639" y="160" text-anchor="middle" font-size="8.5" font-weight="900" fill="#14532d">Fibre musculaire 3</text>
+            <text x="550" y="191" text-anchor="middle" font-size="9" font-weight="800" fill="#15803d">Recrutement + Fréquence PA ➔ Force musculaire</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier la trace écrite</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Imprimer / PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Navigation inférieure fixe -->
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>Apprendre</span>
+    </button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>Questions</span>
+    </button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>Jeux</span>
+    </button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. DONNÉES SCIENTIFIQUES ET ÉTAPES PÉDAGOGIQUES
+  // =========================================================================
+  const DISSECTION_LEVELS = [
+    { id: 0, label: "1. Muscle entier", title: "Muscle squelettique entier & Tendons", desc: "Organe contractile relié aux os par des tendons blancs résistants, irrigué par des vaisseaux sanguins et innervé par un nerf moteur." },
+    { id: 1, label: "2. Épimysium", title: "Épimysium (enveloppe externe)", desc: "Gaine conjonctive fibreuse enveloppant l'ensemble du ventre musculaire et se prolongeant dans les tendons." },
+    { id: 2, label: "3. Faisceaux", title: "Faisceaux musculaires", desc: "Subdivisions visibles à l'œil nu regroupant chacune plusieurs dizaines à centaines de fibres musculaires parallèles." },
+    { id: 3, label: "4. Périmysium", title: "Périmysium (gaine des faisceaux)", desc: "Cloison conjonctive entourant chaque faisceau musculaire et véhiculant les artérioles, veinules et ramifications nerveuses." },
+    { id: 4, label: "5. Fibres musculaires", title: "Fibres musculaires striées", desc: "Cellules musculaires géantes cylindriques, plurinucléées, contenant les myofibrilles contractiles." },
+    { id: 5, label: "6. Endomysium", title: "Endomysium (gaine cellulaire)", desc: "Fine enveloppe conjonctive entourant individuellement chaque fibre musculaire et abritant un réseau dense de capillaires sanguins." }
+  ];
+
+  const SCALE_JOURNEY_STEPS = [
+    { id: 0, label: "Échelle 1 : Muscle entier", desc: "Organe inséré sur le squelette par ses tendons." },
+    { id: 1, label: "Échelle 2 : Faisceau", desc: "Regroupement de fibres entouré par le périmysium." },
+    { id: 2, label: "Échelle 3 : Fibre musculaire", desc: "Cellule plurinucléée délimitée par le sarcolemme." },
+    { id: 3, label: "Échelle 4 : Myofibrille", desc: "Cylindre intracellulaire strié transversalement." },
+    { id: 4, label: "Échelle 5 : Sarcomère", desc: "Unité contractile comprise entre deux stries Z." },
+    { id: 5, label: "Échelle 6 : Myofilaments", desc: "Filaments fins (actine) et filaments épais (myosine)." },
+    { id: 6, label: "Échelle 7 : Molécules", desc: "Actine, troponine, tropomyosine et têtes globulaires de myosine." }
+  ];
+
+  const MYOSIN_CYCLE_STEPS = [
+    { step: 1, title: "1. Fixation du calcium (Ca²⁺) sur la troponine", desc: "Libéré dans le sarcoplasme par le réticulum sarcoplasmique lors de l'excitation musculaire, le Ca²⁺ se lie aux complexes de troponine." },
+    { step: 2, title: "2. Déplacement de la tropomyosine", desc: "Le changement de conformation de la troponine entraîne le glissement latéral du filament de tropomyosine." },
+    { step: 3, title: "3. Exposition des sites de fixation de la myosine", desc: "Les sites spécifiques de fixation présents sur les molécules globulaires d'actine deviennent accessibles aux têtes de myosine." },
+    { step: 4, title: "4. Fixation de la tête de myosine à l'actine", desc: "La tête globulaire de myosine (chargée en ADP + Pi) s'attache solidement à l'actine, formant un pont actine-myosine." },
+    { step: 5, title: "5. Basculement de la tête et glissement du filament fin", desc: "La libération du Pi et de l'ADP provoque le pivotement de la tête de myosine (~45°), tirant le filament fin d'actine vers le centre du sarcomère (ligne M)." },
+    { step: 6, title: "6. Fixation d'une nouvelle molécule d'ATP", desc: "Une nouvelle molécule d'ATP vient se fixer sur le site spécifique de la tête de myosine." },
+    { step: 7, title: "7. Détachement de la tête de myosine", desc: "La liaison de l'ATP diminue l'affinité de la myosine pour l'actine : le pont actine-myosine se rompt." },
+    { step: 8, title: "8. Hydrolyse de l'ATP et remise en position", desc: "L'hydrolyse de l'ATP en ADP + Pi libère l'énergie qui redresse la tête de myosine en position armée (90°), prête pour un nouveau cycle tant que le Ca²⁺ reste présent." }
+  ];
+
+  const NMJ_STEPS = [
+    { step: 1, title: "1. Arrivée du potentiel d'action nerveux", desc: "Le message nerveux moteur se propage le long de l'axone du motoneurone jusqu'aux boutons synaptiques de la terminaison axonale." },
+    { step: 2, title: "2. Entrée d'ions calcium (Ca²⁺) présynaptiques", desc: "La dépolarisation ouvre les canaux calciques voltage-dépendants de la membrane présynaptique ; le Ca²⁺ entre dans la terminaison axonale." },
+    { step: 3, title: "3. Libération de l'acétylcholine (exocytose)", desc: "Sous l'effet du Ca²⁺, les vésicules synaptiques fusionnent avec la membrane présynaptique et libèrent l'acétylcholine (ACh) dans la fente synaptique." },
+    { step: 4, title: "4. Fixation de l'ACh sur les récepteurs nicotiniques", desc: "Les molécules d'acétylcholine diffusent dans la fente synaptique et se fixent sur les récepteurs nicotiniques situés sur les replis jonctionnels du sarcolemme." },
+    { step: 5, title: "5. Dépolarisation de la membrane musculaire", desc: "L'ouverture des récepteurs-canaux nicotiniques provoque une entrée prédominante d'ions Na⁺, générant le potentiel de plaque motrice." },
+    { step: 6, title: "6. Potentiel d'action musculaire & Tubules T", desc: "Le seuil étant atteint, un potentiel d'action musculaire naît et se propage sur le sarcolemme puis dans les tubules T, déclenchant la libération de Ca²⁺ par le réticulum sarcoplasmique." },
+    { step: 7, title: "7. Arrêt du signal par l'acétylcholinestérase", desc: "L'enzyme acétylcholinestérase présente dans la fente synaptique hydrolyse rapidement l'acétylcholine en choline et acétate, interrompant la stimulation." }
+  ];
+
+  const STRUCTURE_INFO = {
+    tendon: { title: "Tendon", desc: "Cordon conjonctif blanc riche en fibres de collagène reliant le ventre musculaire aux pièces osseuses et transmettant la force de contraction." },
+    epimysium: { title: "Épimysium", desc: "Enveloppe conjonctive externe entourant l'ensemble du muscle squelettique et en continuité avec les tendons." },
+    fascicle: { title: "Faisceau musculaire", desc: "Ensemble de fibres musculaires regroupées parallèlement et délimité par le périmysium." },
+    perimysium: { title: "Périmysium", desc: "Gaine conjonctive entourant chaque faisceau musculaire et contenant les vaisseaux sanguins et filets nerveux." },
+    fiber: { title: "Fibre musculaire squelettique", desc: "Cellule musculaire géante, allongée, striée transversalement et plurinucléée (noyaux périphériques)." },
+    endomysium: { title: "Endomysium", desc: "Fine gaine conjonctive entourant chaque fibre musculaire individuelle et abritant les capillaires sanguins." },
+    sarcolemma: { title: "Sarcolemme & Tubules T", desc: "Membrane plasmique de la fibre musculaire ; ses invaginations (tubules T) conduisent le potentiel d'action musculaire en profondeur." },
+    sr: { title: "Réticulum sarcoplasmique", desc: "Réseau membranaire entourant chaque myofibrille, spécialisé dans le stockage et la libération d'ions calcium (Ca²⁺)." },
+    z_line: { title: "Strie Z", desc: "Disque protéique dense délimitant chaque sarcomère et servant d'ancrage aux filaments fins d'actine." },
+    band_i: { title: "Bande I (claire)", desc: "Région claire située de part et d'autre de la strie Z, contenant uniquement des filaments fins. Sa largeur diminue lors de la contraction." },
+    band_a: { title: "Bande A (sombre)", desc: "Région sombre correspondant à toute la longueur des filaments épais de myosine. Sa longueur reste constante pendant la contraction." },
+    zone_h: { title: "Zone H & Ligne M", desc: "Région centrale de la bande A ne contenant que des filaments épais au repos (traversée par la ligne M) ; elle rétrécit lors de la contraction." },
+    actin: { title: "Filament fin (Actine, Tropomyosine, Troponine)", desc: "Double hélice d'actine associée à la tropomyosine (qui masque les sites de liaison au repos) et à la troponine (qui fixe le Ca²⁺)." },
+    myosin: { title: "Filament épais (Myosine)", desc: "Assemblage de molécules de myosine possédant une queue fibreuse et deux têtes globulaires dotées d'un site de liaison à l'actine et d'un site ATP." },
+    nmj_pre: { title: "Terminaison axonale & Vésicules d'ACh", desc: "Extrémité du motoneurone renfermant les vésicules synaptiques remplies d'acétylcholine et les canaux calciques voltage-dépendants." },
+    nmj_post: { title: "Sarcolemme postsynaptique & Récepteurs nicotiniques", desc: "Membrane musculaire formant des replis jonctionnels riches en récepteurs-canaux nicotiniques à l'acétylcholine et en acétylcholinestérase." }
+  };
+
+  // =========================================================================
+  // 2. ÉTAT GLOBAL DE L'APPLICATION
+  // =========================================================================
+  const state = {
+    currentActivity: 0, // 0: Macroscopique, 1: Microscopie MO/ME, 2: Myofibrilles, 3: Jonction & Unité motrice
+    activeTab: "learn",
+    viewMode: "both",
+    soundEnabled: true,
+    showLabels: true,
+    paused: false,
+    autoPlay: false,
+    sceneElapsed: 0,
+    speedIdx: 1,
+    speeds: [0.4, 1.0, 1.8],
+    phase: 0,
+    selectedStructure: null,
+
+    // Activité 1 : Dissection & Voyage d'échelles
+    dissectionLevel: 0,
+    explodedView: false,
+    scaleStep: 0,
+
+    // Activité 2 : Microscope Optique & Électronique
+    microCut: "long", // "long" | "trans"
+    microMag: 400, // 100 | 400 | 1000
+    selectedMicroRegion: "striations",
+
+    // Activité 3 : Contraction du sarcomère & Cycle moléculaire (8 étapes)
+    contractionPct: 20, // 0 à 100 %
+    cycleStepIdx: 0, // 0..7
+    autoCycle: false,
+
+    // Activité 4 : Jonction neuromusculaire (7 étapes) & Unité motrice
+    act4SubMode: "nmj", // "nmj" | "motor_unit"
+    nmjStepIdx: 0, // 0..6
+    autoNmj: false,
+    selectedMotorUnit: 0, // 0, 1, 2
+    recruitmentDrive: 35, // 0 à 100 %
+
+    // Caméras 3D
+    leftCam: {
+      yaw: -0.45, pitch: 0.25, dist: 5.2, panX: 0, panY: 0,
+      targetYaw: -0.45, targetPitch: 0.25, targetDist: 5.2, targetPanX: 0, targetPanY: 0,
+      velYaw: 0, velPitch: 0, dragging: false, panDragging: false, px: 0, py: 0
+    },
+    rightCam: {
+      yaw: 0.35, pitch: 0.24, dist: 5.4, panX: 0, panY: 0,
+      targetYaw: 0.35, targetPitch: 0.24, targetDist: 5.4, targetPanX: 0, targetPanY: 0,
+      velYaw: 0, velPitch: 0, dragging: false, panDragging: false, px: 0, py: 0
+    },
+
+    // Réponses d'investigation, 30 Questions & 8 Jeux
+    actAnswers: {},
+    actOrders: {},
+    quizIdx: 0,
+    quizPosByAct: { 0: 0, 1: 0, 2: 0, 3: 0 },
+    quizAnswers: {},
+    quizOrders: {},
+    gameIdx: 0,
+    gameScore: 0,
+    gameOrders: {},
+    gameAnswered: false,
+    gamePicked: null
+  };
+
+  function getShuffledIndices(cache, key, len) {
+    if (!cache[key] || cache[key].length !== len) {
+      const arr = Array.from({ length: len }, (_, i) => i);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      cache[key] = arr;
+    }
+    return cache[key];
+  }
+  const getShuffledOrder = getShuffledIndices;
+
+  let audioCtx = null;
+  function playTone(freq, dur = 0.1, type = "sine", vol = 0.04) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
+
+  function playClick() { playTone(460, 0.05, "triangle", 0.035); }
+  function playSuccess() {
+    playTone(523.25, 0.10, "triangle", 0.055);
+    setTimeout(() => playTone(659.25, 0.13, "triangle", 0.055), 85);
+  }
+  function playError() { playTone(210, 0.15, "sawtooth", 0.04); }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  function toggleLabels() {
+    playClick();
+    state.showLabels = !state.showLabels;
+    const btn = document.getElementById("btn-labels");
+    if (btn) btn.classList.toggle("active", state.showLabels);
+    if (!state.showLabels) {
+      document.getElementById("left-labels-overlay").innerHTML = "";
+      document.getElementById("right-labels-overlay").innerHTML = "";
+    }
+  }
+
+  function toggleAutoPlay() {
+    playClick();
+    state.autoPlay = !state.autoPlay;
+    const btn = document.getElementById("btn-auto");
+    if (btn) {
+      btn.textContent = state.autoPlay ? "⏸ Pause" : "▶ Auto";
+      btn.classList.toggle("active", state.autoPlay);
+    }
+    if (state.autoPlay && state.currentActivity === 3) selectActivity(0);
+  }
+
+  function isFullScreenActive() {
+    return Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.documentElement.classList.contains("is-fullscreen"));
+  }
+
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active);
+    document.body.classList.toggle("is-fullscreen", active);
+    const btn = document.getElementById("btn-fullscreen");
+    if (btn) {
+      btn.textContent = active ? "🗗" : "⛶";
+      btn.classList.toggle("active", active);
+    }
+    setTimeout(handleResize, 60);
+  }
+
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(root);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => { root.classList.add("is-fullscreen"); document.body.classList.add("is-fullscreen"); syncFullScreenUI(); });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.add("is-fullscreen");
+      document.body.classList.add("is-fullscreen");
+      syncFullScreenUI();
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          const p = exit.call(document);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => { root.classList.remove("is-fullscreen"); document.body.classList.remove("is-fullscreen"); syncFullScreenUI(); });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+      syncFullScreenUI();
+    }
+  }
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+  document.addEventListener("webkitfullscreenchange", syncFullScreenUI);
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2200);
+  }
+
+  // =========================================================================
+  // 3. TEXTURES PROCÉDURALES RÉALISTES (MUSCLE STRIÉ, MYOFIBRILLES)
+  // =========================================================================
+  function createStriatedMuscleTex() {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext("2d");
+
+    // Dégradé musculaire profond du rouge bordeaux aux extrémités tendineuses nacrées
+    const baseGrad = ctx.createLinearGradient(0, 0, 512, 0);
+    baseGrad.addColorStop(0.0, "#ffffff");
+    baseGrad.addColorStop(0.08, "#ff2e55");
+    baseGrad.addColorStop(0.25, "#e11d48");
+    baseGrad.addColorStop(0.50, "#be123c");
+    baseGrad.addColorStop(0.75, "#e11d48");
+    baseGrad.addColorStop(0.92, "#ff2e55");
+    baseGrad.addColorStop(1.0, "#ffffff");
+    ctx.fillStyle = baseGrad;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Faisceaux longitudinaux de myofibrilles ondulées
+    for (let y = 0; y < 512; y += 5) {
+      ctx.strokeStyle = y % 10 === 0 ? "rgba(254, 205, 211, 0.30)" : "rgba(69, 10, 10, 0.32)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      for (let x = 0; x <= 512; x += 32) {
+        ctx.lineTo(x, y + Math.sin(x * 0.03 + y * 0.08) * 1.5);
+      }
+      ctx.stroke();
+    }
+
+    // Stries transversales régulières (bandes A / bandes I)
+    for (let x = 18; x < 494; x += 6) {
+      ctx.fillStyle = x % 12 === 0 ? "rgba(255, 255, 255, 0.16)" : "rgba(40, 5, 10, 0.24)";
+      ctx.fillRect(x, 0, 2.5, 512);
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  function createMuscleBumpTex() {
+    const c = document.createElement("canvas");
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#808080";
+    ctx.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 4) {
+      ctx.fillStyle = y % 8 === 0 ? "#b8b8b8" : "#505050";
+      ctx.fillRect(0, y, 256, 2);
+    }
+    for (let x = 0; x < 256; x += 5) {
+      ctx.fillStyle = "rgba(30,30,30,0.35)";
+      ctx.fillRect(x, 0, 2, 256);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  // Géométrie anatomique fusiforme le long de l'axe X (effilée aux deux extrémités tendineuses)
+  function createFusiformBodyGeometry(length, rY, rZ, archY = 0.05, radialSegs = 36, heightSegs = 28) {
+    const geom = new THREE.CylinderGeometry(1, 1, length, radialSegs, heightSegs, false);
+    geom.rotateZ(Math.PI / 2);
+    const pos = geom.attributes.position;
+    const halfLen = Math.max(length * 0.5, 1e-5);
+    for (let i = 0; i < pos.count; i++) {
+      let x = pos.getX(i);
+      let y = pos.getY(i);
+      let z = pos.getZ(i);
+      const u = Math.max(-1, Math.min(1, x / halfLen)); // -1 à +1
+      // Profil fusiforme organique (ventre rebondi au centre, rétréci vers les tendons)
+      const envelope = Math.pow(Math.max(0.08, 1 - Math.pow(Math.abs(u), 1.85)), 0.58);
+      y = y * rY * envelope + archY * (1 - u * u);
+      z = z * rZ * envelope;
+      pos.setXYZ(i, x, y, z);
+    }
+    geom.computeVertexNormals();
+    return geom;
+  }
+
+  // Géométrie anatomique d'un os long orienté selon l'axe X avec épiphyses articulaires renflées
+  function createAnatomicalBoneGeometry(length, rShaft, rEpiphysis) {
+    const geom = new THREE.CylinderGeometry(1, 1, length, 24, 18);
+    geom.rotateZ(Math.PI / 2);
+    const pos = geom.attributes.position;
+    const halfLen = Math.max(length * 0.5, 1e-5);
+    for (let i = 0; i < pos.count; i++) {
+      let x = pos.getX(i);
+      let y = pos.getY(i);
+      let z = pos.getZ(i);
+      const u = Math.max(-1, Math.min(1, x / halfLen)); // -1 à +1
+      const flare = Math.exp(-Math.pow((1 - Math.abs(u)) / 0.24, 2)) * (rEpiphysis - rShaft);
+      const r = rShaft + flare;
+      y *= r;
+      z *= r * 1.15;
+      pos.setXYZ(i, x, y, z);
+    }
+    geom.computeVertexNormals();
+    return geom;
+  }
+
+  // =========================================================================
+  // 4. SCÈNE 3D GAUCHE : MUSCLE MACROSCOPIQUE (ACT 1), MYOFIBRILLE (ACT 3), JONCTION NM (ACT 4)
+  // =========================================================================
+  let leftScene, leftCamera, leftRenderer, leftRaycaster, leftPointerNDC;
+  let leftPickables = [];
+
+  // Act 1 gauche : Muscle entier + dissection
+  let act1LeftGroup, epimysiumShell, fascicleGroups = [], perimysiumRings = [], fiberMeshes = [], endomysiumRings = [], isolatedFibers = [], isolatedEndomysiums = [];
+
+  // Act 3 gauche : Myofibrille 3D à sarcomères contractiles
+  let act3LeftGroup, zDiskLeft, zDiskRight, zDiskFarLeft, zDiskFarRight, actinLeftGroup, actinRightGroup, bandIBoxLeft, bandIBoxRight, bandABox, zoneHBox, mLineDisk;
+
+  // Act 4 gauche : Jonction neuromusculaire 3D + Tubules T & Réticulum sarcoplasmique
+  let act4LeftGroup, nmjAxonPulse, nmjCaChannels, nmjVesicles = [], nmjAchMolecules = [], nmjReceptors = [], nmjNaParticles = [], nmjSrCaParticles = [];
+
+  function registerLeftPick(mesh, key) {
+    mesh.userData.structKey = key;
+    leftPickables.push(mesh);
+  }
+
+  function buildLeftViewport() {
+    const host = document.getElementById("left-canvas-host");
+    const w = host.clientWidth || 380;
+    const h = host.clientHeight || 380;
+
+    leftScene = new THREE.Scene();
+    leftCamera = new THREE.PerspectiveCamera(38, w / h, 0.1, 100);
+    leftRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    leftRenderer.setSize(w, h);
+    leftRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    leftRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+    leftRenderer.toneMappingExposure = 1.15;
+    host.appendChild(leftRenderer.domElement);
+
+    leftRaycaster = new THREE.Raycaster();
+    leftPointerNDC = new THREE.Vector2();
+
+    leftScene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.45));
+    const key = new THREE.DirectionalLight(0xffffff, 1.85);
+    key.position.set(5, 7, 6);
+    leftScene.add(key);
+    const fill = new THREE.DirectionalLight(0xe0f2fe, 0.85);
+    fill.position.set(-5, -3, -5);
+    leftScene.add(fill);
+
+    const muscleTex = createStriatedMuscleTex();
+    const muscleBump = createMuscleBumpTex();
+
+    // === ACTIVITÉ 1 GAUCHE : MUSCLE SQUELETTIQUE MACROSCOPIQUE ===
+    act1LeftGroup = new THREE.Group();
+    leftScene.add(act1LeftGroup);
+
+    const boneMat = new THREE.MeshPhysicalMaterial({ color: 0xfffbeb, roughness: 0.30, clearcoat: 0.25 });
+    const tendonMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, emissive: 0xe2e8f0, emissiveIntensity: 0.15, roughness: 0.20, clearcoat: 0.6 });
+    const epiMat = new THREE.MeshPhysicalMaterial({ color: 0xf43f5e, emissive: 0xbe123c, emissiveIntensity: 0.35, transparent: true, opacity: 0.72, roughness: 0.25, clearcoat: 0.40 });
+    const periMat = new THREE.MeshPhysicalMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.22, transparent: true, opacity: 0.62, roughness: 0.28 });
+    const endoMat = new THREE.MeshPhysicalMaterial({ color: 0x06b6d4, emissive: 0x0284c7, emissiveIntensity: 0.45, transparent: true, opacity: 0.85, roughness: 0.22, clearcoat: 0.35 });
+    const fiberMat = new THREE.MeshPhysicalMaterial({
+      map: muscleTex,
+      bumpMap: muscleBump,
+      bumpScale: 0.015,
+      color: 0xffffff,
+      roughness: 0.30,
+      clearcoat: 0.30
+    });
+    const nucleusMat = new THREE.MeshPhysicalMaterial({ color: 0x6366f1, emissive: 0x4338ca, emissiveIntensity: 0.35, roughness: 0.25 });
+
+    // Os proximal et distal sculptés avec épiphyses articulaires + tendons coniques nacrés
+    [-2.42, 2.42].forEach(bx => {
+      const bone = new THREE.Mesh(createAnatomicalBoneGeometry(0.92, 0.23, 0.35), boneMat);
+      bone.position.set(bx, 0, 0);
+      act1LeftGroup.add(bone);
+    });
+
+    [-1.66, 1.66].forEach(tx => {
+      const tendonGeom = new THREE.CylinderGeometry(tx < 0 ? 0.14 : 0.34, tx < 0 ? 0.34 : 0.14, 0.78, 24);
+      tendonGeom.rotateZ(Math.PI / 2);
+      const tendon = new THREE.Mesh(tendonGeom, tendonMat);
+      tendon.scale.set(1, 0.85, 1.05);
+      tendon.position.set(tx, 0, 0);
+      registerLeftPick(tendon, "tendon");
+      act1LeftGroup.add(tendon);
+    });
+
+    // Épimysium fusiforme anatomique entourant le ventre musculaire
+    epimysiumShell = new THREE.Mesh(createFusiformBodyGeometry(2.85, 0.74, 0.72, 0.06, 40, 28), epiMat);
+    registerLeftPick(epimysiumShell, "epimysium");
+    act1LeftGroup.add(epimysiumShell);
+
+    // 7 faisceaux musculaires fusiformes internes + périmysium + fibres striées à noyaux périphériques + endomysium
+    const fascOffsets = [
+      [0, 0, 0.05], [0, 0.34, 0.03], [0, -0.34, 0.03],
+      [0.31, 0.17, 0.08], [-0.31, 0.17, 0.02], [0.31, -0.17, 0.08], [-0.31, -0.17, 0.02]
+    ];
+    fascOffsets.forEach(([fy, fz, fArch], fIdx) => {
+      const fg = new THREE.Group();
+      fg.userData.basePos = new THREE.Vector3(0, fy, fz);
+      fg.position.set(0, fy, fz);
+
+      const peri = new THREE.Mesh(createFusiformBodyGeometry(2.58, 0.18, 0.18, fArch, 22, 18), periMat);
+      registerLeftPick(peri, "perimysium");
+      fg.add(peri);
+      perimysiumRings.push(peri);
+
+      // 3 fibres musculaires fusiformes striées par faisceau avec noyaux périphériques
+      const subOffsets = [[0, 0.062], [-0.062, -0.052], [0.062, -0.052]];
+      subOffsets.forEach(([sy, sz], sIdx) => {
+        const fib = new THREE.Mesh(createFusiformBodyGeometry(2.64, 0.050, 0.050, fArch * 0.85, 16, 14), fiberMat);
+        fib.userData.basePos = new THREE.Vector3(0, sy, sz);
+        fib.position.set(0, sy, sz);
+        registerLeftPick(fib, "fiber");
+        fg.add(fib);
+        fiberMeshes.push(fib);
+
+        // Noyaux périphériques allongés plaqués sous le sarcolemme
+        [-0.55 + sIdx * 0.25, 0.48 - sIdx * 0.2].forEach(nx => {
+          const nuc = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), nucleusMat);
+          nuc.scale.set(2.4, 0.55, 0.65);
+          nuc.position.set(nx, 0.044, 0);
+          fib.add(nuc);
+        });
+
+        const endo = new THREE.Mesh(createFusiformBodyGeometry(2.56, 0.058, 0.058, fArch * 0.85, 16, 14), endoMat);
+        endo.userData.basePos = new THREE.Vector3(0, sy, sz);
+        endo.position.set(0, sy, sz);
+        registerLeftPick(endo, "endomysium");
+        fg.add(endo);
+        endomysiumRings.push(endo);
+
+        if (fIdx === 0 && sIdx === 0) {
+          isolatedFibers.push(fib);
+          isolatedEndomysiums.push(endo);
+        }
+      });
+
+      act1LeftGroup.add(fg);
+      fascicleGroups.push(fg);
+    });
+
+    // Vascularisation principale (artériole rouge + veinule bleue) & Nerf moteur (jaune)
+    const artery = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-1.3, 0.72, 0.25),
+        new THREE.Vector3(-0.2, 0.64, 0.35),
+        new THREE.Vector3(1.1, 0.56, 0.22)
+      ]), 24, 0.032, 10, false),
+      new THREE.MeshBasicMaterial({ color: 0xdc2626 })
+    );
+    act1LeftGroup.add(artery);
+
+    const vein = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-1.3, 0.66, 0.28),
+        new THREE.Vector3(-0.2, 0.58, 0.38),
+        new THREE.Vector3(1.1, 0.50, 0.25)
+      ]), 24, 0.032, 10, false),
+      new THREE.MeshBasicMaterial({ color: 0x0284c7 })
+    );
+    act1LeftGroup.add(vein);
+
+    const nerve = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.4, 1.35, -0.1),
+        new THREE.Vector3(-0.1, 0.68, 0.05),
+        new THREE.Vector3(0.45, 0.45, 0.12)
+      ]), 20, 0.036, 10, false),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+    );
+    act1LeftGroup.add(nerve);
+
+    // === ACTIVITÉ 3 GAUCHE : MYOFIBRILLE 3D AVEC SARCOMÈRES CONTRACTILES ===
+    act3LeftGroup = new THREE.Group();
+    act3LeftGroup.visible = false;
+    leftScene.add(act3LeftGroup);
+
+    const zMat = new THREE.MeshPhysicalMaterial({ color: 0xfde047, emissive: 0xca8a04, emissiveIntensity: 0.35, roughness: 0.28 });
+    const thinMat = new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.35, roughness: 0.25 });
+    const thickMat = new THREE.MeshPhysicalMaterial({ color: 0xff3b5c, emissive: 0xdc2626, emissiveIntensity: 0.35, roughness: 0.28 });
+    // Filaments épais de myosine (longueur fixe au centre = Bande A) + têtes de myosine + ligne M
+    const thickOffsets = [[0, 0], [0, 0.42], [0, -0.42], [0.36, 0.21], [-0.36, 0.21], [0.36, -0.21], [-0.36, -0.21]];
+    thickOffsets.forEach(([ty, tz]) => {
+      const mRod = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 1.55, 14), thickMat);
+      mRod.rotation.z = Math.PI / 2;
+      mRod.position.set(0, ty, tz);
+      registerLeftPick(mRod, "band_a");
+      act3LeftGroup.add(mRod);
+
+      // Têtes de myosine bilatérales orientées vers les filaments fins (absentes dans la zone H centrale)
+      [-0.64, -0.46, -0.28, 0.28, 0.46, 0.64].forEach(hx => {
+        const headCross = new THREE.Mesh(
+          new THREE.SphereGeometry(0.042, 8, 8),
+          new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+        );
+        headCross.position.set(hx, ty + 0.06, tz);
+        act3LeftGroup.add(headCross);
+      });
+    });
+
+    // Ligne M centrale ancrant les filaments épais
+    mLineDisk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.88, 0.88, 0.035, 24),
+      new THREE.MeshBasicMaterial({ color: 0xc084fc })
+    );
+    mLineDisk.rotation.z = Math.PI / 2;
+    registerLeftPick(mLineDisk, "zone_h");
+    act3LeftGroup.add(mLineDisk);
+
+    // Stries Z délimitant le sarcomère central et les demi-sarcomères voisins
+    const zDiskGeom = new THREE.CylinderGeometry(0.95, 0.95, 0.06, 28);
+    zDiskLeft = new THREE.Mesh(zDiskGeom, zMat);
+    zDiskLeft.rotation.z = Math.PI / 2;
+    zDiskLeft.position.set(-1.45, 0, 0);
+    registerLeftPick(zDiskLeft, "z_line");
+    act3LeftGroup.add(zDiskLeft);
+
+    zDiskRight = new THREE.Mesh(zDiskGeom, zMat);
+    zDiskRight.rotation.z = Math.PI / 2;
+    zDiskRight.position.set(1.45, 0, 0);
+    registerLeftPick(zDiskRight, "z_line");
+    act3LeftGroup.add(zDiskRight);
+
+    zDiskFarLeft = new THREE.Mesh(zDiskGeom, zMat);
+    zDiskFarLeft.rotation.z = Math.PI / 2;
+    zDiskFarLeft.position.set(-2.60, 0, 0);
+    registerLeftPick(zDiskFarLeft, "z_line");
+    act3LeftGroup.add(zDiskFarLeft);
+
+    zDiskFarRight = new THREE.Mesh(zDiskGeom, zMat);
+    zDiskFarRight.rotation.z = Math.PI / 2;
+    zDiskFarRight.position.set(2.60, 0, 0);
+    registerLeftPick(zDiskFarRight, "z_line");
+    act3LeftGroup.add(zDiskFarRight);
+
+    // Filaments fins d'actine ancrés sur chaque strie Z (glissent sans raccourcir)
+    actinLeftGroup = new THREE.Group();
+    actinRightGroup = new THREE.Group();
+    const thinOffsets = [[0, 0.21], [0, -0.21], [0.18, 0.11], [-0.18, 0.11], [0.18, -0.11], [-0.18, -0.11], [0.36, 0], [-0.36, 0]];
+    thinOffsets.forEach(([ay, az]) => {
+      const aL = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.15, 10), thinMat);
+      aL.rotation.z = Math.PI / 2;
+      aL.position.set(0.575, ay, az);
+      registerLeftPick(aL, "band_i");
+      actinLeftGroup.add(aL);
+
+      const aR = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.15, 10), thinMat);
+      aR.rotation.z = Math.PI / 2;
+      aR.position.set(-0.575, ay, az);
+      registerLeftPick(aR, "band_i");
+      actinRightGroup.add(aR);
+    });
+    actinLeftGroup.position.set(-1.45, 0, 0);
+    actinRightGroup.position.set(1.45, 0, 0);
+    act3LeftGroup.add(actinLeftGroup);
+    act3LeftGroup.add(actinRightGroup);
+
+    // Repères visuels translucides Bande I, Bande A (constante) et Zone H
+    bandIBoxLeft = new THREE.Mesh(
+      new THREE.BoxGeometry(1.0, 1.98, 0.04),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.36 })
+    );
+    bandIBoxLeft.position.set(-1.15, 0, -0.95);
+    act3LeftGroup.add(bandIBoxLeft);
+
+    bandIBoxRight = new THREE.Mesh(
+      new THREE.BoxGeometry(1.0, 1.98, 0.04),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.36 })
+    );
+    bandIBoxRight.position.set(1.15, 0, -0.95);
+    act3LeftGroup.add(bandIBoxRight);
+
+    bandABox = new THREE.Mesh(
+      new THREE.BoxGeometry(1.55, 2.04, 0.03),
+      new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.28 })
+    );
+    bandABox.position.set(0, 0, -0.98);
+    registerLeftPick(bandABox, "band_a");
+    act3LeftGroup.add(bandABox);
+
+    zoneHBox = new THREE.Mesh(
+      new THREE.BoxGeometry(1.0, 1.98, 0.05),
+      new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.42 })
+    );
+    zoneHBox.position.set(0, 0, -0.94);
+    registerLeftPick(zoneHBox, "zone_h");
+    act3LeftGroup.add(zoneHBox);
+
+    // === ACTIVITÉ 4 GAUCHE : JONCTION NEUROMUSCULAIRE 3D + TUBULES T & RÉTICULUM ===
+    act4LeftGroup = new THREE.Group();
+    act4LeftGroup.visible = false;
+    leftScene.add(act4LeftGroup);
+
+    // Axone et bouton synaptique présynaptique
+    const axonShaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.28, 1.15, 22),
+      new THREE.MeshPhysicalMaterial({ color: 0xfde047, roughness: 0.35 })
+    );
+    axonShaft.position.set(0, 1.38, 0);
+    registerLeftPick(axonShaft, "nmj_pre");
+    act4LeftGroup.add(axonShaft);
+
+    const bouton = new THREE.Mesh(
+      new THREE.SphereGeometry(0.88, 28, 22),
+      new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.72, roughness: 0.3 })
+    );
+    bouton.scale.set(1.35, 0.62, 0.95);
+    bouton.position.set(0, 0.68, 0);
+    registerLeftPick(bouton, "nmj_pre");
+    act4LeftGroup.add(bouton);
+
+    nmjAxonPulse = new THREE.Mesh(
+      new THREE.SphereGeometry(0.28, 16, 14),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
+    act4LeftGroup.add(nmjAxonPulse);
+
+    // Canaux calciques présynaptiques
+    nmjCaChannels = new THREE.Group();
+    [-0.95, 0.95].forEach(cx => {
+      const ch = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.08, 0.22, 12),
+        new THREE.MeshBasicMaterial({ color: 0x16a34a })
+      );
+      ch.rotation.z = Math.PI / 2;
+      ch.position.set(cx, 0.55, 0.2);
+      nmjCaChannels.add(ch);
+    });
+    act4LeftGroup.add(nmjCaChannels);
+
+    // Vésicules d'acétylcholine
+    for (let i = 0; i < 6; i++) {
+      const ves = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 14, 12),
+        new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.4 })
+      );
+      ves.userData.base = new THREE.Vector3(-0.55 + i * 0.22, 0.52 + (i % 2) * 0.16, (i % 3 - 1) * 0.18);
+      ves.position.copy(ves.userData.base);
+      act4LeftGroup.add(ves);
+      nmjVesicles.push(ves);
+    }
+
+    // Molécules d'ACh dans la fente synaptique
+    for (let i = 0; i < 14; i++) {
+      const ach = new THREE.Mesh(
+        new THREE.SphereGeometry(0.042, 10, 8),
+        new THREE.MeshBasicMaterial({ color: 0x0284c7 })
+      );
+      ach.position.set(-0.65 + (i % 7) * 0.22, 0.12 - Math.floor(i / 7) * 0.14, ((i % 3) - 1) * 0.15);
+      act4LeftGroup.add(ach);
+      nmjAchMolecules.push(ach);
+    }
+
+    // Membrane postsynaptique (Sarcolemme avec replis jonctionnels + Récepteurs nicotiniques)
+    const sarcolemmaBase = new THREE.Mesh(
+      new THREE.BoxGeometry(2.85, 0.95, 1.55),
+      new THREE.MeshPhysicalMaterial({ color: 0xff8fa3, emissive: 0xe11d48, emissiveIntensity: 0.15, transparent: true, opacity: 0.85, roughness: 0.36 })
+    );
+    sarcolemmaBase.position.set(0, -0.78, 0);
+    registerLeftPick(sarcolemmaBase, "nmj_post");
+    act4LeftGroup.add(sarcolemmaBase);
+
+    for (let r = -3; r <= 3; r++) {
+      const rec = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.065, 0.065, 0.16, 12),
+        new THREE.MeshPhysicalMaterial({ color: 0xc084fc, emissive: 0x7c3aed, emissiveIntensity: 0.55 })
+      );
+      rec.position.set(r * 0.28, -0.26, 0.12);
+      registerLeftPick(rec, "nmj_post");
+      act4LeftGroup.add(rec);
+      nmjReceptors.push(rec);
+    }
+
+    // Tubule T + Réticulum sarcoplasmique libérant Ca2+ vers la myofibrille
+    const tTubule = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.08, 0.08, 0.85, 14),
+      new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.45 })
+    );
+    tTubule.position.set(-1.12, -0.72, 0.25);
+    registerLeftPick(tTubule, "sarcolemma");
+    act4LeftGroup.add(tTubule);
+
+    const srSac = new THREE.Mesh(
+      new THREE.BoxGeometry(0.85, 0.34, 0.65),
+      new THREE.MeshPhysicalMaterial({ color: 0x4ade80, emissive: 0x16a34a, emissiveIntensity: 0.35, transparent: true, opacity: 0.82 })
+    );
+    srSac.position.set(-0.55, -0.82, 0.25);
+    registerLeftPick(srSac, "sr");
+    act4LeftGroup.add(srSac);
+
+    for (let i = 0; i < 8; i++) {
+      const caDot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.045, 10, 8),
+        new THREE.MeshBasicMaterial({ color: 0x4ade80 })
+      );
+      caDot.position.set(-0.55 + (i % 4) * 0.18, -0.95, 0.28);
+      act4LeftGroup.add(caDot);
+      nmjSrCaParticles.push(caDot);
+    }
+
+    host.addEventListener("pointerup", e => {
+      const rect = host.getBoundingClientRect();
+      leftPointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      leftPointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      leftRaycaster.setFromCamera(leftPointerNDC, leftCamera);
+      const hits = leftRaycaster.intersectObjects(leftPickables, false);
+      if (hits.length > 0 && hits[0].object.userData.structKey) {
+        selectStructure(hits[0].object.userData.structKey);
+      }
+    });
+  }
+
+  // =========================================================================
+  // 5. SCÈNE 3D DROITE : VOYAGE D'ÉCHELLES (ACT 1), ZOOM MOLÉCULAIRE (ACT 3), UNITÉS MOTRICES (ACT 4)
+  // =========================================================================
+  let rightScene, rightCamera, rightRenderer, rightRaycaster, rightPointerNDC;
+  let rightPickables = [];
+
+  // Act 1 droite : Voyage interactif à travers les 7 niveaux d'organisation
+  let act1RightGroup, scaleMeshes = [];
+
+  // Act 3 droite : Zoom moléculaire 3D (Actine + Tropomyosine + Troponine & Têtes globulaires de Myosine)
+  let act3RightGroup, act3ThinComplexGroup, tropomyosinStrand, troponinComplex, caIonSphere, myosinHeadGroup, atpSphere;
+
+  // Act 4 droite : 3 Unités motrices de tailles différentes & Recrutement progressif
+  let act4RightGroup, motorUnitsData = [];
+
+  function registerRightPick(mesh, key) {
+    mesh.userData.structKey = key;
+    rightPickables.push(mesh);
+  }
+
+  function buildRightViewport() {
+    const host = document.getElementById("right-canvas-host");
+    const w = host.clientWidth || 380;
+    const h = host.clientHeight || 380;
+
+    rightScene = new THREE.Scene();
+    rightCamera = new THREE.PerspectiveCamera(38, w / h, 0.1, 100);
+    rightRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    rightRenderer.setSize(w, h);
+    rightRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    rightRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+    rightRenderer.toneMappingExposure = 1.15;
+    host.appendChild(rightRenderer.domElement);
+
+    rightRaycaster = new THREE.Raycaster();
+    rightPointerNDC = new THREE.Vector2();
+
+    rightScene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.45));
+    const key = new THREE.DirectionalLight(0xffffff, 1.85);
+    key.position.set(5, 7, 6);
+    rightScene.add(key);
+    const fill = new THREE.DirectionalLight(0xe0f2fe, 0.85);
+    fill.position.set(-5, -3, -5);
+    rightScene.add(fill);
+
+    // === ACTIVITÉ 1 DROITE : VOYAGE D'ÉCHELLES (1 -> 7) ===
+    act1RightGroup = new THREE.Group();
+    rightScene.add(act1RightGroup);
+
+    const rightMuscleTex = createStriatedMuscleTex();
+    const rightMuscleBump = createMuscleBumpTex();
+
+    const scaleConfigs = [
+      { r: 0.72, len: 2.45, color: 0xff6b8b, key: "epimysium", fusiform: true, textured: false },
+      { r: 0.55, len: 2.38, color: 0xfacc15, key: "fascicle", fusiform: true, textured: false },
+      { r: 0.41, len: 2.32, color: 0xffffff, key: "fiber", fusiform: true, textured: true },
+      { r: 0.29, len: 2.25, color: 0xfb923c, key: "sarcolemma", fusiform: false, textured: true },
+      { r: 0.22, len: 1.55, color: 0xfde047, key: "z_line", fusiform: false, textured: false },
+      { r: 0.13, len: 2.10, color: 0x38bdf8, key: "actin", fusiform: false, textured: false },
+      { r: 0.19, len: 1.85, color: 0xff3b5c, key: "myosin", fusiform: false, textured: false }
+    ];
+    scaleConfigs.forEach(cfg => {
+      const geom = cfg.fusiform
+        ? createFusiformBodyGeometry(cfg.len, cfg.r, cfg.r, 0.03, 30, 20)
+        : new THREE.CylinderGeometry(cfg.r, cfg.r, cfg.len, 26);
+      if (!cfg.fusiform) geom.rotateZ(Math.PI / 2);
+
+      const mat = new THREE.MeshPhysicalMaterial({
+        map: cfg.textured ? rightMuscleTex : null,
+        bumpMap: cfg.textured ? rightMuscleBump : null,
+        bumpScale: cfg.textured ? 0.012 : 0,
+        color: cfg.color,
+        roughness: 0.34,
+        clearcoat: 0.28
+      });
+      const m = new THREE.Mesh(geom, mat);
+      registerRightPick(m, cfg.key);
+      act1RightGroup.add(m);
+      scaleMeshes.push(m);
+    });
+
+    // === ACTIVITÉ 3 DROITE : ZOOM MOLÉCULAIRE ACTINE-MYOSINE (CYCLE 8 ÉTAPES) ===
+    act3RightGroup = new THREE.Group();
+    act3RightGroup.visible = false;
+    rightScene.add(act3RightGroup);
+
+    act3ThinComplexGroup = new THREE.Group();
+    act3RightGroup.add(act3ThinComplexGroup);
+
+    // Double hélice d'actine globulaire (Actine G polymérisée en Actine F)
+    const actinGMat = new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.30, roughness: 0.25, clearcoat: 0.35 });
+    const siteMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+    for (let i = -8; i <= 8; i++) {
+      const x = i * 0.22;
+      const ang = i * 0.55;
+      const g1 = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), actinGMat);
+      g1.position.set(x, 0.72 + Math.sin(ang) * 0.11, Math.cos(ang) * 0.11);
+      registerRightPick(g1, "actin");
+      act3ThinComplexGroup.add(g1);
+
+      const g2 = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), actinGMat);
+      g2.position.set(x, 0.72 - Math.sin(ang) * 0.11, -Math.cos(ang) * 0.11);
+      registerRightPick(g2, "actin");
+      act3ThinComplexGroup.add(g2);
+
+      if (i % 2 === 0) {
+        const site = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), siteMat);
+        site.position.set(x, 0.56, 0.08);
+        act3ThinComplexGroup.add(site);
+      }
+    }
+
+    // Filament de tropomyosine masquant/démasquant le site de liaison
+    tropomyosinStrand = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.032, 0.032, 3.6, 12),
+      new THREE.MeshPhysicalMaterial({ color: 0x4ade80, emissive: 0x16a34a, emissiveIntensity: 0.55 })
+    );
+    tropomyosinStrand.rotation.z = Math.PI / 2;
+    tropomyosinStrand.position.set(0, 0.58, 0.09);
+    registerRightPick(tropomyosinStrand, "actin");
+    act3ThinComplexGroup.add(tropomyosinStrand);
+
+    // Complexe de troponine + Ion Ca2+
+    troponinComplex = new THREE.Mesh(
+      new THREE.SphereGeometry(0.15, 16, 14),
+      new THREE.MeshPhysicalMaterial({ color: 0xc084fc, emissive: 0x7c3aed, emissiveIntensity: 0.45, roughness: 0.25 })
+    );
+    troponinComplex.scale.set(1.3, 0.9, 0.9);
+    troponinComplex.position.set(-0.55, 0.62, 0.14);
+    registerRightPick(troponinComplex, "actin");
+    act3ThinComplexGroup.add(troponinComplex);
+
+    caIonSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.085, 12, 10),
+      new THREE.MeshBasicMaterial({ color: 0x4ade80 })
+    );
+    caIonSphere.position.set(-0.55, 0.42, 0.25);
+    act3ThinComplexGroup.add(caIonSphere);
+
+    // Filament épais de myosine (queue fibreuse + tête globulaire articulée + ATP)
+    const myosinThickShaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.16, 0.16, 3.6, 20),
+      new THREE.MeshPhysicalMaterial({ color: 0xff3b5c, emissive: 0xdc2626, emissiveIntensity: 0.35, roughness: 0.28 })
+    );
+    myosinThickShaft.rotation.z = Math.PI / 2;
+    myosinThickShaft.position.set(0, -0.75, 0);
+    registerRightPick(myosinThickShaft, "myosin");
+    act3RightGroup.add(myosinThickShaft);
+
+    myosinHeadGroup = new THREE.Group();
+    myosinHeadGroup.position.set(0, -0.58, 0);
+    const neck = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.055, 0.065, 0.62, 14),
+      new THREE.MeshPhysicalMaterial({ color: 0xf97316, roughness: 0.3 })
+    );
+    neck.position.set(0, 0.31, 0);
+    myosinHeadGroup.add(neck);
+
+    const headGlobule = new THREE.Mesh(
+      new THREE.SphereGeometry(0.22, 20, 16),
+      new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.35, roughness: 0.25 })
+    );
+    headGlobule.scale.set(1.25, 0.92, 0.92);
+    headGlobule.position.set(0, 0.68, 0);
+    registerRightPick(headGlobule, "myosin");
+    myosinHeadGroup.add(headGlobule);
+
+    atpSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.09, 12, 10),
+      new THREE.MeshBasicMaterial({ color: 0xef4444 })
+    );
+    atpSphere.position.set(0.18, 0.62, 0.18);
+    myosinHeadGroup.add(atpSphere);
+    act3RightGroup.add(myosinHeadGroup);
+
+    // === ACTIVITÉ 4 DROITE : UNITÉS MOTRICES & RECRUTEMENT ===
+    act4RightGroup = new THREE.Group();
+    act4RightGroup.visible = false;
+    rightScene.add(act4RightGroup);
+
+    const unitDefs = [
+      { id: 0, color: 0x38bdf8, somaY: 0.95, somaR: 0.18, fibersY: [1.22, 0.72], threshold: 15 },
+      { id: 1, color: 0x4ade80, somaY: 0.0, somaR: 0.23, fibersY: [0.32, -0.05, -0.42], threshold: 45 },
+      { id: 2, color: 0xfacc15, somaY: -0.95, somaR: 0.28, fibersY: [-0.82, -1.16, -1.48], threshold: 75 }
+    ];
+
+    unitDefs.forEach(ud => {
+      const soma = new THREE.Mesh(
+        new THREE.SphereGeometry(ud.somaR, 18, 16),
+        new THREE.MeshPhysicalMaterial({ color: ud.color, emissive: ud.color, emissiveIntensity: 0.35 })
+      );
+      soma.position.set(-1.65, ud.somaY, 0);
+      act4RightGroup.add(soma);
+
+      const mainAxon = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.04, 0.04, 1.35, 10),
+        new THREE.MeshBasicMaterial({ color: ud.color })
+      );
+      mainAxon.rotation.z = Math.PI / 2;
+      mainAxon.position.set(-0.98, ud.somaY, 0);
+      act4RightGroup.add(mainAxon);
+
+      const fiberMeshesUnit = [];
+      const branchTubes = [];
+      ud.fibersY.forEach(fy => {
+        const branch = new THREE.Mesh(
+          new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-0.32, ud.somaY, 0),
+            new THREE.Vector3(0.25, fy, 0)
+          ]), 12, 0.028, 8, false),
+          new THREE.MeshBasicMaterial({ color: ud.color })
+        );
+        act4RightGroup.add(branch);
+        branchTubes.push(branch);
+
+        const fCyl = new THREE.Mesh(
+          createFusiformBodyGeometry(1.82, 0.115, 0.115, 0.015, 20, 14),
+          new THREE.MeshPhysicalMaterial({
+            map: rightMuscleTex,
+            bumpMap: rightMuscleBump,
+            bumpScale: 0.01,
+            color: ud.color,
+            roughness: 0.34,
+            clearcoat: 0.2
+          })
+        );
+        fCyl.position.set(1.15, fy, 0);
+        registerRightPick(fCyl, "fiber");
+        act4RightGroup.add(fCyl);
+        fiberMeshesUnit.push(fCyl);
+      });
+
+      motorUnitsData.push({ ...ud, soma, mainAxon, branchTubes, fiberMeshesUnit });
+    });
+
+    host.addEventListener("pointerup", e => {
+      const rect = host.getBoundingClientRect();
+      rightPointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      rightPointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      rightRaycaster.setFromCamera(rightPointerNDC, rightCamera);
+      const hits = rightRaycaster.intersectObjects(rightPickables, false);
+      if (hits.length > 0 && hits[0].object.userData.structKey) {
+        selectStructure(hits[0].object.userData.structKey);
+      }
+    });
+  }
+
+  function selectStructure(key) {
+    if (!key) return;
+    playClick();
+    state.selectedStructure = (state.selectedStructure === key) ? null : key;
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  // =========================================================================
+  // 6. RENDU MICROSCOPIE OPTIQUE (MO) & ÉLECTRONIQUE (ME) — ACTIVITÉ 2
+  // =========================================================================
+  function drawMicroscopeViews(ts) {
+    if (state.currentActivity !== 1) return;
+    const cL = document.getElementById("left-micro-canvas");
+    const cR = document.getElementById("right-micro-canvas");
+    if (!cL || !cR) return;
+
+    const hostL = document.getElementById("pane-left");
+    const hostR = document.getElementById("pane-right");
+    if (cL.width !== hostL.clientWidth || cL.height !== hostL.clientHeight) {
+      cL.width = hostL.clientWidth || 380;
+      cL.height = hostL.clientHeight || 380;
+    }
+    if (cR.width !== hostR.clientWidth || cR.height !== hostR.clientHeight) {
+      cR.width = hostR.clientWidth || 380;
+      cR.height = hostR.clientHeight || 380;
+    }
+
+    const ctxL = cL.getContext("2d");
+    const ctxR = cR.getContext("2d");
+    const wL = cL.width, hL = cL.height;
+    const wR = cR.width, hR = cR.height;
+    const scaleFactor = state.microMag === 100 ? 0.75 : (state.microMag === 400 ? 1.0 : 1.45);
+
+    // --- GAUCHE : MICROSCOPE OPTIQUE VIRTUEL (MO) ---
+    ctxL.clearRect(0, 0, wL, hL);
+    ctxL.fillStyle = "#fdf2f8";
+    ctxL.fillRect(0, 0, wL, hL);
+
+    if (state.microCut === "long") {
+      const fiberH = 54 * scaleFactor;
+      for (let row = 0; row < 7; row++) {
+        const y0 = 36 + row * (fiberH + 8);
+        if (y0 > hL) break;
+        ctxL.fillStyle = "#f43f5e";
+        ctxL.fillRect(24, y0, wL - 48, fiberH);
+        ctxL.strokeStyle = "#881337";
+        ctxL.lineWidth = 2;
+        ctxL.strokeRect(24, y0, wL - 48, fiberH);
+
+        // Stries transversales régulières (alternance bandes A sombres / bandes I claires)
+        const stripeStep = 10 * scaleFactor;
+        for (let x = 28; x < wL - 28; x += stripeStep) {
+          ctxL.fillStyle = "rgba(136, 19, 55, 0.42)";
+          ctxL.fillRect(x, y0 + 2, stripeStep * 0.48, fiberH - 4);
+        }
+
+        // Noyaux périphériques allongés plaqués contre le sarcolemme
+        for (let nx = 65 + (row % 2) * 55; nx < wL - 55; nx += 130 * scaleFactor) {
+          ctxL.fillStyle = "#312e81";
+          ctxL.beginPath();
+          ctxL.ellipse(nx, y0 + 6, 12 * scaleFactor, 3.5 * scaleFactor, 0, 0, Math.PI * 2);
+          ctxL.fill();
+        }
+      }
+    } else {
+      // Coupe transversale MO : profils polygonaux groupés en faisceaux + noyaux périphériques
+      const cols = 5, rows = 4;
+      const cellR = 28 * scaleFactor;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cx = 64 + c * (cellR * 2.25);
+          const cy = 68 + r * (cellR * 2.25);
+          if (cx > wL - 30 || cy > hL - 30) continue;
+          ctxL.fillStyle = "#fb7185";
+          ctxL.strokeStyle = "#9f1239";
+          ctxL.lineWidth = 2.2;
+          ctxL.beginPath();
+          for (let k = 0; k < 6; k++) {
+            const a = (k / 6) * Math.PI * 2 + 0.3;
+            const px = cx + Math.cos(a) * cellR;
+            const py = cy + Math.sin(a) * cellR * 0.88;
+            if (k === 0) ctxL.moveTo(px, py);
+            else ctxL.lineTo(px, py);
+          }
+          ctxL.closePath();
+          ctxL.fill();
+          ctxL.stroke();
+
+          // Noyaux périphériques en bordure de chaque polygone
+          ctxL.fillStyle = "#312e81";
+          ctxL.beginPath();
+          ctxL.arc(cx + cellR * 0.65, cy - cellR * 0.3, 4.2 * scaleFactor, 0, Math.PI * 2);
+          ctxL.fill();
+        }
+      }
+    }
+
+    // Cadre circulaire d'oculaire optique
+    ctxL.strokeStyle = "#0f293a";
+    ctxL.lineWidth = 6;
+    ctxL.strokeRect(3, 3, wL - 6, hL - 6);
+
+    // --- DROITE : MICROSCOPE ÉLECTRONIQUE (ME — ULTRASTRUCTURE) ---
+    ctxR.clearRect(0, 0, wR, hR);
+    ctxR.fillStyle = "#1e293b";
+    ctxR.fillRect(0, 0, wR, hR);
+
+    if (state.microCut === "long") {
+      // Sarcolemme supérieur + Tubules T + Réticulum sarcoplasmique + Mitochondries + Sarcomères
+      ctxR.fillStyle = "#38bdf8";
+      ctxR.fillRect(20, 44, wR - 40, 6);
+      // Tubules T invaginés
+      [120, 260].forEach(tx => {
+        if (tx < wR - 40) {
+          ctxR.fillStyle = "#0284c7";
+          ctxR.fillRect(tx, 44, 8, 95);
+          // Citernes terminales du réticulum sarcoplasmique (Triade)
+          ctxR.fillStyle = "#16a34a";
+          ctxR.fillRect(tx - 14, 62, 12, 72);
+          ctxR.fillRect(tx + 10, 62, 12, 72);
+        }
+      });
+
+      // Mitochondries crêtées
+      [75, 200, 320].forEach(mx => {
+        if (mx < wR - 40) {
+          ctxR.fillStyle = "#f59e0b";
+          ctxR.beginPath();
+          ctxR.ellipse(mx, 74, 22, 11, 0, 0, Math.PI * 2);
+          ctxR.fill();
+        }
+      });
+
+      // Myofibrille inférieure montrant les stries Z, bandes I, bandes A et zone H en haute résolution
+      const mfY = 155;
+      const mfH = 125;
+      ctxR.fillStyle = "#334155";
+      ctxR.fillRect(24, mfY, wR - 48, mfH);
+      const sarcW = 140;
+      for (let sx = 30; sx < wR - 30; sx += sarcW) {
+        // Strie Z noire
+        ctxR.fillStyle = "#090d16";
+        ctxR.fillRect(sx, mfY, 5, mfH);
+        // Bande A sombre (filaments épais)
+        ctxR.fillStyle = "#64748b";
+        ctxR.fillRect(sx + 28, mfY + 4, sarcW - 56, mfH - 8);
+        // Zone H plus claire au centre de la bande A
+        ctxR.fillStyle = "#94a3b8";
+        ctxR.fillRect(sx + 56, mfY + 4, sarcW - 112, mfH - 8);
+      }
+
+      // Mise en évidence de la structure sélectionnée
+      const hl = state.selectedMicroRegion;
+      ctxR.strokeStyle = "#fde047";
+      ctxR.lineWidth = 3;
+      if (hl === "sarcolemma") ctxR.strokeRect(18, 40, wR - 36, 102);
+      else if (hl === "mitochondria") ctxR.strokeRect(50, 58, 175, 34);
+      else ctxR.strokeRect(26, mfY - 3, wR - 52, mfH + 6);
+    } else {
+      // Coupe transversale ME : réseau hexagonal de filaments épais (myosine) entourés chacun de 6 filaments fins (actine)
+      for (let row = 0; row < 5; row++) {
+        for (let col = 0; col < 6; col++) {
+          const cx = 65 + col * 52 + (row % 2) * 26;
+          const cy = 78 + row * 48;
+          if (cx > wR - 35 || cy > hR - 35) continue;
+          // Filament épais (myosine)
+          ctxR.fillStyle = "#f87171";
+          ctxR.beginPath();
+          ctxR.arc(cx, cy, 6.5, 0, Math.PI * 2);
+          ctxR.fill();
+          // 6 filaments fins (actine) en couronne hexagonale
+          ctxR.fillStyle = "#38bdf8";
+          for (let k = 0; k < 6; k++) {
+            const a = (k / 6) * Math.PI * 2;
+            ctxR.beginPath();
+            ctxR.arc(cx + Math.cos(a) * 16, cy + Math.sin(a) * 16, 2.8, 0, Math.PI * 2);
+            ctxR.fill();
+          }
+        }
+      }
+    }
+  }
+
+  // =========================================================================
+  // 7. CONTRÔLES CAMÉRA, NAVIGATION ET ACTIONS DE LABORATOIRE
+  // =========================================================================
+  function bindSmoothOrbit(hostId, camState) {
+    const host = document.getElementById(hostId);
+    if (!host) return;
+    let pinchDist = 0;
+    host.addEventListener("contextmenu", e => e.preventDefault());
+    host.addEventListener("pointerdown", e => {
+      if (e.button === 2) camState.panDragging = true;
+      else camState.dragging = true;
+      camState.px = e.clientX;
+      camState.py = e.clientY;
+    });
+    window.addEventListener("pointermove", e => {
+      if (!camState.dragging && !camState.panDragging) return;
+      const dx = e.clientX - camState.px;
+      const dy = e.clientY - camState.py;
+      camState.px = e.clientX;
+      camState.py = e.clientY;
+      if (camState.panDragging) {
+        camState.targetPanX = Math.max(-2.2, Math.min(2.2, camState.targetPanX - dx * 0.005));
+        camState.targetPanY = Math.max(-1.8, Math.min(1.8, camState.targetPanY + dy * 0.005));
+      } else {
+        camState.velYaw = -dx * 0.0085;
+        camState.velPitch = dy * 0.0075;
+        camState.targetYaw += camState.velYaw;
+        camState.targetPitch = Math.max(-1.42, Math.min(1.42, camState.targetPitch + camState.velPitch));
+      }
+    });
+    window.addEventListener("pointerup", () => {
+      camState.dragging = false;
+      camState.panDragging = false;
+    });
+    host.addEventListener("wheel", e => {
+      e.preventDefault();
+      camState.targetDist = Math.max(2.4, Math.min(10.5, camState.targetDist + e.deltaY * 0.004));
+    }, { passive: false });
+    host.addEventListener("touchstart", e => {
+      if (e.touches.length === 2) {
+        pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      }
+    }, { passive: true });
+    host.addEventListener("touchmove", e => {
+      if (e.touches.length === 2 && pinchDist > 0) {
+        e.preventDefault();
+        const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        camState.targetDist = Math.max(2.4, Math.min(10.5, camState.targetDist + (pinchDist - nd) * 0.015));
+        pinchDist = nd;
+      }
+    }, { passive: false });
+  }
+
+  function updateCameraSmooth(cam, cState) {
+    if (!cState.dragging) {
+      cState.targetYaw += cState.velYaw;
+      cState.targetPitch = Math.max(-1.42, Math.min(1.42, cState.targetPitch + cState.velPitch));
+      cState.velYaw *= 0.88;
+      cState.velPitch *= 0.88;
+    }
+    cState.yaw += (cState.targetYaw - cState.yaw) * 0.14;
+    cState.pitch += (cState.targetPitch - cState.pitch) * 0.14;
+    cState.dist += (cState.targetDist - cState.dist) * 0.14;
+    cState.panX += (cState.targetPanX - cState.panX) * 0.14;
+    cState.panY += (cState.targetPanY - cState.panY) * 0.14;
+
+    cam.position.x = cState.panX + Math.sin(cState.yaw) * Math.cos(cState.pitch) * cState.dist;
+    cam.position.y = cState.panY + Math.sin(cState.pitch) * cState.dist;
+    cam.position.z = Math.cos(cState.yaw) * Math.cos(cState.pitch) * cState.dist;
+    cam.lookAt(cState.panX, cState.panY, 0);
+  }
+
+  function zoomLeft(d) { playClick(); state.leftCam.targetDist = Math.max(2.4, Math.min(10.5, state.leftCam.targetDist + d)); }
+  function resetLeftCam() {
+    playClick();
+    state.leftCam.targetYaw = state.currentActivity === 2 || state.currentActivity === 3 ? 0 : -0.45;
+    state.leftCam.targetPitch = state.currentActivity === 2 || state.currentActivity === 3 ? 0.15 : 0.25;
+    state.leftCam.targetDist = 5.2;
+    state.leftCam.targetPanX = 0; state.leftCam.targetPanY = 0;
+  }
+  function zoomRight(d) { playClick(); state.rightCam.targetDist = Math.max(2.4, Math.min(10.5, state.rightCam.targetDist + d)); }
+  function resetRightCam() {
+    playClick();
+    state.rightCam.targetYaw = state.currentActivity === 2 || state.currentActivity === 3 ? 0 : 0.35;
+    state.rightCam.targetPitch = state.currentActivity === 2 || state.currentActivity === 3 ? 0.12 : 0.24;
+    state.rightCam.targetDist = 5.4;
+    state.rightCam.targetPanX = 0; state.rightCam.targetPanY = 0;
+  }
+
+  function handleResize() {
+    const lHost = document.getElementById("left-canvas-host");
+    const rHost = document.getElementById("right-canvas-host");
+    if (lHost && leftRenderer && leftCamera && lHost.clientWidth > 0) {
+      leftCamera.aspect = lHost.clientWidth / lHost.clientHeight;
+      leftCamera.updateProjectionMatrix();
+      leftRenderer.setSize(lHost.clientWidth, lHost.clientHeight);
+    }
+    if (rHost && rightRenderer && rightCamera && rHost.clientWidth > 0) {
+      rightCamera.aspect = rHost.clientWidth / rHost.clientHeight;
+      rightCamera.updateProjectionMatrix();
+      rightRenderer.setSize(rHost.clientWidth, rHost.clientHeight);
+    }
+  }
+
+  function selectActivity(idx) {
+    playClick();
+    state.currentActivity = idx;
+    state.selectedStructure = null;
+    state.phase = 0;
+    state.autoCycle = false;
+    state.autoNmj = false;
+    resetLeftCam();
+    resetRightCam();
+    syncAllUI();
+  }
+
+  function prevActivity() { selectActivity(Math.max(0, state.currentActivity - 1)); }
+  function nextActivity() { selectActivity(Math.min(3, state.currentActivity + 1)); }
+
+  function setViewMode(mode) {
+    playClick();
+    state.viewMode = mode;
+    const grid = document.getElementById("dual-stage-grid");
+    const pL = document.getElementById("pane-left");
+    const pR = document.getElementById("pane-right");
+    document.getElementById("btn-view-both").classList.toggle("active", mode === "both");
+    document.getElementById("btn-view-left").classList.toggle("active", mode === "left");
+    document.getElementById("btn-view-right").classList.toggle("active", mode === "right");
+    if (mode === "both") {
+      grid.classList.add("split-mode");
+      pL.style.display = "block";
+      pR.style.display = "block";
+    } else if (mode === "left") {
+      grid.classList.remove("split-mode");
+      pL.style.display = "block";
+      pR.style.display = "none";
+    } else {
+      grid.classList.remove("split-mode");
+      pL.style.display = "none";
+      pR.style.display = "block";
+    }
+    setTimeout(handleResize, 40);
+  }
+
+  function triggerLabAction() {
+    playClick();
+    state.paused = false;
+    document.getElementById("btn-pause").textContent = "⏸ PAUSE";
+    if (state.currentActivity === 2) state.autoCycle = true;
+    if (state.currentActivity === 3) state.autoNmj = true;
+  }
+
+  function togglePause() {
+    playClick();
+    state.paused = !state.paused;
+    document.getElementById("btn-pause").textContent = state.paused ? "▶" : "⏸";
+  }
+
+  function stepCycle(dir) {
+    playClick();
+    if (state.currentActivity === 2) {
+      state.autoCycle = false;
+      state.cycleStepIdx = (state.cycleStepIdx + dir + MYOSIN_CYCLE_STEPS.length) % MYOSIN_CYCLE_STEPS.length;
+      const stepContractionMap = [0, 10, 20, 35, 85, 85, 70, 50];
+      state.contractionPct = stepContractionMap[state.cycleStepIdx];
+      syncAllUI();
+    } else if (state.currentActivity === 3) {
+      state.autoNmj = false;
+      state.nmjStepIdx = (state.nmjStepIdx + dir + NMJ_STEPS.length) % NMJ_STEPS.length;
+      syncAllUI();
+    } else if (state.currentActivity === 0) {
+      state.dissectionLevel = (state.dissectionLevel + dir + DISSECTION_LEVELS.length) % DISSECTION_LEVELS.length;
+      syncAllUI();
+    }
+  }
+
+  function cycleSpeed() {
+    playClick();
+    state.speedIdx = (state.speedIdx + 1) % state.speeds.length;
+    const sp = state.speeds[state.speedIdx];
+    const btn = document.getElementById("btn-speed");
+    if (btn) btn.textContent = `⏱ ${sp}×`;
+  }
+
+  function resetLab() {
+    playClick();
+    state.paused = false;
+    state.autoCycle = false;
+    state.autoNmj = false;
+    state.dissectionLevel = 0;
+    state.explodedView = false;
+    state.scaleStep = 0;
+    state.contractionPct = 20;
+    state.cycleStepIdx = 0;
+    state.nmjStepIdx = 0;
+    state.selectedMotorUnit = 0;
+    state.recruitmentDrive = 35;
+    state.selectedStructure = null;
+    const btnPause = document.getElementById("btn-pause");
+    if (btnPause) btnPause.textContent = "⏸";
+    resetLeftCam();
+    resetRightCam();
+    syncAllUI();
+  }
+
+  // =========================================================================
+  // 8. SYNCHRONISATION INTERFACE & CONSOLE DE LABORATOIRE
+  // =========================================================================
+  const ACTIVITY_META = [
+    {
+      tab: "1. Muscle macroscopique",
+      title: "ACTIVITÉ 1 : STRUCTURE MACROSCOPIQUE DU MUSCLE SQUELETTIQUE",
+      badgeL: "💪 Muscle squelettique entier & Dissection 3D",
+      badgeR: "🔬 Organisation en faisceaux & Voyage d'échelles",
+      durationSec: 28
+    },
+    {
+      tab: "2. Microscopie MO / ME",
+      title: "ACTIVITÉ 2 : STRUCTURE MICROSCOPIQUE (MO) ET ULTRASTRUCTURE (ME)",
+      badgeL: "🔬 Microscope optique virtuel (MO)",
+      badgeR: "⚡ Microscope électronique (ME — Ultrastructure)",
+      durationSec: 26
+    },
+    {
+      tab: "3. Myofibrilles & Sarcomère",
+      title: "ACTIVITÉ 3 : STRUCTURE MOLÉCULAIRE DES MYOFIBRILLES & CONTRACTION",
+      badgeL: "🧬 Myofibrille 3D & Glissement des sarcomères",
+      badgeR: "⚛️ Zoom moléculaire : Actine, Myosine, Ca²⁺ & ATP",
+      durationSec: 30
+    },
+    {
+      tab: "4. Jonction & Unité motrice",
+      title: "ACTIVITÉ 4 : JONCTION NEUROMUSCULAIRE & UNITÉ MOTRICE",
+      badgeL: "⚡ Jonction neuromusculaire & Tubules T",
+      badgeR: "🧠 Unités motrices & Recrutement progressif",
+      durationSec: 30
+    }
+  ];
+
+  function renderSceneStrip() {
+    const strip = document.getElementById("scene-strip");
+    if (!strip) return;
+    strip.innerHTML = ACTIVITY_META.map((m, idx) => `
+      <button class="scene-pill ${idx === state.currentActivity ? 'active' : ''} ${state.actAnswers[idx] === 0 ? 'done' : ''}" onclick="selectActivity(${idx})">
+        ${m.tab} ${state.actAnswers[idx] === 0 ? '✓' : ''}
+      </button>
+    `).join("");
+  }
+
+  function syncAllUI() {
+    const act = state.currentActivity;
+    const meta = ACTIVITY_META[act];
+    document.getElementById("stage-title").textContent = meta.title;
+    document.getElementById("badge-left").textContent = meta.badgeL;
+    document.getElementById("badge-right").textContent = meta.badgeR;
+    document.getElementById("btn-prev").disabled = (act === 0);
+    document.getElementById("btn-next").disabled = (act === 3);
+    document.getElementById("progress-fill").style.width = `${((act + 1) / 4) * 100}%`;
+
+    const isMicro = (act === 1);
+    document.getElementById("left-canvas-host").style.display = isMicro ? "none" : "block";
+    document.getElementById("right-canvas-host").style.display = isMicro ? "none" : "block";
+    document.getElementById("left-micro-canvas").style.display = isMicro ? "block" : "none";
+    document.getElementById("right-micro-canvas").style.display = isMicro ? "block" : "none";
+
+    act1LeftGroup.visible = (act === 0);
+    act1RightGroup.visible = (act === 0);
+    act3LeftGroup.visible = (act === 2);
+    act3RightGroup.visible = (act === 2);
+    act4LeftGroup.visible = (act === 3);
+    act4RightGroup.visible = (act === 3);
+
+    renderSceneStrip();
+    renderConsoleSubPanel();
+    if (state.activeTab === "learn") {
+      renderLearnCard();
+      renderActivitiesCard();
+    } else if (state.activeTab === "quiz") {
+      renderQuizCard();
+    }
+  }
+
+  function renderConsoleSubPanel() {
+    const panel = document.getElementById("console-sub-panel");
+    const act = state.currentActivity;
+
+    if (act === 0) {
+      const dInfo = DISSECTION_LEVELS[state.dissectionLevel];
+      const sInfo = SCALE_JOURNEY_STEPS[state.scaleStep];
+      panel.innerHTML = `
+        <div>
+          <div class="slider-header">
+            <span>🔪 Dissection virtuelle : ${dInfo.label}</span>
+            <button class="law-chip ${state.explodedView ? 'active' : ''}" onclick="state.explodedView=!state.explodedView; playClick(); syncAllUI();">
+              ${state.explodedView ? '💥 Vue éclatée ON' : '🧩 Vue éclatée OFF'}
+            </button>
+          </div>
+          <div class="laws-quick-row">
+            ${DISSECTION_LEVELS.map((lv, idx) => `
+              <button class="law-chip ${idx === state.dissectionLevel ? 'active' : ''}" onclick="state.dissectionLevel=${idx}; playClick(); syncAllUI();">${lv.label}</button>
+            `).join("")}
+          </div>
+          <div class="slider-header" style="margin-top:8px;">
+            <span>🔭 Voyage d'échelles (vue droite) : ${sInfo.label}</span>
+            <span>${state.scaleStep + 1} / 7</span>
+          </div>
+          <input type="range" class="stim-slider" min="0" max="6" value="${state.scaleStep}" oninput="state.scaleStep=parseInt(this.value,10); syncAllUI();">
+        </div>
+        <div class="obs-readout">
+          <strong>${dInfo.title}</strong><br>${dInfo.desc}<br>
+          <span style="color:#7dd3fc;">🔭 ${sInfo.label} : ${sInfo.desc}</span>
+        </div>
+      `;
+    } else if (act === 1) {
+      const microNotes = {
+        striations: "<strong>Stries transversales &amp; Sarcomères :</strong> En MO (à gauche), les fibres striées montrent une alternance de bandes sombres et claires. En ME (à droite), chaque sarcomère s'étend entre deux stries Z.",
+        sarcolemma: "<strong>Sarcolemme, Tubules T &amp; Réticulum sarcoplasmique :</strong> En ME (à droite), les invaginations du sarcolemme (tubules T) forment des triades avec les citernes du réticulum sarcoplasmique.",
+        mitochondria: "<strong>Mitochondries &amp; Noyaux périphériques :</strong> Les noyaux sont refoulés en périphérie sous le sarcolemme (visibles en MO), tandis que les mitochondries fournissent l'ATP nécessaire à la contraction."
+      };
+      panel.innerHTML = `
+        <div>
+          <div class="slider-header">
+            <span>🔬 Paramètres du microscope virtuel</span>
+            <span>Grossissement : ${state.microMag}×</span>
+          </div>
+          <div class="laws-quick-row">
+            <button class="law-chip ${state.microCut === 'long' ? 'active' : ''}" onclick="state.microCut='long'; playClick(); syncAllUI();">Coupe longitudinale</button>
+            <button class="law-chip ${state.microCut === 'trans' ? 'active' : ''}" onclick="state.microCut='trans'; playClick(); syncAllUI();">Coupe transversale</button>
+            <button class="law-chip ${state.microMag === 100 ? 'active' : ''}" onclick="state.microMag=100; playClick(); syncAllUI();">100×</button>
+            <button class="law-chip ${state.microMag === 400 ? 'active' : ''}" onclick="state.microMag=400; playClick(); syncAllUI();">400×</button>
+            <button class="law-chip ${state.microMag === 1000 ? 'active' : ''}" onclick="state.microMag=1000; playClick(); syncAllUI();">1000×</button>
+          </div>
+          <div class="laws-quick-row">
+            <button class="law-chip ${state.selectedMicroRegion === 'striations' ? 'active' : ''}" onclick="state.selectedMicroRegion='striations'; playClick(); syncAllUI();">Cibler : Stries / Sarcomères</button>
+            <button class="law-chip ${state.selectedMicroRegion === 'sarcolemma' ? 'active' : ''}" onclick="state.selectedMicroRegion='sarcolemma'; playClick(); syncAllUI();">Cibler : Tubules T / Réticulum</button>
+            <button class="law-chip ${state.selectedMicroRegion === 'mitochondria' ? 'active' : ''}" onclick="state.selectedMicroRegion='mitochondria'; playClick(); syncAllUI();">Cibler : Mitochondries</button>
+          </div>
+        </div>
+        <div class="obs-readout">
+          ${microNotes[state.selectedMicroRegion]}
+        </div>
+      `;
+    } else if (act === 2) {
+      const cStep = MYOSIN_CYCLE_STEPS[state.cycleStepIdx];
+      const sarcLenPct = Math.round(100 - state.contractionPct * 0.28);
+      const bandIPct = Math.round(100 - state.contractionPct * 0.72);
+      const zoneHPct = Math.round(100 - state.contractionPct * 0.88);
+      panel.innerHTML = `
+        <div>
+          <div class="slider-header">
+            <span>💪 Degré de contraction du sarcomère</span>
+            <span>${state.contractionPct} % (Bande A = 100 % constante)</span>
+          </div>
+          <input type="range" class="stim-slider" min="0" max="100" value="${state.contractionPct}" oninput="state.autoCycle=false; state.contractionPct=parseInt(this.value,10); syncAllUI();">
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:5px; font-size:0.72rem; font-weight:800; color:#0f293a;">
+            <span>Sarcomère : ${sarcLenPct}%</span> •
+            <span>Bande I : ${bandIPct}% ↘</span> •
+            <span style="color:#b91c1c;">Bande A : 100% (constante)</span> •
+            <span style="color:#6d28d9;">Zone H : ${zoneHPct}% ↘</span>
+          </div>
+          <div class="laws-quick-row">
+            ${MYOSIN_CYCLE_STEPS.map((st, idx) => `
+              <button class="law-chip ${idx === state.cycleStepIdx ? 'active' : ''}" onclick="state.autoCycle=false; state.cycleStepIdx=${idx}; state.contractionPct=[0,10,20,35,85,85,70,50][${idx}]; playClick(); syncAllUI();">Étape ${st.step}</button>
+            `).join("")}
+          </div>
+        </div>
+        <div class="obs-readout">
+          <strong>${cStep.title}</strong><br>${cStep.desc}
+        </div>
+      `;
+    } else {
+      const nStep = NMJ_STEPS[state.nmjStepIdx];
+      const activeUnitsCount = state.recruitmentDrive >= 75 ? 3 : (state.recruitmentDrive >= 45 ? 2 : (state.recruitmentDrive >= 15 ? 1 : 0));
+      panel.innerHTML = `
+        <div>
+          <div class="slider-header">
+            <span>⚡ Transmission neuromusculaire &amp; Recrutement</span>
+            <span>Commande nerveuse : ${state.recruitmentDrive} % (${activeUnitsCount}/3 UM actives)</span>
+          </div>
+          <input type="range" class="stim-slider" min="0" max="100" value="${state.recruitmentDrive}" oninput="state.recruitmentDrive=parseInt(this.value,10); syncAllUI();">
+          <div class="laws-quick-row">
+            ${NMJ_STEPS.map((st, idx) => `
+              <button class="law-chip ${idx === state.nmjStepIdx ? 'active' : ''}" onclick="state.autoNmj=false; state.nmjStepIdx=${idx}; playClick(); syncAllUI();">Synapse ${st.step}</button>
+            `).join("")}
+          </div>
+        </div>
+        <div class="obs-readout">
+          <strong>${nStep.title}</strong><br>${nStep.desc}
+        </div>
+      `;
+    }
+  }
+
+  // =========================================================================
+  // 9. ANIMATION 3D TEMPS RÉEL & ÉTIQUETTES PROJETÉES
+  // =========================================================================
+  function projectVec3(cam, hostId, vec3) {
+    const v = vec3.clone().project(cam);
+    const host = document.getElementById(hostId);
+    return {
+      x: (v.x * 0.5 + 0.5) * (host.clientWidth || 380),
+      y: (-v.y * 0.5 + 0.5) * (host.clientHeight || 380),
+      visible: v.z < 1
+    };
+  }
+
+  function update3DScenes(dt, rawDt) {
+    const speed = state.paused ? 0 : state.speeds[state.speedIdx];
+    state.phase += dt * speed;
+    const p = state.phase;
+    const act = state.currentActivity;
+
+    if (act === 0) {
+      // Dissection progressive avec isolement / détachement explicite de l'élément sélectionné
+      const lv = state.dissectionLevel;
+      const mult = state.explodedView ? 1.85 : 1.0;
+
+      // 1 (lv=0): Muscle entier ; 2 (lv=1): Épimysium détaché et glissé vers l'arrière/haut
+      epimysiumShell.visible = (lv <= 1);
+      epimysiumShell.material.opacity = lv === 0 ? 0.74 : 0.68;
+      epimysiumShell.position.set(lv === 1 ? -0.35 : 0, lv === 1 ? 0.48 : 0, lv === 1 ? -0.42 : 0);
+
+      fascicleGroups.forEach((fg, idx) => {
+        const base = fg.userData.basePos;
+        const isTargetFascicle = (idx === 0) && (lv === 2 || lv === 3 || lv === 4 || lv === 5);
+        fg.position.set(
+          isTargetFascicle ? 0.28 : base.x,
+          isTargetFascicle ? -0.36 : base.y * mult,
+          isTargetFascicle ? 0.68 : base.z * mult
+        );
+      });
+
+      // 3 (lv=2): Faisceau isolé ; 4 (lv=3): Périmysium détaché autour du faisceau isolé
+      perimysiumRings.forEach((pr, idx) => {
+        pr.visible = (lv <= 3);
+        const isDetachedPeri = (idx === 0 && lv === 3);
+        pr.material.opacity = isDetachedPeri ? 0.72 : (lv === 2 ? 0.22 : 0.52);
+        pr.position.set(isDetachedPeri ? -0.25 : 0, isDetachedPeri ? 0.24 : 0, isDetachedPeri ? 0.22 : 0);
+      });
+
+      // 5 (lv=4): Fibre musculaire extraite vers l'avant ; 6 (lv=5): Endomysium détaché de la fibre
+      fiberMeshes.forEach(fib => {
+        const b = fib.userData.basePos;
+        const isHeroFiber = isolatedFibers.includes(fib) && (lv === 4 || lv === 5);
+        fib.position.set(
+          isHeroFiber ? 0.36 : b.x,
+          isHeroFiber ? -0.32 : b.y,
+          isHeroFiber ? 0.55 : b.z
+        );
+      });
+
+      endomysiumRings.forEach(er => {
+        const b = er.userData.basePos;
+        const isHeroEndo = isolatedEndomysiums.includes(er) && (lv === 4 || lv === 5);
+        er.visible = (lv === 5 || lv <= 3);
+        er.material.opacity = (lv === 5 && isolatedEndomysiums.includes(er)) ? 0.90 : 0.68;
+        er.position.set(
+          isHeroEndo ? (lv === 5 ? 0.05 : 0.36) : b.x,
+          isHeroEndo ? (lv === 5 ? -0.14 : -0.32) : b.y,
+          isHeroEndo ? (lv === 5 ? 0.72 : 0.55) : b.z
+        );
+      });
+
+      // Voyage d'échelles (échelle active mise en valeur)
+      scaleMeshes.forEach((m, idx) => {
+        const isTarget = (idx === state.scaleStep);
+        m.visible = (idx >= state.scaleStep);
+        const s = isTarget ? 1.25 : 0.85;
+        m.scale.set(1, s, s);
+      });
+    } else if (act === 2) {
+      // Progression automatique éventuelle des 8 étapes du cycle actine-myosine
+      if (state.autoCycle && !state.paused && Math.floor(p * 0.65) !== Math.floor((p - rawDt * speed) * 0.65)) {
+        state.cycleStepIdx = (state.cycleStepIdx + 1) % MYOSIN_CYCLE_STEPS.length;
+        const stepContractionMap = [0, 10, 20, 35, 85, 85, 70, 50];
+        state.contractionPct = stepContractionMap[state.cycleStepIdx];
+        syncAllUI();
+      }
+
+      // Glissement des filaments dans le sarcomère (bande A constante, stries Z rapprochées, bandes I & H réduites)
+      const cRatio = state.contractionPct / 100;
+      const zX = 1.45 - cRatio * 0.42;
+      zDiskLeft.position.x = -zX;
+      zDiskRight.position.x = zX;
+      zDiskFarLeft.position.x = -zX - 1.15;
+      zDiskFarRight.position.x = zX + 1.15;
+      actinLeftGroup.position.x = -zX;
+      actinRightGroup.position.x = zX;
+
+      const bandIW = Math.max(0.18, 1.0 - cRatio * 0.72);
+      bandIBoxLeft.scale.x = bandIW;
+      bandIBoxLeft.position.x = -0.775 - bandIW * 0.35;
+      bandIBoxRight.scale.x = bandIW;
+      bandIBoxRight.position.x = 0.775 + bandIW * 0.35;
+
+      const zoneHW = Math.max(0.06, 0.60 - cRatio * 0.54);
+      zoneHBox.scale.x = zoneHW;
+
+      // Cycle moléculaire actine-myosine (8 étapes)
+      const step = state.cycleStepIdx;
+      caIonSphere.visible = (step >= 0 && step <= 5);
+      caIonSphere.position.y = step === 0 ? 0.54 : 0.42;
+      tropomyosinStrand.position.y = (step >= 1 && step <= 5) ? 0.66 : 0.58;
+      act3ThinComplexGroup.position.x = (step === 4 || step === 5) ? -0.28 : 0;
+
+      if (step === 3) {
+        myosinHeadGroup.rotation.z = 0.15;
+        myosinHeadGroup.position.y = -0.44;
+      } else if (step === 4 || step === 5) {
+        myosinHeadGroup.rotation.z = -0.48;
+        myosinHeadGroup.position.y = -0.46;
+      } else {
+        myosinHeadGroup.rotation.z = 0.25;
+        myosinHeadGroup.position.y = -0.58;
+      }
+      atpSphere.visible = (step === 5 || step === 6);
+    } else if (act === 3) {
+      if (state.autoNmj && !state.paused && Math.floor(p * 0.65) !== Math.floor((p - rawDt * speed) * 0.65)) {
+        state.nmjStepIdx = (state.nmjStepIdx + 1) % NMJ_STEPS.length;
+        syncAllUI();
+      }
+
+      const nStep = state.nmjStepIdx;
+      nmjAxonPulse.visible = (nStep === 0);
+      nmjAxonPulse.position.set(0, 1.85 - ((p * 0.8) % 1) * 1.15, 0);
+
+      nmjVesicles.forEach((v, idx) => {
+        const drop = (nStep === 2) ? 0.24 : 0;
+        v.position.y = v.userData.base.y - drop;
+      });
+
+      nmjAchMolecules.forEach((m, idx) => {
+        m.visible = (nStep >= 2 && nStep <= 5);
+        if (nStep === 3 || nStep === 4) {
+          m.position.y = -0.16;
+        } else {
+          m.position.y = 0.12 - (idx % 2) * 0.14;
+        }
+      });
+
+      nmjSrCaParticles.forEach((ca, idx) => {
+        ca.visible = (nStep === 5);
+        ca.position.y = -0.95 - ((p * 0.6 + idx * 0.1) % 0.45);
+      });
+
+      // Recrutement progressif des 3 unités motrices
+      motorUnitsData.forEach(um => {
+        const active = state.recruitmentDrive >= um.threshold;
+        const pulse = active ? 0.55 + 0.35 * Math.sin(p * 8) : 0.12;
+        um.soma.material.emissiveIntensity = pulse;
+        um.fiberMeshesUnit.forEach(fc => {
+          const sc = active ? 1.16 + 0.06 * Math.sin(p * 10) : 0.88;
+          fc.scale.set(1, sc, sc);
+        });
+      });
+    }
+  }
+
+  function updateSyncedLabels() {
+    if (!state.showLabels || state.currentActivity === 1) return;
+    const act = state.currentActivity;
+    const ovL = document.getElementById("left-labels-overlay");
+    const ovR = document.getElementById("right-labels-overlay");
+    const leftItems = [];
+    const rightItems = [];
+
+    if (act === 0) {
+      leftItems.push({ key: "tendon", pos: new THREE.Vector3(-1.65, 0.2, 0), dx: 0, dy: -22, cls: "", txt: "Tendon" });
+      leftItems.push({ key: "epimysium", pos: new THREE.Vector3(0, 0.68, 0), dx: 0, dy: -20, cls: "pink", txt: "Épimysium" });
+      leftItems.push({ key: "perimysium", pos: new THREE.Vector3(0.4, 0.34, 0.2), dx: 45, dy: 14, cls: "amber", txt: "Faisceau / Périmysium" });
+      leftItems.push({ key: "fiber", pos: new THREE.Vector3(0.5, -0.34, 0.2), dx: 45, dy: 20, cls: "blue", txt: "Fibre / Endomysium" });
+      const sStep = SCALE_JOURNEY_STEPS[state.scaleStep];
+      rightItems.push({ key: "fiber", pos: new THREE.Vector3(0, 0.55, 0), dx: 0, dy: -22, cls: "green", txt: sStep.label });
+    } else if (act === 2) {
+      leftItems.push({ key: "z_line", pos: new THREE.Vector3(zDiskLeft.position.x, 0.92, 0), dx: -25, dy: -18, cls: "", txt: "Strie Z" });
+      leftItems.push({ key: "band_i", pos: new THREE.Vector3(bandIBoxLeft.position.x, -0.85, 0), dx: -15, dy: 18, cls: "blue", txt: "Bande I" });
+      leftItems.push({ key: "band_a", pos: new THREE.Vector3(0, 0.92, 0), dx: 0, dy: -22, cls: "pink", txt: "Bande A (constante)" });
+      leftItems.push({ key: "zone_h", pos: new THREE.Vector3(0, -0.88, 0), dx: 15, dy: 18, cls: "purple", txt: "Zone H / Ligne M" });
+
+      rightItems.push({ key: "actin", pos: new THREE.Vector3(0.6, 0.85, 0), dx: 20, dy: -20, cls: "blue", txt: "Actine + Tropomyosine" });
+      rightItems.push({ key: "actin", pos: new THREE.Vector3(-0.6, 0.42, 0.2), dx: -35, dy: 16, cls: "green", txt: "Troponine + Ca²⁺" });
+      rightItems.push({ key: "myosin", pos: new THREE.Vector3(0.25, -0.25, 0), dx: 45, dy: 12, cls: "amber", txt: "Tête de myosine + ATP" });
+    } else if (act === 3) {
+      leftItems.push({ key: "nmj_pre", pos: new THREE.Vector3(0, 0.95, 0), dx: 55, dy: -16, cls: "amber", txt: "Terminaison axonale (ACh)" });
+      leftItems.push({ key: "nmj_post", pos: new THREE.Vector3(0.65, -0.25, 0.15), dx: 65, dy: 10, cls: "purple", txt: "Récepteurs nicotiniques" });
+      leftItems.push({ key: "sarcolemma", pos: new THREE.Vector3(-1.12, -0.72, 0.25), dx: -42, dy: 16, cls: "blue", txt: "Tubule T" });
+      leftItems.push({ key: "sr", pos: new THREE.Vector3(-0.45, -0.95, 0.28), dx: 15, dy: 24, cls: "green", txt: "Réticulum (Ca²⁺)" });
+
+      rightItems.push({ key: "fiber", pos: new THREE.Vector3(-1.65, 0.95, 0), dx: -25, dy: -20, cls: "blue", txt: "UM 1 (Seuil bas)" });
+      rightItems.push({ key: "fiber", pos: new THREE.Vector3(-1.65, 0.0, 0), dx: -25, dy: -18, cls: "green", txt: "UM 2 (Seuil moyen)" });
+      rightItems.push({ key: "fiber", pos: new THREE.Vector3(-1.65, -0.95, 0), dx: -25, dy: 20, cls: "amber", txt: "UM 3 (Seuil élevé)" });
+    }
+
+    const renderOverlay = (ov, cam, hostId, list) => {
+      const host = document.getElementById(hostId);
+      const w = host.clientWidth || 380;
+      const h = host.clientHeight || 380;
+      let lines = "", tags = "";
+      list.forEach(it => {
+        const p = projectVec3(cam, hostId, it.pos);
+        if (!p.visible) return;
+        const lx = Math.max(60, Math.min(w - 60, p.x + it.dx));
+        const ly = Math.max(36, Math.min(h - 44, p.y + it.dy));
+        const active = state.selectedStructure === it.key;
+        lines += `<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#f8fafc" stroke-width="1.8" stroke-dasharray="4 2"/>`;
+        tags += `<div class="tag-3d ${it.cls} ${active ? 'active-tag' : ''}" style="left:${lx.toFixed(1)}px; top:${ly.toFixed(1)}px;" onclick="selectStructure('${it.key}')">${it.txt}</div>`;
+      });
+      ov.innerHTML = `<svg class="tag-leader-svg">${lines}</svg>${tags}`;
+    };
+
+    renderOverlay(ovL, leftCamera, "pane-left", leftItems);
+    renderOverlay(ovR, rightCamera, "pane-right", rightItems);
+  }
+
+  // =========================================================================
+  // 10. ESPACE APPRENDRE & DÉMARCHE PÉDAGOGIQUE PROGRESSIVE
+  // =========================================================================
+  const LEARN_DATA = [
+    {
+      phase: "ACTIVITÉ 1 • ORGANISATION MACROSCOPIQUE",
+      heading: "Du muscle squelettique entier aux gaines conjonctives et fibres musculaires",
+      keyIdea: "Un muscle squelettique est un organe composé de faisceaux de fibres musculaires striées maintenus par trois enveloppes conjonctives emboîtées (épimysium, périmysium, endomysium) qui se prolongent dans les tendons.",
+      situation: "Lors d'une dissection ou de l'observation d'un muscle squelettique (comme le biceps), on observe un ventre rouge prolongé par des tendons blancs et parcouru par des vaisseaux et des nerfs.",
+      support: "Utilise les 6 étapes de dissection virtuelle et le curseur de voyage d'échelles (1 à 7) dans la fenêtre 3D ci-dessus, ou clique directement sur une structure.",
+      question: "Quelle est l'organisation emboîtée exacte d'un muscle squelettique de l'extérieur vers l'intérieur ?",
+      options: [
+        "Muscle entier (épimysium) ➔ Faisceaux musculaires (périmysium) ➔ Fibres musculaires (endomysium).",
+        "Fibre musculaire (épimysium) ➔ Tendon (endomysium) ➔ Faisceau musculaire (périmysium)."
+      ],
+      correct: 0,
+      feedbackOk: "Exact ! L'épimysium entoure le muscle entier, le périmysium délimite les faisceaux, et l'endomysium enveloppe chaque fibre musculaire."
+    },
+    {
+      phase: "ACTIVITÉ 2 • MICROSCOPIE OPTIQUE & ÉLECTRONIQUE",
+      heading: "De la cellule striée plurinucléée (MO) à l'ultrastructure du sarcomère (ME)",
+      keyIdea: "Le microscope optique révèle des fibres géantes striées à noyaux périphériques ; le microscope électronique dévoile l'ultrastructure interne : sarcolemme, tubules T, réticulum sarcoplasmique, mitochondries et myofibrilles.",
+      situation: "À l'œil nu, les fibres musculaires semblent homogènes. Comment expliquer leur aspect strié et la rapidité de leur contraction ?",
+      support: "Compare simultanément la coupe au microscope optique (à gauche) et au microscope électronique (à droite) en coupe longitudinale puis transversale.",
+      question: "Quelle observation au microscope électronique permet de comprendre la striation des fibres musculaires ?",
+      options: [
+        "L'alignement régulier des sarcomères (stries Z, bandes I claires et bandes A sombres) le long des myofibrilles parallèles.",
+        "La présence d'une paroi cellulosique épaisse autour de chaque noyau central."
+      ],
+      correct: 0,
+      feedbackOk: "Parfait ! Les myofibrilles sont composées d'une succession régulière de sarcomères dont l'alignement crée la striation transversale."
+    },
+    {
+      phase: "ACTIVITÉ 3 • STRUCTURE MOLÉCULAIRE DES MYOFIBRILLES",
+      heading: "Actine, myosine, troponine, tropomyosine et glissement des filaments",
+      keyIdea: "Lors de la contraction, ni l'actine ni la myosine ne raccourcissent : le calcium (Ca²⁺) libère les sites de l'actine en déplaçant la tropomyosine, et les têtes de myosine (grâce à l'ATP) font glisser les filaments fins vers le centre du sarcomère.",
+      situation: "Lorsqu'un muscle se contracte, son ventre raccourcit et s'épaissit. Les molécules protéiques constitutives raccourcissent-elles elles-mêmes ?",
+      support: "Fais varier le curseur de contraction du sarcomère (à gauche) et parcours les 8 étapes du cycle actine-myosine (à droite).",
+      question: "Que devient la longueur de la bande A et celle des filaments d'actine et de myosine lors du raccourcissement du sarcomère ?",
+      options: [
+        "La bande A conserve une longueur constante et les filaments ne raccourcissent pas : ils glissent les uns par rapport aux autres (réduisant la bande I et la zone H).",
+        "La bande A raccourcit de moitié car les molécules de myosine se compriment comme un ressort."
+      ],
+      correct: 0,
+      feedbackOk: "Bravo ! C'est le glissement des filaments fins d'actine entre les filaments épais de myosine qui rapproche les stries Z sans raccourcir les molécules."
+    },
+    {
+      phase: "ACTIVITÉ 4 • JONCTION NEUROMUSCULAIRE & UNITÉ MOTRICE",
+      heading: "Transmission synaptique cholinergique et recrutement des unités motrices",
+      keyIdea: "L'arrivée du potentiel d'action nerveux déclenche la libération d'acétylcholine dans la fente synaptique, générant un potentiel d'action musculaire (propagé par les tubules T). Une unité motrice associe un motoneurone et toutes les fibres musculaires qu'il innerve.",
+      situation: "Comment le système nerveux déclenche-t-il la contraction d'une fibre musculaire et comment adapte-t-il la force d'un muscle selon l'effort demandé ?",
+      support: "Observe les 7 étapes de la jonction neuromusculaire (à gauche) et modifie la commande nerveuse pour recruter les 3 unités motrices (à droite).",
+      question: "Comment l'organisme augmente-t-il la force développée par un muscle squelettique lors d'un effort croissant ?",
+      options: [
+        "Par le recrutement progressif d'un plus grand nombre d'unités motrices (des plus petites aux plus grandes) et l'augmentation de la fréquence des potentiels d'action.",
+        "En libérant de l'acétylcholinestérase pour bloquer tous les récepteurs nicotiniques."
+      ],
+      correct: 0,
+      feedbackOk: "Exact ! Le recrutement spatial d'unités motrices supplémentaires et le codage en fréquence des potentiels d'action modulent la force musculaire."
+    }
+  ];
+
+  function answerLearnCheck(actIdx, optIdx) {
+    state.actAnswers[actIdx] = optIdx;
+    if (optIdx === LEARN_DATA[actIdx].correct) playSuccess();
+    else playError();
+    renderSceneStrip();
+    renderActivitiesCard();
+  }
+
+  function renderLearnCard() {
+    const act = state.currentActivity;
+    const item = LEARN_DATA[act];
+    const sel = state.selectedStructure;
+    const infoHtml = (sel && STRUCTURE_INFO[sel]) ? `
+      <div style="background:#fefce8; border:1.5px solid #eab308; border-radius:9px; padding:8px 10px; margin-bottom:8px; font-size:0.8rem; color:#713f12;">
+        <strong>📍 ${STRUCTURE_INFO[sel].title} :</strong> ${STRUCTURE_INFO[sel].desc}
+      </div>
+    ` : "";
+
+    document.getElementById("learn-card").innerHTML = `
+      ${infoHtml}
+      <span class="badge-phase">${item.phase} • Activité ${act + 1} / 4</span>
+      <h2 style="font-size:1rem; font-weight:900; color:#0f293a; margin-bottom:7px;">${item.heading}</h2>
+      <div class="key-box">${item.keyIdea}</div>
+    `;
+  }
+
+  function renderActivitiesCard() {
+    const act = state.currentActivity;
+    const item = LEARN_DATA[act];
+    const picked = state.actAnswers[act];
+    const order = getShuffledOrder(state.actOrders, act, item.options.length);
+
+    document.getElementById("activities-container").innerHTML = `
+      <div style="background:#f1f5f9; border-bottom:1.5px solid #cbd5e1; padding:8px 12px; font-size:0.83rem; font-weight:900; color:#0f293a;">
+        🔬 Démarche scientifique progressive — Activité ${act + 1}
+      </div>
+      <div style="padding:11px 12px;">
+        <div class="act-block act-pb">
+          <span class="act-label">1. Situation de départ</span>
+          ${item.situation}
+        </div>
+        <div class="act-block act-obs">
+          <span class="act-label">2 &amp; 3. Support expérimental et observation</span>
+          ${item.support}
+        </div>
+        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:9px; padding:9px 11px; margin-bottom:8px;">
+          <span class="act-label">4, 5 &amp; 6. Questionnement et exploitation</span>
+          <div style="font-weight:800; color:#0f293a; font-size:0.83rem; margin-bottom:7px;">❓ ${item.question}</div>
+          ${order.map(origIdx => {
+            const opt = item.options[origIdx];
+            let cls = "opt-btn";
+            let ico = "○";
+            if (picked === origIdx) {
+              cls += (origIdx === item.correct) ? " ok" : " ko";
+              ico = (origIdx === item.correct) ? "✅" : "❌";
+            }
+            return `<button class="${cls}" style="padding:8px 10px; font-size:0.81rem;" onclick="answerLearnCheck(${act}, ${origIdx})">${ico} ${opt}</button>`;
+          }).join("")}
+        </div>
+        ${picked === item.correct ? `
+          <div class="act-block act-conc">
+            <span class="act-label">7 &amp; 8. Interprétation et conclusion</span>
+            ${item.feedbackOk}
+          </div>
+        ` : ""}
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 11. ONGLET QUESTIONS (30 QUESTIONS INTERACTIVES CORRIGÉES)
+  // =========================================================================
+  const QUIZ_30 = [
+    { act: 0, q: "Quelle enveloppe conjonctive entoure l'ensemble d'un muscle squelettique ?", opts: ["L'épimysium", "L'endomysium", "Le sarcolemme"], ok: 0, exp: "L'épimysium enveloppe le muscle entier et se prolonge dans les tendons." },
+    { act: 0, q: "Quelle enveloppe conjonctive délimite chaque faisceau musculaire ?", opts: ["Le périmysium", "L'épimysium", "La strie Z"], ok: 0, exp: "Le périmysium entoure chaque faisceau de fibres et contient les vaisseaux et nerfs." },
+    { act: 0, q: "Quelle enveloppe conjonctive entoure individuellement chaque fibre musculaire ?", opts: ["L'endomysium", "Le périmysium", "Le tendon"], ok: 0, exp: "L'endomysium est une fine gaine conjonctive riche en capillaires entourant chaque fibre." },
+    { act: 0, q: "Comment les enveloppes conjonctives du muscle s'insèrent-elles sur les os ?", opts: ["Elles se prolongent en continuité pour former les tendons", "Elles s'arrêtent au milieu du ventre musculaire", "Elles sont reliées par des synapses"], ok: 0, exp: "Épimysium, périmysium et endomysium convergent aux extrémités du muscle pour former les tendons." },
+    { act: 0, q: "Quelle est la hiérarchie correcte du plus grand au plus petit ?", opts: ["Muscle ➔ Faisceau ➔ Fibre ➔ Myofibrille ➔ Sarcomère", "Fibre ➔ Faisceau ➔ Muscle ➔ Sarcomère ➔ Myofibrille", "Sarcomère ➔ Myofibrille ➔ Fibre ➔ Muscle"], ok: 0, exp: "Le muscle contient des faisceaux, formés de fibres, contenant des myofibrilles composées de sarcomères." },
+    { act: 1, q: "Où sont situés les noyaux d'une fibre musculaire squelettique ?", opts: ["En périphérie, juste sous le sarcolemme", "Au centre exact de chaque sarcomère", "Dans la fente synaptique"], ok: 0, exp: "La fibre musculaire squelettique est plurinucléée et ses noyaux sont refoulés en périphérie." },
+    { act: 1, q: "Comment appelle-t-on la membrane plasmique de la fibre musculaire ?", opts: ["Le sarcolemme", "Le sarcoplasme", "Le périmysium"], ok: 0, exp: "Le sarcolemme est la membrane plasmique de la fibre musculaire ; il émet les tubules T." },
+    { act: 1, q: "Quel est le rôle principal des tubules transverses (tubules T) ?", opts: ["Conduire rapidement le potentiel d'action musculaire de la surface vers l'intérieur de la fibre", "Synthétiser l'acétylcholine", "Stocker le glycogène"], ok: 0, exp: "Les tubules T sont des invaginations du sarcolemme qui propagent l'excitation au cœur de la fibre." },
+    { act: 1, q: "Quel organite intracellulaire stocke et libère les ions calcium (Ca²⁺) dans la fibre musculaire ?", opts: ["Le réticulum sarcoplasmique", "La mitochondrie", "Le noyau périphérique"], ok: 0, exp: "Le réticulum sarcoplasmique entoure les myofibrilles et libère le Ca²⁺ lors de l'arrivée du potentiel d'action dans les tubules T." },
+    { act: 1, q: "Que montre une coupe transversale de myofibrille au microscope électronique dans la zone de chevauchement ?", opts: ["Un réseau hexagonal où chaque filament épais est entouré de 6 filaments fins", "Une seule rangée de noyaux centraux", "Des vésicules d'acétylcholine"], ok: 0, exp: "En coupe transversale, chaque filament épais de myosine est entouré de 6 filaments fins d'actine." },
+    { act: 2, q: "Quelles structures délimitent un sarcomère ?", opts: ["Deux stries Z successives", "Deux lignes M successives", "Deux tendons"], ok: 0, exp: "Le sarcomère est l'unité contractile comprise entre deux stries Z consécutives." },
+    { act: 2, q: "Que contient uniquement la bande I (bande claire) d'un sarcomère ?", opts: ["Des filaments fins (actine)", "Des filaments épais (myosine)", "Des vésicules synaptiques"], ok: 0, exp: "La bande I ne renferme que des filaments fins ancrés sur la strie Z." },
+    { act: 2, q: "À quoi correspond la longueur de la bande A (bande sombre) ?", opts: ["À toute la longueur des filaments épais de myosine", "À la distance entre deux stries Z", "Uniquement à la zone H"], ok: 0, exp: "La bande A correspond à la longueur fixe des filaments épais de myosine." },
+    { act: 2, q: "Que se passe-t-il pour la bande A lors de la contraction musculaire ?", opts: ["Elle conserve exactement sa longueur", "Elle disparaît complètement", "Elle double de longueur"], ok: 0, exp: "Les filaments épais de myosine ne raccourcissent pas : la bande A garde une longueur constante." },
+    { act: 2, q: "Comment évoluent la bande I et la zone H lors de la contraction du sarcomère ?", opts: ["Elles diminuent de largeur (et la zone H peut disparaître lors d'une forte contraction)", "Elles s'allongent fortement", "Elles restent parfaitement inchangées"], ok: 0, exp: "Le glissement des filaments fins vers la ligne M réduit la bande I et la zone H." },
+    { act: 2, q: "Quelles sont les trois protéines constitutives d'un filament fin ?", opts: ["Actine, tropomyosine et troponine", "Myosine, collagène et élastine", "Acétylcholine, actine et kératine"], ok: 0, exp: "Le filament fin associe la double hélice d'actine, la tropomyosine et les complexes de troponine." },
+    { act: 2, q: "Quel est le rôle précis des ions calcium (Ca²⁺) dans le déclenchement de la contraction ?", opts: ["Ils se fixent sur la troponine, ce qui déplace la tropomyosine et démasque les sites de liaison de l'actine", "Ils fournissent directement l'énergie chimique à la place de l'ATP", "Ils dégradent l'acétylcholine"], ok: 0, exp: "Le Ca²⁺ lève l'inhibition exercée au repos par le complexe troponine-tropomyosine." },
+    { act: 2, q: "Quel est le rôle indispensable de l'ATP dans le cycle actine-myosine ?", opts: ["Permettre le détachement de la tête de myosine de l'actine puis son réarmement par hydrolyse", "Masquer les sites de fixation de l'actine", "Ouvrir les canaux calciques de l'axone"], ok: 0, exp: "La fixation d'ATP rompt le pont actine-myosine et son hydrolyse réarme la tête de myosine." },
+    { act: 2, q: "Les molécules d'actine et de myosine raccourcissent-elles pendant la contraction ?", opts: ["Non, jamais : c'est leur glissement relatif qui raccourcit le sarcomère", "Oui, chaque molécule d'actine se plie en deux", "Oui, la myosine perd la moitié de sa longueur"], ok: 0, exp: "La théorie du glissement des filaments repose sur la longueur invariable de l'actine et de la myosine." },
+    { act: 2, q: "Quelle structure occupe le centre exact de la zone H et ancre les filaments épais ?", opts: ["La ligne M", "La strie Z", "Le sarcolemme"], ok: 0, exp: "La ligne M relie transversalement les filaments épais au centre du sarcomère." },
+    { act: 3, q: "Quel est le neurotransmetteur libéré par le motoneurone à la jonction neuromusculaire ?", opts: ["L'acétylcholine (ACh)", "La dopamine", "L'adrénaline"], ok: 0, exp: "Toutes les jonctions neuromusculaires squelettiques des vertébrés fonctionnent à l'acétylcholine." },
+    { act: 3, q: "Quel ion pénètre dans la terminaison axonale et déclenche l'exocytose des vésicules d'acétylcholine ?", opts: ["L'ion calcium (Ca²⁺)", "L'ion chlorure (Cl⁻)", "L'ion potassium (K⁺)"], ok: 0, exp: "L'arrivée du potentiel d'action ouvre des canaux Ca²⁺ voltage-dépendants présynaptiques." },
+    { act: 3, q: "Sur quel type de récepteurs l'acétylcholine se fixe-t-elle au niveau du sarcolemme ?", opts: ["Des récepteurs nicotiniques (récepteurs-canaux)", "Des récepteurs de troponine", "Des filaments de myosine"], ok: 0, exp: "La fixation de l'ACh ouvre les récepteurs-canaux nicotiniques, laissant entrer massivement le Na⁺." },
+    { act: 3, q: "Quel est le rôle de l'acétylcholinestérase dans la fente synaptique ?", opts: ["Hydrolyser (dégrader) l'acétylcholine pour interrompre la stimulation musculaire", "Synthétiser l'ATP dans les mitochondries", "Fixer le calcium sur la troponine"], ok: 0, exp: "L'acétylcholinestérase élimine l'ACh de la fente synaptique afin d'éviter une contraction permanente." },
+    { act: 3, q: "Quelle est la définition exacte d'une unité motrice ?", opts: ["Un neurone moteur (motoneurone) et l'ensemble des fibres musculaires qu'il innerve", "Un faisceau musculaire entouré par le périmysium", "Un sarcomère délimité par deux stries Z"], ok: 0, exp: "Une unité motrice regroupe un motoneurone unique et toutes les fibres musculaires qu'il commande." },
+    { act: 3, q: "Dans quel ordre les unités motrices sont-elles recrutées lorsque l'effort augmente ?", opts: ["D'abord les petites unités à bas seuil, puis les grandes unités à seuil élevé", "Toujours toutes en même temps à pleine puissance", "D'abord les plus grandes, puis les plus petites"], ok: 0, exp: "Le principe de taille (Henneman) recrute progressivement les petites unités avant les grandes." },
+    { act: 3, q: "Outre le recrutement des unités motrices, quel autre mécanisme augmente la force musculaire ?", opts: ["L'augmentation de la fréquence des potentiels d'action émis par le motoneurone", "La diminution du nombre de sarcomères", "L'inhibition de l'acétylcholine"], ok: 0, exp: "La force dépend à la fois du nombre d'unités recrutées et de la fréquence de décharge." },
+    { act: 3, q: "Combien de jonctions neuromusculaires principales reçoit normalement une fibre musculaire squelettique adulte ?", opts: ["Une seule jonction neuromusculaire principale", "Aucune jonction", "Une par sarcomère"], ok: 0, exp: "Chaque fibre musculaire adulte est innervée par un seul motoneurone." },
+    { act: 1, q: "Quelle structure augmente la surface de la membrane postsynaptique de la fibre musculaire ?", opts: ["Les replis jonctionnels (appareil sous-neural)", "La strie Z", "L'épimysium"], ok: 0, exp: "Les replis jonctionnels du sarcolemme concentrent les récepteurs nicotiniques." },
+    { act: 2, q: "Que se passe-t-il si une fibre musculaire manque totalement d'ATP après la formation des ponts actine-myosine ?", opts: ["Les têtes de myosine restent bloquées fixées à l'actine (rigidité)", "Les filaments d'actine se dissolvent", "Le réticulum absorbe tout le sodium"], ok: 0, exp: "Sans ATP pour détacher la tête de myosine, le pont actine-myosine demeure verrouillé (rigor mortis)." }
+  ];
+
+  function answerQuiz(optIdx) {
+    const q = QUIZ_30[state.quizIdx];
+    state.quizAnswers[state.quizIdx] = optIdx;
+    if (optIdx === q.ok) playSuccess();
+    else playError();
+    renderQuizCard();
+  }
+
+  function getFilteredQuizIndices() {
+    const indices = [];
+    for (let i = 0; i < QUIZ_30.length; i++) {
+      if (QUIZ_30[i].act === state.currentActivity) indices.push(i);
+    }
+    return indices;
+  }
+
+  function renderQuizCard() {
+    const filtered = getFilteredQuizIndices();
+    const act = state.currentActivity;
+    const pos = Math.max(0, Math.min(filtered.length - 1, state.quizPosByAct[act] || 0));
+    state.quizPosByAct[act] = pos;
+    const idx = filtered[pos];
+    state.quizIdx = idx;
+    const item = QUIZ_30[idx];
+    const picked = state.quizAnswers[idx];
+    const solvedCount = filtered.filter(k => state.quizAnswers[k] === QUIZ_30[k].ok).length;
+    const order = getShuffledOrder(state.quizOrders, idx, item.opts.length);
+
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+        <span class="badge-phase" style="margin:0;">Question ${pos + 1} / ${filtered.length} • Activité ${item.act + 1}</span>
+        <span style="font-size:0.78rem; font-weight:900; color:#16a34a;">✅ Score : ${solvedCount} / ${filtered.length}</span>
+      </div>
+      <div class="question-prompt">❓ ${item.q}</div>
+      ${order.map(origIdx => {
+        const opt = item.opts[origIdx];
+        let cls = "opt-btn";
+        let ico = "○";
+        if (picked === origIdx) {
+          cls += (origIdx === item.ok) ? " ok" : " ko";
+          ico = (origIdx === item.ok) ? "✅" : "❌";
+        } else if (picked !== undefined && origIdx === item.ok) {
+          cls += " ok";
+          ico = "✅";
+        }
+        return `<button class="${cls}" onclick="answerQuiz(${origIdx})">${ico} ${opt}</button>`;
+      }).join("")}
+      ${picked !== undefined ? `
+        <div class="fb-box ${picked === item.ok ? 'fb-ok' : 'fb-ko'}">
+          ${picked === item.ok ? "✅ Exact ! " : "⚠️ Correction : "} ${item.exp}
+        </div>
+      ` : ""}
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px;">
+        <button class="cmd-btn" onclick="state.quizPosByAct[${act}]=Math.max(0, ${pos}-1); playClick(); renderQuizCard();" ${pos === 0 ? 'disabled' : ''}>⬅ Précédente</button>
+        <button class="cmd-btn active" onclick="selectActivity(${item.act}); switchTab('learn');">👁️ Voir en 3D</button>
+        <button class="cmd-btn" onclick="state.quizPosByAct[${act}]=Math.min(${filtered.length - 1}, ${pos}+1); playClick(); renderQuizCard();" ${pos === filtered.length - 1 ? 'disabled' : ''}>Suivante ➔</button>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 12. ONGLET JEUX (8 ATELIERS PÉDAGOGIQUES INTERACTIFS)
+  // =========================================================================
+  const GAMES_8 = [
+    { badge: "Atelier 1 • Reconstituer le muscle", q: "Quel ordre décrit l'emboîtement anatomique du muscle de l'extérieur vers l'intérieur ?", opts: ["Épimysium ➔ Périmysium ➔ Endomysium", "Endomysium ➔ Périmysium ➔ Épimysium", "Périmysium ➔ Épimysium ➔ Endomysium"], ok: 0, fb: "L'épimysium entoure le muscle entier, le périmysium les faisceaux, et l'endomysium chaque fibre." },
+    { badge: "Atelier 2 • Identifier les structures microscopiques", q: "Quelle caractéristique distingue une fibre musculaire striée au microscope optique ?", opts: ["De nombreux noyaux périphériques et une striation transversale régulière", "Un noyau central unique et l'absence de stries", "Une paroi pectocellulosique rigide"], ok: 0, fb: "La fibre musculaire squelettique est une cellule géante plurinucléée à noyaux périphériques." },
+    { badge: "Atelier 3 • Légender un sarcomère", q: "Quelle bande du sarcomère contient uniquement des filaments épais au repos et se rétrécit lors de la contraction ?", opts: ["La zone H (au centre de la bande A)", "La strie Z", "La bande I"], ok: 0, fb: "La zone H correspond à la région centrale de la bande A non chevauchée par l'actine au repos." },
+    { badge: "Atelier 4 • Construire les filaments", q: "Quelle protéine masque les sites de fixation de la myosine sur l'actine au repos ?", opts: ["La tropomyosine", "L'acétylcholinestérase", "La myosine"], ok: 0, exp: "La tropomyosine recouvre les sites actifs de l'actine tant que le Ca²⁺ n'est pas fixé à la troponine.", fb: "La tropomyosine recouvre les sites actifs de l'actine tant que le Ca²⁺ n'est pas fixé à la troponine." },
+    { badge: "Atelier 5 • Ordonner la contraction", q: "Quelle séquence moléculaire déclenche le pivotement de la tête de myosine ?", opts: ["Fixation du Ca²⁺ sur la troponine ➔ Déplacement de la tropomyosine ➔ Fixation myosine-actine ➔ Basculement", "Fixation d'ATP ➔ Libération d'acétylcholine ➔ Raccourcissement de l'actine", "Dégradation de la troponine ➔ Sortie de sodium"], ok: 0, fb: "Le Ca²⁺ libère l'actine, permettant la formation du pont actine-myosine et le coup de rame." },
+    { badge: "Atelier 6 • Reconstruire la jonction neuromusculaire", q: "Quel élément appartient exclusivement à la membrane postsynaptique musculaire ?", opts: ["Les replis jonctionnels portant les récepteurs nicotiniques", "Les vésicules synaptiques d'acétylcholine", "La gaine de myéline de l'axone"], ok: 0, fb: "Les récepteurs nicotiniques sont insérés dans les replis jonctionnels du sarcolemme." },
+    { badge: "Atelier 7 • Construire une unité motrice", q: "Un motoneurone innerve 12 fibres musculaires. Combien d'unités motrices cela représente-t-il ?", opts: ["1 seule unité motrice comprenant le motoneurone et ses 12 fibres", "12 unités motrices indépendantes", "13 unités motrices"], ok: 0, fb: "Une unité motrice est définie par un motoneurone unique et l'ensemble des fibres qu'il innerve." },
+    { badge: "Atelier 8 • Recrutement musculaire", q: "Pour soulever une charge très lourde après avoir soulevé un objet léger, que fait le système nerveux ?", opts: ["Il recrute les grandes unités motrices à seuil élevé en plus des petites et augmente la fréquence des PA", "Il désactive toutes les petites unités motrices", "Il bloque la libération de calcium par le réticulum sarcoplasmique"], ok: 0, fb: "Le recrutement spatial progressif et la sommation temporelle augmentent la tension musculaire." }
+  ];
+
+  function answerGame(optIdx) {
+    if (state.gameAnswered) return;
+    const g = GAMES_8[state.gameIdx];
+    state.gameAnswered = true;
+    state.gamePicked = optIdx;
+    if (optIdx === g.ok) {
+      state.gameScore += 100;
+      playSuccess();
+    } else {
+      playError();
+    }
+    renderGameCard();
+  }
+
+  function renderGameCard() {
+    const idx = state.gameIdx;
+    const g = GAMES_8[idx];
+    const order = getShuffledOrder(state.gameOrders, idx, g.opts.length);
+
+    document.getElementById("game-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+        <span class="badge-phase" style="margin:0;">${g.badge} (${idx + 1}/8)</span>
+        <span style="background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:6px; font-size:0.76rem; font-weight:900;">⭐ Score : ${state.gameScore} / 800</span>
+      </div>
+      <div class="question-prompt">🎯 ${g.q}</div>
+      ${order.map(origIdx => {
+        const opt = g.opts[origIdx];
+        let cls = "opt-btn";
+        let ico = "○";
+        if (state.gameAnswered) {
+          if (origIdx === g.ok) { cls += " ok"; ico = "✅"; }
+          else if (origIdx === state.gamePicked) { cls += " ko"; ico = "❌"; }
+        }
+        return `<button class="${cls}" ${state.gameAnswered ? 'disabled' : ''} onclick="answerGame(${origIdx})">${ico} ${opt}</button>`;
+      }).join("")}
+      ${state.gameAnswered ? `
+        <div class="fb-box ${state.gamePicked === g.ok ? 'fb-ok' : 'fb-ko'}">
+          ${state.gamePicked === g.ok ? "✅ Bravo ! " : "❌ À retenir : "} ${g.fb}
+        </div>
+        <button class="cmd-btn active" style="width:100%; margin-top:8px; padding:10px;" onclick="state.gameIdx=(state.gameIdx+1)%GAMES_8.length; state.gameAnswered=false; state.gamePicked=null; playClick(); renderGameCard();">
+          ${idx < GAMES_8.length - 1 ? "Atelier suivant ➔" : "🔁 Recommencer les 8 ateliers"}
+        </button>
+      ` : ""}
+    `;
+  }
+
+  // =========================================================================
+  // 13. ONGLETS INFÉRIEURS & COPIE TRACE ÉCRITE
+  // =========================================================================
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    document.querySelector(".app-header").style.display = isNotes ? "none" : "flex";
+    document.getElementById("scene-strip").style.display = isNotes ? "none" : "flex";
+    document.querySelector(".progress-bar").style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    document.getElementById("legend-bar").style.display = showStage ? "flex" : "none";
+
+    if (showStage) setTimeout(handleResize, 40);
+    if (tabName === "quiz") renderQuizCard();
+    if (tabName === "game") renderGameCard();
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText
+      .replace("📋 Copier la trace écrite", "")
+      .replace("🖨️ Imprimer / PDF", "")
+      .trim();
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      playSuccess();
+      showToast("Trace écrite copiée dans le presse-papiers !");
+    } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  // =========================================================================
+  // 14. BOUCLE PRINCIPALE & INITIALISATION AU CHARGEMENT
+  // =========================================================================
+  let lastFrameTs = 0;
+  function mainAnimateLoop(ts) {
+    if (!lastFrameTs) lastFrameTs = ts;
+    const rawDt = Math.min(0.08, (ts - lastFrameTs) / 1000);
+    lastFrameTs = ts;
+
+    if (state.autoPlay && !state.paused) {
+      state.sceneElapsed += rawDt;
+      if (state.sceneElapsed >= ACTIVITY_META[state.currentActivity].durationSec) {
+        state.sceneElapsed = 0;
+        if (state.currentActivity < 3) selectActivity(state.currentActivity + 1);
+        else toggleAutoPlay();
+      }
+    }
+
+    updateCameraSmooth(leftCamera, state.leftCam);
+    updateCameraSmooth(rightCamera, state.rightCam);
+    update3DScenes(rawDt, rawDt);
+    updateSyncedLabels();
+    drawMicroscopeViews(ts);
+
+    leftRenderer.render(leftScene, leftCamera);
+    rightRenderer.render(rightScene, rightCamera);
+    requestAnimationFrame(mainAnimateLoop);
+  }
+
+  window.addEventListener("resize", handleResize);
+
+  window.onload = function () {
+    buildLeftViewport();
+    buildRightViewport();
+    bindSmoothOrbit("left-canvas-host", state.leftCam);
+    bindSmoothOrbit("right-canvas-host", state.rightCam);
+    syncAllUI();
+    renderQuizCard();
+    renderGameCard();
+    requestAnimationFrame(mainAnimateLoop);
+  };
+</script>
+</body>
+</html>
