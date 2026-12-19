@@ -1,0 +1,2091 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Voies de Régénération de l'ATP — SVT 3D</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --accent: #0284c7;
+    --pink: #be185d;
+    --amber: #d97706;
+    --green: #16a34a;
+    --purple: #6d28d9;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body { padding-bottom: 84px; }
+
+  /* En-tête sticky fidèle au modèle de référence */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 11px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.24);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title { font-size: 0.90rem; font-weight: 900; line-height: 1.2; letter-spacing: 0.01em; }
+  .app-sub { font-size: 0.72rem; color: #bae6fd; font-weight: 600; margin-top: 2px; }
+  .header-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .btn-mini.active { background: #0f766e; border-color: #5eead4; }
+
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .scene-strip::-webkit-scrollbar { display: none; }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .scene-pill.active { background: var(--primary); color: #ffffff; box-shadow: 0 2px 6px rgba(15, 41, 58, 0.25); }
+  .scene-pill.done { border-color: var(--green); }
+
+  .progress-bar { height: 4px; background: #e2e8f0; width: 100%; }
+  .progress-fill { height: 100%; width: 25%; background: linear-gradient(90deg, #0284c7, #d97706, #16a34a); transition: width 0.25s ease; }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .legend-bar {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px 12px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 1.5px solid rgba(15, 23, 42, 0.35); }
+
+  /* Zone centrale de visualisation 3D + Tableau de bord synchronisé */
+  .stage-card {
+    background: #ffffff;
+    border: 2px solid #94a3b8;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1.5px solid #cbd5e1;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .stage-title { font-size: 0.77rem; font-weight: 900; color: var(--primary); text-transform: uppercase; }
+  .stage-nav-btns { display: flex; gap: 5px; }
+  .nav-arrow { background: var(--primary); color: #ffffff; border: none; border-radius: 7px; padding: 5px 10px; font-size: 0.78rem; font-weight: 900; cursor: pointer; }
+  .nav-arrow:disabled { background: #cbd5e1; color: #64748b; }
+
+  .dual-stage-grid { display: grid; grid-template-columns: 1fr; width: 100%; }
+  @media (min-width: 760px) {
+    .dual-stage-grid.split-mode { grid-template-columns: 1.05fr 0.95fr; }
+  }
+
+  .pane-viewport {
+    position: relative;
+    width: 100%;
+    height: 390px;
+    background: radial-gradient(circle at 50% 42%, #1e3a5f 0%, #091322 100%);
+    overflow: hidden;
+    touch-action: none;
+    border-bottom: 1.5px solid #64748b;
+  }
+  @media (min-width: 760px) {
+    .pane-viewport { height: 445px; border-bottom: none; }
+    .dual-stage-grid.split-mode .pane-viewport:first-child { border-right: 3px solid #0f293a; }
+  }
+
+  .canvas-host { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  .canvas-host:active { cursor: grabbing; }
+  .plot-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .labels-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+
+  .pane-badge {
+    position: absolute; top: 8px; left: 8px; z-index: 15;
+    background: rgba(15, 41, 58, 0.94); color: #ffffff;
+    border: 1.5px solid #38bdf8; border-radius: 7px;
+    padding: 4px 8px; font-size: 0.70rem; font-weight: 900; pointer-events: none;
+  }
+
+  .pane-controls {
+    position: absolute; bottom: 8px; right: 8px; z-index: 15;
+    display: flex; gap: 4px; background: rgba(255, 255, 255, 0.95);
+    border: 1.5px solid #64748b; border-radius: 8px; padding: 3px 5px;
+  }
+
+  .sim-bar-left {
+    position: absolute; bottom: 8px; left: 8px; z-index: 15;
+    display: flex; gap: 4px; background: rgba(255, 255, 255, 0.95);
+    border: 1.5px solid #64748b; border-radius: 8px; padding: 3px 5px; align-items: center;
+  }
+
+  .zoom-btn {
+    background: var(--primary); color: #ffffff; border: none; border-radius: 6px;
+    min-width: 26px; height: 26px; padding: 0 6px; font-size: 0.75rem; font-weight: 900; cursor: pointer;
+  }
+  .zoom-btn.active { background: #0284c7; }
+
+  .tag-3d {
+    position: absolute; transform: translate(-50%, -50%);
+    background: #ffffff; border: 2.5px solid #0284c7; color: #090d16;
+    border-radius: 7px; padding: 3px 8px; font-size: 0.67rem; font-weight: 900;
+    white-space: nowrap; box-shadow: 0 3px 14px rgba(0, 0, 0, 0.55);
+    pointer-events: auto; cursor: pointer;
+  }
+  .tag-3d.active-tag { background: #fef08a; border-color: #ca8a04; color: #451a03; z-index: 13; }
+  .tag-3d.amber { border-color: #f59e0b; color: #451a03; background: #fef3c7; }
+  .tag-3d.green { border-color: #16a34a; color: #052e16; background: #dcfce7; }
+  .tag-3d.pink { border-color: #e11d48; color: #4c0519; background: #ffe4e6; }
+  .tag-3d.purple { border-color: #7c3aed; color: #2e1065; background: #ede9fe; }
+  .tag-3d.blue { border-color: #0284c7; color: #082f49; background: #e0f2fe; }
+  .tag-leader-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+  /* Panneau droit comparatif pour Scène 4 */
+  .compare-panel {
+    position: absolute; inset: 0;
+    padding: 40px 12px 12px 12px;
+    overflow-y: auto;
+    color: #f8fafc;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.72rem;
+    background: rgba(15, 23, 42, 0.85);
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #334155;
+  }
+  .compare-table th, .compare-table td {
+    padding: 6px 7px;
+    text-align: left;
+    border-bottom: 1px solid #334155;
+  }
+  .compare-table th {
+    background: #0f293a;
+    color: #bae6fd;
+    font-weight: 900;
+  }
+  .contrib-box {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 9px 10px;
+  }
+  .contrib-row { margin-bottom: 7px; }
+  .contrib-row:last-child { margin-bottom: 0; }
+  .contrib-label { display: flex; justify-content: space-between; font-size: 0.72rem; font-weight: 800; margin-bottom: 3px; }
+  .contrib-track { height: 10px; background: #1e293b; border-radius: 5px; overflow: hidden; }
+  .contrib-fill { height: 100%; border-radius: 5px; transition: width 0.35s ease; }
+
+  /* Console de laboratoire */
+  .lab-console {
+    background: #f8fafc;
+    border-top: 2px solid #cbd5e1;
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .console-top-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+  .btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .cmd-btn {
+    background: #ffffff; border: 1.5px solid #94a3b8; color: #0f172a;
+    border-radius: 9px; padding: 7px 10px; font-size: 0.75rem; font-weight: 800; cursor: pointer;
+  }
+  .cmd-btn.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+  .cmd-btn.start { background: #16a34a; color: #ffffff; border-color: #15803d; }
+  .cmd-btn.alt { background: #6d28d9; color: #ffffff; border-color: #5b21b6; }
+  .cmd-btn.pause { background: #d97706; color: #ffffff; border-color: #b45309; }
+  .cmd-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .stim-panel {
+    background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 12px;
+    padding: 10px 12px; display: grid; grid-template-columns: 1fr; gap: 10px;
+  }
+  @media (min-width: 760px) {
+    .stim-panel { grid-template-columns: 1.35fr 1fr; align-items: center; }
+  }
+
+  .slider-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; font-weight: 900; color: var(--primary); margin-bottom: 5px; gap: 6px; flex-wrap: wrap; }
+
+  input[type="range"].stim-slider {
+    width: 100%; height: 10px; border-radius: 6px;
+    background: linear-gradient(90deg, #94a3b8 0%, #38bdf8 25%, #f59e0b 60%, #16a34a 100%);
+    outline: none; cursor: pointer;
+  }
+
+  .laws-quick-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .law-chip {
+    background: #f1f5f9; border: 1.5px solid #94a3b8; color: #0f172a;
+    border-radius: 7px; padding: 5px 8px; font-size: 0.72rem; font-weight: 800; cursor: pointer;
+  }
+  .law-chip.active { background: #0284c7; color: #ffffff; border-color: #0369a1; }
+
+  .obs-readout { background: #0f293a; color: #ffffff; border-radius: 10px; padding: 10px 12px; font-size: 0.78rem; line-height: 1.44; }
+  .obs-readout strong { color: #fde047; }
+
+  /* Cartes pédagogiques */
+  .card { background: #ffffff; border: 1.5px solid var(--border); border-radius: 14px; padding: 13px 14px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05); }
+  .activity-card { background: #ffffff; border: 1.5px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05); }
+  .badge-phase { display: inline-block; background: #e0f2fe; color: #0369a1; font-size: 0.7rem; font-weight: 900; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; margin-bottom: 5px; }
+
+  .act-block { border-radius: 9px; padding: 9px 11px; margin-bottom: 8px; font-size: 0.83rem; line-height: 1.45; }
+  .act-pb { background: #fffbeb; border-left: 4px solid #d97706; color: #78350f; }
+  .act-obs { background: #f0f9ff; border-left: 4px solid #0284c7; color: #0c4a6e; }
+  .act-hint { background: #f5f3ff; border-left: 4px solid #7c3aed; color: #4c1d95; }
+  .act-conc { background: #f0fdf4; border-left: 4px solid #16a34a; color: #14532d; }
+  .act-label { font-size: 0.71rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 3px; display: block; }
+
+  .comp-select { width: 100%; padding: 6px; border-radius: 6px; border: 1.5px solid #94a3b8; font-size: 0.76rem; font-weight: 700; background: #f8fafc; }
+  .view-panel { display: none; }
+  .view-panel.active { display: block; }
+
+  .question-prompt { background: #fffbeb; border-left: 4px solid #d97706; border-radius: 8px; padding: 10px 12px; font-size: 0.88rem; font-weight: 800; color: #78350f; margin-bottom: 9px; line-height: 1.45; }
+  .opt-btn { width: 100%; text-align: left; background: #f8fafc; border: 1.8px solid #94a3b8; border-radius: 10px; padding: 10px 12px; font-size: 0.83rem; font-weight: 700; color: #0f172a; margin-bottom: 8px; cursor: pointer; line-height: 1.4; }
+  .opt-btn.ok { background: #dcfce7; border-color: #16a34a; color: #14532d; font-weight: 800; }
+  .opt-btn.ko { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+
+  .fb-box { border-radius: 9px; padding: 10px 12px; font-size: 0.83rem; font-weight: 800; line-height: 1.45; margin-top: 6px; }
+  .fb-ok { background: #f0fdf4; border: 1.5px solid #22c55e; color: #14532d; }
+  .fb-ko { background: #fef2f2; border: 1.5px solid #ef4444; color: #991b1b; }
+
+  /* Trace écrite */
+  .notes-hero { background: linear-gradient(135deg, #0f293a 0%, #16425b 100%); color: #ffffff; border-radius: 14px; padding: 14px; margin-bottom: 10px; }
+  .notes-hero h2 { font-size: 1.0rem; font-weight: 900; margin-bottom: 3px; }
+  .notes-hero p { font-size: 0.78rem; color: #bae6fd; font-weight: 600; }
+
+  .fiche-card { border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; border: 1.5px solid; background: #ffffff; }
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-pink { border-color: #be185d; background: #fdf2f8; }
+  .fiche-amber { border-color: #d97706; background: #fffbeb; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+  .fiche-purple { border-color: #6d28d9; background: #f5f3ff; }
+  .fiche-title { font-size: 0.88rem; font-weight: 900; margin-bottom: 5px; }
+  .fiche-blue .fiche-title { color: #0369a1; }
+  .fiche-pink .fiche-title { color: #9d174d; }
+  .fiche-amber .fiche-title { color: #92400e; }
+  .fiche-green .fiche-title { color: #14532d; }
+  .fiche-purple .fiche-title { color: #5b21b6; }
+  .fiche-body { font-size: 0.83rem; line-height: 1.48; color: #1e293b; }
+  .fiche-body ul { padding-left: 18px; margin-top: 4px; }
+  .fiche-body li { margin-bottom: 4px; }
+
+  .notes-table {
+    width: 100%; border-collapse: collapse; margin-top: 8px;
+    font-size: 0.78rem; background: #ffffff; border: 1px solid #cbd5e1;
+  }
+  .notes-table th, .notes-table td { padding: 6px 8px; border: 1px solid #cbd5e1; text-align: left; }
+  .notes-table th { background: #0f293a; color: #ffffff; font-weight: 800; }
+
+  .export-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .btn-export { border: none; border-radius: 10px; padding: 11px; font-size: 0.84rem; font-weight: 900; cursor: pointer; text-align: center; }
+
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+    background: #ffffff; border-top: 2px solid var(--border);
+    display: grid; grid-template-columns: repeat(4, 1fr); padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+  .tab-btn { background: transparent; border: none; border-radius: 10px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; color: #475569; font-size: 0.72rem; font-weight: 800; }
+  .tab-btn .ico { font-size: 1.15rem; line-height: 1; }
+  .tab-btn.active { background: #f1f5f9; color: var(--primary); font-weight: 900; }
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 100; background: #0f293a; color: #ffffff; border: 1.5px solid #38bdf8; border-radius: 10px; padding: 8px 14px; font-size: 0.8rem; font-weight: 800; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25); display: none; }
+
+  html.is-fullscreen, body.is-fullscreen { width: 100%; height: 100%; overflow-y: auto; }
+  body.is-fullscreen .pane-viewport { height: 50vh; min-height: 290px; }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row { display: none !important; }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- En-tête sticky -->
+  <header class="app-header">
+    <div>
+      <div class="app-title">⚡ VOIES DE RÉGÉNÉRATION DE L'ATP — SVT 3D</div>
+      <div class="app-sub">M. NDAO • Bioénergétique musculaire interactive 3D</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="btn-mini" onclick="toggleAutoPlay()">▶ Auto</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()" title="Son">🔊</button>
+    </div>
+  </header>
+
+  <!-- Bandeau d'expériences -->
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <!-- Légende colorée -->
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#f59e0b"></i>Phosphocréatine / Créatine</span>
+      <span class="legend-item"><i class="dot" style="background:#38bdf8"></i>Glucose / Pyruvate / Lactate</span>
+      <span class="legend-item"><i class="dot" style="background:#16a34a"></i>Mitochondrie / O₂ / Chaîne respiratoire</span>
+      <span class="legend-item"><i class="dot" style="background:#ef4444"></i>ATP / ADP / Pi</span>
+    </div>
+
+    <!-- Zone centrale 3D + Tableau de bord -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">EXPÉRIENCE 1 : LA VOIE PHOSPHOCRÉATINE</span>
+        <div class="stage-nav-btns">
+          <button id="btn-prev" class="nav-arrow" onclick="prevScene()">⬅</button>
+          <button id="btn-next" class="nav-arrow" onclick="nextScene()">➔</button>
+        </div>
+      </div>
+
+      <div id="dual-stage-grid" class="dual-stage-grid split-mode">
+        <!-- Panneau gauche : Scène 3D Three.js -->
+        <div id="pane-left" class="pane-viewport">
+          <div id="badge-left" class="pane-badge">🧬 Scène 3D : Voie Phosphocréatine</div>
+          <div id="left-canvas-host" class="canvas-host"></div>
+          <div id="left-labels-overlay" class="labels-overlay"></div>
+          <div class="sim-bar-left">
+            <button id="btn-pause" class="zoom-btn" onclick="togglePauseResume()" title="Pause / Reprendre">⏸</button>
+            <button id="btn-speed" class="zoom-btn" onclick="cycleSpeed()" title="Vitesse">⏱ 1×</button>
+            <button class="zoom-btn" onclick="resetSimulation()" title="Retour au début">⏮</button>
+          </div>
+          <div class="pane-controls">
+            <button id="btn-labels" class="zoom-btn active" onclick="toggleLabels()" title="Étiquettes">🏷️</button>
+            <button class="zoom-btn" onclick="zoomCam(-0.6)" title="Zoomer">+</button>
+            <button class="zoom-btn" onclick="zoomCam(0.6)" title="Dézoomer">−</button>
+            <button class="zoom-btn" onclick="resetCam()" title="Réinitialiser caméra">⟲</button>
+          </div>
+        </div>
+
+        <!-- Panneau droit : Tableau de bord bioénergétique synchronisé -->
+        <div id="pane-right" class="pane-viewport">
+          <div id="badge-right" class="pane-badge">📊 Tableau de bord bioénergétique</div>
+          <canvas id="dashboard-canvas" class="plot-canvas"></canvas>
+          <div id="compare-panel" class="compare-panel"></div>
+        </div>
+      </div>
+
+      <!-- Console de laboratoire -->
+      <div class="lab-console">
+        <div class="console-top-row">
+          <div id="console-action-btns" class="btn-group"></div>
+          <div class="btn-group">
+            <button id="btn-view-both" class="cmd-btn active" onclick="setViewMode('both')">⏸ Double vue</button>
+            <button id="btn-view-left" class="cmd-btn" onclick="setViewMode('left')">◀ Scène 3D</button>
+            <button id="btn-view-right" class="cmd-btn" onclick="setViewMode('right')">▶ Tableau de bord</button>
+          </div>
+        </div>
+        <div id="console-sub-panel" class="stim-panel"></div>
+      </div>
+    </section>
+
+    <!-- Onglet 1 : APPRENDRE -->
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+      <div id="activities-container" class="activity-card"></div>
+    </section>
+
+    <!-- Onglet 2 : QUESTIONS -->
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 3 : JEUX -->
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 4 : TRACE ÉCRITE (Format résumé structuré) -->
+    <section id="view-notes" class="view-panel">
+      <div class="notes-hero">
+        <h2>📘 TRACE ÉCRITE — ACTIVITÉ 10 : LES VOIES DE RÉGÉNÉRATION DE L'ATP</h2>
+        <p>Synthèse résumée et structurée • Bioénergétique musculaire</p>
+      </div>
+
+      <div class="fiche-card fiche-purple">
+        <div class="fiche-title">I. Nécessité de régénérer l'ATP</div>
+        <div class="fiche-body">
+          <ul>
+            <li>La contraction musculaire consomme continuellement de l'<strong>ATP</strong> (hydrolysé en <strong>ADP + Pi</strong>).</li>
+            <li>Les réserves immédiates d'ATP dans la fibre musculaire sont <strong>très limitées</strong> : la cellule doit donc régénérer l'ATP en permanence grâce à trois voies métaboliques.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">II. La voie phosphocréatine</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Localisation :</strong> cytosol, sans oxygène directement nécessaire.</li>
+            <li><strong>Réaction :</strong> <strong>Phosphocréatine + ADP → Créatine + ATP</strong> (catalysée par la <strong>créatine kinase</strong>).</li>
+            <li><strong>Intérêt et limite :</strong> régénération <strong>très rapide</strong> dès le début d'un effort intense, mais capacité <strong>limitée</strong> par les faibles réserves en phosphocréatine.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">III. La glycolyse et la fermentation lactique</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Glycolyse (cytosol, sans O₂) :</strong> dégradation du <strong>glucose</strong> en <strong>2 pyruvates</strong> avec une production nette de <strong>2 ATP</strong> par glucose et réduction de NAD⁺ en NADH.</li>
+            <li><strong>Fermentation lactique :</strong> transformation du pyruvate en <strong>lactate</strong>. Elle <strong>ne produit pas directement d'ATP supplémentaire</strong>, mais régénère le <strong>NAD⁺</strong> indispensable à la poursuite de la glycolyse.</li>
+            <li><strong>Bilan :</strong> voie <strong>rapide</strong> mais de capacité de production <strong>limitée</strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">IV. La respiration cellulaire</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Localisation :</strong> débute dans le <strong>cytosol</strong> (glycolyse) puis se poursuit dans les <strong>mitochondries</strong> (matrice et membrane interne).</li>
+            <li><strong>Étapes clés :</strong> Glycolyse → Acétyl-CoA → <strong>Cycle de Krebs</strong> (matrice : NADH, FADH₂) → <strong>Chaîne respiratoire</strong> (membrane interne : <strong>O₂</strong> accepteur final d'électrons) → <strong>Phosphorylation oxydative</strong> par l'<strong>ATP synthase</strong> (ADP + Pi → ATP).</li>
+            <li><strong>Bilan :</strong> contribution <strong>plus progressive</strong>, dépendante de l'<strong>oxygène</strong>, mais offrant une <strong>capacité de production importante d'ATP</strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-pink">
+        <div class="fiche-title">V. Complémentarité des trois voies</div>
+        <div class="fiche-body">
+          <ul>
+            <li>Les trois voies peuvent <strong>fonctionner simultanément</strong> ; leur contribution relative varie selon la <strong>durée</strong>, l'<strong>intensité</strong> de l'effort et les conditions physiologiques.</li>
+          </ul>
+          <table class="notes-table">
+            <thead>
+              <tr>
+                <th>Caractéristiques</th>
+                <th>Phosphocréatine</th>
+                <th>Glycolyse et fermentation</th>
+                <th>Respiration</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Localisation</strong></td><td>Cytosol</td><td>Cytosol</td><td>Cytosol et mitochondries</td></tr>
+              <tr><td><strong>Oxygène directement nécessaire</strong></td><td>Non</td><td>Non</td><td>Oui</td></tr>
+              <tr><td><strong>Rapidité de contribution</strong></td><td>Très rapide</td><td>Rapide</td><td>Plus progressive</td></tr>
+              <tr><td><strong>Capacité de production</strong></td><td>Limitée</td><td>Limitée</td><td>Importante</td></tr>
+            </tbody>
+          </table>
+
+          <svg viewBox="0 0 740 115" style="width:100%; height:auto; background:#ffffff; border-radius:10px; border:1px solid #cbd5e1; margin-top:8px;">
+            <rect x="8" y="8" width="724" height="24" rx="6" fill="#0f293a"/>
+            <text x="370" y="24" text-anchor="middle" font-size="10.5" font-weight="900" fill="#ffffff">BILAN : 3 VOIES COMPLÉMENTAIRES POUR RÉGÉNÉRER L'ATP MUSCULAIRE</text>
+            <g font-size="9" font-weight="900" text-anchor="middle">
+              <rect x="16" y="44" width="165" height="54" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+              <text x="98" y="62" fill="#92400e">1. PHOSPHOCRÉATINE</text>
+              <text x="98" y="76" fill="#78350f">Cytosol • Sans O₂</text>
+              <text x="98" y="89" fill="#b45309">Très rapide • Limitée</text>
+
+              <rect x="200" y="44" width="175" height="54" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+              <text x="287" y="62" fill="#0369a1">2. GLYCOLYSE + LACTATE</text>
+              <text x="287" y="76" fill="#0c4a6e">Cytosol • Sans O₂ (2 ATP)</text>
+              <text x="287" y="89" fill="#0284c7">Rapide • NAD⁺ régénéré</text>
+
+              <rect x="394" y="44" width="175" height="54" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+              <text x="481" y="62" fill="#14532d">3. RESPIRATION CELLULAIRE</text>
+              <text x="481" y="76" fill="#166534">Cytosol + Mitochondrie • O₂</text>
+              <text x="481" y="89" fill="#15803d">Progressive • Importante</text>
+
+              <text x="583" y="75" fill="#0f293a" font-size="15">➔</text>
+
+              <rect x="598" y="44" width="128" height="54" rx="8" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.8"/>
+              <text x="662" y="65" fill="#881337" font-size="11">⚡ ATP</text>
+              <text x="662" y="82" fill="#9f1239">Contraction</text>
+              <text x="662" y="93" fill="#9f1239">musculaire</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier la trace écrite</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Imprimer / PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Barre de navigation inférieure -->
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')"><span class="ico">🟢</span><span>Apprendre</span></button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')"><span class="ico">🔵</span><span>Questions</span></button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')"><span class="ico">🟠</span><span>Jeux</span></button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')"><span class="ico">🔴</span><span>Trace écrite</span></button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. ÉTAT GLOBAL & MÉTADONNÉES SCIENTIFIQUES
+  // =========================================================================
+  const SCENE_META = [
+    { tab: "1. Phosphocréatine", title: "EXPÉRIENCE 1 : LA VOIE PHOSPHOCRÉATINE", badge: "🧬 Scène 3D : Voie Phosphocréatine (Cytosol)" },
+    { tab: "2. Glycolyse & Lactate", title: "EXPÉRIENCE 2 : GLYCOLYSE ET FERMENTATION LACTIQUE", badge: "🧬 Scène 3D : Cellule musculaire (Cytosol)" },
+    { tab: "3. Respiration cellulaire", title: "EXPÉRIENCE 3 : LA RESPIRATION CELLULAIRE", badge: "🧬 Scène 3D : Mitochondrie & Chaîne respiratoire" },
+    { tab: "4. Comparaison des 3 voies", title: "SCÈNE 4 : COMPARAISON ET COMPLÉMENTARITÉ DES 3 VOIES", badge: "🧬 Scène 3D : 3 Voies simultanées dans la fibre" }
+  ];
+
+  const STRUCTURES_INFO = {
+    pcr: { name: "Phosphocréatine (PCr)", desc: "Molécule riche en énergie stockée dans le cytosol : elle cède son groupement phosphate (Pi) à l'ADP." },
+    ck: { name: "Créatine kinase", desc: "Enzyme cytosolique qui catalyse le transfert rapide du phosphate de la phosphocréatine vers l'ADP." },
+    adp_atp: { name: "ADP → ATP", desc: "L'ADP capte le groupement phosphate pour régénérer immédiatement de l'ATP utilisable par les myofilaments." },
+    creatine: { name: "Créatine", desc: "Produit issu de la phosphocréatine après le transfert de son groupement phosphate." },
+    glucose: { name: "Glucose (6 carbones)", desc: "Substrat énergétique dégradé dans le cytosol lors de la glycolyse." },
+    pyruvate: { name: "Pyruvate (3 carbones)", desc: "Produit final de la glycolyse (2 pyruvates par glucose) ; peut entrer dans la mitochondrie ou être fermenté." },
+    lactate: { name: "Lactate & Régénération NAD⁺", desc: "Formé par fermentation lactique du pyruvate : régénère le NAD⁺ indispensable à la glycolyse sans produire d'ATP supplémentaire." },
+    outer_mem: { name: "Membrane externe", desc: "Enveloppe lisse délimitant la mitochondrie et la séparant du cytosol." },
+    inner_mem: { name: "Membrane interne & Chaîne respiratoire", desc: "Membrane repliée portant les complexes de la chaîne respiratoire (O₂ accepteur final) et l'ATP synthase." },
+    cristae: { name: "Crêtes mitochondriales", desc: "Invaginations de la membrane interne augmentant fortement la surface dédiée à la production d'ATP." },
+    matrix: { name: "Matrice mitochondriale (Cycle de Krebs)", desc: "Espace interne où le pyruvate devient acétyl-CoA puis alimente le cycle de Krebs (production de NADH et FADH₂)." },
+    atp_synth: { name: "ATP synthase", desc: "Complexe enzymatique rotatif de la membrane interne réalisant la phosphorylation oxydative (ADP + Pi → ATP)." }
+  };
+
+  const EFFORT_PROFILES = {
+    sprint: {
+      label: "🏃 Sprint court (5 s)",
+      pcr: 72, glyco: 23, resp: 5,
+      desc: "Effort très intense et bref : la voie phosphocréatine domine immédiatement, déjà accompagnée par la glycolyse et un début de respiration."
+    },
+    intense: {
+      label: "🏊 Effort intense (45 s)",
+      pcr: 18, glyco: 62, resp: 20,
+      desc: "Effort intense prolongé : les réserves de phosphocréatine baissent, la glycolyse + fermentation lactique prend le relais pendant que la respiration monte."
+    },
+    endurance: {
+      label: "🚴 Endurance prolongée (30 min)",
+      pcr: 3, glyco: 14, resp: 83,
+      desc: "Effort modéré et durable : la respiration cellulaire mitochondriale assure l'essentiel de la production importante d'ATP grâce à l'oxygène."
+    }
+  };
+
+  const state = {
+    currentScene: 0,
+    activeTab: "learn",
+    viewMode: "both",
+    soundEnabled: true,
+    showLabels: true,
+    autoPlay: false,
+
+    simProgress: 0,       // 0 à 100 %
+    simTarget: 100,       // Permet d'arrêter à 65 % (fin glycolyse) ou 100 % (lactate)
+    simRunning: false,
+    simPaused: false,
+    speedIdx: 2,
+    speeds: [0.3, 0.6, 1.0, 1.8],
+
+    selectedStruct: null,
+    camFocus: "global",
+    effortMode: "sprint",
+
+    learnInputs: {},
+    learnHints: {},
+    learnChecked: {},
+
+    quizIdx: 0,
+    quizAnswers: {},
+    quizOrders: {},
+
+    gameIdx: 0,
+    gameScore: 0,
+    gameCompleted: {},
+    game1Choices: {},
+    game2Order: [2, 0, 4, 1, 3],
+
+    cam: {
+      yaw: -0.35, pitch: 0.22, dist: 5.4, panX: 0, panY: 0,
+      targetYaw: -0.35, targetPitch: 0.22, targetDist: 5.4, targetPanX: 0, targetPanY: 0,
+      velYaw: 0, velPitch: 0, dragging: false, px: 0, py: 0
+    }
+  };
+
+  // =========================================================================
+  // 2. AUDIO & UTILITAIRES INTERFACE
+  // =========================================================================
+  let audioCtx = null;
+  function playTone(freq, dur = 0.08, type = "sine", vol = 0.035) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
+  function playClick() { playTone(460, 0.05, "triangle", 0.035); }
+  function playSuccess() { playTone(523.25, 0.10, "triangle", 0.05); setTimeout(() => playTone(659.25, 0.13, "triangle", 0.05), 85); }
+  function playError() { playTone(210, 0.15, "sawtooth", 0.04); }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  function toggleLabels() {
+    playClick();
+    state.showLabels = !state.showLabels;
+    document.getElementById("btn-labels").classList.toggle("active", state.showLabels);
+    if (!state.showLabels) document.getElementById("left-labels-overlay").innerHTML = "";
+  }
+
+  function toggleAutoPlay() {
+    playClick();
+    state.autoPlay = !state.autoPlay;
+    const btn = document.getElementById("btn-auto");
+    btn.textContent = state.autoPlay ? "⏸ Pause" : "▶ Auto";
+    btn.classList.toggle("active", state.autoPlay);
+    if (state.autoPlay && !state.simRunning) startPrimaryAction();
+  }
+
+  function isFullScreenActive() {
+    return Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.documentElement.classList.contains("is-fullscreen"));
+  }
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active);
+    document.body.classList.toggle("is-fullscreen", active);
+    document.getElementById("btn-fullscreen").textContent = active ? "🗗" : "⛶";
+    setTimeout(handleResize, 60);
+  }
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) try { req.call(root).catch(() => {}); } catch (e) {}
+      root.classList.add("is-fullscreen"); document.body.classList.add("is-fullscreen"); syncFullScreenUI();
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && document.fullscreenElement) try { exit.call(document).catch(() => {}); } catch (e) {}
+      root.classList.remove("is-fullscreen"); document.body.classList.remove("is-fullscreen"); syncFullScreenUI();
+    }
+  }
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg; t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2200);
+  }
+
+  function getShuffledOrder(cache, key, len) {
+    if (!cache[key] || cache[key].length !== len) {
+      const arr = Array.from({ length: len }, (_, i) => i);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      cache[key] = arr;
+    }
+    return cache[key];
+  }
+
+  // =========================================================================
+  // 3. CONSTRUCTION DES 4 SCÈNES 3D THREE.JS
+  // =========================================================================
+  let scene, camera, renderer, raycaster, pointerNDC;
+  let sceneGroups = [];
+  let pickablesByScene = [[], [], [], []];
+
+  // Références animées Scène 0 (Phosphocréatine)
+  let s0CreatineGrp, s0PiSphere, s0AdpGrp, s0Enzyme, s0AtpHalo;
+
+  // Références animées Scène 1 (Glycolyse & Lactate)
+  let s1GlucoseGrp, s1PyrL, s1PyrR, s1Atp1, s1Atp2, s1NadOrb, s1LactateGlowL, s1LactateGlowR;
+
+  // Références animées Scène 2 (Respiration cellulaire)
+  let s2CytosolPyr, s2AcetylCoa, s2KrebsRing, s2Electrons = [], s2O2Sphere, s2AtpRotor, s2AtpOut = [];
+
+  // Références animées Scène 3 (Comparaison 3 voies)
+  let s3Streams = { pcr: [], glyco: [], resp: [] }, s3MyoBar;
+
+  function addPickable(sceneIdx, mesh, key) {
+    mesh.userData.pickKey = key;
+    pickablesByScene[sceneIdx].push(mesh);
+  }
+
+  function build3DWorld() {
+    const host = document.getElementById("left-canvas-host");
+    const w = host.clientWidth || 380, h = host.clientHeight || 380;
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(38, w / h, 0.1, 100);
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(w, h);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    host.appendChild(renderer.domElement);
+    raycaster = new THREE.Raycaster();
+    pointerNDC = new THREE.Vector2();
+
+    // Éclairage professionnel
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x1e293b, 1.35));
+    const dir1 = new THREE.DirectionalLight(0xffffff, 1.55);
+    dir1.position.set(5, 7, 6);
+    scene.add(dir1);
+    const dir2 = new THREE.DirectionalLight(0x38bdf8, 0.65);
+    dir2.position.set(-5, -3, 4);
+    scene.add(dir2);
+
+    for (let i = 0; i < 4; i++) {
+      const g = new THREE.Group();
+      g.visible = (i === 0);
+      sceneGroups.push(g);
+      scene.add(g);
+    }
+
+    buildScene0Phosphocreatine();
+    buildScene1Glycolysis();
+    buildScene2Respiration();
+    buildScene3Comparison();
+
+    // Picking au clic
+    host.addEventListener("pointerup", e => {
+      const rect = host.getBoundingClientRect();
+      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObjects(pickablesByScene[state.currentScene], false);
+      if (hits.length > 0 && hits[0].object.userData.pickKey) {
+        selectStructure(hits[0].object.userData.pickKey);
+      }
+    });
+  }
+
+  // --- SCÈNE 0 : VOIE PHOSPHOCRÉATINE ---
+  function buildScene0Phosphocreatine() {
+    const g = sceneGroups[0];
+
+    // Enzyme Créatine kinase au centre (structure translucide sculptée)
+    s0Enzyme = new THREE.Group();
+    const enzMat = new THREE.MeshPhysicalMaterial({ color: 0x6d28d9, transparent: true, opacity: 0.42, roughness: 0.25, metalness: 0.1 });
+    const torus = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.22, 18, 36), enzMat);
+    torus.rotation.x = Math.PI / 2.6;
+    addPickable(0, torus, "ck");
+    s0Enzyme.add(torus);
+    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 1), new THREE.MeshPhysicalMaterial({ color: 0x8b5cf6, transparent: true, opacity: 0.25 }));
+    addPickable(0, core, "ck");
+    s0Enzyme.add(core);
+    g.add(s0Enzyme);
+
+    // Molécule de Créatine (partie gauche de la Phosphocréatine)
+    s0CreatineGrp = new THREE.Group();
+    const cMat = new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, roughness: 0.3, emissive: 0xb45309, emissiveIntensity: 0.2 });
+    const c1 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 16), cMat);
+    const c2 = new THREE.Mesh(new THREE.SphereGeometry(0.20, 18, 16), cMat);
+    c2.position.set(-0.32, 0.16, 0);
+    const c3 = new THREE.Mesh(new THREE.SphereGeometry(0.18, 18, 16), new THREE.MeshPhysicalMaterial({ color: 0xfbbf24, roughness: 0.3 }));
+    c3.position.set(-0.32, -0.18, 0.08);
+    const bond = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.38, 10), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+    bond.rotation.z = Math.PI / 3; bond.position.set(-0.16, 0.08, 0);
+    [c1, c2, c3].forEach(m => addPickable(0, m, "pcr"));
+    s0CreatineGrp.add(c1, c2, c3, bond);
+    s0CreatineGrp.position.set(-1.35, 0.1, 0);
+    g.add(s0CreatineGrp);
+
+    // Groupement Phosphate (Pi) transféré (sphère dorée lumineuse)
+    s0PiSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.20, 20, 16),
+      new THREE.MeshPhysicalMaterial({ color: 0xfde047, emissive: 0xeab308, emissiveIntensity: 0.85, roughness: 0.2 })
+    );
+    addPickable(0, s0PiSphere, "pcr");
+    s0PiSphere.position.set(-0.92, 0.1, 0);
+    g.add(s0PiSphere);
+
+    // Molécule d'ADP (Adénosine + 2 Phosphates) à droite
+    s0AdpGrp = new THREE.Group();
+    const adeno = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.26, 0.26, 0.42, 6),
+      new THREE.MeshPhysicalMaterial({ color: 0xef4444, roughness: 0.3, emissive: 0x991b1b, emissiveIntensity: 0.25 })
+    );
+    adeno.rotation.z = Math.PI / 2;
+    adeno.position.set(0.42, 0, 0);
+    const p1 = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 14), new THREE.MeshPhysicalMaterial({ color: 0xf97316, emissive: 0xc2410c, emissiveIntensity: 0.35 }));
+    p1.position.set(0.02, 0, 0);
+    const p2 = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 14), new THREE.MeshPhysicalMaterial({ color: 0xf97316, emissive: 0xc2410c, emissiveIntensity: 0.35 }));
+    p2.position.set(-0.32, 0, 0);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.72, 10), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+    bar.rotation.z = Math.PI / 2; bar.position.set(0.05, 0, 0);
+    [adeno, p1, p2].forEach(m => addPickable(0, m, "adp_atp"));
+    s0AdpGrp.add(adeno, p1, p2, bar);
+    s0AdpGrp.position.set(1.35, -0.05, 0);
+    g.add(s0AdpGrp);
+
+    // Halo doré d'ATP formé
+    s0AtpHalo = new THREE.Mesh(
+      new THREE.SphereGeometry(0.75, 20, 16),
+      new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.0, wireframe: true })
+    );
+    s0AdpGrp.add(s0AtpHalo);
+  }
+
+  // --- SCÈNE 1 : GLYCOLYSE & FERMENTATION LACTIQUE ---
+  function buildScene1Glycolysis() {
+    const g = sceneGroups[1];
+
+    // Cellule musculaire en coupe (sarcolemme cylindrique semi-transparent + myofibrilles en fond)
+    const sarcolemma = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.55, 1.55, 4.2, 28, 1, true, 0, Math.PI * 1.35),
+      new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22, side: THREE.DoubleSide, roughness: 0.3 })
+    );
+    sarcolemma.rotation.z = Math.PI / 2;
+    sarcolemma.rotation.x = 0.6;
+    g.add(sarcolemma);
+
+    // Myofibrilles discrètes en arrière-plan
+    for (let y = -0.65; y <= 0.65; y += 0.65) {
+      const myo = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.11, 3.8, 12),
+        new THREE.MeshStandardMaterial({ color: 0xbe185d, transparent: true, opacity: 0.22 })
+      );
+      myo.rotation.z = Math.PI / 2;
+      myo.position.set(0, y, -0.85);
+      g.add(myo);
+    }
+
+    // Glucose (anneau de 6 carbones)
+    s1GlucoseGrp = new THREE.Group();
+    const cMat = new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.4, roughness: 0.25 });
+    for (let i = 0; i < 6; i++) {
+      const ang = (i / 6) * Math.PI * 2;
+      const sph = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), cMat);
+      sph.position.set(Math.cos(ang) * 0.34, Math.sin(ang) * 0.34, 0);
+      addPickable(1, sph, "glucose");
+      s1GlucoseGrp.add(sph);
+    }
+    s1GlucoseGrp.position.set(-1.35, 0.35, 0.1);
+    g.add(s1GlucoseGrp);
+
+    // 2 Pyruvates (3 carbones chacun) qui deviendront Lactate
+    function make3CarbonChain(key) {
+      const grp = new THREE.Group();
+      const mat = new THREE.MeshPhysicalMaterial({ color: 0x0ea5e9, emissive: 0x0369a1, emissiveIntensity: 0.4, roughness: 0.25 });
+      for (let i = -1; i <= 1; i++) {
+        const s = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 12), mat.clone());
+        s.position.set(i * 0.22, (i === 0 ? 0.08 : -0.04), 0);
+        addPickable(1, s, key);
+        grp.add(s);
+      }
+      return grp;
+    }
+    s1PyrL = make3CarbonChain("pyruvate");
+    s1PyrR = make3CarbonChain("pyruvate");
+    s1PyrL.visible = false;
+    s1PyrR.visible = false;
+    g.add(s1PyrL, s1PyrR);
+
+    // Halos Lactate
+    const lacMat = new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.35, wireframe: true });
+    s1LactateGlowL = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 10), lacMat);
+    s1LactateGlowR = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 10), lacMat);
+    s1LactateGlowL.visible = false; s1LactateGlowR.visible = false;
+    s1PyrL.add(s1LactateGlowL); s1PyrR.add(s1LactateGlowR);
+
+    // 2 ATP nets produits
+    const atpMat = new THREE.MeshPhysicalMaterial({ color: 0xfde047, emissive: 0xeab308, emissiveIntensity: 0.8 });
+    s1Atp1 = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 1), atpMat);
+    s1Atp2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 1), atpMat);
+    s1Atp1.visible = false; s1Atp2.visible = false;
+    g.add(s1Atp1, s1Atp2);
+
+    // Orbe NAD+ / NADH (boucle de régénération)
+    s1NadOrb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.15, 16, 14),
+      new THREE.MeshPhysicalMaterial({ color: 0x4ade80, emissive: 0x16a34a, emissiveIntensity: 0.6 })
+    );
+    addPickable(1, s1NadOrb, "lactate");
+    s1NadOrb.visible = false;
+    g.add(s1NadOrb);
+  }
+
+  // --- SCÈNE 2 : RESPIRATION CELLULAIRE (MITOCHONDRIE 3D) ---
+  function buildScene2Respiration() {
+    const g = sceneGroups[2];
+
+    // 1. Membrane externe (enveloppe translucide en coupe)
+    const outerShell = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.05, 1.05, 2.3, 28, 1, true, 0, Math.PI * 1.25),
+      new THREE.MeshPhysicalMaterial({ color: 0x15803d, transparent: true, opacity: 0.32, side: THREE.DoubleSide, roughness: 0.3 })
+    );
+    outerShell.rotation.z = Math.PI / 2;
+    outerShell.rotation.x = 0.7;
+    outerShell.position.set(0.35, 0, 0);
+    addPickable(2, outerShell, "outer_mem");
+    g.add(outerShell);
+
+    // Extrémités arrondies de la mitochondrie
+    const capMat = new THREE.MeshPhysicalMaterial({ color: 0x15803d, transparent: true, opacity: 0.32, side: THREE.DoubleSide });
+    const capL = new THREE.Mesh(new THREE.SphereGeometry(1.05, 22, 16, 0, Math.PI * 1.25), capMat);
+    capL.position.set(-0.8, 0, 0); capL.rotation.x = 0.7;
+    const capR = new THREE.Mesh(new THREE.SphereGeometry(1.05, 22, 16, 0, Math.PI * 1.25), capMat);
+    capR.position.set(1.5, 0, 0); capR.rotation.x = 0.7;
+    addPickable(2, capL, "outer_mem"); addPickable(2, capR, "outer_mem");
+    g.add(capL, capR);
+
+    // 2. Membrane interne + Crêtes mitochondriales (reliefs nets)
+    const innerMat = new THREE.MeshPhysicalMaterial({ color: 0x22c55e, emissive: 0x166534, emissiveIntensity: 0.3, roughness: 0.35 });
+    const innerBase = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 1.2), innerMat);
+    innerBase.position.set(0.35, -0.58, -0.1);
+    addPickable(2, innerBase, "inner_mem");
+    g.add(innerBase);
+
+    for (let i = 0; i < 5; i++) {
+      const crista = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.55, 0.95), innerMat);
+      crista.position.set(-0.55 + i * 0.45, -0.28, -0.15);
+      addPickable(2, crista, "cristae");
+      g.add(crista);
+    }
+
+    // 3. Matrice mitochondriale (disque interne + anneau du Cycle de Krebs)
+    const matrixPlate = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.68, 0.68, 0.06, 24),
+      new THREE.MeshPhysicalMaterial({ color: 0x0284c7, transparent: true, opacity: 0.25 })
+    );
+    matrixPlate.position.set(0.15, 0.18, -0.1);
+    addPickable(2, matrixPlate, "matrix");
+    g.add(matrixPlate);
+
+    s2KrebsRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.38, 0.055, 12, 28),
+      new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.65 })
+    );
+    s2KrebsRing.position.set(0.15, 0.28, 0.05);
+    addPickable(2, s2KrebsRing, "matrix");
+    g.add(s2KrebsRing);
+
+    // 4. Complexes de la chaîne respiratoire sur la membrane interne
+    const compColors = [0x3b82f6, 0x6366f1, 0x8b5cf6, 0xec4899];
+    for (let i = 0; i < 4; i++) {
+      const comp = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.09, 0.09, 0.28, 12),
+        new THREE.MeshPhysicalMaterial({ color: compColors[i], emissive: compColors[i], emissiveIntensity: 0.35 })
+      );
+      comp.position.set(-0.35 + i * 0.36, -0.46, 0.35);
+      addPickable(2, comp, "inner_mem");
+      g.add(comp);
+    }
+
+    // Électrons animés sur la chaîne respiratoire
+    for (let i = 0; i < 5; i++) {
+      const el = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+      el.visible = false;
+      g.add(el);
+      s2Electrons.push(el);
+    }
+
+    // Oxygène (O2) accepteur final
+    s2O2Sphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 16, 14),
+      new THREE.MeshPhysicalMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.6 })
+    );
+    s2O2Sphere.position.set(0.85, -0.22, 0.42);
+    addPickable(2, s2O2Sphere, "inner_mem");
+    g.add(s2O2Sphere);
+
+    // 5. ATP Synthase 3D rotative (bien mise en valeur)
+    const synthGrp = new THREE.Group();
+    const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.36, 14), new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.4 }));
+    s2AtpRotor = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), new THREE.MeshPhysicalMaterial({ color: 0xfde047, emissive: 0xeab308, emissiveIntensity: 0.75 }));
+    s2AtpRotor.position.y = 0.24;
+    addPickable(2, stalk, "atp_synth");
+    addPickable(2, s2AtpRotor, "atp_synth");
+    synthGrp.add(stalk, s2AtpRotor);
+    synthGrp.position.set(1.25, -0.35, 0.32);
+    g.add(synthGrp);
+
+    // Pyruvate venant du cytosol (à gauche hors mitochondrie)
+    s2CytosolPyr = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 12), new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.5 }));
+    s2CytosolPyr.position.set(-1.9, 0.35, 0.15);
+    g.add(s2CytosolPyr);
+
+    s2AcetylCoa = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.5 }));
+    s2AcetylCoa.visible = false;
+    g.add(s2AcetylCoa);
+
+    // Flux d'ATP produits par l'ATP synthase
+    for (let i = 0; i < 8; i++) {
+      const a = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+      a.visible = false;
+      g.add(a);
+      s2AtpOut.push(a);
+    }
+  }
+
+  // --- SCÈNE 3 : COMPARAISON DES 3 VOIES SIMULTANÉES ---
+  function buildScene3Comparison() {
+    const g = sceneGroups[3];
+
+    // Myofibrille centrale consommatrice d'ATP
+    s3MyoBar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.26, 0.26, 3.2, 20),
+      new THREE.MeshPhysicalMaterial({ color: 0xe11d48, emissive: 0x9f1239, emissiveIntensity: 0.35 })
+    );
+    s3MyoBar.rotation.z = Math.PI / 2;
+    s3MyoBar.position.set(0, -0.95, 0);
+    g.add(s3MyoBar);
+
+    // 3 stations : PCr (gauche), Glycolyse (centre), Mitochondrie (droite)
+    const stPcr = new THREE.Mesh(new THREE.SphereGeometry(0.38, 18, 16), new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, emissive: 0xb45309, emissiveIntensity: 0.4 }));
+    stPcr.position.set(-1.45, 0.85, 0);
+    addPickable(3, stPcr, "pcr");
+
+    const stGly = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 1), new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.4 }));
+    stGly.position.set(0, 0.95, 0);
+    addPickable(3, stGly, "glucose");
+
+    const stResp = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.95, 18), new THREE.MeshPhysicalMaterial({ color: 0x16a34a, emissive: 0x15803d, emissiveIntensity: 0.4 }));
+    stResp.rotation.z = Math.PI / 2;
+    stResp.position.set(1.45, 0.85, 0);
+    addPickable(3, stResp, "inner_mem");
+
+    g.add(stPcr, stGly, stResp);
+
+    // Particules d'ATP émises vers la myofibrille
+    [["pcr", 0xf59e0b], ["glyco", 0x38bdf8], ["resp", 0x4ade80]].forEach(([k, col]) => {
+      for (let i = 0; i < 10; i++) {
+        const p = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), new THREE.MeshBasicMaterial({ color: col }));
+        p.userData.phase = i / 10;
+        g.add(p);
+        s3Streams[k].push(p);
+      }
+    });
+  }
+
+  // =========================================================================
+  // 4. ANIMATION 3D SYNCHRONISÉE SELON state.simProgress (0..100)
+  // =========================================================================
+  function update3DScene(p, timeSec) {
+    const sc = state.currentScene;
+
+    if (sc === 0) {
+      // 0..35 : rapprochement vers créatine kinase
+      // 35..65 : transfert du Pi de la phosphocréatine vers l'ADP
+      // 65..100 : séparation Créatine (gauche) et ATP (droite, halo doré)
+      s0Enzyme.rotation.z = timeSec * 0.45;
+      if (p < 35) {
+        const f = p / 35;
+        s0CreatineGrp.position.x = -1.35 + f * 0.55;
+        s0AdpGrp.position.x = 1.35 - f * 0.55;
+        s0PiSphere.position.set(s0CreatineGrp.position.x + 0.42, 0.1, 0);
+        s0AtpHalo.material.opacity = 0;
+      } else if (p < 65) {
+        const f = (p - 35) / 30;
+        s0CreatineGrp.position.x = -0.80;
+        s0AdpGrp.position.x = 0.80;
+        s0PiSphere.position.set(-0.38 + f * 0.68, 0.1 + Math.sin(f * Math.PI) * 0.35, 0);
+        s0AtpHalo.material.opacity = f * 0.3;
+      } else {
+        const f = (p - 65) / 35;
+        s0CreatineGrp.position.x = -0.80 - f * 0.65;
+        s0AdpGrp.position.x = 0.80 + f * 0.55;
+        s0PiSphere.position.set(s0AdpGrp.position.x - 0.54, -0.05, 0);
+        s0AtpHalo.material.opacity = 0.32 + Math.sin(timeSec * 5) * 0.08;
+      }
+    } else if (sc === 1) {
+      // 0..25 : Glucose entre dans le cytosol
+      // 25..65 : Glycolyse -> scission en 2 Pyruvates + 2 ATP nets + NADH
+      // 65..100 : Fermentation lactique -> 2 Lactates + régénération NAD+
+      if (p < 25) {
+        s1GlucoseGrp.visible = true;
+        s1GlucoseGrp.position.x = -1.4 + (p / 25) * 1.1;
+        s1GlucoseGrp.rotation.z = timeSec * 0.6;
+        s1PyrL.visible = false; s1PyrR.visible = false;
+        s1Atp1.visible = false; s1Atp2.visible = false;
+        s1NadOrb.visible = false;
+      } else if (p < 65) {
+        const f = (p - 25) / 40;
+        s1GlucoseGrp.visible = f < 0.25;
+        s1PyrL.visible = true; s1PyrR.visible = true;
+        s1PyrL.position.set(-0.2 + f * 0.5, 0.45, 0.15);
+        s1PyrR.position.set(-0.2 + f * 0.5, -0.35, 0.15);
+        s1LactateGlowL.visible = false; s1LactateGlowR.visible = false;
+
+        s1Atp1.visible = f > 0.35; s1Atp2.visible = f > 0.35;
+        s1Atp1.position.set(0.2 + f * 0.8, 0.85, 0.25);
+        s1Atp2.position.set(0.2 + f * 0.8, -0.78, 0.25);
+        s1Atp1.rotation.y = timeSec * 2; s1Atp2.rotation.y = timeSec * 2;
+
+        s1NadOrb.visible = f > 0.4;
+        s1NadOrb.position.set(0.05, 0.05, 0.35);
+        s1NadOrb.material.color.setHex(0x4ade80);
+      } else {
+        const f = (p - 65) / 35;
+        s1GlucoseGrp.visible = false;
+        s1PyrL.visible = true; s1PyrR.visible = true;
+        s1PyrL.position.set(0.3 + f * 0.85, 0.45, 0.15);
+        s1PyrR.position.set(0.3 + f * 0.85, -0.35, 0.15);
+        s1LactateGlowL.visible = true; s1LactateGlowR.visible = true;
+        s1Atp1.visible = true; s1Atp2.visible = true;
+        s1NadOrb.visible = true;
+        // Boucle visuelle NADH -> NAD+ revenant vers la glycolyse
+        const ang = f * Math.PI;
+        s1NadOrb.position.set(0.4 - Math.sin(ang) * 0.9, Math.cos(ang) * 0.25, 0.45);
+        s1NadOrb.material.color.setHex(0xfde047);
+      }
+    } else if (sc === 2) {
+      // 0..20 : Glycolyse cytosol -> Pyruvate
+      // 20..40 : Pyruvate -> Acétyl-CoA dans matrice
+      // 40..65 : Cycle de Krebs (rotation rapide)
+      // 65..85 : Chaîne respiratoire (électrons + O2)
+      // 85..100 : ATP synthase rotative + flux important d'ATP
+      s2KrebsRing.rotation.z = timeSec * (p >= 40 ? 2.4 : 0.4);
+      s2AtpRotor.rotation.y = timeSec * (p >= 80 ? 5.0 : 0.8);
+
+      if (p < 20) {
+        s2CytosolPyr.visible = true;
+        s2CytosolPyr.position.set(-1.9 + (p / 20) * 0.8, 0.35, 0.15);
+        s2AcetylCoa.visible = false;
+      } else if (p < 40) {
+        s2CytosolPyr.visible = false;
+        s2AcetylCoa.visible = true;
+        const f = (p - 20) / 20;
+        s2AcetylCoa.position.set(-1.0 + f * 1.15, 0.30, 0.1);
+      } else {
+        s2CytosolPyr.visible = false;
+        s2AcetylCoa.visible = false;
+      }
+
+      s2Electrons.forEach((el, i) => {
+        if (p >= 60) {
+          el.visible = true;
+          const t = ((timeSec * 0.6 + i / 5) % 1);
+          el.position.set(-0.35 + t * 1.2, -0.32 + Math.sin(t * Math.PI * 3) * 0.08, 0.42);
+        } else {
+          el.visible = false;
+        }
+      });
+
+      s2O2Sphere.scale.setScalar(p >= 65 ? 1.15 + Math.sin(timeSec * 6) * 0.12 : 1.0);
+
+      s2AtpOut.forEach((a, i) => {
+        if (p >= 80) {
+          a.visible = true;
+          const t = ((timeSec * 0.55 + i / 8) % 1);
+          a.position.set(1.25 + (i % 2 === 0 ? 0.15 : -0.15) * t, -0.05 + t * 1.15, 0.35);
+          a.rotation.y = timeSec * 3;
+        } else {
+          a.visible = false;
+        }
+      });
+    } else if (sc === 3) {
+      // Scène 4 : Flux simultané proportionnel au profil d'effort
+      const prof = EFFORT_PROFILES[state.effortMode];
+      const counts = {
+        pcr: Math.max(1, Math.round(prof.pcr / 10)),
+        glyco: Math.max(1, Math.round(prof.glyco / 10)),
+        resp: Math.max(1, Math.round(prof.resp / 10))
+      };
+      const origins = { pcr: -1.45, glyco: 0, resp: 1.45 };
+      ["pcr", "glyco", "resp"].forEach(k => {
+        s3Streams[k].forEach((part, idx) => {
+          if (idx < counts[k]) {
+            part.visible = true;
+            const t = (timeSec * 0.55 + part.userData.phase) % 1;
+            part.position.set(origins[k] * (1 - t * 0.65), 0.85 - t * 1.75, 0.15);
+          } else {
+            part.visible = false;
+          }
+        });
+      });
+      s3MyoBar.scale.y = 1 + Math.sin(timeSec * 6) * 0.04;
+    }
+  }
+
+  // =========================================================================
+  // 5. TABLEAU DE BORD BIOÉNERGÉTIQUE DROIT (CANVAS 2D + COMPARATIF)
+  // =========================================================================
+  function drawRightDashboard() {
+    const c = document.getElementById("dashboard-canvas");
+    const cmp = document.getElementById("compare-panel");
+    if (!c || !cmp) return;
+
+    if (state.currentScene === 3) {
+      c.style.display = "none";
+      cmp.style.display = "flex";
+      renderComparePanel();
+      return;
+    }
+    c.style.display = "block";
+    cmp.style.display = "none";
+
+    const parent = c.parentElement;
+    if (c.width !== parent.clientWidth || c.height !== parent.clientHeight) {
+      c.width = parent.clientWidth || 380;
+      c.height = parent.clientHeight || 420;
+    }
+    const ctx = c.getContext("2d");
+    const w = c.width, h = c.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#091322";
+    ctx.fillRect(0, 0, w, h);
+
+    const p = state.simProgress;
+
+    // En-tête de réaction
+    ctx.fillStyle = "rgba(30, 58, 95, 0.55)";
+    ctx.fillRect(14, 42, w - 28, 54);
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(14, 42, w - 28, 54);
+
+    ctx.fillStyle = "#fde047";
+    ctx.font = "bold 11px sans-serif";
+    ctx.textAlign = "center";
+
+    let eq = "", sub = "", steps = [], atpVal = "0 ATP", o2Badge = "O₂ non requis directement";
+    if (state.currentScene === 0) {
+      eq = "Phosphocréatine + ADP  →  Créatine + ATP";
+      sub = "Enzyme : Créatine kinase • Localisation : Cytosol";
+      steps = [
+        { t: 0, lbl: "1. Approche de PCr et ADP vers la créatine kinase" },
+        { t: 35, lbl: "2. Transfert du groupement phosphate (Pi) sur l'ADP" },
+        { t: 65, lbl: "3. Libération immédiate d'ATP + Créatine" }
+      ];
+      atpVal = p >= 65 ? "1 ATP (Très rapide)" : "En cours...";
+    } else if (state.currentScene === 1) {
+      eq = "Glucose → 2 Pyruvates (+ 2 ATP) → 2 Lactates (NAD⁺)";
+      sub = "Localisation : Cytosol • Sans O₂ • Fermentation : 0 ATP en plus";
+      steps = [
+        { t: 0, lbl: "1. Glucose (6C) dans le cytosol" },
+        { t: 25, lbl: "2. Glycolyse : scission en 2 Pyruvates (3C)" },
+        { t: 45, lbl: "3. Production nette : 2 ATP + NADH" },
+        { t: 65, lbl: "4. Fermentation lactique : Pyruvate → Lactate + NAD⁺" }
+      ];
+      atpVal = p >= 45 ? "2 ATP nets / glucose" : "0 ATP";
+    } else {
+      eq = "Glucose + O₂ + ADP + Pi  →  CO₂ + H₂O + ATP (important)";
+      sub = "Localisation : Cytosol + Mitochondrie (Matrice & Membrane interne)";
+      o2Badge = "O₂ indispensable (accepteur final)";
+      steps = [
+        { t: 0, lbl: "1. Glycolyse dans le cytosol (Glucose → Pyruvate)" },
+        { t: 20, lbl: "2. Entrée mitochondrie : Pyruvate → Acétyl-CoA" },
+        { t: 40, lbl: "3. Cycle de Krebs (matrice) : NADH & FADH₂" },
+        { t: 60, lbl: "4. Chaîne respiratoire (membrane interne) + O₂" },
+        { t: 80, lbl: "5. ATP synthase : production importante d'ATP" }
+      ];
+      atpVal = p >= 80 ? "Production importante d'ATP" : (p >= 15 ? "2 ATP (glycolyse)..." : "0 ATP");
+    }
+
+    ctx.fillText(eq, w / 2, 64);
+    ctx.fillStyle = "#bae6fd";
+    ctx.font = "bold 9.5px sans-serif";
+    ctx.fillText(sub, w / 2, 84);
+
+    // Liste des étapes avec mise en surbrillance synchronisée
+    let y = 114;
+    steps.forEach((st, i) => {
+      const nextT = (i < steps.length - 1) ? steps[i + 1].t : 101;
+      const isActive = (p >= st.t && p < nextT);
+      const isDone = (p >= nextT);
+
+      ctx.fillStyle = isActive ? "rgba(2, 132, 199, 0.35)" : (isDone ? "rgba(22, 163, 74, 0.22)" : "rgba(30, 41, 59, 0.5)");
+      ctx.fillRect(14, y, w - 28, 34);
+      ctx.strokeStyle = isActive ? "#38bdf8" : (isDone ? "#22c55e" : "#334155");
+      ctx.lineWidth = isActive ? 2 : 1;
+      ctx.strokeRect(14, y, w - 28, 34);
+
+      ctx.fillStyle = isActive ? "#fde047" : (isDone ? "#86efac" : "#cbd5e1");
+      ctx.font = "bold 10.5px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText((isDone ? "✓ " : (isActive ? "▶ " : "○ ")) + st.lbl, 24, y + 21);
+      y += 42;
+    });
+
+    // Carte bilan en bas
+    const botY = h - 78;
+    ctx.fillStyle = "rgba(15, 41, 58, 0.9)";
+    ctx.fillRect(14, botY, w - 28, 62);
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(14, botY, w - 28, 62);
+
+    ctx.fillStyle = "#fde047";
+    ctx.font = "bold 11.5px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(`⚡ Bilan ATP : ${atpVal}`, 24, botY + 24);
+    ctx.fillStyle = state.currentScene === 2 ? "#4ade80" : "#bae6fd";
+    ctx.font = "bold 10px sans-serif";
+    ctx.fillText(`🫁 Oxygène : ${o2Badge}`, 24, botY + 46);
+  }
+
+  function renderComparePanel() {
+    const prof = EFFORT_PROFILES[state.effortMode];
+    document.getElementById("compare-panel").innerHTML = `
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>Caractéristiques</th>
+            <th style="color:#fcd34d;">Phosphocréatine</th>
+            <th style="color:#7dd3fc;">Glycolyse &amp; ferm.</th>
+            <th style="color:#86efac;">Respiration</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Localisation</strong></td><td>Cytosol</td><td>Cytosol</td><td>Cytosol et mitochondries</td></tr>
+          <tr><td><strong>O₂ directement requis</strong></td><td>Non</td><td>Non</td><td>Oui</td></tr>
+          <tr><td><strong>Rapidité</strong></td><td>Très rapide</td><td>Rapide</td><td>Plus progressive</td></tr>
+          <tr><td><strong>Capacité de production</strong></td><td>Limitée</td><td>Limitée</td><td>Importante</td></tr>
+        </tbody>
+      </table>
+
+      <div class="contrib-box">
+        <div style="font-size:0.75rem; font-weight:900; color:#fde047; margin-bottom:6px;">
+          📊 Contribution simultanée des 3 voies : ${prof.label}
+        </div>
+        <div class="contrib-row">
+          <div class="contrib-label"><span style="color:#fcd34d;">Phosphocréatine</span><span>${prof.pcr} %</span></div>
+          <div class="contrib-track"><div class="contrib-fill" style="width:${prof.pcr}%; background:#f59e0b;"></div></div>
+        </div>
+        <div class="contrib-row">
+          <div class="contrib-label"><span style="color:#7dd3fc;">Glycolyse &amp; fermentation</span><span>${prof.glyco} %</span></div>
+          <div class="contrib-track"><div class="contrib-fill" style="width:${prof.glyco}%; background:#38bdf8;"></div></div>
+        </div>
+        <div class="contrib-row">
+          <div class="contrib-label"><span style="color:#86efac;">Respiration cellulaire</span><span>${prof.resp} %</span></div>
+          <div class="contrib-track"><div class="contrib-fill" style="width:${prof.resp}%; background:#22c55e;"></div></div>
+        </div>
+        <div style="font-size:0.72rem; color:#cbd5e1; margin-top:7px; line-height:1.38;">
+          ${prof.desc}
+        </div>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 6. CONTRÔLES, CAMÉRA & ÉTIQUETTES 3D
+  // =========================================================================
+  function startPrimaryAction() {
+    playClick();
+    if (state.currentScene === 1) {
+      state.simProgress = 0;
+      state.simTarget = 65; // S'arrête à la fin de la glycolyse pour laisser observer le lactate ensuite
+    } else {
+      state.simProgress = 0;
+      state.simTarget = 100;
+    }
+    state.simRunning = true;
+    state.simPaused = false;
+    syncPauseButtons();
+  }
+
+  function startLactatePhase() {
+    playClick();
+    if (state.simProgress < 60) state.simProgress = 65;
+    state.simTarget = 100;
+    state.simRunning = true;
+    state.simPaused = false;
+    syncPauseButtons();
+  }
+
+  function togglePauseResume() {
+    playClick();
+    if (!state.simRunning && state.simProgress === 0) { startPrimaryAction(); return; }
+    state.simPaused = !state.simPaused;
+    syncPauseButtons();
+  }
+
+  function syncPauseButtons() {
+    const b1 = document.getElementById("btn-pause");
+    const b2 = document.getElementById("btn-pause-main");
+    if (b1) b1.textContent = state.simPaused ? "▶" : "⏸";
+    if (b2) b2.textContent = state.simPaused ? "▶ Reprendre" : "⏸ Pause";
+  }
+
+  function resetSimulation() {
+    playClick();
+    state.simProgress = 0;
+    state.simTarget = 100;
+    state.simRunning = false;
+    state.simPaused = false;
+    syncPauseButtons();
+    renderConsoleSubPanel();
+  }
+
+  function slowerSpeed() {
+    playClick();
+    state.speedIdx = Math.max(0, state.speedIdx - 1);
+    document.getElementById("btn-speed").textContent = `⏱ ${state.speeds[state.speedIdx]}×`;
+    renderConsoleSubPanel();
+  }
+  function fasterSpeed() {
+    playClick();
+    state.speedIdx = Math.min(state.speeds.length - 1, state.speedIdx + 1);
+    document.getElementById("btn-speed").textContent = `⏱ ${state.speeds[state.speedIdx]}×`;
+    renderConsoleSubPanel();
+  }
+  function cycleSpeed() {
+    playClick();
+    state.speedIdx = (state.speedIdx + 1) % state.speeds.length;
+    document.getElementById("btn-speed").textContent = `⏱ ${state.speeds[state.speedIdx]}×`;
+    renderConsoleSubPanel();
+  }
+
+  function scrubProgress(val) {
+    state.simProgress = Math.max(0, Math.min(100, parseFloat(val)));
+    state.simRunning = false;
+    state.simPaused = true;
+    syncPauseButtons();
+    renderConsoleSubPanel();
+  }
+
+  function selectStructure(key) {
+    playClick();
+    state.selectedStruct = key;
+    renderConsoleSubPanel();
+  }
+
+  function setCamFocus(mode) {
+    playClick();
+    state.camFocus = mode;
+    if (mode === "global") {
+      state.cam.targetDist = 5.4; state.cam.targetPanX = 0; state.cam.targetPanY = 0; state.cam.targetYaw = -0.35;
+    } else if (mode === "atp_synth") {
+      state.cam.targetDist = 2.9; state.cam.targetPanX = 0.85; state.cam.targetPanY = -0.35; state.cam.targetYaw = 0.15;
+    } else if (mode === "matrix") {
+      state.cam.targetDist = 3.1; state.cam.targetPanX = 0.15; state.cam.targetPanY = 0.2; state.cam.targetYaw = -0.15;
+    }
+    renderConsoleSubPanel();
+  }
+
+  function zoomCam(d) { playClick(); state.cam.targetDist = Math.max(2.2, Math.min(9.5, state.cam.targetDist + d)); }
+  function resetCam() { setCamFocus("global"); }
+
+  function bindSmoothOrbit(hostId, camState) {
+    const host = document.getElementById(hostId);
+    if (!host) return;
+    host.addEventListener("pointerdown", e => { camState.dragging = true; camState.px = e.clientX; camState.py = e.clientY; });
+    window.addEventListener("pointermove", e => {
+      if (!camState.dragging) return;
+      const dx = e.clientX - camState.px, dy = e.clientY - camState.py;
+      camState.px = e.clientX; camState.py = e.clientY;
+      camState.velYaw = -dx * 0.0085; camState.velPitch = dy * 0.0075;
+      camState.targetYaw += camState.velYaw;
+      camState.targetPitch = Math.max(-1.35, Math.min(1.35, camState.targetPitch + camState.velPitch));
+    });
+    window.addEventListener("pointerup", () => { camState.dragging = false; });
+    host.addEventListener("wheel", e => {
+      e.preventDefault();
+      camState.targetDist = Math.max(2.2, Math.min(9.5, camState.targetDist + e.deltaY * 0.004));
+    }, { passive: false });
+  }
+
+  function updateCameraSmooth(cam, cState) {
+    if (!cState.dragging) {
+      cState.targetYaw += cState.velYaw;
+      cState.targetPitch = Math.max(-1.35, Math.min(1.35, cState.targetPitch + cState.velPitch));
+      cState.velYaw *= 0.88; cState.velPitch *= 0.88;
+    }
+    cState.yaw += (cState.targetYaw - cState.yaw) * 0.14;
+    cState.pitch += (cState.targetPitch - cState.pitch) * 0.14;
+    cState.dist += (cState.targetDist - cState.dist) * 0.14;
+    cState.panX += (cState.targetPanX - cState.panX) * 0.14;
+    cState.panY += (cState.targetPanY - cState.panY) * 0.14;
+
+    cam.position.x = cState.panX + Math.sin(cState.yaw) * Math.cos(cState.pitch) * cState.dist;
+    cam.position.y = cState.panY + Math.sin(cState.pitch) * cState.dist;
+    cam.position.z = Math.cos(cState.yaw) * Math.cos(cState.pitch) * cState.dist;
+    cam.lookAt(cState.panX, cState.panY, 0);
+  }
+
+  function updateSyncedLabels() {
+    const ov = document.getElementById("left-labels-overlay");
+    if (!state.showLabels) { ov.innerHTML = ""; return; }
+    const host = document.getElementById("left-canvas-host");
+    const w = host.clientWidth || 380, h = host.clientHeight || 380;
+
+    let items = [];
+    if (state.currentScene === 0) {
+      items = [
+        { key: "pcr", pos: new THREE.Vector3(s0CreatineGrp.position.x, 0.35, 0), dx: -35, dy: -22, cls: "amber", txt: state.simProgress >= 65 ? "Créatine" : "Phosphocréatine" },
+        { key: "ck", pos: new THREE.Vector3(0, 0.55, 0), dx: 0, dy: -28, cls: "purple", txt: "Créatine kinase" },
+        { key: "adp_atp", pos: new THREE.Vector3(s0AdpGrp.position.x, 0.2, 0), dx: 35, dy: -20, cls: "pink", txt: state.simProgress >= 65 ? "ATP formé ⚡" : "ADP" }
+      ];
+    } else if (state.currentScene === 1) {
+      items = [
+        { key: "glucose", pos: new THREE.Vector3(-1.1, 0.5, 0.1), dx: -30, dy: -20, cls: "blue", txt: "Glucose (6C)" },
+        { key: "pyruvate", pos: new THREE.Vector3(0.35, 0.5, 0.15), dx: 10, dy: -24, cls: "blue", txt: state.simProgress >= 65 ? "Lactate (fermentation)" : "2 Pyruvates (3C)" },
+        { key: "lactate", pos: new THREE.Vector3(0.05, -0.55, 0.25), dx: 0, dy: 24, cls: "green", txt: "NADH ➔ NAD⁺ (0 ATP en plus)" }
+      ];
+    } else if (state.currentScene === 2) {
+      items = [
+        { key: "outer_mem", pos: new THREE.Vector3(-0.75, 0.85, 0), dx: -40, dy: -16, cls: "green", txt: "Membrane externe" },
+        { key: "matrix", pos: new THREE.Vector3(0.15, 0.45, 0.05), dx: 0, dy: -26, cls: "blue", txt: "Matrice (Cycle de Krebs)" },
+        { key: "cristae", pos: new THREE.Vector3(-0.25, -0.45, 0.1), dx: -45, dy: 22, cls: "green", txt: "Crêtes & Membrane interne" },
+        { key: "atp_synth", pos: new THREE.Vector3(1.25, -0.1, 0.35), dx: 35, dy: -18, cls: "amber", txt: "ATP synthase ⚡" }
+      ];
+    } else {
+      items = [
+        { key: "pcr", pos: new THREE.Vector3(-1.45, 1.15, 0), dx: -10, dy: -16, cls: "amber", txt: "Phosphocréatine" },
+        { key: "glucose", pos: new THREE.Vector3(0, 1.25, 0), dx: 0, dy: -18, cls: "blue", txt: "Glycolyse / Lactate" },
+        { key: "inner_mem", pos: new THREE.Vector3(1.45, 1.15, 0), dx: 10, dy: -16, cls: "green", txt: "Respiration (Mitochondrie)" }
+      ];
+    }
+
+    let lines = "", tags = "";
+    items.forEach(it => {
+      const v = it.pos.clone().project(camera);
+      if (v.z >= 1) return;
+      const px = (v.x * 0.5 + 0.5) * w, py = (-v.y * 0.5 + 0.5) * h;
+      const lx = Math.max(66, Math.min(w - 66, px + it.dx));
+      const ly = Math.max(36, Math.min(h - 44, py + it.dy));
+      lines += `<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#f8fafc" stroke-width="1.5" stroke-dasharray="4 2"/>`;
+      tags += `<div class="tag-3d ${it.cls} ${state.selectedStruct===it.key?'active-tag':''}" style="left:${lx.toFixed(1)}px; top:${ly.toFixed(1)}px;" onclick="selectStructure('${it.key}')">${it.txt}</div>`;
+    });
+    ov.innerHTML = `<svg class="tag-leader-svg">${lines}</svg>${tags}`;
+  }
+
+  function handleResize() {
+    const host = document.getElementById("left-canvas-host");
+    if (host && renderer && camera && host.clientWidth > 0) {
+      camera.aspect = host.clientWidth / host.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(host.clientWidth, host.clientHeight);
+    }
+  }
+
+  function setViewMode(mode) {
+    playClick();
+    state.viewMode = mode;
+    const grid = document.getElementById("dual-stage-grid");
+    const pL = document.getElementById("pane-left"), pR = document.getElementById("pane-right");
+    document.getElementById("btn-view-both").classList.toggle("active", mode === "both");
+    document.getElementById("btn-view-left").classList.toggle("active", mode === "left");
+    document.getElementById("btn-view-right").classList.toggle("active", mode === "right");
+    if (mode === "both") { grid.classList.add("split-mode"); pL.style.display = "block"; pR.style.display = "block"; }
+    else if (mode === "left") { grid.classList.remove("split-mode"); pL.style.display = "block"; pR.style.display = "none"; }
+    else { grid.classList.remove("split-mode"); pL.style.display = "none"; pR.style.display = "block"; }
+    setTimeout(handleResize, 40);
+  }
+
+  // =========================================================================
+  // 7. NAVIGATION SCÈNES & CONSOLE
+  // =========================================================================
+  function selectScene(idx) {
+    playClick();
+    state.currentScene = idx;
+    state.simProgress = 0;
+    state.simTarget = 100;
+    state.simRunning = false;
+    state.simPaused = false;
+    state.selectedStruct = null;
+    sceneGroups.forEach((g, i) => { g.visible = (i === idx); });
+    setCamFocus("global");
+    syncAllUI();
+  }
+  function prevScene() { selectScene(Math.max(0, state.currentScene - 1)); }
+  function nextScene() { selectScene(Math.min(3, state.currentScene + 1)); }
+
+  function renderSceneStrip() {
+    document.getElementById("scene-strip").innerHTML = SCENE_META.map((m, idx) => `
+      <button class="scene-pill ${idx === state.currentScene ? 'active' : ''} ${state.learnChecked[idx] ? 'done' : ''}" onclick="selectScene(${idx})">
+        ${m.tab} ${state.learnChecked[idx] ? '✓' : ''}
+      </button>
+    `).join("");
+  }
+
+  function getActiveStepText() {
+    const sc = state.currentScene, p = state.simProgress;
+    if (sc === 0) {
+      if (p < 10) return "Prêt : Phosphocréatine et ADP présents dans le cytosol autour de la créatine kinase.";
+      if (p < 35) return "Approche de la phosphocréatine et de l'ADP sur le site actif de la créatine kinase.";
+      if (p < 65) return "Transfert direct du groupement phosphate (Pi) de la phosphocréatine vers l'ADP.";
+      return "Formation immédiate d'ATP + Créatine : régénération très rapide au début d'un effort intense (réserves limitées).";
+    }
+    if (sc === 1) {
+      if (p < 10) return "Glucose (6C) dans le cytosol de la fibre musculaire. Clique sur « DÉMARRER LA GLYCOLYSE ».";
+      if (p < 45) return "Glycolyse : scission du glucose (6C) en 2 molécules de pyruvate (3C) dans le cytosol.";
+      if (p < 65) return "Bilan de la glycolyse : production nette de 2 ATP par glucose + NADH. Clique sur « OBSERVER LA FORMATION DU LACTATE ».";
+      return "Fermentation lactique : le pyruvate devient lactate, régénérant le NAD⁺ nécessaire à la glycolyse (sans produire d'ATP supplémentaire).";
+    }
+    if (sc === 2) {
+      if (p < 20) return "1. Glycolyse dans le cytosol : le glucose est transformé en pyruvate.";
+      if (p < 40) return "2. Le pyruvate entre dans la mitochondrie et est transformé en acétyl-CoA.";
+      if (p < 60) return "3. Cycle de Krebs dans la matrice mitochondriale : production de NADH et FADH₂.";
+      if (p < 80) return "4. Chaîne respiratoire (membrane interne) : transfert d'électrons jusqu'à l'oxygène (O₂), accepteur final.";
+      return "5. Phosphorylation oxydative : l'ATP synthase produit une grande quantité d'ATP à partir d'ADP + Pi.";
+    }
+    return EFFORT_PROFILES[state.effortMode].desc;
+  }
+
+  function renderConsoleActions() {
+    const box = document.getElementById("console-action-btns");
+    const sc = state.currentScene;
+    let primaryBtn = "";
+    if (sc === 0) {
+      primaryBtn = `<button class="cmd-btn start" onclick="startPrimaryAction()">⚡ DÉCLENCHER LA RÉACTION</button>`;
+    } else if (sc === 1) {
+      primaryBtn = `
+        <button class="cmd-btn start" onclick="startPrimaryAction()">⚡ DÉMARRER LA GLYCOLYSE</button>
+        <button class="cmd-btn alt" onclick="startLactatePhase()">🧪 OBSERVER LA FORMATION DU LACTATE</button>
+      `;
+    } else if (sc === 2) {
+      primaryBtn = `<button class="cmd-btn start" onclick="startPrimaryAction()">⚡ DÉMARRER LA RESPIRATION</button>`;
+    } else {
+      primaryBtn = `
+        <button class="cmd-btn ${state.effortMode==='sprint'?'active':''}" onclick="state.effortMode='sprint'; playClick(); syncAllUI();">🏃 Sprint (5 s)</button>
+        <button class="cmd-btn ${state.effortMode==='intense'?'active':''}" onclick="state.effortMode='intense'; playClick(); syncAllUI();">🏊 Intense (45 s)</button>
+        <button class="cmd-btn ${state.effortMode==='endurance'?'active':''}" onclick="state.effortMode='endurance'; playClick(); syncAllUI();">🚴 Endurance (30 min)</button>
+      `;
+    }
+
+    box.innerHTML = `
+      ${primaryBtn}
+      ${sc < 3 ? `
+        <button id="btn-pause-main" class="cmd-btn pause" onclick="togglePauseResume()">${state.simPaused ? '▶ Reprendre' : '⏸ Pause'}</button>
+        <button class="cmd-btn" onclick="slowerSpeed()">🐢 Ralentir</button>
+        <button class="cmd-btn" onclick="fasterSpeed()">🚀 Accélérer</button>
+        <button class="cmd-btn" onclick="resetSimulation()">↺ Recommencer</button>
+      ` : ""}
+    `;
+  }
+
+  function renderConsoleSubPanel() {
+    const panel = document.getElementById("console-sub-panel");
+    const sInfo = state.selectedStruct ? STRUCTURES_INFO[state.selectedStruct] : null;
+    const focusBtns = state.currentScene === 2 ? `
+      <div class="laws-quick-row">
+        <button class="law-chip ${state.camFocus==='global'?'active':''}" onclick="setCamFocus('global')">👁️ Vue globale</button>
+        <button class="law-chip ${state.camFocus==='atp_synth'?'active':''}" onclick="setCamFocus('atp_synth')">🔍 Membrane interne &amp; ATP synthase</button>
+        <button class="law-chip ${state.camFocus==='matrix'?'active':''}" onclick="setCamFocus('matrix')">🧬 Matrice &amp; Cycle de Krebs</button>
+      </div>
+    ` : "";
+
+    panel.innerHTML = `
+      <div>
+        ${state.currentScene < 3 ? `
+          <div class="slider-header">
+            <span>⏱️ Progression de l'expérience : <strong>${Math.round(state.simProgress)} %</strong></span>
+            <span>Vitesse : ${state.speeds[state.speedIdx]}×</span>
+          </div>
+          <input type="range" class="stim-slider" min="0" max="100" step="1" value="${state.simProgress}" oninput="scrubProgress(this.value)">
+        ` : `
+          <div class="slider-header"><span>🔄 Les 3 voies fonctionnent simultanément</span><span>Modèle dynamique</span></div>
+        `}
+        ${focusBtns}
+      </div>
+      <div class="obs-readout">
+        ${sInfo ? `<strong>🔍 ${sInfo.name} :</strong> ${sInfo.desc}<br>` : ""}
+        <strong>📍 Observation :</strong> ${getActiveStepText()}
+      </div>
+    `;
+  }
+
+  function syncAllUI() {
+    const sc = state.currentScene;
+    document.getElementById("stage-title").textContent = SCENE_META[sc].title;
+    document.getElementById("badge-left").textContent = SCENE_META[sc].badge;
+    document.getElementById("badge-right").textContent = sc === 3 ? "📊 Tableau comparatif & Contributions" : "📊 Tableau de bord bioénergétique";
+    document.getElementById("btn-prev").disabled = (sc === 0);
+    document.getElementById("btn-next").disabled = (sc === 3);
+    document.getElementById("progress-fill").style.width = `${((sc + 1) / 4) * 100}%`;
+    renderSceneStrip();
+    renderConsoleActions();
+    renderConsoleSubPanel();
+    if (state.activeTab === "learn") { renderLearnCard(); renderActivitiesCard(); }
+  }
+
+  // =========================================================================
+  // 8. ONGLET APPRENDRE (DÉMARCHE D'INVESTIGATION)
+  // =========================================================================
+  const INQUIRY_DATA = [
+    {
+      phase: "EXPÉRIENCE 1 • PHOSPHOCRÉATINE",
+      title: "Comment la voie phosphocréatine régénère-t-elle immédiatement l'ATP ?",
+      protocol: "Clique sur « ⚡ DÉCLENCHER LA RÉACTION » et observe le transfert du groupement phosphate (Pi) au niveau de la créatine kinase.",
+      question: "Quelle est la caractéristique principale de la voie phosphocréatine ?",
+      opts: [
+        "Elle transfère directement un phosphate de la phosphocréatine à l'ADP dans le cytosol : régénération très rapide, mais réserves limitées.",
+        "Elle se déroule uniquement dans les mitochondries et nécessite de l'oxygène."
+      ],
+      ok: 0,
+      hint1: "💡 Indice 1 : Lis l'équation sur le tableau de bord : Phosphocréatine + ADP → Créatine + ATP.",
+      hint2: "💡 Indice 2 : Cette réaction directe en une seule étape est très rapide au début d'un effort intense, sans oxygène.",
+      conclusion: "Dans le cytosol, la créatine kinase catalyse Phosphocréatine + ADP → Créatine + ATP. Cette voie régénère très rapidement l'ATP au début d'un effort intense, mais ses réserves sont limitées."
+    },
+    {
+      phase: "EXPÉRIENCE 2 • GLYCOLYSE & FERMENTATION LACTIQUE",
+      title: "Comment le glucose permet-il de régénérer l'ATP sans oxygène dans le cytosol ?",
+      protocol: "Clique sur « ⚡ DÉMARRER LA GLYCOLYSE », puis sur « 🧪 OBSERVER LA FORMATION DU LACTATE ». Repère le bilan ATP et le rôle du NAD⁺.",
+      question: "Quel est le rôle exact de la fermentation lactique (Pyruvate → Lactate) ?",
+      opts: [
+        "Elle régénère le NAD⁺ indispensable à la poursuite de la glycolyse, sans produire directement d'ATP supplémentaire.",
+        "Elle produit 30 ATP supplémentaires directement dans le cytosol."
+      ],
+      ok: 0,
+      hint1: "💡 Indice 1 : La glycolyse produit un bilan net de 2 ATP par molécule de glucose.",
+      hint2: "💡 Indice 2 : Observe la boucle NADH → NAD⁺ lors de la formation du lactate : elle permet à la glycolyse de continuer.",
+      conclusion: "Dans le cytosol, la glycolyse transforme le glucose en 2 pyruvates avec un gain net de 2 ATP. La fermentation lactique convertit le pyruvate en lactate pour régénérer le NAD⁺ (sans produire d'ATP supplémentaire)."
+    },
+    {
+      phase: "EXPÉRIENCE 3 • RESPIRATION CELLULAIRE",
+      title: "Comment la mitochondrie assure-t-elle une production importante d'ATP ?",
+      protocol: "Clique sur « ⚡ DÉMARRER LA RESPIRATION » et utilise les boutons de zoom pour observer la matrice (cycle de Krebs), la membrane interne (chaîne respiratoire + O₂) et l'ATP synthase.",
+      question: "Quel est le rôle de l'oxygène (O₂) dans la respiration cellulaire ?",
+      opts: [
+        "Il agit comme accepteur final des électrons dans la chaîne respiratoire (membrane interne), permettant à l'ATP synthase de produire une grande quantité d'ATP.",
+        "Il remplace le glucose dans le cytosol."
+      ],
+      ok: 0,
+      hint1: "💡 Indice 1 : Zoome sur « Membrane interne & ATP synthase » et observe le trajet des électrons jusqu'à la sphère rouge (O₂).",
+      hint2: "💡 Indice 2 : La respiration débute dans le cytosol (glycolyse) puis se poursuit dans la mitochondrie.",
+      conclusion: "La respiration cellulaire (cytosol puis mitochondrie : acétyl-CoA, cycle de Krebs, chaîne respiratoire avec O₂ comme accepteur final et ATP synthase) permet une production importante d'ATP."
+    },
+    {
+      phase: "SCÈNE 4 • COMPARAISON DES 3 VOIES",
+      title: "Comment les trois voies énergétiques se complètent-elles pendant l'effort ?",
+      protocol: "Teste les trois types d'effort (Sprint 5 s, Intense 45 s, Endurance 30 min) et compare les contributions dans le tableau de bord.",
+      question: "Comment fonctionnent les trois voies de régénération de l'ATP lors d'un exercice musculaire ?",
+      opts: [
+        "Elles peuvent fonctionner simultanément, mais leur contribution relative varie selon la durée, l'intensité de l'effort et les conditions physiologiques.",
+        "Elles ne peuvent jamais fonctionner en même temps : l'une doit s'arrêter totalement avant que la suivante ne démarre."
+      ],
+      ok: 0,
+      hint1: "💡 Indice 1 : Regarde les 3 barres de pourcentage dans le panneau droit : aucune n'est à 0 %.",
+      hint2: "💡 Indice 2 : La phosphocréatine domine sur 5 s, la glycolyse sur 45 s, et la respiration sur 30 min.",
+      conclusion: "Les trois voies fonctionnent simultanément de manière complémentaire : très rapide mais limitée (phosphocréatine), rapide mais limitée (glycolyse/fermentation), plus progressive mais importante (respiration)."
+    }
+  ];
+
+  function answerInquiry(idx, optIdx) {
+    state.learnInputs[idx] = optIdx;
+    if (optIdx === INQUIRY_DATA[idx].ok) { state.learnChecked[idx] = true; playSuccess(); }
+    else playError();
+    renderSceneStrip(); renderActivitiesCard();
+  }
+  function requestHint(idx) {
+    playClick(); state.learnHints[idx] = Math.min(2, (state.learnHints[idx] || 0) + 1);
+    renderActivitiesCard();
+  }
+
+  function renderLearnCard() {
+    const sc = state.currentScene, item = INQUIRY_DATA[sc];
+    document.getElementById("learn-card").innerHTML = `
+      <span class="badge-phase">${item.phase} • Étape ${sc + 1} / 4</span>
+      <h2 style="font-size:0.98rem; font-weight:900; color:#0f293a; margin-bottom:6px;">${item.title}</h2>
+      <div class="act-block act-pb" style="margin-bottom:0;">
+        <span class="act-label">Situation-problème de l'activité 10</span>
+        Pendant un effort musculaire, les cellules consomment de l'ATP. Comment peuvent-elles continuer à en disposer alors que leurs réserves immédiates sont limitées ?
+      </div>
+    `;
+  }
+
+  function renderActivitiesCard() {
+    const sc = state.currentScene, item = INQUIRY_DATA[sc];
+    const hintLvl = state.learnHints[sc] || 0, solved = Boolean(state.learnChecked[sc]);
+    const picked = state.learnInputs[sc];
+    document.getElementById("activities-container").innerHTML = `
+      <div style="background:#f1f5f9; border-bottom:1.5px solid #cbd5e1; padding:8px 12px; font-size:0.83rem; font-weight:900; color:#0f293a;">
+        🔬 Démarche d'investigation progressive
+      </div>
+      <div style="padding:11px 12px;">
+        <div class="act-block act-obs"><span class="act-label">Manipulation &amp; Observation</span>${item.protocol}</div>
+        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:9px; padding:9px 11px; margin-bottom:8px;">
+          <span class="act-label">Question de compréhension (avant explication)</span>
+          <div style="font-weight:800; color:#0f293a; font-size:0.83rem; margin-bottom:7px;">❓ ${item.question}</div>
+          ${item.opts.map((opt, idx) => `
+            <button class="opt-btn ${picked===idx ? (idx===item.ok?'ok':'ko') : ''}" style="padding:8px 10px; font-size:0.81rem;" onclick="answerInquiry(${sc}, ${idx})">
+              ${picked===idx ? (idx===item.ok?'✅':'❌') : '○'} ${opt}
+            </button>
+          `).join("")}
+          <button class="law-chip" onclick="requestHint(${sc})">💡 Demander un indice (${hintLvl}/2)</button>
+        </div>
+        ${hintLvl >= 1 ? `<div class="act-block act-hint">${item.hint1}${hintLvl >= 2 ? `<br><br>${item.hint2}` : ""}</div>` : ""}
+        ${solved ? `<div class="act-block act-conc"><span class="act-label">Explication validée</span>✅ ${item.conclusion}</div>` : ""}
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 9. ONGLET QUESTIONS (12 QUESTIONS INTERACTIVES)
+  // =========================================================================
+  const QUIZ_12 = [
+    { sc: 0, q: "Pourquoi la cellule musculaire doit-elle continuellement régénérer l'ATP pendant un effort ?", opts: ["Parce que ses réserves immédiates d'ATP sont très limitées", "Parce que l'ATP n'est pas utilisé pendant la contraction", "Parce que le muscle stocke uniquement de l'oxygène"], ok: 0, exp: "Les réserves immédiates d'ATP s'épuisent très vite : une régénération permanente est indispensable." },
+    { sc: 0, q: "Quelle est l'équation exacte de la voie phosphocréatine ?", opts: ["Phosphocréatine + ADP → Créatine + ATP", "Glucose + O₂ → Lactate + ATP", "Pyruvate + ATP → Phosphocréatine"], ok: 0, exp: "La phosphocréatine transfère son groupement phosphate à l'ADP pour former ATP et créatine." },
+    { sc: 0, q: "Quelle enzyme catalyse la réaction de la voie phosphocréatine ?", opts: ["La créatine kinase", "L'ATP synthase", "L'acétylcholinestérase"], ok: 0, exp: "La créatine kinase catalyse le transfert rapide du phosphate de la phosphocréatine vers l'ADP." },
+    { sc: 0, q: "Quelles sont les caractéristiques de la voie phosphocréatine ?", opts: ["Très rapide, dans le cytosol, sans O₂ directement requis, mais capacité limitée", "Lente, dans la mitochondrie, capacité illimitée", "Nécessite de l'oxygène et produit du lactate"], ok: 0, exp: "Elle intervient immédiatement au début d'un effort intense, mais ses réserves sont faibles." },
+    { sc: 1, q: "Où se déroule la glycolyse dans la cellule musculaire ?", opts: ["Dans le cytosol", "Dans la matrice mitochondriale", "Dans la membrane externe"], ok: 0, exp: "La glycolyse est une voie cytosolique qui ne nécessite pas directement d'oxygène." },
+    { sc: 1, q: "Quel est le bilan net en ATP de la glycolyse pour une molécule de glucose ?", opts: ["2 ATP nets (et 2 molécules de pyruvate)", "36 ATP nets", "0 ATP"], ok: 0, exp: "La glycolyse dégrade 1 glucose en 2 pyruvates avec un gain net de 2 ATP." },
+    { sc: 1, q: "Quel est le rôle essentiel de la fermentation lactique (Pyruvate → Lactate) ?", opts: ["Régénérer le NAD⁺ nécessaire à la poursuite de la glycolyse", "Produire directement 10 ATP supplémentaires", "Consommer de l'oxygène dans la mitochondrie"], ok: 0, exp: "La fermentation lactique ne produit pas d'ATP supplémentaire mais régénère le NAD⁺." },
+    { sc: 2, q: "Dans quelle partie de la mitochondrie se déroule le cycle de Krebs ?", opts: ["Dans la matrice mitochondriale", "Dans la membrane externe", "Dans le cytosol"], ok: 0, exp: "Après transformation du pyruvate en acétyl-CoA, le cycle de Krebs a lieu dans la matrice." },
+    { sc: 2, q: "Où sont localisées la chaîne respiratoire et l'ATP synthase ?", opts: ["Dans la membrane interne (crêtes mitochondriales)", "Dans le cytosol", "Dans la membrane externe"], ok: 0, exp: "Les crêtes de la membrane interne portent la chaîne respiratoire et l'ATP synthase." },
+    { sc: 2, q: "Quel est le rôle de l'oxygène (O₂) dans la respiration cellulaire ?", opts: ["Il est l'accepteur final des électrons de la chaîne respiratoire", "Il transforme le glucose en lactate", "Il bloque l'ATP synthase"], ok: 0, exp: "Sans O₂ comme accepteur final d'électrons, la chaîne respiratoire et la phosphorylation oxydative s'arrêtent." },
+    { sc: 2, q: "Quelle voie offre la plus grande capacité de production d'ATP ?", opts: ["La respiration cellulaire", "La voie phosphocréatine", "La fermentation lactique"], ok: 0, exp: "La respiration cellulaire est plus progressive mais fournit une production importante d'ATP." },
+    { sc: 3, q: "Comment les trois voies de régénération de l'ATP fonctionnent-elles pendant un effort ?", opts: ["Elles peuvent fonctionner simultanément avec des contributions variables selon l'intensité et la durée", "Une seule voie fonctionne à la fois, jamais deux ensemble", "Seule la phosphocréatine fonctionne en endurance"], ok: 0, exp: "Les trois voies sont complémentaires et actives ensemble à des degrés différents selon l'effort." }
+  ];
+
+  function answerQuiz(optIdx) {
+    const q = QUIZ_12[state.quizIdx];
+    state.quizAnswers[state.quizIdx] = optIdx;
+    if (optIdx === q.ok) playSuccess(); else playError();
+    renderQuizCard();
+  }
+
+  function renderQuizCard() {
+    const idx = state.quizIdx;
+    const item = QUIZ_12[idx], picked = state.quizAnswers[idx];
+    const solvedCount = QUIZ_12.filter((q, i) => state.quizAnswers[i] === q.ok).length;
+    const order = getShuffledOrder(state.quizOrders, idx, item.opts.length);
+
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+        <span class="badge-phase" style="margin:0;">Question ${idx + 1} / ${QUIZ_12.length}</span>
+        <span style="font-size:0.78rem; font-weight:900; color:#16a34a;">✅ Score : ${solvedCount} / ${QUIZ_12.length}</span>
+      </div>
+      <div class="question-prompt">❓ ${item.q}</div>
+      ${order.map(origIdx => {
+        let cls = "opt-btn", ico = "○";
+        if (picked === origIdx) { cls += (origIdx === item.ok) ? " ok" : " ko"; ico = (origIdx === item.ok) ? "✅" : "❌"; }
+        else if (picked !== undefined && origIdx === item.ok) { cls += " ok"; ico = "✅"; }
+        return `<button class="${cls}" onclick="answerQuiz(${origIdx})">${ico} ${item.opts[origIdx]}</button>`;
+      }).join("")}
+      ${picked !== undefined ? `<div class="fb-box ${picked === item.ok ? 'fb-ok' : 'fb-ko'}">${picked === item.ok ? "✅ Exact ! " : "⚠️ Explication : "} ${item.exp}</div>` : ""}
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px;">
+        <button class="cmd-btn" onclick="state.quizIdx=Math.max(0, ${idx}-1); playClick(); renderQuizCard();" ${idx === 0 ? 'disabled' : ''}>⬅ Précédente</button>
+        <button class="cmd-btn active" onclick="selectScene(${item.sc}); switchTab('learn');">👁️ Voir en 3D</button>
+        <button class="cmd-btn" onclick="state.quizIdx=Math.min(${QUIZ_12.length - 1}, ${idx}+1); playClick(); renderQuizCard();" ${idx === QUIZ_12.length - 1 ? 'disabled' : ''}>Suivante ➔</button>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 10. ONGLET JEUX (2 JEUX INTERACTIFS AVEC SCORE /200)
+  // =========================================================================
+  const GAME2_STEPS = [
+    "1. Glycolyse dans le cytosol (Glucose → Pyruvate)",
+    "2. Transformation du pyruvate en acétyl-CoA",
+    "3. Cycle de Krebs dans la matrice mitochondriale",
+    "4. Chaîne respiratoire dans la membrane interne (avec O₂)",
+    "5. Phosphorylation oxydative par l'ATP synthase"
+  ];
+
+  function renderGameCard() {
+    const gIdx = state.gameIdx;
+    const header = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+        <div class="laws-quick-row" style="margin:0;">
+          <button class="law-chip ${gIdx === 0 ? 'active' : ''}" onclick="state.gameIdx=0; playClick(); renderGameCard();">1. Associer les 3 voies ${state.gameCompleted[0] ? '✓' : ''}</button>
+          <button class="law-chip ${gIdx === 1 ? 'active' : ''}" onclick="state.gameIdx=1; playClick(); renderGameCard();">2. Ordre de la respiration ${state.gameCompleted[1] ? '✓' : ''}</button>
+        </div>
+        <span style="background:#fef3c7; color:#92400e; padding:4px 9px; border-radius:7px; font-size:0.78rem; font-weight:900;">⭐ Score : ${state.gameScore} / 200</span>
+      </div>
+    `;
+
+    let body = "";
+    if (gIdx === 0) {
+      const rows = [
+        { k: "pcr", t: "Cytosol • Sans O₂ • Très rapide • Capacité limitée (créatine kinase)" },
+        { k: "glyco", t: "Cytosol • Sans O₂ • Rapide • 2 ATP nets + régénération NAD⁺" },
+        { k: "resp", t: "Cytosol et mitochondries • Avec O₂ • Progressive • Capacité importante" }
+      ];
+      body = `
+        <div class="question-prompt">🧩 Jeu 1 : Associe chaque description à la bonne voie énergétique.</div>
+        ${rows.map(r => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; background:#f8fafc; padding:8px; border-radius:8px; border:1px solid #cbd5e1;">
+            <span style="font-size:0.8rem; font-weight:700;">${r.t}</span>
+            <select class="comp-select" style="max-width:190px;" onchange="state.game1Choices['${r.k}']=this.value">
+              <option value="">-- Choisir la voie --</option>
+              <option value="pcr" ${state.game1Choices[r.k]==='pcr'?'selected':''}>Voie phosphocréatine</option>
+              <option value="glyco" ${state.game1Choices[r.k]==='glyco'?'selected':''}>Glycolyse &amp; fermentation</option>
+              <option value="resp" ${state.game1Choices[r.k]==='resp'?'selected':''}>Respiration cellulaire</option>
+            </select>
+          </div>
+        `).join("")}
+        <button class="cmd-btn start" style="width:100%;" onclick="validateGame1()">✅ Valider mes associations</button>
+      `;
+    } else {
+      body = `
+        <div class="question-prompt">⏱️ Jeu 2 : Remets dans l'ordre chronologique les 5 étapes de la respiration cellulaire.</div>
+        ${state.game2Order.map((si, pos) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; background:#f8fafc; padding:7px 10px; border-radius:8px; border:1px solid #cbd5e1;">
+            <span style="font-size:0.8rem; font-weight:800;">${pos + 1}. ${GAME2_STEPS[si].replace(/^\d+\.\s*/, "")}</span>
+            <div style="display:flex; gap:4px;">
+              <button class="law-chip" onclick="moveOrder(${pos}, -1)" ${pos===0?'disabled':''}>⬆</button>
+              <button class="law-chip" onclick="moveOrder(${pos}, 1)" ${pos===4?'disabled':''}>⬇</button>
+            </div>
+          </div>
+        `).join("")}
+        <button class="cmd-btn start" style="width:100%; margin-top:6px;" onclick="validateGame2()">✅ Vérifier l'ordre</button>
+      `;
+    }
+    document.getElementById("game-card").innerHTML = header + body;
+  }
+
+  function awardGame(idx) {
+    if (!state.gameCompleted[idx]) { state.gameCompleted[idx] = true; state.gameScore += 100; }
+    playSuccess(); showToast(`Bravo ! Jeu ${idx + 1} validé (+100 pts)`); renderGameCard();
+  }
+  function validateGame1() {
+    const c = state.game1Choices;
+    if (c.pcr === "pcr" && c.glyco === "glyco" && c.resp === "resp") awardGame(0);
+    else { playError(); showToast("Vérifie la localisation et le besoin en oxygène de chaque voie !"); }
+  }
+  function moveOrder(pos, dir) {
+    playClick(); const n = pos + dir;
+    [state.game2Order[pos], state.game2Order[n]] = [state.game2Order[n], state.game2Order[pos]];
+    renderGameCard();
+  }
+  function validateGame2() {
+    if (state.game2Order.every((v, i) => v === i)) awardGame(1);
+    else { playError(); showToast("L'ordre des étapes de la respiration n'est pas encore exact !"); }
+  }
+
+  // =========================================================================
+  // 11. ONGLETS INFÉRIEURS & COPIE TRACE ÉCRITE
+  // =========================================================================
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    document.querySelector(".app-header").style.display = isNotes ? "none" : "flex";
+    document.getElementById("scene-strip").style.display = isNotes ? "none" : "flex";
+    document.querySelector(".progress-bar").style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    document.getElementById("legend-bar").style.display = showStage ? "flex" : "none";
+
+    if (showStage) setTimeout(handleResize, 40);
+    if (tabName === "quiz") renderQuizCard();
+    if (tabName === "game") renderGameCard();
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText
+      .replace("📋 Copier la trace écrite", "").replace("🖨️ Imprimer / PDF", "").trim();
+    const ta = document.createElement("textarea"); ta.value = text;
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); playSuccess(); showToast("Trace écrite copiée !"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  // =========================================================================
+  // 12. BOUCLE D'ANIMATION PRINCIPALE
+  // =========================================================================
+  let lastTs = 0;
+  function animateLoop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.08, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    if (state.simRunning && !state.simPaused) {
+      state.simProgress += dt * 18 * state.speeds[state.speedIdx];
+      if (state.simProgress >= state.simTarget) {
+        state.simProgress = state.simTarget;
+        state.simRunning = false;
+        playSuccess();
+      }
+      renderConsoleSubPanel();
+    }
+
+    updateCameraSmooth(camera, state.cam);
+    update3DScene(state.simProgress, ts * 0.001);
+    drawRightDashboard();
+    updateSyncedLabels();
+
+    renderer.render(scene, camera);
+    requestAnimationFrame(animateLoop);
+  }
+
+  window.addEventListener("resize", handleResize);
+
+  window.onload = function () {
+    build3DWorld();
+    bindSmoothOrbit("left-canvas-host", state.cam);
+    syncAllUI();
+    renderQuizCard();
+    renderGameCard();
+    requestAnimationFrame(animateLoop);
+  };
+</script>
+</body>
+</html>
