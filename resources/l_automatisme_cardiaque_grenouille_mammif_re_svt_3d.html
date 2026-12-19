@@ -1,0 +1,2217 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>L'Automatisme Cardiaque — Grenouille &amp; Mammifère (SVT 3D)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --accent: #0284c7;
+    --pink: #be185d;
+    --amber: #d97706;
+    --green: #16a34a;
+    --purple: #6d28d9;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body { padding-bottom: 84px; }
+
+  /* En-tête sticky fidèle à l'interface de référence */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 11px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.24);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title { font-size: 0.90rem; font-weight: 900; line-height: 1.2; letter-spacing: 0.01em; }
+  .app-sub { font-size: 0.72rem; color: #bae6fd; font-weight: 600; margin-top: 2px; }
+  .header-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .btn-mini.active { background: #0f766e; border-color: #5eead4; }
+
+  /* Bandeau d'activités */
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .scene-strip::-webkit-scrollbar { display: none; }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .scene-pill.active { background: var(--primary); color: #ffffff; box-shadow: 0 2px 6px rgba(15, 41, 58, 0.25); }
+  .scene-pill.done { border-color: var(--green); }
+
+  .progress-bar { height: 4px; background: #e2e8f0; width: 100%; }
+  .progress-fill { height: 100%; width: 33.3%; background: linear-gradient(90deg, #0284c7, #d97706, #16a34a); transition: width 0.25s ease; }
+
+  .container {
+    max-width: 940px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .legend-bar {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px 12px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 1.5px solid rgba(15, 23, 42, 0.35); }
+
+  /* Zone centrale 3D + Tableau de bord */
+  .stage-card {
+    background: #ffffff;
+    border: 2px solid #94a3b8;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1.5px solid #cbd5e1;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .stage-title { font-size: 0.77rem; font-weight: 900; color: var(--primary); text-transform: uppercase; }
+  .stage-nav-btns { display: flex; gap: 5px; }
+  .nav-arrow { background: var(--primary); color: #ffffff; border: none; border-radius: 7px; padding: 5px 10px; font-size: 0.78rem; font-weight: 900; cursor: pointer; }
+  .nav-arrow:disabled { background: #cbd5e1; color: #64748b; }
+
+  .dual-stage-grid { display: grid; grid-template-columns: 1fr; width: 100%; }
+  @media (min-width: 760px) {
+    .dual-stage-grid.split-mode { grid-template-columns: 1.08fr 0.92fr; }
+  }
+
+  .pane-viewport {
+    position: relative;
+    width: 100%;
+    height: 400px;
+    background: radial-gradient(circle at 50% 42%, #26487a 0%, #0e1d36 100%);
+    overflow: hidden;
+    touch-action: none;
+    border-bottom: 1.5px solid #64748b;
+  }
+  @media (min-width: 760px) {
+    .pane-viewport { height: 460px; border-bottom: none; }
+    .dual-stage-grid.split-mode .pane-viewport:first-child { border-right: 3px solid #0f293a; }
+  }
+
+  .canvas-host { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  .canvas-host:active { cursor: grabbing; }
+  .plot-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .labels-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+
+  .pane-badge {
+    position: absolute; top: 8px; left: 8px; z-index: 15;
+    background: rgba(15, 41, 58, 0.94); color: #ffffff;
+    border: 1.5px solid #38bdf8; border-radius: 7px;
+    padding: 4px 8px; font-size: 0.70rem; font-weight: 900; pointer-events: none;
+  }
+
+  .cam-quick-bar {
+    position: absolute; top: 8px; right: 8px; z-index: 15;
+    display: flex; gap: 4px;
+  }
+
+  .pane-controls {
+    position: absolute; bottom: 8px; right: 8px; z-index: 15;
+    display: flex; gap: 4px; background: rgba(255, 255, 255, 0.95);
+    border: 1.5px solid #64748b; border-radius: 8px; padding: 3px 5px;
+  }
+
+  .sim-bar-left {
+    position: absolute; bottom: 8px; left: 8px; z-index: 15;
+    display: flex; gap: 4px; background: rgba(255, 255, 255, 0.95);
+    border: 1.5px solid #64748b; border-radius: 8px; padding: 3px 5px; align-items: center;
+  }
+
+  .zoom-btn {
+    background: var(--primary); color: #ffffff; border: none; border-radius: 6px;
+    min-width: 26px; height: 26px; padding: 0 7px; font-size: 0.73rem; font-weight: 900; cursor: pointer;
+  }
+  .zoom-btn.active { background: #0284c7; }
+
+  .tag-3d {
+    position: absolute; transform: translate(-50%, -50%);
+    background: #ffffff; border: 2.5px solid #0284c7; color: #090d16;
+    border-radius: 7px; padding: 3px 8px; font-size: 0.72rem; font-weight: 900;
+    white-space: nowrap; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.65);
+    pointer-events: auto; cursor: pointer;
+  }
+  .tag-3d.active-tag { background: #fef08a; border-color: #ca8a04; color: #451a03; z-index: 13; }
+  .tag-3d.amber { border-color: #f59e0b; color: #451a03; background: #fef3c7; }
+  .tag-3d.green { border-color: #16a34a; color: #052e16; background: #dcfce7; }
+  .tag-3d.pink { border-color: #e11d48; color: #4c0519; background: #ffe4e6; }
+  .tag-3d.purple { border-color: #7c3aed; color: #2e1065; background: #ede9fe; }
+  .tag-3d.blue { border-color: #0284c7; color: #082f49; background: #e0f2fe; }
+  .tag-leader-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+  /* Console de laboratoire */
+  .lab-console {
+    background: #f8fafc;
+    border-top: 2px solid #cbd5e1;
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .console-top-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+  .btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .cmd-btn {
+    background: #ffffff; border: 1.5px solid #94a3b8; color: #0f172a;
+    border-radius: 9px; padding: 7px 10px; font-size: 0.75rem; font-weight: 800; cursor: pointer;
+  }
+  .cmd-btn.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+  .cmd-btn.start { background: #16a34a; color: #ffffff; border-color: #15803d; }
+  .cmd-btn.pause { background: #d97706; color: #ffffff; border-color: #b45309; }
+  .cmd-btn.purple { background: #6d28d9; color: #ffffff; border-color: #5b21b6; }
+  .cmd-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .stim-panel {
+    background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 12px;
+    padding: 10px 12px; display: grid; grid-template-columns: 1fr; gap: 10px;
+  }
+  @media (min-width: 760px) {
+    .stim-panel { grid-template-columns: 1.32fr 1fr; align-items: center; }
+  }
+
+  .slider-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.79rem; font-weight: 900; color: var(--primary); margin-bottom: 5px; gap: 6px; flex-wrap: wrap; }
+
+  input[type="range"].op-slider {
+    width: 100%; height: 8px; border-radius: 5px;
+    background: linear-gradient(90deg, #38bdf8 0%, #e11d48 100%);
+    outline: none; cursor: pointer;
+  }
+
+  .laws-quick-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+  .law-chip {
+    background: #f1f5f9; border: 1.5px solid #94a3b8; color: #0f172a;
+    border-radius: 7px; padding: 6px 9px; font-size: 0.73rem; font-weight: 800; cursor: pointer;
+  }
+  .law-chip.active { background: #0284c7; color: #ffffff; border-color: #0369a1; }
+  .law-chip.warn { background: #ede9fe; border-color: #7c3aed; color: #4c1d95; }
+  .law-chip.warn.active { background: #6d28d9; color: #ffffff; }
+
+  .obs-readout { background: #0f293a; color: #ffffff; border-radius: 10px; padding: 10px 12px; font-size: 0.78rem; line-height: 1.44; }
+  .obs-readout strong { color: #fde047; }
+
+  /* Cartes pédagogiques */
+  .card { background: #ffffff; border: 1.5px solid var(--border); border-radius: 14px; padding: 13px 14px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05); }
+  .activity-card { background: #ffffff; border: 1.5px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05); margin-top: 10px; }
+  .badge-phase { display: inline-block; background: #e0f2fe; color: #0369a1; font-size: 0.7rem; font-weight: 900; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; margin-bottom: 5px; }
+
+  .act-block { border-radius: 9px; padding: 9px 11px; margin-bottom: 8px; font-size: 0.83rem; line-height: 1.45; }
+  .act-pb { background: #fffbeb; border-left: 4px solid #d97706; color: #78350f; }
+  .act-obs { background: #f0f9ff; border-left: 4px solid #0284c7; color: #0c4a6e; }
+  .act-hint { background: #f5f3ff; border-left: 4px solid #7c3aed; color: #4c1d95; }
+  .act-conc { background: #f0fdf4; border-left: 4px solid #16a34a; color: #14532d; }
+  .act-label { font-size: 0.71rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 3px; display: block; }
+
+  .data-table { width: 100%; border-collapse: collapse; font-size: 0.76rem; margin-top: 6px; background: #ffffff; border: 1px solid #cbd5e1; }
+  .data-table th, .data-table td { padding: 6px 8px; border: 1px solid #cbd5e1; text-align: left; vertical-align: top; }
+  .data-table th { background: #0f293a; color: #ffffff; font-weight: 800; }
+
+  .comp-select { width: 100%; padding: 6px; border-radius: 6px; border: 1.5px solid #94a3b8; font-size: 0.76rem; font-weight: 700; background: #f8fafc; }
+  .view-panel { display: none; }
+  .view-panel.active { display: block; }
+
+  .question-prompt { background: #fffbeb; border-left: 4px solid #d97706; border-radius: 8px; padding: 10px 12px; font-size: 0.88rem; font-weight: 800; color: #78350f; margin-bottom: 9px; line-height: 1.45; }
+  .opt-btn { width: 100%; text-align: left; background: #f8fafc; border: 1.8px solid #94a3b8; border-radius: 10px; padding: 10px 12px; font-size: 0.83rem; font-weight: 700; color: #0f172a; margin-bottom: 8px; cursor: pointer; line-height: 1.4; }
+  .opt-btn.ok { background: #dcfce7; border-color: #16a34a; color: #14532d; font-weight: 800; }
+  .opt-btn.ko { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+
+  .fb-box { border-radius: 9px; padding: 10px 12px; font-size: 0.83rem; font-weight: 800; line-height: 1.45; margin-top: 6px; }
+  .fb-ok { background: #f0fdf4; border: 1.5px solid #22c55e; color: #14532d; }
+  .fb-ko { background: #fef2f2; border: 1.5px solid #ef4444; color: #991b1b; }
+
+  /* Trace écrite */
+  .notes-hero { background: linear-gradient(135deg, #0f293a 0%, #16425b 100%); color: #ffffff; border-radius: 14px; padding: 14px; margin-bottom: 10px; }
+  .notes-hero h2 { font-size: 1.0rem; font-weight: 900; margin-bottom: 3px; }
+  .notes-hero p { font-size: 0.78rem; color: #bae6fd; font-weight: 600; }
+
+  .fiche-card { border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; border: 1.5px solid; background: #ffffff; }
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-pink { border-color: #be185d; background: #fdf2f8; }
+  .fiche-amber { border-color: #d97706; background: #fffbeb; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+  .fiche-title { font-size: 0.88rem; font-weight: 900; margin-bottom: 5px; }
+  .fiche-blue .fiche-title { color: #0369a1; }
+  .fiche-pink .fiche-title { color: #9d174d; }
+  .fiche-amber .fiche-title { color: #92400e; }
+  .fiche-green .fiche-title { color: #14532d; }
+  .fiche-body { font-size: 0.83rem; line-height: 1.48; color: #1e293b; }
+  .fiche-body ul { padding-left: 18px; margin-top: 4px; }
+  .fiche-body li { margin-bottom: 4px; }
+
+  .export-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .btn-export { border: none; border-radius: 10px; padding: 11px; font-size: 0.84rem; font-weight: 900; cursor: pointer; text-align: center; }
+
+  /* Barre de navigation inférieure */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+    background: #ffffff; border-top: 2px solid var(--border);
+    display: grid; grid-template-columns: repeat(4, 1fr); padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+  .tab-btn { background: transparent; border: none; border-radius: 10px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; color: #475569; font-size: 0.72rem; font-weight: 800; }
+  .tab-btn .ico { font-size: 1.15rem; line-height: 1; }
+  .tab-btn.active { background: #f1f5f9; color: var(--primary); font-weight: 900; }
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 100; background: #0f293a; color: #ffffff; border: 1.5px solid #38bdf8; border-radius: 10px; padding: 8px 14px; font-size: 0.8rem; font-weight: 800; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25); display: none; }
+
+  html.is-fullscreen, body.is-fullscreen { width: 100%; height: 100%; overflow-y: auto; }
+  body.is-fullscreen .pane-viewport { height: 50vh; min-height: 290px; }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row { display: none !important; }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- En-tête sticky -->
+  <header class="app-header">
+    <div>
+      <div class="app-title">❤️ AUTOMATISME CARDIAQUE — GRENOUILLE &amp; MAMMIFÈRE</div>
+      <div class="app-sub">M. NDAO • Simulation physiologique 3D interactive</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="btn-mini" onclick="toggleAutoPlay()">▶ Auto</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()" title="Son">🔊</button>
+    </div>
+  </header>
+
+  <!-- Bandeau d'activités -->
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <!-- Légende couleur -->
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#f59e0b"></i>Sinus veineux (dorsal) / Nœud sinusal</span>
+      <span class="legend-item"><i class="dot" style="background:#38bdf8"></i>Onde électrique / Tissu nodal</span>
+      <span class="legend-item"><i class="dot" style="background:#eab308"></i>Fils de ligatures / Nœud AV</span>
+      <span class="legend-item"><i class="dot" style="background:#dc2626"></i>Myocarde / Contraction mécanique</span>
+    </div>
+
+    <!-- Zone centrale 3D + Tracés synchronisés -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">ACTIVITÉ 1 : CŒUR DE GRENOUILLE &amp; LIGATURES DE STANNIUS</span>
+        <div class="stage-nav-btns">
+          <button id="btn-prev" class="nav-arrow" onclick="prevActivity()">⬅</button>
+          <button id="btn-next" class="nav-arrow" onclick="nextActivity()">➔</button>
+        </div>
+      </div>
+
+      <div id="dual-stage-grid" class="dual-stage-grid split-mode">
+        <!-- Panneau gauche : Scène 3D anatomique -->
+        <div id="pane-left" class="pane-viewport">
+          <div id="badge-left" class="pane-badge">🐸 Cœur de grenouille 3D</div>
+          <div id="cam-quick-bar" class="cam-quick-bar">
+            <button id="btn-cam-ventral" class="zoom-btn active" onclick="setCameraView('ventral')">👁️ Ventrale</button>
+            <button id="btn-cam-dorsal" class="zoom-btn" onclick="setCameraView('dorsal')">🔄 Dorsale</button>
+          </div>
+          <div id="left-canvas-host" class="canvas-host"></div>
+          <div id="left-labels-overlay" class="labels-overlay"></div>
+          <div class="sim-bar-left">
+            <button id="btn-pause" class="zoom-btn" onclick="togglePauseResume()" title="Pause / Reprendre">⏸</button>
+            <button id="btn-speed" class="zoom-btn" onclick="cycleSpeed()" title="Vitesse">⏱ 1×</button>
+            <button class="zoom-btn" onclick="resetSimulation()" title="Recommencer">⏮</button>
+          </div>
+          <div class="pane-controls">
+            <button id="btn-labels" class="zoom-btn active" onclick="toggleLabels()" title="Étiquettes">🏷️</button>
+            <button class="zoom-btn" onclick="zoomCam(-0.55)" title="Zoomer">+</button>
+            <button class="zoom-btn" onclick="zoomCam(0.55)" title="Dézoomer">−</button>
+            <button class="zoom-btn" onclick="resetCam()" title="Réinitialiser caméra">⟲</button>
+          </div>
+        </div>
+
+        <!-- Panneau droit : Tableau de bord graphique Canvas 2D -->
+        <div id="pane-right" class="pane-viewport">
+          <div id="badge-right" class="pane-badge">📈 Tracés physiologiques synchronisés</div>
+          <canvas id="tracks-canvas" class="plot-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Console de commande unifiée -->
+      <div class="lab-console">
+        <div class="console-top-row">
+          <div class="btn-group">
+            <button id="btn-pause-main" class="cmd-btn pause" onclick="togglePauseResume()">⏸ Pause</button>
+            <button class="cmd-btn" onclick="slowerSpeed()">🐢 Ralentir</button>
+            <button class="cmd-btn" onclick="fasterSpeed()">🚀 Accélérer</button>
+            <button class="cmd-btn" onclick="restartSimulation()">↺ Recommencer</button>
+          </div>
+          <div class="btn-group">
+            <button id="btn-view-both" class="cmd-btn active" onclick="setViewMode('both')">⏸ Double vue</button>
+            <button id="btn-view-left" class="cmd-btn" onclick="setViewMode('left')">◀ Scène 3D</button>
+            <button id="btn-view-right" class="cmd-btn" onclick="setViewMode('right')">▶ Tracés</button>
+          </div>
+        </div>
+        <div id="console-sub-panel" class="stim-panel"></div>
+      </div>
+    </section>
+
+    <!-- Onglet 1 : APPRENDRE -->
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+      <div id="activities-container" class="activity-card"></div>
+    </section>
+
+    <!-- Onglet 2 : QUESTIONS -->
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 3 : JEUX -->
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 4 : TRACE ÉCRITE (Format résumé structuré) -->
+    <section id="view-notes" class="view-panel">
+      <div class="notes-hero">
+        <h2>📘 TRACE ÉCRITE — L'AUTOMATISME CARDIAQUE</h2>
+        <p>Synthèse résumée et structurée • Cœur de grenouille &amp; Cœur de mammifère</p>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">I. Définition de l'automatisme cardiaque</div>
+        <div class="fiche-body">
+          <ul>
+            <li>L'<strong>automatisme cardiaque</strong> est la capacité propre du cœur à produire spontanément des <strong>contractions rythmiques</strong> sans intervention permanente du système nerveux central.</li>
+            <li>Un cœur isolé maintenu dans des conditions physiologiques adaptées (milieu perfusé approprié, température adaptée et oxygénation suffisante) continue de battre spontanément.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">II. Siège chez la grenouille (ligatures de Stannius)</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Anatomie :</strong> cœur à 3 cavités (2 oreillettes, 1 ventricule unique musculeux), un <strong>bulbe artériel</strong> ventral et un <strong>sinus veineux dorsal</strong> recevant les 3 veines caves.</li>
+            <li><strong>1re ligature</strong> (sillon sino-auriculaire, entre sinus veineux dorsal et oreillettes) : le <strong>sinus veineux</strong> continue de battre normalement ; les oreillettes et le ventricule s'arrêtent en diastole.</li>
+            <li><strong>2e ligature</strong> (sillon auriculo-ventriculaire, entre oreillettes et ventricule) : le ventricule peut reprendre un <strong>rythme d'échappement lent et indépendant</strong> (selon les conditions expérimentales).</li>
+            <li><strong>Conclusion :</strong> chez la grenouille, le <strong>sinus veineux</strong> constitue le principal siège de l'automatisme cardiaque.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-pink">
+        <div class="fiche-title">III. Siège chez les mammifères (tissu nodal et nœud sinusal)</div>
+        <div class="fiche-body">
+          <ul>
+            <li>L'automatisme repose sur le <strong>tissu nodal</strong>. Le <strong>nœud sinusal</strong> (paroi supérieure de l'oreillette droite, à l'abouchement de la veine cave supérieure) est le <strong>principal centre pacemaker</strong> (~72 bpm).</li>
+            <li><strong>Trajet électrique :</strong> Nœud sinusal → Voies internodales &amp; faisceau de Bachmann (oreillettes) → <strong>Nœud AV</strong> (délai physiologique) → Faisceau de His → Branches D/G → Réseau de Purkinje → Dépolarisation et contraction des ventricules (de l'apex vers la base).</li>
+            <li><strong>Distinction :</strong> l'<strong>onde électrique</strong> (ECG : P, QRS, T) précède et déclenche toujours la <strong>contraction mécanique</strong>.</li>
+            <li>En cas d'inhibition du nœud sinusal, un centre secondaire (nœud AV) prend le relais à un rythme plus lent (~45 bpm).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">IV. Comparaison et conclusion générale</div>
+        <div class="fiche-body">
+          <ul>
+            <li>Malgré une organisation anatomique différente, le <strong>sinus veineux</strong> (grenouille) et le <strong>nœud sinusal</strong> (mammifère) jouent le même rôle fondamental de <strong>centre rythmogène principal</strong> imposant sa fréquence au reste du cœur.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier la trace écrite</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Imprimer / PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Barre de navigation inférieure -->
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')"><span class="ico">🟢</span><span>Apprendre</span></button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')"><span class="ico">🔵</span><span>Questions</span></button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')"><span class="ico">🟠</span><span>Jeux</span></button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')"><span class="ico">🔴</span><span>Trace écrite</span></button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. ÉTAT GLOBAL & MÉTADONNÉES
+  // =========================================================================
+  const ACTIVITY_META = [
+    { tab: "1. Cœur de grenouille (Ligatures)", title: "ACTIVITÉ 1 : CŒUR DE GRENOUILLE & LIGATURES DE STANNIUS", badge: "🐸 Cœur de grenouille 3D (Ventrale / Dorsale)" },
+    { tab: "2. Cœur de mammifère (Tissu nodal)", title: "ACTIVITÉ 2 : CŒUR DE MAMMIFÈRE & TISSU NODAL", badge: "❤️ Cœur de mammifère 3D (Tissu nodal)" },
+    { tab: "3. Comparaison des modèles", title: "ACTIVITÉ 3 : COMPARAISON GRENOUILLE ↔ MAMMIFÈRE", badge: "⚖️ Comparaison 3D : Grenouille (G) & Mammifère (D)" }
+  ];
+
+  const STRUCTURES_INFO = {
+    sinus: { name: "Sinus veineux (Face dorsale)", desc: "Sac triangulaire à paroi mince bleu-violacé situé sur la face dorsale de l'oreillette droite. Il reçoit les 3 veines caves (2 antérieures + 1 postérieure) et constitue le siège principal de l'automatisme chez la grenouille." },
+    frog_ra: { name: "Oreillette droite (Grenouille)", desc: "Légèrement plus volumineuse que l'oreillette gauche, à paroi fine rouge-bordeaux. Elle reçoit le sang du sinus veineux." },
+    frog_la: { name: "Oreillette gauche (Grenouille)", desc: "Séparée de l'oreillette droite par le sillon inter-auriculaire. Elle se contracte en même temps que l'oreillette droite." },
+    frog_vent: { name: "Ventricule unique musculeux", desc: "Paroi épaisse striée rouge myocarde, apex vers le bas. Peut développer un rythme d'échappement lent (~22 bpm) après la 2e ligature." },
+    conus: { name: "Bulbe artériel (Conus arteriosus)", desc: "Naît de la face ventrale droite du ventricule, monte obliquement devant les oreillettes et bifurque en 2 troncs aortiques (arches carotide, systémique, pulmo-cutanée)." },
+    sa_node: { name: "Nœud sinusal (Keith et Flack)", desc: "Localisé dans la paroi supérieure de l'oreillette droite, à l'abouchement de la veine cave supérieure (VCS). Centre pacemaker normal (~72 bpm)." },
+    av_node: { name: "Nœud auriculo-ventriculaire (Aschoff-Tawara)", desc: "Situé à la base du septum interauriculaire (plancher de l'OD). Introduit un délai physiologique et sert de pacemaker secondaire (~45 bpm)." },
+    his: { name: "Faisceau de His", desc: "Descend dans le septum interventriculaire pour conduire l'excitation des oreillettes vers les ventricules." },
+    branches: { name: "Branches droite et gauche", desc: "Longent le septum interventriculaire jusqu'à la pointe (apex) du cœur." },
+    purkinje: { name: "Réseau de Purkinje", desc: "Ramifications rapides remontant dans les parois externes des deux ventricules pour une contraction synchrone de l'apex vers la base." },
+    coronary: { name: "Vaisseaux coronaires", desc: "Artère interventriculaire antérieure (rouge vif) et grande veine cardiaque (bleue) irriguant le myocarde." },
+    vessels: { name: "Gros vaisseaux (Aorte, Tronc pulm., Veines caves)", desc: "Crosse aortique (3 troncs supra-aortiques), tronc pulmonaire bifurquant devant l'aorte, VCS/VCI dans l'OD et 4 veines pulmonaires dans l'OG." }
+  };
+
+  const state = {
+    currentActivity: 0,
+    activeTab: "learn",
+    viewMode: "both",
+    soundEnabled: true,
+    showLabels: true,
+    autoPlay: false,
+
+    simTime: 0,
+    simRunning: true,
+    simPaused: false,
+    speedIdx: 2,
+    speeds: [0.25, 0.5, 1.0, 1.8],
+
+    // Activité 1 : Grenouille
+    frogMode: "intact",          // "intact" | "lig1" | "lig2"
+    placingLigature: null,       // null | 1 | 2
+    frogTested: { intact: true, lig1: false, lig2: false },
+    camSide: "ventral",          // "ventral" | "dorsal"
+
+    // Activité 2 : Mammifère
+    mammalMode: "normal",        // "normal" | "inhibited"
+    myoOpacity: 0.32,            // 0.15 à 1.0
+
+    selectedStruct: null,
+
+    // Démarche d'investigation
+    learnHypo: {},
+    learnInputs: {},
+    learnHints: {},
+    learnChecked: {},
+
+    // Questions (16)
+    quizIdx: 0,
+    quizAnswers: {},
+    quizOrders: {},
+
+    // Jeux (2)
+    gameIdx: 0,
+    gameScore: 0,
+    gameCompleted: {},
+    game1Lig1Placed: false,
+    game1Lig2Placed: false,
+    game1Effects: { lig1: "", lig2: "" },
+    game2Order: [3, 0, 5, 1, 6, 2, 4],
+
+    cam: {
+      yaw: 0.15, pitch: 0.12, dist: 5.2,
+      targetYaw: 0.15, targetPitch: 0.12, targetDist: 5.2,
+      velYaw: 0, velPitch: 0, dragging: false, px: 0, py: 0
+    }
+  };
+
+  // =========================================================================
+  // 2. AUDIO & UTILITAIRES INTERFACE
+  // =========================================================================
+  let audioCtx = null;
+  function playTone(freq, dur = 0.08, type = "sine", vol = 0.035) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
+  function playClick() { playTone(460, 0.05, "triangle", 0.035); }
+  function playSuccess() { playTone(523.25, 0.10, "triangle", 0.05); setTimeout(() => playTone(659.25, 0.13, "triangle", 0.05), 85); }
+  function playError() { playTone(210, 0.15, "sawtooth", 0.04); }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  function toggleLabels() {
+    playClick();
+    state.showLabels = !state.showLabels;
+    document.getElementById("btn-labels").classList.toggle("active", state.showLabels);
+    if (!state.showLabels) document.getElementById("left-labels-overlay").innerHTML = "";
+  }
+
+  let autoTimer = null;
+  function toggleAutoPlay() {
+    playClick();
+    state.autoPlay = !state.autoPlay;
+    const btn = document.getElementById("btn-auto");
+    btn.textContent = state.autoPlay ? "⏸ Pause" : "▶ Auto";
+    btn.classList.toggle("active", state.autoPlay);
+    clearInterval(autoTimer);
+    if (state.autoPlay) {
+      state.simPaused = false;
+      syncPauseButtons();
+      autoTimer = setInterval(() => {
+        if (!state.autoPlay) return;
+        if (state.currentActivity === 0) {
+          const nextM = state.frogMode === "intact" ? "lig1" : (state.frogMode === "lig1" ? "lig2" : "intact");
+          setFrogMode(nextM);
+        } else if (state.currentActivity === 1) {
+          setMammalMode(state.mammalMode === "normal" ? "inhibited" : "normal");
+        }
+      }, 4800);
+    }
+  }
+
+  function isFullScreenActive() {
+    return Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.documentElement.classList.contains("is-fullscreen"));
+  }
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active);
+    document.body.classList.toggle("is-fullscreen", active);
+    document.getElementById("btn-fullscreen").textContent = active ? "🗗" : "⛶";
+    setTimeout(handleResize, 60);
+  }
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) try { req.call(root).catch(() => {}); } catch (e) {}
+      root.classList.add("is-fullscreen"); document.body.classList.add("is-fullscreen"); syncFullScreenUI();
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && document.fullscreenElement) try { exit.call(document).catch(() => {}); } catch (e) {}
+      root.classList.remove("is-fullscreen"); document.body.classList.remove("is-fullscreen"); syncFullScreenUI();
+    }
+  }
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg; t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2600);
+  }
+
+  function getShuffledOrder(cache, key, len) {
+    if (!cache[key] || cache[key].length !== len) {
+      const arr = Array.from({ length: len }, (_, i) => i);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      cache[key] = arr;
+    }
+    return cache[key];
+  }
+
+  // =========================================================================
+  // 3. TEXTURES PROCÉDURALES CANVAS 2D (FIBRES MYOCARDIQUES + BUMP MAP)
+  // =========================================================================
+  function createMyocardiumTextures(baseHex, fiberHex, darkHex) {
+    const size = 512;
+    const cColor = document.createElement("canvas");
+    cColor.width = size; cColor.height = size;
+    const ctx = cColor.getContext("2d");
+
+    const cBump = document.createElement("canvas");
+    cBump.width = size; cBump.height = size;
+    const bCtx = cBump.getContext("2d");
+
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, size, size);
+    bCtx.fillStyle = "#808080";
+    bCtx.fillRect(0, 0, size, size);
+
+    // Fibres myocardiques striées organiques
+    for (let i = 0; i < 420; i++) {
+      const y = (i / 420) * size;
+      const amp = 6 + (i % 7);
+      ctx.strokeStyle = i % 3 === 0 ? fiberHex : darkHex;
+      ctx.globalAlpha = 0.22 + (i % 5) * 0.04;
+      ctx.lineWidth = 1.4 + (i % 3) * 0.6;
+      ctx.beginPath();
+      for (let x = 0; x <= size; x += 24) {
+        const yy = y + Math.sin((x / size) * Math.PI * 4 + i * 0.3) * amp;
+        if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+      }
+      ctx.stroke();
+
+      bCtx.strokeStyle = i % 2 === 0 ? "#b8b8b8" : "#4a4a4a";
+      bCtx.globalAlpha = 0.35;
+      bCtx.lineWidth = 1.8;
+      bCtx.beginPath();
+      for (let x = 0; x <= size; x += 24) {
+        const yy = y + Math.sin((x / size) * Math.PI * 4 + i * 0.3) * amp;
+        if (x === 0) bCtx.moveTo(x, yy); else bCtx.lineTo(x, yy);
+      }
+      bCtx.stroke();
+    }
+
+    // Micro-capillaires subtils
+    ctx.globalAlpha = 0.25;
+    ctx.strokeStyle = "#4c0519";
+    ctx.lineWidth = 1;
+    for (let k = 0; k < 28; k++) {
+      let cx = (k * 73) % size, cy = (k * 131) % size;
+      ctx.beginPath(); ctx.moveTo(cx, cy);
+      for (let s = 0; s < 6; s++) {
+        cx += Math.sin(k + s) * 26; cy += 18;
+        ctx.lineTo(cx, cy);
+      }
+      ctx.stroke();
+    }
+
+    const map = new THREE.CanvasTexture(cColor);
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    const bumpMap = new THREE.CanvasTexture(cBump);
+    bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+    return { map, bumpMap };
+  }
+
+  // =========================================================================
+  // 4. SCÈNES 3D ANATOMIQUEMENT RIGOUREUSES (THREE.JS)
+  // =========================================================================
+  let scene, camera, renderer, raycaster, pointerNDC;
+  let sceneGroups = [];
+  let pickables = [[], [], []];
+  let texVent, texAtria, texSinus;
+
+  // Références Cœur de Grenouille (Scène 0)
+  let frogSinusGrp, frogAtriaGrp, frogVentMesh, frogLig1Grp, frogLig2Grp, frogTarget1, frogTarget2;
+
+  // Références Cœur de Mammifère (Scène 1)
+  let mamMyoMats = [], mamAtriaGrp, mamVentGrp, mamSaNode, mamAvNode;
+  let mamCurves = {}, mamImpulses = [];
+
+  // Références Scène 2 (Comparaison)
+  let cmpFrogSinus, cmpFrogVent, cmpMamSa, cmpMamVent;
+
+  function addPick(scIdx, mesh, key) {
+    mesh.userData.pickKey = key;
+    pickables[scIdx].push(mesh);
+  }
+
+  function makeTube(pts, radius, mat, tubularSegs = 28) {
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, tubularSegs, radius, 14, false), mat);
+    return { mesh, curve };
+  }
+
+  function build3DWorld() {
+    const host = document.getElementById("left-canvas-host");
+    const w = host.clientWidth || 380, h = host.clientHeight || 380;
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(37, w / h, 0.1, 100);
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(w, h);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.32;
+    host.appendChild(renderer.domElement);
+    raycaster = new THREE.Raycaster();
+    pointerNDC = new THREE.Vector2();
+
+    // Éclairage studio 3 points haute luminosité + lumière de contour (Rim Light) pour vidéoprojection
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 1.35));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.1);
+    keyLight.position.set(4.5, 6.5, 6);
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xe0f2fe, 1.15);
+    fillLight.position.set(-5.5, 1.5, 4);
+    scene.add(fillLight);
+    const rimLight = new THREE.DirectionalLight(0x7dd3fc, 1.45);
+    rimLight.position.set(0, 3, -6.5);
+    scene.add(rimLight);
+
+    // Génération des textures procédurales Canvas 2D haute visibilité
+    texVent = createMyocardiumTextures("#ef4444", "#fca5a5", "#b91c1c");
+    texAtria = createMyocardiumTextures("#e11d48", "#fda4af", "#9f1239");
+    texSinus = createMyocardiumTextures("#4f46e5", "#a5b4fc", "#3730a3");
+
+    for (let i = 0; i < 3; i++) {
+      const g = new THREE.Group();
+      g.visible = (i === 0);
+      sceneGroups.push(g);
+      scene.add(g);
+    }
+
+    buildFrogHeart(sceneGroups[0], 0, false);
+    buildMammalHeart(sceneGroups[1], 1, false);
+    buildComparisonScene(sceneGroups[2]);
+
+    host.addEventListener("pointerup", e => {
+      const rect = host.getBoundingClientRect();
+      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObjects(pickables[state.currentActivity], false);
+      if (hits.length > 0 && hits[0].object.userData.pickKey) {
+        const key = hits[0].object.userData.pickKey;
+        if (key === "target_lig1" && state.placingLigature === 1) applyLigature(1);
+        else if (key === "target_lig2" && state.placingLigature === 2) applyLigature(2);
+        else if (STRUCTURES_INFO[key]) selectStructure(key);
+      }
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // A. CŒUR DE GRENOUILLE HAUTEMENT RÉALISTE (UNIFIÉ, ZÉRO PARTIE FLOTTANTE)
+  // -------------------------------------------------------------------------
+  function buildFrogHeart(parent, scIdx, isMini) {
+    const grp = new THREE.Group();
+    if (isMini) { grp.scale.setScalar(0.66); grp.position.set(-1.45, 0, 0); }
+
+    const ventMat = new THREE.MeshPhysicalMaterial({
+      map: texVent.map, bumpMap: texVent.bumpMap, bumpScale: 0.045,
+      emissive: 0x991b1b, emissiveIntensity: 0.16,
+      roughness: 0.25, metalness: 0.03, clearcoat: 0.72, clearcoatRoughness: 0.20
+    });
+    const atriaMat = new THREE.MeshPhysicalMaterial({
+      map: texAtria.map, bumpMap: texAtria.bumpMap, bumpScale: 0.025,
+      emissive: 0x881337, emissiveIntensity: 0.16,
+      roughness: 0.24, clearcoat: 0.68, transparent: true, opacity: 0.96
+    });
+    const sinusMat = new THREE.MeshPhysicalMaterial({
+      map: texSinus.map, bumpMap: texSinus.bumpMap, bumpScale: 0.02,
+      emissive: 0xf59e0b, emissiveIntensity: 0.34,
+      roughness: 0.25, clearcoat: 0.65, transparent: true, opacity: 0.97
+    });
+    const veinMat = new THREE.MeshPhysicalMaterial({ color: 0x3b82f6, emissive: 0x1d4ed8, emissiveIntensity: 0.22, roughness: 0.26, clearcoat: 0.65 });
+    const artMat = new THREE.MeshPhysicalMaterial({ color: 0xff2a55, emissive: 0xbe123c, emissiveIntensity: 0.20, roughness: 0.24, clearcoat: 0.72 });
+
+    // 1. Ventricule unique sculpté (base solide remontant jusqu'à y=0.14 pour s'encastrer dans les oreillettes)
+    const vPts = [
+      new THREE.Vector2(0.01, -1.42),
+      new THREE.Vector2(0.24, -1.24),
+      new THREE.Vector2(0.52, -0.80),
+      new THREE.Vector2(0.66, -0.28),
+      new THREE.Vector2(0.60, 0.04),
+      new THREE.Vector2(0.42, 0.14),
+      new THREE.Vector2(0.01, 0.16)
+    ];
+    const vGeo = new THREE.LatheGeometry(vPts, 32);
+    const pos = vGeo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      pos.setZ(i, z * 0.84);
+      pos.setX(i, x + Math.sin(y * 2.5) * 0.025);
+    }
+    vGeo.computeVertexNormals();
+    const vent = new THREE.Mesh(vGeo, ventMat);
+    if (!isMini) addPick(scIdx, vent, "frog_vent");
+    grp.add(vent);
+
+    // Bourrelet tissulaire continu au niveau du sillon auriculo-ventriculaire (zéro vide entre oreillettes et ventricule)
+    const avCollar = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.14, 14, 28), atriaMat);
+    avCollar.rotation.x = Math.PI / 2;
+    avCollar.scale.set(1.12, 0.82, 0.9);
+    avCollar.position.set(0, 0.06, 0);
+    grp.add(avCollar);
+
+    // 2. Deux oreillettes soudées l'une contre l'autre et encastrées dans la base du ventricule
+    const atriaGrp = new THREE.Group();
+    const ra = new THREE.Mesh(new THREE.SphereGeometry(0.45, 28, 22), atriaMat);
+    ra.scale.set(1.06, 0.95, 0.88);
+    ra.position.set(-0.29, 0.30, 0.0);
+    const la = new THREE.Mesh(new THREE.SphereGeometry(0.41, 28, 22), atriaMat);
+    la.scale.set(1.00, 0.92, 0.86);
+    la.position.set(0.28, 0.31, 0.0);
+    if (!isMini) { addPick(scIdx, ra, "frog_ra"); addPick(scIdx, la, "frog_la"); }
+    atriaGrp.add(ra, la);
+    grp.add(atriaGrp);
+
+    // 3. SINUS VEINEUX DORSAL directement collé et encastré contre la paroi dorsale de l'OD (zéro décollement)
+    const sinusGrp = new THREE.Group();
+    const sPts = [
+      new THREE.Vector2(0.01, -0.40),
+      new THREE.Vector2(0.26, -0.12),
+      new THREE.Vector2(0.42, 0.24),
+      new THREE.Vector2(0.30, 0.40),
+      new THREE.Vector2(0.01, 0.44)
+    ];
+    const sinusSac = new THREE.Mesh(new THREE.LatheGeometry(sPts, 24), sinusMat);
+    sinusSac.scale.set(1.12, 0.92, 0.62);
+    sinusSac.position.set(-0.22, 0.34, -0.36);
+    if (!isMini) addPick(scIdx, sinusSac, "sinus");
+    sinusGrp.add(sinusSac);
+
+    // 3 Veines caves pénétrant profondément dans les angles du sinus veineux
+    const vcAntR = makeTube([new THREE.Vector3(-0.32, 0.48, -0.38), new THREE.Vector3(-0.74, 0.96, -0.52), new THREE.Vector3(-1.02, 1.32, -0.58)], 0.10, veinMat);
+    const vcAntL = makeTube([new THREE.Vector3(-0.10, 0.48, -0.38), new THREE.Vector3(0.42, 0.96, -0.52), new THREE.Vector3(0.72, 1.32, -0.58)], 0.10, veinMat);
+    const vcPost = makeTube([new THREE.Vector3(-0.22, 0.16, -0.38), new THREE.Vector3(-0.22, -0.52, -0.56), new THREE.Vector3(-0.22, -1.26, -0.66)], 0.12, veinMat);
+    if (!isMini) { addPick(scIdx, vcAntR.mesh, "sinus"); addPick(scIdx, vcAntL.mesh, "sinus"); addPick(scIdx, vcPost.mesh, "sinus"); }
+    sinusGrp.add(vcAntR.mesh, vcAntL.mesh, vcPost.mesh);
+    grp.add(sinusGrp);
+
+    // 4. Bulbe artériel (Conus arteriosus) naissant à l'intérieur du ventricule et plaqué contre la face ventrale des oreillettes
+    const conus = makeTube([
+      new THREE.Vector3(-0.18, -0.26, 0.22),
+      new THREE.Vector3(-0.08, 0.12, 0.44),
+      new THREE.Vector3(0.0, 0.66, 0.34)
+    ], 0.155, artMat);
+    if (!isMini) addPick(scIdx, conus.mesh, "conus");
+    grp.add(conus.mesh);
+
+    // Bifurcation continue en 2 troncs aortiques (3 arches chacun sans discontinuité)
+    [-1, 1].forEach(side => {
+      const trunk = makeTube([
+        new THREE.Vector3(0.0, 0.66, 0.34),
+        new THREE.Vector3(side * 0.34, 0.92, 0.26)
+      ], 0.11, artMat);
+      const arch1 = makeTube([new THREE.Vector3(side * 0.34, 0.92, 0.26), new THREE.Vector3(side * 0.60, 1.28, 0.18)], 0.055, artMat);
+      const arch2 = makeTube([new THREE.Vector3(side * 0.34, 0.92, 0.26), new THREE.Vector3(side * 0.82, 1.08, 0.08)], 0.055, artMat);
+      const arch3 = makeTube([new THREE.Vector3(side * 0.34, 0.92, 0.26), new THREE.Vector3(side * 0.80, 0.82, -0.06)], 0.05, artMat);
+      if (!isMini) addPick(scIdx, trunk.mesh, "conus");
+      grp.add(trunk.mesh, arch1.mesh, arch2.mesh, arch3.mesh);
+    });
+
+    if (!isMini) {
+      // Texture procédurale de corde torsadée / tressée (fibres naturelles de chanvre/lin chirurgical)
+      const cRope = document.createElement("canvas");
+      cRope.width = 256; cRope.height = 256;
+      const rCtx = cRope.getContext("2d");
+      const bRope = document.createElement("canvas");
+      bRope.width = 256; bRope.height = 256;
+      const rbCtx = bRope.getContext("2d");
+
+      rCtx.fillStyle = "#fde047";
+      rCtx.fillRect(0, 0, 256, 256);
+      rbCtx.fillStyle = "#808080";
+      rbCtx.fillRect(0, 0, 256, 256);
+
+      // Motifs obliques de torons torsadés et micro-fibres de corde haute visibilité
+      for (let i = -256; i < 512; i += 16) {
+        rCtx.strokeStyle = "#b45309";
+        rCtx.lineWidth = 4;
+        rCtx.beginPath(); rCtx.moveTo(i, 0); rCtx.lineTo(i + 256, 256); rCtx.stroke();
+
+        rCtx.strokeStyle = "#fef9c3";
+        rCtx.lineWidth = 2.8;
+        rCtx.beginPath(); rCtx.moveTo(i + 6, 0); rCtx.lineTo(i + 262, 256); rCtx.stroke();
+
+        rbCtx.strokeStyle = "#ffffff";
+        rbCtx.lineWidth = 6;
+        rbCtx.beginPath(); rbCtx.moveTo(i + 5, 0); rbCtx.lineTo(i + 261, 256); rbCtx.stroke();
+
+        rbCtx.strokeStyle = "#222222";
+        rbCtx.lineWidth = 3.5;
+        rbCtx.beginPath(); rbCtx.moveTo(i, 0); rbCtx.lineTo(i + 256, 256); rbCtx.stroke();
+      }
+      for (let f = 0; f < 180; f++) {
+        const fx = (f * 37) % 256, fy = (f * 61) % 256;
+        rCtx.strokeStyle = f % 2 === 0 ? "rgba(101, 67, 33, 0.32)" : "rgba(255, 248, 220, 0.32)";
+        rCtx.lineWidth = 1;
+        rCtx.beginPath(); rCtx.moveTo(fx, fy); rCtx.lineTo(fx + 14, fy + 14); rCtx.stroke();
+      }
+
+      const ropeMap = new THREE.CanvasTexture(cRope);
+      ropeMap.wrapS = ropeMap.wrapT = THREE.RepeatWrapping;
+      ropeMap.repeat.set(14, 2);
+      const ropeBump = new THREE.CanvasTexture(bRope);
+      ropeBump.wrapS = ropeBump.wrapT = THREE.RepeatWrapping;
+      ropeBump.repeat.set(14, 2);
+
+      const ropeMat = new THREE.MeshStandardMaterial({
+        map: ropeMap,
+        bumpMap: ropeBump,
+        bumpScale: 0.035,
+        color: 0xfef08a,
+        emissive: 0xfacc15,
+        emissiveIntensity: 0.38,
+        roughness: 0.62,
+        metalness: 0.04
+      });
+
+      // Utilitaire de construction d'une corde torsadée 3D à 2 torons hélicoïdaux + nœud chirurgical double + 2 brins pendants
+      function buildTwistedRopeLigature(loopPoints, knotPos, tailDirA, tailDirB, strandRadius) {
+        const ligGrp = new THREE.Group();
+        const closedCurve = new THREE.CatmullRomCurve3(loopPoints, true);
+        const segs = 140;
+
+        // Deux torons hélicoïdaux entrelacés autour de la boucle principale
+        [0, Math.PI].forEach(phaseOffset => {
+          const strandPts = [];
+          for (let s = 0; s <= segs; s++) {
+            const u = s / segs;
+            const pt = closedCurve.getPointAt(u);
+            const tan = closedCurve.getTangentAt(u).normalize();
+            const ref = Math.abs(tan.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+            const norm = new THREE.Vector3().crossVectors(tan, ref).normalize();
+            const binorm = new THREE.Vector3().crossVectors(tan, norm).normalize();
+            const twist = u * Math.PI * 36 + phaseOffset;
+            const offset = norm.multiplyScalar(Math.cos(twist) * strandRadius * 0.72)
+              .add(binorm.multiplyScalar(Math.sin(twist) * strandRadius * 0.72));
+            strandPts.push(pt.clone().add(offset));
+          }
+          const strandCurve = new THREE.CatmullRomCurve3(strandPts, true);
+          const strandMesh = new THREE.Mesh(
+            new THREE.TubeGeometry(strandCurve, 140, strandRadius, 8, true),
+            ropeMat
+          );
+          ligGrp.add(strandMesh);
+        });
+
+        // Nœud chirurgical double torsadé (2 boucles croisées serrées)
+        const knot1 = new THREE.Mesh(new THREE.TorusGeometry(strandRadius * 2.1, strandRadius * 1.05, 10, 20), ropeMat);
+        knot1.position.copy(knotPos);
+        knot1.rotation.set(0.45, 0.3, 0.2);
+
+        const knot2 = new THREE.Mesh(new THREE.TorusGeometry(strandRadius * 1.9, strandRadius * 1.0, 10, 20), ropeMat);
+        knot2.position.copy(knotPos).add(new THREE.Vector3(0, 0.015, 0));
+        knot2.rotation.set(-0.55, 0.8, -0.35);
+        ligGrp.add(knot1, knot2);
+
+        // Deux extrémités souples de corde pendant légèrement depuis le nœud
+        [tailDirA, tailDirB].forEach((dir, idx) => {
+          const p0 = knotPos.clone();
+          const p1 = p0.clone().add(dir.clone().multiplyScalar(0.14)).add(new THREE.Vector3(0, -0.05, 0));
+          const p2 = p1.clone().add(dir.clone().multiplyScalar(0.12)).add(new THREE.Vector3(idx === 0 ? -0.03 : 0.03, -0.14, 0.02));
+          const p3 = p2.clone().add(new THREE.Vector3(idx === 0 ? 0.02 : -0.02, -0.15, 0.01));
+          const tailCurve = new THREE.CatmullRomCurve3([p0, p1, p2, p3]);
+          const tailMesh = new THREE.Mesh(
+            new THREE.TubeGeometry(tailCurve, 22, strandRadius * 1.15, 8, false),
+            ropeMat
+          );
+          // Effilochage terminal discret (petit bout de corde)
+          const tip = new THREE.Mesh(new THREE.SphereGeometry(strandRadius * 1.25, 8, 8), ropeMat);
+          tip.scale.set(1, 1.3, 1);
+          tip.position.copy(p3);
+          ligGrp.add(tailMesh, tip);
+        });
+
+        return ligGrp;
+      }
+
+      // 1re ligature : corde torsadée serrée autour du sillon sino-auriculaire (dorsal, entre sinus et OD)
+      const l1Pts = [];
+      const l1Steps = 32;
+      for (let i = 0; i < l1Steps; i++) {
+        const a = (i / l1Steps) * Math.PI * 2;
+        l1Pts.push(new THREE.Vector3(
+          -0.24 + Math.cos(a) * 0.30,
+          0.34 + Math.sin(a) * 0.30,
+          -0.22 + Math.sin(a * 2) * 0.015
+        ));
+      }
+      frogLig1Grp = buildTwistedRopeLigature(
+        l1Pts,
+        new THREE.Vector3(-0.54, 0.34, -0.22),
+        new THREE.Vector3(-0.75, -0.25, -0.35),
+        new THREE.Vector3(-0.55, -0.55, -0.45),
+        0.019
+      );
+      frogLig1Grp.visible = false;
+      grp.add(frogLig1Grp);
+
+      // 2e ligature : corde torsadée serrée autour du sillon auriculo-ventriculaire
+      const l2Pts = [];
+      const l2Steps = 36;
+      for (let i = 0; i < l2Steps; i++) {
+        const a = (i / l2Steps) * Math.PI * 2;
+        l2Pts.push(new THREE.Vector3(
+          Math.cos(a) * 0.59,
+          0.04 + Math.sin(a) * 0.012,
+          Math.sin(a) * 0.49
+        ));
+      }
+      frogLig2Grp = buildTwistedRopeLigature(
+        l2Pts,
+        new THREE.Vector3(0.59, 0.04, 0.04),
+        new THREE.Vector3(0.75, -0.35, 0.35),
+        new THREE.Vector3(0.65, -0.55, -0.25),
+        0.021
+      );
+      frogLig2Grp.visible = false;
+      grp.add(frogLig2Grp);
+
+      // Zones cibles lumineuses cliquables
+      const tMat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.42, wireframe: true });
+      frogTarget1 = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 12), tMat);
+      frogTarget1.position.set(-0.24, 0.34, -0.22);
+      frogTarget1.visible = false;
+      addPick(scIdx, frogTarget1, "target_lig1");
+      grp.add(frogTarget1);
+
+      frogTarget2 = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.64, 0.22, 20), tMat);
+      frogTarget2.position.set(0, 0.04, 0);
+      frogTarget2.visible = false;
+      addPick(scIdx, frogTarget2, "target_lig2");
+      grp.add(frogTarget2);
+
+      frogSinusGrp = sinusGrp;
+      frogAtriaGrp = atriaGrp;
+      frogVentMesh = vent;
+    } else {
+      cmpFrogSinus = sinusGrp;
+      cmpFrogVent = vent;
+    }
+
+    parent.add(grp);
+  }
+
+  // -------------------------------------------------------------------------
+  // B. CŒUR DE MAMMIFÈRE UNIFIÉ (ZÉRO PARTIE FLOTTANTE) + TISSU NODAL CONTINU
+  // -------------------------------------------------------------------------
+  function buildMammalHeart(parent, scIdx, isMini) {
+    const grp = new THREE.Group();
+    if (isMini) { grp.scale.setScalar(0.66); grp.position.set(1.45, 0, 0); }
+
+    const myoVentMat = new THREE.MeshPhysicalMaterial({
+      map: texVent.map, bumpMap: texVent.bumpMap, bumpScale: 0.04,
+      emissive: 0x991b1b, emissiveIntensity: 0.14,
+      roughness: 0.25, clearcoat: 0.72, clearcoatRoughness: 0.2,
+      transparent: true, opacity: isMini ? 0.42 : state.myoOpacity, depthWrite: false
+    });
+    const myoAtriaMat = new THREE.MeshPhysicalMaterial({
+      map: texAtria.map, bumpMap: texAtria.bumpMap, bumpScale: 0.025,
+      emissive: 0x881337, emissiveIntensity: 0.14,
+      roughness: 0.26, clearcoat: 0.65,
+      transparent: true, opacity: isMini ? 0.42 : state.myoOpacity, depthWrite: false
+    });
+    if (!isMini) mamMyoMats = [myoVentMat, myoAtriaMat];
+
+    const blueVeinMat = new THREE.MeshPhysicalMaterial({ color: 0x3b82f6, emissive: 0x1d4ed8, emissiveIntensity: 0.22, roughness: 0.26, clearcoat: 0.65 });
+    const redArtMat = new THREE.MeshPhysicalMaterial({ color: 0xff2a55, emissive: 0xbe123c, emissiveIntensity: 0.20, roughness: 0.24, clearcoat: 0.75 });
+    const pulmArtMat = new THREE.MeshPhysicalMaterial({ color: 0x0ea5e9, emissive: 0x0369a1, emissiveIntensity: 0.24, roughness: 0.26, clearcoat: 0.68 });
+
+    // 1. Masse ventriculaire unique asymétrique (apex incliné vers le bas, la gauche +x et l'avant +z)
+    const ventGrp = new THREE.Group();
+    const lvPts = [
+      new THREE.Vector2(0.01, -1.48),
+      new THREE.Vector2(0.32, -1.24),
+      new THREE.Vector2(0.68, -0.72),
+      new THREE.Vector2(0.86, -0.16),
+      new THREE.Vector2(0.78, 0.18),
+      new THREE.Vector2(0.56, 0.26),
+      new THREE.Vector2(0.01, 0.28)
+    ];
+    const ventGeo = new THREE.LatheGeometry(lvPts, 34);
+    const vPos = ventGeo.attributes.position;
+    for (let i = 0; i < vPos.count; i++) {
+      const x = vPos.getX(i), y = vPos.getY(i), z = vPos.getZ(i);
+      const tilt = Math.max(0, -y) * 0.24;
+      vPos.setX(i, x * 1.06 + tilt);
+      vPos.setZ(i, z * 0.82 + tilt * 0.35);
+    }
+    ventGeo.computeVertexNormals();
+    const ventMesh = new THREE.Mesh(ventGeo, myoVentMat);
+    ventGrp.add(ventMesh);
+
+    // Vaisseaux coronaires plaqués directement à la surface du myocarde dans les sillons (zéro flottement)
+    const lad = makeTube([
+      new THREE.Vector3(0.02, 0.22, 0.54),
+      new THREE.Vector3(0.12, -0.24, 0.70),
+      new THREE.Vector3(0.24, -0.78, 0.60),
+      new THREE.Vector3(0.32, -1.22, 0.36)
+    ], 0.032, redArtMat);
+    const lcx = makeTube([
+      new THREE.Vector3(0.02, 0.22, 0.54),
+      new THREE.Vector3(0.46, 0.14, 0.52),
+      new THREE.Vector3(0.76, 0.04, 0.18),
+      new THREE.Vector3(0.68, -0.04, -0.32)
+    ], 0.026, redArtMat);
+    const gcv = makeTube([
+      new THREE.Vector3(0.09, 0.20, 0.54),
+      new THREE.Vector3(0.19, -0.26, 0.69),
+      new THREE.Vector3(0.30, -0.76, 0.58)
+    ], 0.028, blueVeinMat);
+    if (!isMini) { addPick(scIdx, lad.mesh, "coronary"); addPick(scIdx, lcx.mesh, "coronary"); addPick(scIdx, gcv.mesh, "coronary"); }
+    ventGrp.add(lad.mesh, lcx.mesh, gcv.mesh);
+    grp.add(ventGrp);
+
+    // 2. Oreillettes droite et gauche + auricules solidement encastrées dans la base ventriculaire (zéro jour)
+    const atriaGrp = new THREE.Group();
+    const ra = new THREE.Mesh(new THREE.SphereGeometry(0.52, 26, 20), myoAtriaMat);
+    ra.scale.set(0.98, 0.94, 0.88); ra.position.set(-0.44, 0.44, 0.0);
+    const la = new THREE.Mesh(new THREE.SphereGeometry(0.48, 26, 20), myoAtriaMat);
+    la.scale.set(1.04, 0.90, 0.84); la.position.set(0.36, 0.46, -0.10);
+    const aurR = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 14), myoAtriaMat);
+    aurR.scale.set(1.2, 0.7, 0.8); aurR.position.set(-0.34, 0.56, 0.34);
+    const aurL = new THREE.Mesh(new THREE.SphereGeometry(0.20, 16, 14), myoAtriaMat);
+    aurL.scale.set(1.2, 0.7, 0.8); aurL.position.set(0.44, 0.52, 0.24);
+    atriaGrp.add(ra, la, aurR, aurL);
+    grp.add(atriaGrp);
+
+    // 3. Gros vaisseaux démarrant profondément à l'intérieur des cavités correspondantes
+    const svc = makeTube([new THREE.Vector3(-0.48, 0.56, -0.02), new THREE.Vector3(-0.56, 1.48, -0.06)], 0.16, blueVeinMat);
+    const ivc = makeTube([new THREE.Vector3(-0.44, 0.26, -0.16), new THREE.Vector3(-0.48, -0.72, -0.34)], 0.17, blueVeinMat);
+    const pv1 = makeTube([new THREE.Vector3(0.42, 0.54, -0.14), new THREE.Vector3(1.12, 0.74, -0.26)], 0.075, redArtMat);
+    const pv2 = makeTube([new THREE.Vector3(0.42, 0.40, -0.16), new THREE.Vector3(1.12, 0.38, -0.26)], 0.075, redArtMat);
+    const aorta = makeTube([
+      new THREE.Vector3(0.04, 0.02, 0.04),
+      new THREE.Vector3(-0.04, 0.86, 0.06),
+      new THREE.Vector3(0.18, 1.32, -0.08),
+      new THREE.Vector3(0.44, 1.12, -0.34),
+      new THREE.Vector3(0.40, 0.20, -0.48)
+    ], 0.175, redArtMat);
+    const tbc = makeTube([new THREE.Vector3(0.0, 1.24, 0.0), new THREE.Vector3(-0.16, 1.68, -0.02)], 0.065, redArtMat);
+    const lcc = makeTube([new THREE.Vector3(0.16, 1.32, -0.08), new THREE.Vector3(0.16, 1.72, -0.10)], 0.056, redArtMat);
+    const lsa = makeTube([new THREE.Vector3(0.32, 1.26, -0.20), new THREE.Vector3(0.42, 1.66, -0.24)], 0.056, redArtMat);
+    const pulmTrunk = makeTube([
+      new THREE.Vector3(-0.14, -0.08, 0.24),
+      new THREE.Vector3(-0.02, 0.62, 0.36),
+      new THREE.Vector3(0.14, 0.88, 0.16)
+    ], 0.145, pulmArtMat);
+    const pulmL = makeTube([new THREE.Vector3(0.14, 0.88, 0.16), new THREE.Vector3(0.84, 0.90, 0.04)], 0.105, pulmArtMat);
+    const pulmR = makeTube([new THREE.Vector3(0.14, 0.88, 0.16), new THREE.Vector3(-0.66, 0.86, -0.20)], 0.105, pulmArtMat);
+
+    if (!isMini) { addPick(scIdx, aorta.mesh, "vessels"); addPick(scIdx, pulmTrunk.mesh, "vessels"); addPick(scIdx, svc.mesh, "vessels"); }
+    grp.add(svc.mesh, ivc.mesh, pv1.mesh, pv2.mesh, aorta.mesh, tbc.mesh, lcc.mesh, lsa.mesh, pulmTrunk.mesh, pulmL.mesh, pulmR.mesh);
+
+    // 4. TISSU NODAL INTERNE CONTINU (entièrement logé à l'intérieur du cœur — haute visibilité vidéoprojection)
+    const saMat = new THREE.MeshPhysicalMaterial({ color: 0xfbbf24, emissive: 0xfbbf24, emissiveIntensity: 1.4 });
+    const avMat = new THREE.MeshPhysicalMaterial({ color: 0xc084fc, emissive: 0xc084fc, emissiveIntensity: 1.1 });
+    const condMat = new THREE.MeshPhysicalMaterial({ color: 0x7dd3fc, emissive: 0x38bdf8, emissiveIntensity: 1.05 });
+
+    const saNode = new THREE.Mesh(new THREE.SphereGeometry(0.14, 18, 16), saMat);
+    saNode.position.set(-0.54, 0.74, 0.04);
+    if (!isMini) addPick(scIdx, saNode, "sa_node");
+    grp.add(saNode);
+
+    const avNode = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 14), avMat);
+    avNode.position.set(-0.14, 0.20, 0.04);
+    if (!isMini) addPick(scIdx, avNode, "av_node");
+    grp.add(avNode);
+
+    const inter1 = makeTube([new THREE.Vector3(-0.54, 0.74, 0.04), new THREE.Vector3(-0.38, 0.46, 0.18), new THREE.Vector3(-0.14, 0.20, 0.04)], 0.032, condMat);
+    const inter2 = makeTube([new THREE.Vector3(-0.54, 0.74, 0.04), new THREE.Vector3(-0.62, 0.38, 0.0), new THREE.Vector3(-0.14, 0.20, 0.04)], 0.030, condMat);
+    const bachmann = makeTube([new THREE.Vector3(-0.54, 0.74, 0.04), new THREE.Vector3(-0.04, 0.68, 0.02), new THREE.Vector3(0.42, 0.56, -0.06)], 0.032, condMat);
+    grp.add(inter1.mesh, inter2.mesh, bachmann.mesh);
+
+    const his = makeTube([new THREE.Vector3(-0.14, 0.20, 0.04), new THREE.Vector3(-0.02, -0.06, 0.06), new THREE.Vector3(0.04, -0.28, 0.08)], 0.042, condMat);
+    if (!isMini) addPick(scIdx, his.mesh, "his");
+    grp.add(his.mesh);
+
+    const brR = makeTube([new THREE.Vector3(0.04, -0.28, 0.08), new THREE.Vector3(-0.12, -0.78, 0.14), new THREE.Vector3(-0.02, -1.16, 0.16)], 0.035, condMat);
+    const brL = makeTube([new THREE.Vector3(0.04, -0.28, 0.08), new THREE.Vector3(0.22, -0.82, 0.14), new THREE.Vector3(0.32, -1.22, 0.14)], 0.035, condMat);
+    if (!isMini) { addPick(scIdx, brR.mesh, "branches"); addPick(scIdx, brL.mesh, "branches"); }
+    grp.add(brR.mesh, brL.mesh);
+
+    const purkR = makeTube([new THREE.Vector3(-0.02, -1.16, 0.16), new THREE.Vector3(-0.46, -0.86, 0.18), new THREE.Vector3(-0.58, -0.26, 0.18)], 0.032, condMat);
+    const purkL = makeTube([new THREE.Vector3(0.32, -1.22, 0.14), new THREE.Vector3(0.70, -0.80, 0.14), new THREE.Vector3(0.76, -0.18, 0.10)], 0.032, condMat);
+    if (!isMini) { addPick(scIdx, purkR.mesh, "purkinje"); addPick(scIdx, purkL.mesh, "purkinje"); }
+    grp.add(purkR.mesh, purkL.mesh);
+
+    if (!isMini) {
+      mamCurves = {
+        inter1: inter1.curve, bachmann: bachmann.curve, his: his.curve,
+        brR: brR.curve, brL: brL.curve, purkR: purkR.curve, purkL: purkL.curve
+      };
+      for (let i = 0; i < 4; i++) {
+        const imp = new THREE.Mesh(new THREE.SphereGeometry(0.105, 14, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        imp.visible = false;
+        grp.add(imp);
+        mamImpulses.push(imp);
+      }
+      mamAtriaGrp = atriaGrp;
+      mamVentGrp = ventGrp;
+      mamSaNode = saNode;
+      mamAvNode = avNode;
+    } else {
+      cmpMamSa = saNode;
+      cmpMamVent = ventGrp;
+    }
+
+    parent.add(grp);
+  }
+
+  function buildComparisonScene(parent) {
+    buildFrogHeart(parent, 2, true);
+    buildMammalHeart(parent, 2, true);
+  }
+
+  // =========================================================================
+  // 5. ANIMATION 3D SYNCHRONISÉE (ONDE ÉLECTRIQUE ≠ CONTRACTION MÉCANIQUE)
+  // =========================================================================
+  function pulseWave(phase, start, width) {
+    const d = phase - start;
+    if (d < 0 || d > width) return 0;
+    return Math.sin((d / width) * Math.PI);
+  }
+
+  function evalECG(phase, inhibited) {
+    // Onde P (oreillettes) absente si nœud sinusal inhibé, complexe QRS (ventricules), onde T (repolarisation)
+    const pWave = inhibited ? 0 : 0.24 * Math.exp(-Math.pow((phase - 0.09) / 0.035, 2));
+    const qrsCenter = inhibited ? 0.28 : 0.44;
+    const qWave = -0.14 * Math.exp(-Math.pow((phase - (qrsCenter - 0.025)) / 0.012, 2));
+    const rWave = 0.92 * Math.exp(-Math.pow((phase - qrsCenter) / 0.016, 2));
+    const sWave = -0.22 * Math.exp(-Math.pow((phase - (qrsCenter + 0.025)) / 0.013, 2));
+    const tWave = 0.30 * Math.exp(-Math.pow((phase - (qrsCenter + 0.22)) / 0.055, 2));
+    return 0.28 + pWave + qWave + rWave + sWave + tWave;
+  }
+
+  function update3DAnimations(t) {
+    // --- SCÈNE 0 : CŒUR DE GRENOUILLE ---
+    if (state.currentActivity === 0) {
+      const pSinus = (t * 1.0) % 1.0; // ~60 bpm
+      const sBeat = pulseWave(pSinus, 0.05, 0.22);
+      frogSinusGrp.scale.setScalar(1 + sBeat * 0.06);
+
+      let aBeat = 0, vBeat = 0;
+      if (state.frogMode === "intact") {
+        aBeat = pulseWave(pSinus, 0.25, 0.22);
+        vBeat = pulseWave(pSinus, 0.49, 0.28);
+      } else if (state.frogMode === "lig1") {
+        aBeat = 0; vBeat = 0;
+      } else if (state.frogMode === "lig2") {
+        aBeat = 0;
+        const pEsc = (t * 0.37) % 1.0; // ~22 bpm rythme d'échappement
+        vBeat = pulseWave(pEsc, 0.15, 0.24);
+      }
+
+      // Déformations modérées pour garantir qu'aucune cavité ne se décolle pendant les battements
+      frogAtriaGrp.scale.setScalar(1 - aBeat * 0.075);
+      frogVentMesh.scale.set(1 - vBeat * 0.085, 1 - vBeat * 0.05, 1 - vBeat * 0.085);
+
+      frogLig1Grp.visible = (state.frogMode === "lig1" || state.frogMode === "lig2");
+      frogLig2Grp.visible = (state.frogMode === "lig2");
+      frogTarget1.visible = (state.placingLigature === 1);
+      frogTarget2.visible = (state.placingLigature === 2);
+      if (frogTarget1.visible) frogTarget1.rotation.y = t * 2.5;
+      if (frogTarget2.visible) frogTarget2.rotation.y = t * 2.5;
+    }
+
+    // --- SCÈNE 1 : CŒUR DE MAMMIFÈRE ---
+    if (state.currentActivity === 1) {
+      const inh = (state.mammalMode === "inhibited");
+      const hz = inh ? 0.75 : 1.20; // ~45 bpm vs ~72 bpm
+      const p = (t * hz) % 1.0;
+
+      if (inh) {
+        mamSaNode.material.color.setHex(0x94a3b8);
+        mamSaNode.material.emissiveIntensity = 0.08;
+      } else {
+        mamSaNode.material.color.setHex(0xfbbf24);
+        mamSaNode.material.emissiveIntensity = 0.75 + pulseWave(p, 0.0, 0.14) * 1.4;
+      }
+
+      const avGlow = inh ? pulseWave(p, 0.0, 0.20) : pulseWave(p, 0.20, 0.18);
+      mamAvNode.material.emissiveIntensity = 0.55 + avGlow * 1.3;
+
+      mamImpulses.forEach(imp => { imp.visible = false; });
+
+      // Suivi exact des courbes CatmullRomCurve3 du tissu nodal
+      if (!inh && p < 0.20) {
+        const u = p / 0.20;
+        mamImpulses[0].visible = true; mamImpulses[0].position.copy(mamCurves.inter1.getPoint(u));
+        mamImpulses[1].visible = true; mamImpulses[1].position.copy(mamCurves.bachmann.getPoint(u));
+      } else if ((!inh && p >= 0.34 && p < 0.46) || (inh && p >= 0.12 && p < 0.26)) {
+        const u = inh ? (p - 0.12) / 0.14 : (p - 0.34) / 0.12;
+        mamImpulses[0].visible = true; mamImpulses[0].position.copy(mamCurves.his.getPoint(Math.min(1, u)));
+      } else if ((!inh && p >= 0.46 && p < 0.60) || (inh && p >= 0.26 && p < 0.42)) {
+        const u = inh ? (p - 0.26) / 0.16 : (p - 0.46) / 0.14;
+        mamImpulses[0].visible = true; mamImpulses[0].position.copy(mamCurves.brR.getPoint(Math.min(1, u)));
+        mamImpulses[1].visible = true; mamImpulses[1].position.copy(mamCurves.brL.getPoint(Math.min(1, u)));
+      } else if ((!inh && p >= 0.60 && p < 0.74) || (inh && p >= 0.42 && p < 0.58)) {
+        const u = inh ? (p - 0.42) / 0.16 : (p - 0.60) / 0.14;
+        mamImpulses[0].visible = true; mamImpulses[0].position.copy(mamCurves.purkR.getPoint(Math.min(1, u)));
+        mamImpulses[1].visible = true; mamImpulses[1].position.copy(mamCurves.purkL.getPoint(Math.min(1, u)));
+      }
+
+      // Contraction mécanique modérée (strictement après l'onde électrique, zéro décollement)
+      const atrMech = inh ? 0 : pulseWave(p, 0.15, 0.22);
+      const ventMech = inh ? pulseWave(p, 0.46, 0.28) : pulseWave(p, 0.62, 0.26);
+      mamAtriaGrp.scale.setScalar(1 - atrMech * 0.07);
+      mamVentGrp.scale.set(1 - ventMech * 0.08, 1 - ventMech * 0.05, 1 - ventMech * 0.08);
+    }
+
+    // --- SCÈNE 2 : COMPARAISON ---
+    if (state.currentActivity === 2) {
+      const pf = (t * 1.0) % 1.0, pm = (t * 1.20) % 1.0;
+      cmpFrogSinus.scale.setScalar(1 + pulseWave(pf, 0.05, 0.22) * 0.06);
+      cmpFrogVent.scale.setScalar(1 - pulseWave(pf, 0.49, 0.26) * 0.08);
+      cmpMamSa.scale.setScalar(1 + pulseWave(pm, 0.0, 0.16) * 0.14);
+      cmpMamVent.scale.setScalar(1 - pulseWave(pm, 0.62, 0.26) * 0.08);
+    }
+  }
+
+  // =========================================================================
+  // 6. TABLEAU DE BORD GRAPHIQUE CANVAS 2D SYNCHRONISÉ
+  // =========================================================================
+  function drawTracksCanvas() {
+    const c = document.getElementById("tracks-canvas");
+    if (!c) return;
+    const parent = c.parentElement;
+    if (c.width !== parent.clientWidth || c.height !== parent.clientHeight) {
+      c.width = parent.clientWidth || 380;
+      c.height = parent.clientHeight || 420;
+    }
+    const ctx = c.getContext("2d");
+    const w = c.width, h = c.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#0b172a";
+    ctx.fillRect(0, 0, w, h);
+
+    const winSec = 4.0;
+    const tCur = state.simTime;
+    const padL = 18, padR = 14, padT = 38, padB = 28;
+    const gw = w - padL - padR;
+    const totalH = h - padT - padB;
+
+    let tracks = [];
+    if (state.currentActivity === 0) {
+      const vLabel = state.frogMode === "intact" ? "3. Ventricule (~60 bpm)" : (state.frogMode === "lig1" ? "3. Ventricule (ARRÊT en diastole)" : "3. Ventricule (~22 bpm : rythme d'échappement)");
+      tracks = [
+        { title: "1. Sinus veineux dorsal (~60 bpm — rythme maintenu)", color: "#fde047", fn: ts => pulseWave((ts * 1.0) % 1.0, 0.05, 0.22) },
+        { title: state.frogMode === "intact" ? "2. Oreillettes (~60 bpm)" : "2. Oreillettes (ARRÊT en diastole)", color: "#38bdf8", fn: ts => state.frogMode === "intact" ? pulseWave((ts * 1.0) % 1.0, 0.25, 0.22) : 0 },
+        { title: vLabel, color: "#f87171", fn: ts => state.frogMode === "intact" ? pulseWave((ts * 1.0) % 1.0, 0.49, 0.28) : (state.frogMode === "lig2" ? pulseWave((ts * 0.37) % 1.0, 0.15, 0.24) * 0.85 : 0) }
+      ];
+    } else if (state.currentActivity === 1) {
+      const inh = (state.mammalMode === "inhibited");
+      const hz = inh ? 0.75 : 1.20;
+      const bpm = inh ? "~45 bpm (relais Nœud AV)" : "~72 bpm (Nœud sinusal)";
+      tracks = [
+        { title: `1. Activité électrique (ECG simplifié P-QRS-T) — ${bpm}`, color: "#38bdf8", fn: ts => evalECG((ts * hz) % 1.0, inh) },
+        { title: inh ? "2. Contraction mécanique auriculaire (absente/réduite)" : "2. Contraction mécanique auriculaire (après onde P)", color: "#fb7185", fn: ts => inh ? 0.04 : pulseWave((ts * hz) % 1.0, 0.15, 0.22) },
+        { title: "3. Contraction mécanique ventriculaire (après QRS)", color: "#f87171", fn: ts => pulseWave((ts * hz) % 1.0, inh ? 0.46 : 0.62, 0.26) }
+      ];
+    } else {
+      tracks = [
+        { title: "1. Grenouille — Sinus veineux (~60 bpm, siège principal)", color: "#fde047", fn: ts => pulseWave((ts * 1.0) % 1.0, 0.05, 0.22) },
+        { title: "2. Mammifère — Nœud sinusal (~72 bpm, siège principal)", color: "#38bdf8", fn: ts => evalECG((ts * 1.20) % 1.0, false) },
+        { title: "3. Centre secondaire (Ventricule grenouille / NAV mammifère)", color: "#c084fc", fn: ts => pulseWave((ts * 0.60) % 1.0, 0.15, 0.22) * 0.78 }
+      ];
+    }
+
+    const bandH = totalH / tracks.length;
+
+    ctx.strokeStyle = "rgba(226, 232, 240, 0.26)";
+    ctx.lineWidth = 1.2;
+    for (let s = 0; s <= 4; s++) {
+      const x = padL + (s / 4) * gw;
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, h - padB); ctx.stroke();
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`-${4 - s} s`, x, h - 8);
+    }
+
+    tracks.forEach((tr, i) => {
+      const yTop = padT + i * bandH + 6;
+      const yBot = padT + (i + 1) * bandH - 8;
+      const plotH = Math.max(28, yBot - yTop - 20);
+
+      ctx.fillStyle = "rgba(30, 58, 95, 0.48)";
+      ctx.fillRect(padL, yTop, gw, yBot - yTop);
+      ctx.strokeStyle = "rgba(203, 213, 225, 0.42)";
+      ctx.lineWidth = 1.3;
+      ctx.strokeRect(padL, yTop, gw, yBot - yTop);
+
+      ctx.fillStyle = tr.color;
+      ctx.font = "bold 11.5px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(tr.title, padL + 7, yTop + 15);
+
+      ctx.save();
+      ctx.shadowColor = tr.color;
+      ctx.shadowBlur = 7;
+      ctx.strokeStyle = tr.color;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      const samples = 160;
+      for (let k = 0; k <= samples; k++) {
+        const frac = k / samples;
+        const ts = Math.max(0, tCur - winSec + frac * winSec);
+        const val = Math.max(0, Math.min(1.15, tr.fn(ts)));
+        const x = padL + frac * gw;
+        const y = yBot - 6 - (val / 1.15) * (plotH - 6);
+        if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(padL + gw, padT); ctx.lineTo(padL + gw, h - padB); ctx.stroke();
+  }
+
+  // =========================================================================
+  // 7. CONTRÔLES CAMÉRA, TRANSPARENCE, LIGATURES & ÉTIQUETTES 3D
+  // =========================================================================
+  function setCameraView(side) {
+    playClick();
+    state.camSide = side;
+    if (side === "ventral") {
+      state.cam.targetYaw = 0.15; state.cam.targetPitch = 0.12;
+    } else {
+      state.cam.targetYaw = Math.PI - 0.15; state.cam.targetPitch = 0.12;
+    }
+    document.getElementById("btn-cam-ventral").classList.toggle("active", side === "ventral");
+    document.getElementById("btn-cam-dorsal").classList.toggle("active", side === "dorsal");
+  }
+
+  function setMyoOpacity(val) {
+    state.myoOpacity = parseFloat(val);
+    mamMyoMats.forEach(m => { m.opacity = state.myoOpacity; });
+    const lbl = document.getElementById("op-val-lbl");
+    if (lbl) lbl.textContent = `${Math.round(state.myoOpacity * 100)}%`;
+  }
+
+  function setFrogMode(mode) {
+    playClick();
+    state.frogMode = mode;
+    state.placingLigature = null;
+    state.frogTested[mode] = true;
+    if (mode === "lig1") setCameraView("dorsal");
+    renderConsoleSubPanel();
+    if (state.activeTab === "learn") renderActivitiesCard();
+  }
+
+  function startPlaceLigature(num) {
+    playClick();
+    state.placingLigature = num;
+    if (num === 1) {
+      setCameraView("dorsal");
+      showToast("Vue dorsale activée : clique sur la zone jaune du sillon sino-auriculaire (ou sur le bouton Poser)");
+    } else {
+      setCameraView("ventral");
+      showToast("Clique sur la zone jaune du sillon auriculo-ventriculaire (ou sur le bouton Poser)");
+    }
+    renderConsoleSubPanel();
+  }
+
+  function applyLigature(num) {
+    playSuccess();
+    state.placingLigature = null;
+    if (num === 1) {
+      state.frogMode = "lig1";
+      state.frogTested.lig1 = true;
+      showToast("1re ligature posée au sillon sino-auriculaire : le sinus dorsal bat, oreillettes et ventricule s'arrêtent !");
+    } else {
+      state.frogMode = "lig2";
+      state.frogTested.lig1 = true;
+      state.frogTested.lig2 = true;
+      showToast("2e ligature posée au sillon auriculo-ventriculaire : rythme d'échappement lent du ventricule (~22 bpm) !");
+    }
+    renderConsoleSubPanel();
+    if (state.activeTab === "learn") renderActivitiesCard();
+  }
+
+  function setMammalMode(mode) {
+    playClick();
+    state.mammalMode = mode;
+    renderConsoleSubPanel();
+  }
+
+  function selectStructure(key) {
+    playClick();
+    state.selectedStruct = key;
+    renderConsoleSubPanel();
+  }
+
+  function togglePauseResume() {
+    playClick();
+    state.simPaused = !state.simPaused;
+    syncPauseButtons();
+  }
+  function syncPauseButtons() {
+    document.getElementById("btn-pause").textContent = state.simPaused ? "▶" : "⏸";
+    document.getElementById("btn-pause-main").textContent = state.simPaused ? "▶ Reprendre" : "⏸ Pause";
+  }
+  function resetSimulation() {
+    playClick();
+    state.simTime = 0;
+    if (state.currentActivity === 0) { state.frogMode = "intact"; state.placingLigature = null; }
+    if (state.currentActivity === 1) { state.mammalMode = "normal"; }
+    renderConsoleSubPanel();
+  }
+  function restartSimulation() {
+    state.simPaused = false;
+    syncPauseButtons();
+    resetSimulation();
+  }
+  function slowerSpeed() {
+    playClick();
+    state.speedIdx = Math.max(0, state.speedIdx - 1);
+    document.getElementById("btn-speed").textContent = `⏱ ${state.speeds[state.speedIdx]}×`;
+  }
+  function fasterSpeed() {
+    playClick();
+    state.speedIdx = Math.min(state.speeds.length - 1, state.speedIdx + 1);
+    document.getElementById("btn-speed").textContent = `⏱ ${state.speeds[state.speedIdx]}×`;
+  }
+  function cycleSpeed() {
+    playClick();
+    state.speedIdx = (state.speedIdx + 1) % state.speeds.length;
+    document.getElementById("btn-speed").textContent = `⏱ ${state.speeds[state.speedIdx]}×`;
+  }
+
+  function zoomCam(d) { playClick(); state.cam.targetDist = Math.max(2.4, Math.min(9.5, state.cam.targetDist + d)); }
+  function resetCam() {
+    state.cam.targetDist = 5.2;
+    setCameraView("ventral");
+  }
+
+  function bindSmoothOrbit(hostId, camState) {
+    const host = document.getElementById(hostId);
+    if (!host) return;
+    host.addEventListener("pointerdown", e => { camState.dragging = true; camState.px = e.clientX; camState.py = e.clientY; });
+    window.addEventListener("pointermove", e => {
+      if (!camState.dragging) return;
+      const dx = e.clientX - camState.px, dy = e.clientY - camState.py;
+      camState.px = e.clientX; camState.py = e.clientY;
+      camState.velYaw = -dx * 0.0085; camState.velPitch = dy * 0.0075;
+      camState.targetYaw += camState.velYaw;
+      camState.targetPitch = Math.max(-1.35, Math.min(1.35, camState.targetPitch + camState.velPitch));
+    });
+    window.addEventListener("pointerup", () => { camState.dragging = false; });
+    host.addEventListener("wheel", e => {
+      e.preventDefault();
+      camState.targetDist = Math.max(2.4, Math.min(9.5, camState.targetDist + e.deltaY * 0.004));
+    }, { passive: false });
+  }
+
+  function updateCameraSmooth(cam, cState) {
+    if (!cState.dragging) {
+      cState.targetYaw += cState.velYaw;
+      cState.targetPitch = Math.max(-1.35, Math.min(1.35, cState.targetPitch + cState.velPitch));
+      cState.velYaw *= 0.88; cState.velPitch *= 0.88;
+    }
+    cState.yaw += (cState.targetYaw - cState.yaw) * 0.14;
+    cState.pitch += (cState.targetPitch - cState.pitch) * 0.14;
+    cState.dist += (cState.targetDist - cState.dist) * 0.14;
+    cam.position.x = Math.sin(cState.yaw) * Math.cos(cState.pitch) * cState.dist;
+    cam.position.y = Math.sin(cState.pitch) * cState.dist;
+    cam.position.z = Math.cos(cState.yaw) * Math.cos(cState.pitch) * cState.dist;
+    cam.lookAt(0, 0, 0);
+  }
+
+  function updateSyncedLabels() {
+    const ov = document.getElementById("left-labels-overlay");
+    if (!state.showLabels) { ov.innerHTML = ""; return; }
+    const host = document.getElementById("left-canvas-host");
+    const w = host.clientWidth || 380, h = host.clientHeight || 380;
+
+    let items = [];
+    if (state.currentActivity === 0) {
+      items = [
+        { key: "sinus", pos: new THREE.Vector3(-0.22, 0.42, -0.40), dx: -64, dy: -22, cls: "amber", txt: "Sinus veineux (dorsal)" },
+        { key: "frog_ra", pos: new THREE.Vector3(-0.36, 0.30, 0.10), dx: -72, dy: 8, cls: "pink", txt: "Oreillette droite" },
+        { key: "frog_la", pos: new THREE.Vector3(0.36, 0.31, 0.10), dx: 68, dy: -12, cls: "pink", txt: "Oreillette gauche" },
+        { key: "conus", pos: new THREE.Vector3(0.0, 0.66, 0.34), dx: 62, dy: -28, cls: "blue", txt: "Bulbe artériel" },
+        { key: "frog_vent", pos: new THREE.Vector3(0, -0.78, 0.25), dx: 65, dy: 16, cls: "pink", txt: "Ventricule unique" }
+      ];
+    } else if (state.currentActivity === 1) {
+      items = [
+        { key: "sa_node", pos: new THREE.Vector3(-0.54, 0.74, 0.04), dx: -68, dy: -20, cls: "amber", txt: "Nœud sinusal (OD/VCS)" },
+        { key: "av_node", pos: new THREE.Vector3(-0.14, 0.20, 0.04), dx: -76, dy: 6, cls: "purple", txt: "Nœud AV (délai)" },
+        { key: "his", pos: new THREE.Vector3(0.04, -0.22, 0.08), dx: 74, dy: -8, cls: "blue", txt: "Faisceau de His" },
+        { key: "branches", pos: new THREE.Vector3(0.22, -0.82, 0.14), dx: 74, dy: 12, cls: "blue", txt: "Branches D & G" },
+        { key: "purkinje", pos: new THREE.Vector3(-0.52, -0.65, 0.18), dx: -66, dy: 20, cls: "green", txt: "Réseau de Purkinje" },
+        { key: "coronary", pos: new THREE.Vector3(0.18, -0.45, 0.66), dx: 68, dy: -32, cls: "pink", txt: "Coronaires" }
+      ];
+    } else {
+      items = [
+        { key: "sinus", pos: new THREE.Vector3(-1.60, 0.65, -0.2), dx: 0, dy: -22, cls: "amber", txt: "Grenouille : Sinus veineux" },
+        { key: "sa_node", pos: new THREE.Vector3(1.05, 0.65, 0.1), dx: 12, dy: -22, cls: "blue", txt: "Mammifère : Nœud sinusal" }
+      ];
+    }
+
+    let lines = "", tags = "";
+    items.forEach(it => {
+      const v = it.pos.clone().project(camera);
+      if (v.z >= 1) return;
+      const px = (v.x * 0.5 + 0.5) * w, py = (-v.y * 0.5 + 0.5) * h;
+      const lx = Math.max(68, Math.min(w - 68, px + it.dx));
+      const ly = Math.max(38, Math.min(h - 44, py + it.dy));
+      lines += `<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#ffffff" stroke-width="2" stroke-dasharray="4 2"/>`;
+      tags += `<div class="tag-3d ${it.cls} ${state.selectedStruct===it.key?'active-tag':''}" style="left:${lx.toFixed(1)}px; top:${ly.toFixed(1)}px;" onclick="selectStructure('${it.key}')">${it.txt}</div>`;
+    });
+    ov.innerHTML = `<svg class="tag-leader-svg">${lines}</svg>${tags}`;
+  }
+
+  function handleResize() {
+    const host = document.getElementById("left-canvas-host");
+    if (host && renderer && camera && host.clientWidth > 0) {
+      camera.aspect = host.clientWidth / host.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(host.clientWidth, host.clientHeight);
+    }
+  }
+
+  function setViewMode(mode) {
+    playClick();
+    state.viewMode = mode;
+    const grid = document.getElementById("dual-stage-grid");
+    const pL = document.getElementById("pane-left"), pR = document.getElementById("pane-right");
+    document.getElementById("btn-view-both").classList.toggle("active", mode === "both");
+    document.getElementById("btn-view-left").classList.toggle("active", mode === "left");
+    document.getElementById("btn-view-right").classList.toggle("active", mode === "right");
+    if (mode === "both") { grid.classList.add("split-mode"); pL.style.display = "block"; pR.style.display = "block"; }
+    else if (mode === "left") { grid.classList.remove("split-mode"); pL.style.display = "block"; pR.style.display = "none"; }
+    else { grid.classList.remove("split-mode"); pL.style.display = "none"; pR.style.display = "block"; }
+    setTimeout(handleResize, 40);
+  }
+
+  function selectActivity(idx) {
+    playClick();
+    state.currentActivity = idx;
+    state.selectedStruct = null;
+    state.placingLigature = null;
+    sceneGroups.forEach((g, i) => { g.visible = (i === idx); });
+    setCameraView("ventral");
+    syncAllUI();
+  }
+  function prevActivity() { selectActivity(Math.max(0, state.currentActivity - 1)); }
+  function nextActivity() { selectActivity(Math.min(2, state.currentActivity + 1)); }
+
+  function renderSceneStrip() {
+    document.getElementById("scene-strip").innerHTML = ACTIVITY_META.map((m, idx) => `
+      <button class="scene-pill ${idx === state.currentActivity ? 'active' : ''} ${state.learnChecked[idx] ? 'done' : ''}" onclick="selectActivity(${idx})">
+        ${m.tab} ${state.learnChecked[idx] ? '✓' : ''}
+      </button>
+    `).join("");
+  }
+
+  function renderConsoleSubPanel() {
+    const panel = document.getElementById("console-sub-panel");
+    const sInfo = state.selectedStruct ? STRUCTURES_INFO[state.selectedStruct] : null;
+    let controlsHtml = "", statusHtml = "";
+
+    if (state.currentActivity === 0) {
+      controlsHtml = `
+        <div class="slider-header"><span>🧵 Ligatures de Stannius (Vue Ventrale / Dorsale)</span><span>Vitesse : ${state.speeds[state.speedIdx]}×</span></div>
+        <div class="laws-quick-row">
+          <button class="law-chip ${state.frogMode==='intact' && !state.placingLigature?'active':''}" onclick="setFrogMode('intact')">🐸 Cœur intact</button>
+          <button class="law-chip warn ${state.placingLigature===1 || state.frogMode==='lig1'?'active':''}" onclick="startPlaceLigature(1)">🧵 1re ligature (Sillon sino-auriculaire)</button>
+          <button class="law-chip warn ${state.placingLigature===2 || state.frogMode==='lig2'?'active':''}" onclick="startPlaceLigature(2)">🧵 2e ligature (Sillon auriculo-ventr.)</button>
+        </div>
+        ${state.placingLigature === 1 ? `<div style="margin-top:6px;"><button class="cmd-btn purple" onclick="applyLigature(1)">✅ Serrer la 1re ligature (dorsale)</button></div>` : ""}
+        ${state.placingLigature === 2 ? `<div style="margin-top:6px;"><button class="cmd-btn purple" onclick="applyLigature(2)">✅ Serrer la 2e ligature</button></div>` : ""}
+      `;
+      statusHtml = state.frogMode === "intact"
+        ? "Cœur intact (~60 bpm) : contraction séquentielle Sinus veineux dorsal → Oreillettes → Ventricule."
+        : (state.frogMode === "lig1"
+          ? "1re ligature (sillon sino-auriculaire) : le sinus veineux dorsal continue de battre (~60 bpm) ; les oreillettes et le ventricule s'arrêtent en diastole."
+          : "2e ligature (sillon auriculo-ventriculaire) : le sinus bat (~60 bpm), les oreillettes restent à l'arrêt, et le ventricule présente un rythme d'échappement lent (~22 bpm, dépendant des conditions expérimentales).");
+    } else if (state.currentActivity === 1) {
+      controlsHtml = `
+        <div class="slider-header"><span>❤️ Cœur de mammifère • Opacité myocarde : <strong id="op-val-lbl">${Math.round(state.myoOpacity * 100)}%</strong></span></div>
+        <input type="range" class="op-slider" min="0.12" max="0.98" step="0.02" value="${state.myoOpacity}" oninput="setMyoOpacity(this.value)">
+        <div class="laws-quick-row">
+          <button class="law-chip ${state.mammalMode==='normal'?'active':''}" onclick="setMammalMode('normal')">⚡ Fonctionnement normal (~72 bpm)</button>
+          <button class="law-chip warn ${state.mammalMode==='inhibited'?'active':''}" onclick="setMammalMode('inhibited')">🧪 Inhibition nœud sinusal (~45 bpm)</button>
+        </div>
+      `;
+      statusHtml = state.mammalMode === "normal"
+        ? "Fonctionnement normal (~72 bpm) : le nœud sinusal déclenche l'onde électrique (ECG P-QRS-T) qui précède la contraction mécanique des oreillettes puis des ventricules."
+        : "Modèle pédagogique d'inhibition du nœud sinusal : le cœur ne s'arrête pas définitivement ; le nœud AV prend le relais à un rythme plus lent (~45 bpm).";
+    } else {
+      controlsHtml = `
+        <div class="slider-header"><span>⚖️ Comparaison anatomique et fonctionnelle 3D</span></div>
+        <div style="font-size:0.76rem; color:#334155; font-weight:700;">Fais pivoter les deux cœurs côte à côte (ou clique sur 🔄 Dorsale) pour comparer le sinus veineux dorsal de la grenouille et le nœud sinusal du mammifère.</div>
+      `;
+      statusHtml = "Les deux cœurs possèdent un centre pacemaker principal spontané (sinus veineux chez la grenouille, nœud sinusal chez le mammifère).";
+    }
+
+    panel.innerHTML = `
+      <div>${controlsHtml}</div>
+      <div class="obs-readout">
+        ${sInfo ? `<strong>🔍 ${sInfo.name} :</strong> ${sInfo.desc}<br>` : ""}
+        <strong>📍 Observation :</strong> ${statusHtml}
+      </div>
+    `;
+  }
+
+  function syncAllUI() {
+    const act = state.currentActivity;
+    document.getElementById("stage-title").textContent = ACTIVITY_META[act].title;
+    document.getElementById("badge-left").textContent = ACTIVITY_META[act].badge;
+    document.getElementById("btn-prev").disabled = (act === 0);
+    document.getElementById("btn-next").disabled = (act === 2);
+    document.getElementById("progress-fill").style.width = `${((act + 1) / 3) * 100}%`;
+    renderSceneStrip();
+    renderConsoleSubPanel();
+    if (state.activeTab === "learn") { renderLearnCard(); renderActivitiesCard(); }
+  }
+
+  // =========================================================================
+  // 8. ONGLET APPRENDRE (DÉMARCHE D'INVESTIGATION + TABLEAUX)
+  // =========================================================================
+  const INQUIRY_DATA = [
+    {
+      phase: "ACTIVITÉ 1 • CŒUR DE GRENOUILLE",
+      title: "Localiser le siège de l'automatisme du cœur de grenouille par les ligatures de Stannius",
+      situation: "Le cœur de grenouille continue de battre rythmiquement même séparé du cerveau. Quelle région commande ce rythme ?",
+      support: "Cœur de grenouille 3D (vue ventrale et dorsale révélant le sinus veineux et ses 3 veines caves) + ligatures de Stannius.",
+      hypoQ: "Hypothèse : Le cœur de grenouille peut-il battre rythmiquement sans intervention permanente du cerveau ?",
+      hypoOpts: [
+        "Oui, le cœur possède une capacité propre (automatisme) commandée par l'une de ses régions.",
+        "Non, le cœur s'arrête immédiatement dès qu'il est séparé du cerveau."
+      ],
+      protocol: "Clique sur « 🔄 Dorsale » pour observer le sinus veineux, puis réalise la 1re ligature (sillon sino-auriculaire) et la 2e ligature (sillon auriculo-ventriculaire).",
+      question: "Pourquoi le sinus veineux continue-t-il de battre alors que les oreillettes et le ventricule s'arrêtent après la 1re ligature ?",
+      opts: [
+        "Parce que le sinus veineux est le principal siège de l'automatisme : la ligature bloque la transmission de son excitation vers le reste du cœur.",
+        "Parce que la ligature a détruit les parois des oreillettes."
+      ],
+      ok: 0,
+      hint1: "💡 Indice 1 : En vue dorsale, observe le sinus veineux qui continue de battre à ~60 bpm tandis que les pistes 2 et 3 tombent à zéro.",
+      hint2: "💡 Indice 2 : Après la 2e ligature, le ventricule peut reprendre un rythme lent (~22 bpm), mais c'est le sinus veineux qui impose le rythme normal (~60 bpm).",
+      conclusion: "Chez la grenouille, le sinus veineux (en position dorsale) constitue le principal siège de l'automatisme cardiaque."
+    },
+    {
+      phase: "ACTIVITÉ 2 • CŒUR DE MAMMIFÈRE",
+      title: "Localiser le siège de l'automatisme du cœur de mammifère et découvrir le tissu nodal",
+      situation: "Un cœur de mammifère isolé et perfusé (milieu adapté, oxygéné à 37°C) continue de battre spontanément. Quelle structure interne commande ses contractions ?",
+      support: "Cœur de mammifère 3D avec curseur d'opacité du myocarde révélant le tissu nodal complet et tracés ECG / Mécanique.",
+      hypoQ: "Hypothèse : Quelle structure interne commande les contractions du cœur isolé ?",
+      hypoOpts: [
+        "Un tissu spécialisé situé dans le cœur lui-même : le tissu nodal.",
+        "Les vaisseaux coronaires qui pompent de l'air."
+      ],
+      protocol: "Règle la transparence du myocarde, observe le trajet de l'onde électrique (NS → NAV → His → Branches → Purkinje) puis teste « 🧪 Inhibition nœud sinusal ».",
+      question: "Quel est le rôle du nœud sinusal dans le cœur de mammifère ?",
+      opts: [
+        "C'est le principal siège de l'automatisme (~72 bpm) : il produit spontanément les excitations électriques ; s'il est inhibé, le nœud AV prend le relais plus lentement (~45 bpm).",
+        "Il empêche les ventricules de recevoir l'excitation."
+      ],
+      ok: 0,
+      hint1: "💡 Indice 1 : Repère le nœud sinusal (sphère ambre en haut de l'oreillette droite à l'abouchement de la VCS).",
+      hint2: "💡 Indice 2 : Sur les tracés à droite, l'onde électrique (ECG : P, QRS) précède toujours la contraction mécanique.",
+      conclusion: "Chez les mammifères, le nœud sinusal constitue le principal siège de l'automatisme cardiaque."
+    },
+    {
+      phase: "ACTIVITÉ 3 • COMPARAISON",
+      title: "Comparer l'automatisme cardiaque chez la grenouille et chez les mammifères",
+      situation: "Malgré des anatomies différentes (3 cavités + sinus veineux vs 4 cavités), l'automatisme obéit-il au même principe ?",
+      support: "Double modèle 3D synchronisé et tableau comparatif.",
+      hypoQ: "Hypothèse : Le principe de l'automatisme est-il comparable chez ces deux vertébrés ?",
+      hypoOpts: [
+        "Oui, les deux possèdent un centre rythmogène principal imposant son rythme spontané au reste du cœur.",
+        "Non, seul le mammifère possède un automatisme."
+      ],
+      protocol: "Compare les deux modèles 3D et le tableau comparatif ci-dessous.",
+      question: "Quel point commun unit le sinus veineux (grenouille) et le nœud sinusal (mammifère) ?",
+      opts: [
+        "Ce sont tous deux des centres spécialisés doués d'activité rythmique spontanée qui imposent leur fréquence au reste du cœur.",
+        "Ils sont tous deux situés à la pointe du ventricule."
+      ],
+      ok: 0,
+      hint1: "💡 Indice 1 : Dans les deux cas, il existe une hiérarchie de centres automatiques dominée par le centre le plus rapide.",
+      hint2: "💡 Indice 2 : Sinus veineux (grenouille) et nœud sinusal (mammifère) assurent la même fonction pacemaker.",
+      conclusion: "Les deux cœurs possèdent des structures spécialisées capables de produire spontanément une activité rythmique, même si leur organisation anatomique diffère."
+    }
+  ];
+
+  function pickHypo(actIdx, optIdx) { playClick(); state.learnHypo[actIdx] = optIdx; renderActivitiesCard(); }
+  function answerInquiry(actIdx, optIdx) {
+    state.learnInputs[actIdx] = optIdx;
+    if (optIdx === INQUIRY_DATA[actIdx].ok) { state.learnChecked[actIdx] = true; playSuccess(); }
+    else playError();
+    renderSceneStrip(); renderActivitiesCard();
+  }
+  function requestHint(actIdx) {
+    playClick(); state.learnHints[actIdx] = Math.min(2, (state.learnHints[actIdx] || 0) + 1);
+    renderActivitiesCard();
+  }
+
+  function renderLearnCard() {
+    const act = state.currentActivity, item = INQUIRY_DATA[act];
+    document.getElementById("learn-card").innerHTML = `
+      <span class="badge-phase">${item.phase} • Activité ${act + 1} / 3</span>
+      <h2 style="font-size:0.98rem; font-weight:900; color:#0f293a; margin-bottom:6px;">${item.title}</h2>
+      <div class="act-block act-pb" style="margin-bottom:6px;"><span class="act-label">1. Situation-problème</span>${item.situation}</div>
+      <div class="act-block act-obs" style="margin-bottom:0;"><span class="act-label">2. Support expérimental</span>${item.support}</div>
+    `;
+  }
+
+  function renderActivitiesCard() {
+    const act = state.currentActivity, item = INQUIRY_DATA[act];
+    const hypoPicked = state.learnHypo[act];
+    const hintLvl = state.learnHints[act] || 0, solved = Boolean(state.learnChecked[act]);
+    const picked = state.learnInputs[act];
+
+    let extraTable = "";
+    if (act === 0) {
+      extraTable = `
+        <div style="margin-bottom:8px;">
+          <span class="act-label">5. Tableau comparatif des ligatures de Stannius</span>
+          <table class="data-table">
+            <thead><tr><th>Expérience</th><th>Manipulation</th><th>Résultats observés</th><th>Interprétation</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Cœur intact</strong></td><td>Aucune ligature</td><td>Sinus → Oreillettes → Ventricule (~60 bpm)</td><td>Propagation normale de l'excitation</td></tr>
+              <tr><td><strong>1re ligature</strong></td><td>${state.frogTested.lig1 ? 'Sillon sino-auriculaire (dorsal)' : '<em>À réaliser en 3D…</em>'}</td><td>${state.frogTested.lig1 ? 'Sinus bat (~60 bpm) ; Oreillettes et ventricule à l\'arrêt' : '<em>À observer…</em>'}</td><td>${state.frogTested.lig1 ? 'Le sinus impose le rythme normal' : '<em>…</em>'}</td></tr>
+              <tr><td><strong>2e ligature</strong></td><td>${state.frogTested.lig2 ? 'Sillon auriculo-ventriculaire' : '<em>À réaliser en 3D…</em>'}</td><td>${state.frogTested.lig2 ? 'Sinus (~60 bpm), oreillettes arrêtées, ventricule lent (~22 bpm)' : '<em>À observer…</em>'}</td><td>${state.frogTested.lig2 ? 'Rythme d\'échappement ventriculaire' : '<em>…</em>'}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+    } else if (act === 2) {
+      extraTable = `
+        <div style="margin-bottom:8px;">
+          <span class="act-label">Tableau comparatif : Grenouille ↔ Mammifère</span>
+          <table class="data-table">
+            <thead><tr><th>Critère</th><th>Cœur de grenouille</th><th>Cœur de mammifère</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Siège principal</strong></td><td>Sinus veineux (dorsal)</td><td>Nœud sinusal (paroi sup. OD / VCS)</td></tr>
+              <tr><td><strong>Mise en évidence</strong></td><td>Ligatures de Stannius</td><td>Tissu nodal &amp; système de conduction</td></tr>
+              <tr><td><strong>Activité spontanée</strong></td><td>Oui (automatisme propre)</td><td>Oui (automatisme propre)</td></tr>
+              <tr><td><strong>Hiérarchie</strong></td><td>Sinus veineux (&gt; ventricule)</td><td>Nœud sinusal (&gt; NAV &gt; Purkinje)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    document.getElementById("activities-container").innerHTML = `
+      <div style="background:#f1f5f9; border-bottom:1.5px solid #cbd5e1; padding:8px 12px; font-size:0.83rem; font-weight:900; color:#0f293a;">
+        🔬 Démarche d'investigation scientifique
+      </div>
+      <div style="padding:11px 12px;">
+        <div style="background:#fffbeb; border:1px solid #fcd34d; border-radius:9px; padding:9px 11px; margin-bottom:8px;">
+          <span class="act-label">3. Formulation d'une hypothèse</span>
+          <div style="font-weight:800; color:#78350f; font-size:0.82rem; margin-bottom:6px;">${item.hypoQ}</div>
+          ${item.hypoOpts.map((opt, idx) => `
+            <button class="opt-btn ${hypoPicked===idx ? 'ok' : ''}" style="padding:7px 10px; font-size:0.8rem;" onclick="pickHypo(${act}, ${idx})">
+              ${hypoPicked===idx ? '📝' : '○'} ${opt}
+            </button>
+          `).join("")}
+        </div>
+        <div class="act-block act-obs"><span class="act-label">4. Expérience virtuelle &amp; Observation</span>${item.protocol}</div>
+        ${extraTable}
+        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:9px; padding:9px 11px; margin-bottom:8px;">
+          <span class="act-label">6. Interprétation scientifique</span>
+          <div style="font-weight:800; color:#0f293a; font-size:0.83rem; margin-bottom:7px;">❓ ${item.question}</div>
+          ${item.opts.map((opt, idx) => `
+            <button class="opt-btn ${picked===idx ? (idx===item.ok?'ok':'ko') : ''}" style="padding:8px 10px; font-size:0.81rem;" onclick="answerInquiry(${act}, ${idx})">
+              ${picked===idx ? (idx===item.ok?'✅':'❌') : '○'} ${opt}
+            </button>
+          `).join("")}
+          <button class="law-chip" onclick="requestHint(${act})">💡 Demander un indice (${hintLvl}/2)</button>
+        </div>
+        ${hintLvl >= 1 ? `<div class="act-block act-hint">${item.hint1}${hintLvl >= 2 ? `<br><br>${item.hint2}` : ""}</div>` : ""}
+        ${solved ? `<div class="act-block act-conc"><span class="act-label">7. Conclusion scientifique</span>✅ ${item.conclusion}</div>` : ""}
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 9. ONGLET QUESTIONS (16 QUESTIONS INTERACTIVES)
+  // =========================================================================
+  const QUIZ_16 = [
+    { act: 0, q: "Qu'appelle-t-on l'automatisme cardiaque ?", opts: ["La capacité propre du cœur à produire spontanément des contractions rythmiques", "La contraction du cœur uniquement sous commande volontaire du cerveau", "La circulation du sang dans les veines"], ok: 0, exp: "L'automatisme cardiaque désigne la capacité intrinsèque du cœur à battre rythmiquement sans commande nerveuse permanente." },
+    { act: 0, q: "Où est situé anatomiquement le sinus veineux chez la grenouille ?", opts: ["Sur la face dorsale (postérieure) de l'oreillette droite, recevant les 3 veines caves", "À la pointe ventrale du ventricule", "Dans le bulbe artériel"], ok: 0, exp: "Le sinus veineux est un sac triangulaire dorsal qui reçoit les 2 veines caves antérieures et la veine cave postérieure." },
+    { act: 0, q: "Où est placée la première ligature de Stannius sur le cœur de grenouille ?", opts: ["Au sillon sino-auriculaire (entre le sinus veineux dorsal et les oreillettes)", "À la pointe du ventricule", "Autour du bulbe artériel"], ok: 0, exp: "La 1re ligature isole le sinus veineux dorsal du reste du cœur." },
+    { act: 0, q: "Qu'observe-t-on classiquement après la première ligature de Stannius ?", opts: ["Le sinus veineux continue de battre ; les oreillettes et le ventricule s'arrêtent en diastole", "Tout le cœur s'arrête définitivement", "Seul le ventricule continue de battre à 60 bpm"], ok: 0, exp: "La ligature interrompt la transmission de l'excitation issue du sinus veineux." },
+    { act: 0, q: "Où est placée la deuxième ligature de Stannius ?", opts: ["Au sillon auriculo-ventriculaire (entre les oreillettes et le ventricule)", "Au-dessus du sinus veineux", "Entre les deux oreillettes"], ok: 0, exp: "La 2e ligature est posée exactement au sillon auriculo-ventriculaire." },
+    { act: 0, q: "Quel phénomène peut apparaître au niveau du ventricule après la deuxième ligature ?", opts: ["Un rythme ventriculaire lent et indépendant (rythme d'échappement), selon les conditions expérimentales", "Une accélération du ventricule à 120 bpm", "L'arrêt immédiat du sinus veineux"], ok: 0, exp: "Le ventricule possède une capacité rythmique propre mais plus lente que celle du sinus veineux." },
+    { act: 0, q: "Quelle conclusion majeure tire-t-on des ligatures de Stannius ?", opts: ["Chez la grenouille, le sinus veineux constitue le principal siège de l'automatisme cardiaque", "Le cerveau est indispensable à chaque battement", "Le bulbe artériel est le centre pacemaker"], ok: 0, exp: "Le sinus veineux impose son rythme plus rapide à l'ensemble du cœur intact." },
+    { act: 1, q: "À quelles conditions un cœur de mammifère isolé peut-il continuer à battre ?", opts: ["Milieu physiologique perfusé adapté, température adaptée (37°C) et oxygénation suffisante", "Laissé à l'air sec sans liquide", "Uniquement s'il reste relié au cerveau"], ok: 0, exp: "Les cellules myocardiques ont besoin d'O₂, d'ions/nutriments et d'une température physiologique." },
+    { act: 1, q: "Où est localisé précisément le nœud sinusal (Keith et Flack) chez les mammifères ?", opts: ["Dans la paroi supérieure de l'oreillette droite, à l'abouchement de la veine cave supérieure", "Dans le septum interventriculaire", "À la pointe du ventricule gauche"], ok: 0, exp: "Le nœud sinusal siège en haut de l'oreillette droite, près de la VCS." },
+    { act: 1, q: "Quel est le rôle du nœud auriculo-ventriculaire (Aschoff-Tawara) ?", opts: ["Relayer l'excitation des oreillettes vers les ventricules avec un délai physiologique", "Empêcher totalement les ventricules de se contracter", "Irriguer le myocarde"], ok: 0, exp: "Ce délai permet aux oreillettes d'achever leur contraction avant celle des ventricules." },
+    { act: 1, q: "Quel est l'ordre exact de propagation de l'excitation électrique chez le mammifère ?", opts: ["Nœud sinusal → Oreillettes → NAV → Faisceau de His → Branches D/G → Réseau de Purkinje → Ventricules", "NAV → Nœud sinusal → Purkinje → Faisceau de His", "Ventricules → Faisceau de His → Nœud sinusal"], ok: 0, exp: "L'onde électrique suit strictement cette séquence anatomique du tissu nodal." },
+    { act: 1, q: "Que montre la comparaison entre l'ECG simplifié (P, QRS, T) et les courbes mécaniques ?", opts: ["L'activité électrique précède et déclenche toujours la contraction mécanique", "La contraction mécanique précède l'onde électrique", "Ce sont deux phénomènes strictement identiques"], ok: 0, exp: "L'onde P précède la contraction auriculaire et le complexe QRS précède la contraction ventriculaire." },
+    { act: 1, q: "Dans le modèle pédagogique d'inhibition du nœud sinusal, que se passe-t-il ?", opts: ["Un centre pacemaker secondaire (nœud AV) prend le relais à un rythme plus lent (~45 bpm)", "Le cœur s'arrête obligatoirement et définitivement", "Le rythme double instantanément"], ok: 0, exp: "Le tissu nodal possède une hiérarchie de centres : le NAV peut prendre le relais plus lentement." },
+    { act: 1, q: "Quel vaisseau est situé en avant de la crosse de l'aorte sur le cœur de mammifère ?", opts: ["Le tronc pulmonaire (qui bifurque en artères pulmonaires D et G)", "La veine cave inférieure", "Les veines pulmonaires"], ok: 0, exp: "Le tronc pulmonaire naît du ventricule droit en avant de l'aorte." },
+    { act: 2, q: "Quelle structure du mammifère joue un rôle équivalent au sinus veineux de la grenouille ?", opts: ["Le nœud sinusal", "Le réseau de Purkinje", "La crosse aortique"], ok: 0, exp: "Tous deux constituent le principal centre pacemaker (siège principal de l'automatisme)." },
+    { act: 2, q: "Quel point commun partagent le cœur de grenouille et le cœur de mammifère ?", opts: ["Ils possèdent tous deux des structures spécialisées douées d'activité rythmique spontanée", "Ils ont exactement le même nombre de cavités", "Aucun des deux ne peut battre hors de l'organisme"], ok: 0, exp: "Malgré leurs différences anatomiques, l'automatisme cardiaque repose sur le même principe biologique." }
+  ];
+
+  function answerQuiz(optIdx) {
+    const q = QUIZ_16[state.quizIdx];
+    state.quizAnswers[state.quizIdx] = optIdx;
+    if (optIdx === q.ok) playSuccess(); else playError();
+    renderQuizCard();
+  }
+
+  function renderQuizCard() {
+    const idx = state.quizIdx;
+    const item = QUIZ_16[idx], picked = state.quizAnswers[idx];
+    const solvedCount = QUIZ_16.filter((q, i) => state.quizAnswers[i] === q.ok).length;
+    const order = getShuffledOrder(state.quizOrders, idx, item.opts.length);
+
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+        <span class="badge-phase" style="margin:0;">Question ${idx + 1} / ${QUIZ_16.length} • Activité ${item.act + 1}</span>
+        <span style="font-size:0.78rem; font-weight:900; color:#16a34a;">✅ Score : ${solvedCount} / ${QUIZ_16.length}</span>
+      </div>
+      <div class="question-prompt">❓ ${item.q}</div>
+      ${order.map(origIdx => {
+        let cls = "opt-btn", ico = "○";
+        if (picked === origIdx) { cls += (origIdx === item.ok) ? " ok" : " ko"; ico = (origIdx === item.ok) ? "✅" : "❌"; }
+        else if (picked !== undefined && origIdx === item.ok) { cls += " ok"; ico = "✅"; }
+        return `<button class="${cls}" onclick="answerQuiz(${origIdx})">${ico} ${item.opts[origIdx]}</button>`;
+      }).join("")}
+      ${picked !== undefined ? `<div class="fb-box ${picked === item.ok ? 'fb-ok' : 'fb-ko'}">${picked === item.ok ? "✅ Exact ! " : "⚠️ Explication : "} ${item.exp}</div>` : ""}
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px;">
+        <button class="cmd-btn" onclick="state.quizIdx=Math.max(0, ${idx}-1); playClick(); renderQuizCard();" ${idx === 0 ? 'disabled' : ''}>⬅ Précédente</button>
+        <button class="cmd-btn active" onclick="selectActivity(${item.act}); switchTab('learn');">👁️ Voir en 3D</button>
+        <button class="cmd-btn" onclick="state.quizIdx=Math.min(${QUIZ_16.length - 1}, ${idx}+1); playClick(); renderQuizCard();" ${idx === QUIZ_16.length - 1 ? 'disabled' : ''}>Suivante ➔</button>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 10. ONGLET JEUX (2 JEUX PÉDAGOGIQUES /200)
+  // =========================================================================
+  const GAME2_STEPS = [
+    "1. Déclenchement spontané au niveau du nœud sinusal",
+    "2. Propagation dans les oreillettes (voies internodales & Bachmann)",
+    "3. Passage par le nœud auriculo-ventriculaire (avec délai)",
+    "4. Propagation dans le faisceau de His",
+    "5. Distribution dans les branches droite et gauche",
+    "6. Activation du réseau de Purkinje",
+    "7. Dépolarisation et contraction des ventricules"
+  ];
+
+  function renderGameCard() {
+    const gIdx = state.gameIdx;
+    const header = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+        <div class="laws-quick-row" style="margin:0;">
+          <button class="law-chip ${gIdx === 0 ? 'active' : ''}" onclick="state.gameIdx=0; playClick(); renderGameCard();">1. Placer les ligatures ${state.gameCompleted[0] ? '✓' : ''}</button>
+          <button class="law-chip ${gIdx === 1 ? 'active' : ''}" onclick="state.gameIdx=1; playClick(); renderGameCard();">2. Trajet de l'excitation ${state.gameCompleted[1] ? '✓' : ''}</button>
+        </div>
+        <span style="background:#fef3c7; color:#92400e; padding:4px 9px; border-radius:7px; font-size:0.78rem; font-weight:900;">⭐ Score : ${state.gameScore} / 200</span>
+      </div>
+    `;
+
+    let body = "";
+    if (gIdx === 0) {
+      body = `
+        <div class="question-prompt">🐸 Jeu 1 : Clique sur les 2 sillons anatomiques du schéma (vue dorsale) pour poser les ligatures de Stannius, puis prévois leurs effets.</div>
+        <svg viewBox="0 0 360 210" style="width:100%; max-width:380px; display:block; margin:0 auto 10px auto; background:#0f172a; border-radius:10px; border:1.5px solid #334155;">
+          <polygon points="115,24 155,68 95,68" fill="#4338ca" stroke="#fde047" stroke-width="1.5"/>
+          <text x="16" y="46" fill="#fde047" font-size="10" font-weight="bold">Sinus veineux</text>
+          <circle cx="145" cy="96" r="28" fill="#9f1239" stroke="#fda4af" stroke-width="1.2"/>
+          <circle cx="205" cy="96" r="25" fill="#9f1239" stroke="#fda4af" stroke-width="1.2"/>
+          <text x="240" y="98" fill="#fda4af" font-size="10" font-weight="bold">Oreillettes</text>
+          <polygon points="130,126 220,126 175,196" fill="#dc2626" stroke="#fca5a5" stroke-width="1.5"/>
+          <text x="230" y="168" fill="#fca5a5" font-size="10" font-weight="bold">Ventricule</text>
+          <g style="cursor:pointer;" onclick="state.game1Lig1Placed=!state.game1Lig1Placed; playClick(); renderGameCard();">
+            <rect x="92" y="62" width="68" height="14" rx="6" fill="${state.game1Lig1Placed ? '#eab308' : 'rgba(253,224,71,0.25)'}" stroke="#fde047" stroke-dasharray="${state.game1Lig1Placed ? '' : '4 2'}"/>
+            <text x="170" y="72" fill="#fef08a" font-size="9.5" font-weight="bold">${state.game1Lig1Placed ? '✅ 1re ligature posée' : '👆 Cliquer : sillon sino-auriculaire'}</text>
+          </g>
+          <g style="cursor:pointer;" onclick="state.game1Lig2Placed=!state.game1Lig2Placed; playClick(); renderGameCard();">
+            <rect x="122" y="118" width="106" height="14" rx="6" fill="${state.game1Lig2Placed ? '#eab308' : 'rgba(253,224,71,0.25)'}" stroke="#fde047" stroke-dasharray="${state.game1Lig2Placed ? '' : '4 2'}"/>
+            <text x="234" y="129" fill="#fef08a" font-size="9.5" font-weight="bold">${state.game1Lig2Placed ? '✅ 2e ligature posée' : '👆 Cliquer : sillon AV'}</text>
+          </g>
+        </svg>
+        <div style="display:grid; gap:7px; margin-bottom:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:#f8fafc; padding:7px; border-radius:8px; border:1px solid #cbd5e1;">
+            <span style="font-size:0.78rem; font-weight:700;">Effet de la 1re ligature :</span>
+            <select class="comp-select" style="max-width:210px;" onchange="state.game1Effects.lig1=this.value">
+              <option value="">-- Choisir --</option>
+              <option value="ok" ${state.game1Effects.lig1==='ok'?'selected':''}>Sinus bat, oreillettes et ventricule s'arrêtent</option>
+              <option value="ko" ${state.game1Effects.lig1==='ko'?'selected':''}>Tout le cœur accélère</option>
+            </select>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:#f8fafc; padding:7px; border-radius:8px; border:1px solid #cbd5e1;">
+            <span style="font-size:0.78rem; font-weight:700;">Effet possible de la 2e ligature :</span>
+            <select class="comp-select" style="max-width:210px;" onchange="state.game1Effects.lig2=this.value">
+              <option value="">-- Choisir --</option>
+              <option value="ok" ${state.game1Effects.lig2==='ok'?'selected':''}>Rythme ventriculaire lent d'échappement</option>
+              <option value="ko" ${state.game1Effects.lig2==='ko'?'selected':''}>Arrêt définitif du sinus veineux</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="cmd-btn start" style="flex:1;" onclick="validateGame1()">✅ Valider</button>
+          <button class="cmd-btn" onclick="resetGame1()">↺ Recommencer</button>
+        </div>
+      `;
+    } else {
+      body = `
+        <div class="question-prompt">⚡ Jeu 2 : Remets dans l'ordre exact les 7 étapes du trajet de l'excitation cardiaque chez le mammifère.</div>
+        ${state.game2Order.map((si, pos) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; background:#f8fafc; padding:7px 10px; border-radius:8px; border:1px solid #cbd5e1;">
+            <span style="font-size:0.79rem; font-weight:800;">${pos + 1}. ${GAME2_STEPS[si].replace(/^\d+\.\s*/, "")}</span>
+            <div style="display:flex; gap:4px;">
+              <button class="law-chip" onclick="moveOrder(${pos}, -1)" ${pos===0?'disabled':''}>⬆</button>
+              <button class="law-chip" onclick="moveOrder(${pos}, 1)" ${pos===6?'disabled':''}>⬇</button>
+            </div>
+          </div>
+        `).join("")}
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <button class="cmd-btn start" style="flex:1;" onclick="validateGame2()">✅ Vérifier l'ordre</button>
+          <button class="cmd-btn" onclick="state.game2Order=[3,0,5,1,6,2,4]; playClick(); renderGameCard();">↺ Recommencer</button>
+        </div>
+      `;
+    }
+    document.getElementById("game-card").innerHTML = header + body;
+  }
+
+  function awardGame(idx) {
+    if (!state.gameCompleted[idx]) { state.gameCompleted[idx] = true; state.gameScore += 100; }
+    playSuccess(); showToast(`Bravo ! Jeu ${idx + 1} validé (+100 pts)`); renderGameCard();
+  }
+  function validateGame1() {
+    if (state.game1Lig1Placed && state.game1Lig2Placed && state.game1Effects.lig1 === "ok" && state.game1Effects.lig2 === "ok") awardGame(0);
+    else { playError(); showToast("Pose bien les deux ligatures sur le schéma et vérifie leurs effets !"); }
+  }
+  function resetGame1() {
+    playClick();
+    state.game1Lig1Placed = false; state.game1Lig2Placed = false;
+    state.game1Effects = { lig1: "", lig2: "" };
+    renderGameCard();
+  }
+  function moveOrder(pos, dir) {
+    playClick(); const n = pos + dir;
+    [state.game2Order[pos], state.game2Order[n]] = [state.game2Order[n], state.game2Order[pos]];
+    renderGameCard();
+  }
+  function validateGame2() {
+    if (state.game2Order.every((v, i) => v === i)) awardGame(1);
+    else { playError(); showToast("Indice : Nœud sinusal → Oreillettes → NAV → His → Branches → Purkinje → Ventricules."); }
+  }
+
+  // =========================================================================
+  // 11. ONGLETS INFÉRIEURS & COPIE TRACE ÉCRITE
+  // =========================================================================
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    document.querySelector(".app-header").style.display = isNotes ? "none" : "flex";
+    document.getElementById("scene-strip").style.display = isNotes ? "none" : "flex";
+    document.querySelector(".progress-bar").style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    document.getElementById("legend-bar").style.display = showStage ? "flex" : "none";
+
+    if (showStage) setTimeout(handleResize, 40);
+    if (tabName === "quiz") renderQuizCard();
+    if (tabName === "game") renderGameCard();
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText
+      .replace("📋 Copier la trace écrite", "").replace("🖨️ Imprimer / PDF", "").trim();
+    const ta = document.createElement("textarea"); ta.value = text;
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); playSuccess(); showToast("Trace écrite copiée !"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  // =========================================================================
+  // 12. BOUCLE PRINCIPALE
+  // =========================================================================
+  let lastTs = 0;
+  function animateLoop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.08, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    if (state.simRunning && !state.simPaused) {
+      state.simTime += dt * state.speeds[state.speedIdx];
+    }
+
+    updateCameraSmooth(camera, state.cam);
+    update3DAnimations(state.simTime);
+    drawTracksCanvas();
+    updateSyncedLabels();
+
+    renderer.render(scene, camera);
+    requestAnimationFrame(animateLoop);
+  }
+
+  window.addEventListener("resize", handleResize);
+
+  window.onload = function () {
+    build3DWorld();
+    bindSmoothOrbit("left-canvas-host", state.cam);
+    syncAllUI();
+    renderQuizCard();
+    renderGameCard();
+    requestAnimationFrame(animateLoop);
+  };
+</script>
+</body>
+</html>
