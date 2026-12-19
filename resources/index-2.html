@@ -1,0 +1,3091 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>L'Organisation de la Moelle Épinière — SVT 3D</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --accent: #0284c7;
+    --grey-matter: #334155;
+    --white-matter: #bae6fd;
+    --dorsal: #7e22ce;
+    --ventral: #e11d48;
+    --nerve: #d97706;
+    --green: #16a34a;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 80px;
+  }
+
+  /* En-tête sticky */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 11px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.24);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.96rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.72rem;
+    color: #bae6fd;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  /* Barre des 9 scènes */
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scene-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.77rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 41, 58, 0.25);
+  }
+
+  .scene-pill.done {
+    border-color: var(--green);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: #e2e8f0;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 11%;
+    background: linear-gradient(90deg, #0284c7, #7e22ce, #e11d48, #d97706);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 840px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Légende couleur projection */
+  .legend-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px 11px;
+    font-size: 0.71rem;
+    font-weight: 800;
+    color: #1e293b;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 1px solid rgba(15, 23, 42, 0.28);
+  }
+
+  /* Zone centrale 3D */
+  .stage-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stage-title {
+    font-size: 0.8rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-transform: uppercase;
+  }
+
+  .stage-nav-btns {
+    display: flex;
+    gap: 5px;
+  }
+
+  .nav-arrow {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .nav-arrow:disabled {
+    background: #cbd5e1;
+    color: #64748b;
+  }
+
+  .stage-viewport {
+    position: relative;
+    width: 100%;
+    height: 365px;
+    background: radial-gradient(circle at 50% 42%, #cbd5e1 0%, #64748b 100%);
+    overflow: hidden;
+  }
+
+  @media (min-width: 640px) {
+    .stage-viewport {
+      height: 450px;
+    }
+  }
+
+  #webgl-canvas-host {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  #webgl-canvas-host:active {
+    cursor: grabbing;
+  }
+
+  #overlay-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  /* Badge scientifique en haut à gauche */
+  .mode-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 16;
+    background: rgba(15, 41, 58, 0.92);
+    color: #ffffff;
+    border: 1px solid #38bdf8;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    pointer-events: none;
+  }
+
+  /* Vues anatomiques prédéfinies en haut à droite */
+  .views-bar {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 16;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+    max-width: 66%;
+  }
+
+  .view-chip {
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid #94a3b8;
+    color: #0f172a;
+    border-radius: 6px;
+    padding: 4px 7px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+  }
+
+  .view-chip:hover, .view-chip.active {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+  }
+
+  /* Étiquettes 3D projetées */
+  .tag-3d {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: rgba(255, 255, 255, 0.96);
+    border: 2px solid #0f293a;
+    color: #0f172a;
+    border-radius: 8px;
+    padding: 3px 8px;
+    font-size: 0.71rem;
+    font-weight: 900;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18);
+    pointer-events: auto;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+
+  .tag-3d:hover {
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+
+  .tag-3d.active-tag {
+    transform: translate(-50%, -50%) scale(1.09);
+    background: #fef08a;
+    border-color: #b45309;
+    color: #78350f;
+    box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.45), 0 6px 16px rgba(15, 23, 42, 0.25);
+    z-index: 14;
+  }
+
+  .tag-3d.purple { border-color: #7e22ce; color: #581c87; background: #faf5ff; }
+  .tag-3d.red { border-color: #e11d48; color: #9f1239; background: #fff1f2; }
+  .tag-3d.amber { border-color: #d97706; color: #78350f; background: #fffbeb; }
+  .tag-3d.blue { border-color: #0284c7; color: #075985; background: #f0f9ff; }
+  .tag-3d.green { border-color: #16a34a; color: #14532d; background: #f0fdf4; }
+
+  .tag-leader-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* Bandeau consigne jeu d'identification 3D */
+  .game-3d-banner {
+    position: absolute;
+    bottom: 44px;
+    left: 8px;
+    right: 8px;
+    z-index: 16;
+    background: rgba(15, 41, 58, 0.94);
+    color: #ffffff;
+    border: 2px solid #facc15;
+    border-radius: 10px;
+    padding: 7px 11px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+    display: none;
+  }
+
+  /* Contrôles caméra bas-droite */
+  .camera-controls {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 16;
+    display: flex;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid #94a3b8;
+    border-radius: 9px;
+    padding: 4px 6px;
+    align-items: center;
+  }
+
+  .zoom-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 6px;
+    font-size: 0.85rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .zoom-btn.pan-active {
+    background: #d97706;
+  }
+
+  /* Cartes pédagogiques */
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-phase {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .card-h2 {
+    font-size: 1.02rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .key-box {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.87rem;
+    font-weight: 700;
+    color: #0c4a6e;
+    line-height: 1.48;
+    margin-bottom: 10px;
+  }
+
+  .ctrl-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+    margin-top: 6px;
+  }
+
+  .ctrl-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .toggle-chip {
+    background: #f8fafc;
+    border: 1.5px solid #94a3b8;
+    border-radius: 9px;
+    padding: 8px 6px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+
+  .toggle-chip.active {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+    box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.2);
+  }
+
+  .toggle-chip:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* Panneau de contrôle de la coupe transversale */
+  .dissection-panel {
+    background: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 11px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+
+  .dissection-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 0.8rem;
+    font-weight: 900;
+    color: var(--primary);
+  }
+
+  .dissection-slider {
+    width: 100%;
+    accent-color: #0284c7;
+    margin: 6px 0 8px 0;
+    cursor: pointer;
+  }
+
+  .dissection-btns {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+
+  /* Activités pédagogiques SVT */
+  .activity-card {
+    margin-top: 10px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    background: #ffffff;
+    overflow: hidden;
+  }
+
+  .activity-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: #f1f5f9;
+    border-bottom: 1.5px solid #cbd5e1;
+  }
+
+  .act-tab {
+    border: none;
+    background: transparent;
+    padding: 9px 4px;
+    font-size: 0.76rem;
+    font-weight: 900;
+    color: #475569;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+  }
+
+  .act-tab.active {
+    background: #ffffff;
+    color: var(--primary);
+    border-bottom-color: #0284c7;
+  }
+
+  .activity-body {
+    padding: 12px 13px;
+  }
+
+  .act-block {
+    border-radius: 9px;
+    padding: 9px 11px;
+    margin-bottom: 9px;
+    font-size: 0.84rem;
+    line-height: 1.45;
+  }
+
+  .act-pb { background: #fffbeb; border-left: 4px solid #d97706; color: #78350f; }
+  .act-obs { background: #f0f9ff; border-left: 4px solid #0284c7; color: #0c4a6e; }
+  .act-q { background: #f8fafc; border: 1px solid #cbd5e1; color: #0f172a; }
+  .act-conc { background: #f0fdf4; border-left: 4px solid #16a34a; color: #14532d; }
+
+  .act-label {
+    font-size: 0.72rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 4px;
+    display: block;
+  }
+
+  .view-panel {
+    display: none;
+  }
+
+  .view-panel.active {
+    display: block;
+  }
+
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: #78350f;
+    margin-bottom: 10px;
+    line-height: 1.45;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #94a3b8;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 8px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+
+  .opt-btn.ok {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+    font-weight: 800;
+  }
+
+  .opt-btn.ko {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+  }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+
+  .fb-ok {
+    background: #f0fdf4;
+    border: 1.5px solid #22c55e;
+    color: #14532d;
+  }
+
+  .fb-ko {
+    background: #fef2f2;
+    border: 1.5px solid #ef4444;
+    color: #991b1b;
+  }
+
+  /* Trace écrite */
+  .notes-hero {
+    background: linear-gradient(135deg, #0f293a 0%, #16425b 100%);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+
+  .notes-hero h2 {
+    font-size: 1.05rem;
+    font-weight: 900;
+    margin-bottom: 3px;
+  }
+
+  .notes-hero p {
+    font-size: 0.78rem;
+    color: #bae6fd;
+    font-weight: 600;
+  }
+
+  .fiche-card {
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    border: 1.5px solid;
+    background: #ffffff;
+  }
+
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-purple { border-color: #7e22ce; background: #faf5ff; }
+  .fiche-amber { border-color: #d97706; background: #fffbeb; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+
+  .fiche-title {
+    font-size: 0.9rem;
+    font-weight: 900;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .fiche-blue .fiche-title { color: #0369a1; }
+  .fiche-purple .fiche-title { color: #6b21a8; }
+  .fiche-amber .fiche-title { color: #92400e; }
+  .fiche-green .fiche-title { color: #14532d; }
+
+  .fiche-body {
+    font-size: 0.85rem;
+    line-height: 1.52;
+    color: #1e293b;
+  }
+
+  .fiche-body ul {
+    padding-left: 18px;
+    margin-top: 5px;
+  }
+
+  .fiche-body li {
+    margin-bottom: 5px;
+  }
+
+  .trajet-box {
+    background: #ffffff;
+    border: 1.5px dashed #64748b;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.81rem;
+    font-weight: 900;
+    text-align: center;
+    color: #0f293a;
+    margin-top: 7px;
+  }
+
+  .export-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-export {
+    border: none;
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  /* Navigation inférieure fixe */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .tab-btn .ico {
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+
+  .tab-btn.active {
+    background: #f1f5f9;
+    color: var(--primary);
+    font-weight: 900;
+  }
+
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: #0f293a;
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    display: none;
+  }
+
+  html.is-fullscreen, body.is-fullscreen {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+  }
+
+  body.is-fullscreen .stage-viewport {
+    height: 52vh;
+    min-height: 290px;
+  }
+
+  body.is-fullscreen .container {
+    max-width: 1060px;
+  }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row {
+      display: none !important;
+    }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- En-tête sticky -->
+  <header class="app-header">
+    <div>
+      <div class="app-title">🧬 L'ORGANISATION DE LA MOELLE ÉPINIÈRE</div>
+      <div class="app-sub">M. NDAO</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-labels" class="btn-mini active" onclick="toggleLabels()" title="Afficher/Masquer les légendes">🏷️</button>
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="btn-mini" onclick="toggleAutoPlay()">▶ Auto</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <!-- Bandeau horizontal des 9 scènes -->
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <!-- Barre de légende dynamique -->
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#334155"></i>Substance grise (centrale)</span>
+      <span class="legend-item"><i class="dot" style="background:#7dd3fc"></i>Substance blanche (périphérique)</span>
+      <span class="legend-item"><i class="dot" style="background:#7e22ce"></i>Racine postérieure & ganglion</span>
+      <span class="legend-item"><i class="dot" style="background:#e11d48"></i>Racine antérieure</span>
+      <span class="legend-item"><i class="dot" style="background:#d97706"></i>Nerf rachidien</span>
+    </div>
+
+    <!-- Zone centrale de visualisation 3D -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">1. LOCALISATION ET PRÉSENTATION</span>
+        <div class="stage-nav-btns">
+          <button id="btn-prev" class="nav-arrow" onclick="prevScene()">⬅</button>
+          <button id="btn-next" class="nav-arrow" onclick="nextScene()">➔</button>
+        </div>
+      </div>
+
+      <div id="stage-viewport" class="stage-viewport">
+        <div id="mode-badge" class="mode-badge">🧬 Modélisation 3D anatomique</div>
+
+        <!-- Vues anatomiques prédéfinies -->
+        <div id="views-bar" class="views-bar">
+          <button class="view-chip" data-view="transverse" onclick="setAnatomicalView('transverse')">Coupe</button>
+          <button class="view-chip" data-view="posterior" onclick="setAnatomicalView('posterior')">Postérieure</button>
+          <button class="view-chip" data-view="anterior" onclick="setAnatomicalView('anterior')">Antérieure</button>
+          <button class="view-chip" data-view="lateral" onclick="setAnatomicalView('lateral')">Profil</button>
+          <button class="view-chip" data-view="oblique" onclick="setAnatomicalView('oblique')">3D Oblique</button>
+        </div>
+
+        <div id="webgl-canvas-host"></div>
+        <div id="overlay-layer"></div>
+
+        <!-- Bannière de cible pour le jeu d'identification directe sur le modèle 3D -->
+        <div id="game-3d-banner" class="game-3d-banner"></div>
+
+        <!-- Contrôles caméra -->
+        <div id="camera-controls" class="camera-controls">
+          <button id="btn-pan-mode" class="zoom-btn" onclick="togglePanMode()" title="Déplacer la moelle épinière">✥</button>
+          <button class="zoom-btn" onclick="zoomCamera(-0.75)" aria-label="Zoomer">+</button>
+          <button class="zoom-btn" onclick="zoomCamera(0.75)" aria-label="Dézoomer">−</button>
+          <button class="zoom-btn" style="font-size:0.75rem;" onclick="resetCamera()" title="Réinitialiser la vue">↺</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Onglet 1 : APPRENDRE (Boutons d'identification + Explications + Activités SVT) -->
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+      <div id="activities-container" class="activity-card"></div>
+    </section>
+
+    <!-- Onglet 2 : QUESTIONS (Évaluation par scène avec réponses mélangées) -->
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 3 : JEUX (Identification directe sur le modèle 3D + Défis) -->
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 4 : TRACE ÉCRITE (Bilan scientifique imprimable) -->
+    <section id="view-notes" class="view-panel">
+      <div class="notes-hero">
+        <h2>📘 TRACE ÉCRITE — L'ORGANISATION DE LA MOELLE ÉPINIÈRE</h2>
+        <p>Anatomie externe, coupe transversale, dualité tissulaire et nerfs rachidiens</p>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">🦴 1. Localisation, morphologie externe et protections</div>
+        <div class="fiche-body">
+          La <strong>moelle épinière</strong> (ou moelle spinale) est un long cordon nerveux blanchâtre logé dans le <strong>canal rachidien</strong> creusé au centre de la colonne vertébrale. Elle prolonge le tronc cérébral de l'encéphale vers le bas et présente deux dilatations : le <strong>renflement cervical</strong> (innervation des membres supérieurs/antérieurs) et le <strong>renflement lombaire</strong> (innervation des membres inférieurs/postérieurs).
+          <ul>
+            <li><strong>La colonne vertébrale :</strong> étui osseux articulé protégeant la moelle contre les chocs.</li>
+            <li><strong>Les trois méninges spinales :</strong> de l'extérieur vers l'intérieur : la <strong>dure-mère</strong> (épaisse et fibreuse), l'<strong>arachnoïde</strong> (intermédiaire) et la <strong>pie-mère</strong> (fine et vascularisée, accolée au tissu nerveux).</li>
+            <li><strong>Le liquide céphalorachidien (LCR) :</strong> circule dans l'<strong>espace sous-arachnoïdien</strong> (entre l'arachnoïde et la pie-mère) et dans le canal central ; il amortit les chocs.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-purple">
+        <div class="fiche-title">🔌 2. Rapports avec les racines des nerfs rachidiens</div>
+        <div class="fiche-body">
+          De chaque côté de la moelle épinière émergent régulièrement deux faisceaux de fibres nerveuses qui se réunissent à la sortie de la colonne vertébrale :
+          <ul>
+            <li><strong>La racine postérieure (ou dorsale) :</strong> reconnaissable à son renflement ovoïde, le <strong>ganglion spinal</strong> (qui renferme les corps cellulaires des neurones sensitifs). Elle conduit les messages sensitifs vers la moelle.</li>
+            <li><strong>La racine antérieure (ou ventrale) :</strong> dépourvue de ganglion, elle conduit les messages moteurs de la moelle vers les muscles.</li>
+            <li><strong>Le nerf rachidien (ou spinal) :</strong> résulte de la <strong>réunion</strong> de la racine postérieure et de la racine antérieure. C'est donc un <strong>nerf mixte</strong> (à la fois sensitif et moteur).</li>
+          </ul>
+          <div class="trajet-box">
+            Racine postérieure (avec ganglion spinal) + Racine antérieure ➔ Nerf rachidien (mixte)
+          </div>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">🔪 3. Organisation interne sur une coupe transversale</div>
+        <div class="fiche-body">
+          Une coupe transversale de la moelle épinière met en évidence deux régions nettement distinctes par leur couleur et leur position (inverse de celle observée dans le cerveau) :
+          <ul>
+            <li><strong>La substance grise centrale :</strong> située au cœur de la moelle, elle dessine une forme caractéristique en <strong>« H » ou en papillon</strong>. Elle est constituée par les <strong>corps cellulaires des neurones</strong> et comprend :
+              <br>• deux <strong>cornes antérieures</strong> (ventrales), larges et arrondies (corps cellulaires des motoneurones) ;
+              <br>• deux <strong>cornes postérieures</strong> (dorsales), fines et allongées jusqu'à la surface ;
+              <br>• deux <strong>cornes latérales</strong> (présentes dans les régions thoracique et lombaire haute) ;
+              <br>• le <strong>canal central (canal de l'épendyme)</strong> percé au centre de la commissure grise et contenant du LCR.</li>
+            <li><strong>La substance blanche périphérique :</strong> entoure complètement la substance grise. Constituée par les <strong>axones entourés de myéline</strong>, elle est subdivisée en trois paires de cordons : les <strong>cordons postérieurs</strong>, les <strong>cordons latéraux</strong> et les <strong>cordons antérieurs</strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier le cours</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Enregistrer PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Navigation inférieure fixe -->
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>Apprendre</span>
+    </button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>Questions</span>
+    </button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>Jeux</span>
+    </button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <!-- Toast de notification -->
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. DONNÉES PÉDAGOGIQUES DES 9 SCÈNES
+  // =========================================================================
+  const SCENES = [
+    {
+      id: 0,
+      tabLabel: "1. Localisation",
+      durationSec: 20,
+      title: "1. Présentation générale et localisation",
+      phase: "LOCALISATION & PROTECTION OSSEUSE",
+      heading: "Logée dans le canal rachidien de la colonne vertébrale",
+      keyIdea: "La moelle épinière est un cordon nerveux cylindrique aplati d'avant en arrière, logé dans le canal rachidien formé par l'empilement des vertèbres. Elle présente deux dilatations : le renflement cervical et le renflement lombaire.",
+      question: "Où est située la moelle épinière dans l'organisme des mammifères ?",
+      options: [
+        "À l'intérieur du canal rachidien de la colonne vertébrale, dans le prolongement du tronc cérébral.",
+        "Dans la cage thoracique, entre les deux poumons et le cœur."
+      ],
+      correct: 0,
+      feedbackOk: "Exact ! La colonne vertébrale forme un étui osseux articulé qui protège la moelle épinière tout le long du dos.",
+      feedbackKo: "Observe la colonne vertébrale translucide : la moelle épinière descend à l'intérieur du canal rachidien."
+    },
+    {
+      id: 1,
+      tabLabel: "2. Externe 360°",
+      durationSec: 20,
+      title: "2. Observation externe à 360°",
+      phase: "MORPHOLOGIE EXTERNE",
+      heading: "Faces antérieure/postérieure, sillons et renflements",
+      keyIdea: "Fais tourner la moelle épinière à 360° ou utilise les vues prédéfinies (Postérieure, Antérieure, Profil). Observe le sillon médian antérieur (profond), le sillon médian postérieur (étroit) ainsi que les renflements cervical et lombaire.",
+      question: "À quoi correspondent les renflements cervical et lombaire observables sur la moelle épinière ?",
+      options: [
+        "Aux zones d'émergence des nombreux nerfs destinés aux membres supérieurs et inférieurs.",
+        "À des poches remplies d'air permettant la respiration."
+      ],
+      correct: 0,
+      feedbackOk: "Bravo ! Les renflements cervical et lombaire contiennent davantage de neurones pour innerver les membres.",
+      feedbackKo: "Ces deux élargissements correspondent aux régions d'innervation des membres."
+    },
+    {
+      id: 2,
+      tabLabel: "3. Méninges",
+      durationSec: 22,
+      title: "3. Étude des enveloppes protectrices",
+      phase: "MÉNINGES & LCR",
+      heading: "Dure-mère, arachnoïde, espace sous-arachnoïdien (LCR) et pie-mère",
+      keyIdea: "Trois enveloppes méningées protègent la moelle épinière dans le canal rachidien : la dure-mère (externe, fibreuse), l'arachnoïde (intermédiaire) et la pie-mère (interne, fine et vascularisée). Le liquide céphalorachidien (LCR) circule dans l'espace sous-arachnoïdien.",
+      question: "Dans quel ordre rencontre-t-on les enveloppes méningées de l'os vertébral vers la moelle épinière ?",
+      options: [
+        "Dure-mère ➔ Arachnoïde ➔ Espace sous-arachnoïdien (LCR) ➔ Pie-mère ➔ Moelle épinière.",
+        "Pie-mère ➔ Dure-mère ➔ Arachnoïde ➔ Moelle épinière."
+      ],
+      correct: 0,
+      feedbackOk: "Parfait ! La dure-mère est la plus externe et la pie-mère adhère directement à la surface de la moelle.",
+      feedbackKo: "Rappelle-toi : Dure-mère (dehors), Arachnoïde (au milieu avec LCR dessous), Pie-mère (collée à la moelle)."
+    },
+    {
+      id: 3,
+      tabLabel: "4. Racines & Nerf",
+      durationSec: 24,
+      title: "4. Rapports avec les racines des nerfs rachidiens",
+      phase: "CONNEXIONS PÉRIPHÉRIQUES",
+      heading: "Racine postérieure (+ ganglion spinal) + Racine antérieure = Nerf rachidien",
+      keyIdea: "De chaque côté de la moelle partent deux racines distinctes : la racine postérieure (portant le ganglion spinal) et la racine antérieure. Leur réunion forme le nerf rachidien (nerf mixte).",
+      question: "Quelle structure permet de distinguer immédiatement la racine postérieure de la racine antérieure ?",
+      options: [
+        "La présence du ganglion spinal (renflement ovoïde) uniquement sur la racine postérieure.",
+        "La racine postérieure est située au centre du canal central."
+      ],
+      correct: 0,
+      feedbackOk: "Exact ! Le ganglion spinal est toujours porté par la racine postérieure (dorsale) avant sa réunion avec la racine antérieure.",
+      feedbackKo: "Observe le renflement violet sur la racine arrière : c'est le ganglion spinal de la racine postérieure."
+    },
+    {
+      id: 4,
+      tabLabel: "5. Coupe 3D",
+      durationSec: 25,
+      title: "5. Réalisation progressive de la coupe transversale",
+      phase: "DISSECTION VIRTUELLE",
+      heading: "Section transversale progressive et réglage du niveau de coupe",
+      keyIdea: "Déclenche l'animation lente de la coupe transversale ou déplace le curseur de niveau de coupe. Bascule entre la vue de la moelle entière sectionnée et la vue rapprochée de la section transversale.",
+      question: "Quel plan de coupe permet d'observer simultanément le papillon central et l'anneau périphérique de la moelle épinière ?",
+      options: [
+        "Une coupe transversale (perpendiculaire à l'axe vertical de la moelle épinière).",
+        "Une coupe tangentielle superficielle ne touchant que la dure-mère."
+      ],
+      correct: 0,
+      feedbackOk: "Très bien ! La coupe transversale révèle la disposition concentrique caractéristique de la moelle épinière.",
+      feedbackKo: "C'est une coupe transversale (horizontale sur une moelle verticale) qui dévoile la section circulaire."
+    },
+    {
+      id: 5,
+      tabLabel: "6. Subst. Grise",
+      durationSec: 24,
+      title: "6. Découverte de la substance grise centrale",
+      phase: "ORGANISATION INTERNE (1/2)",
+      heading: "Forme centrale en H / papillon : cornes et canal central",
+      keyIdea: "Au centre de la coupe transversale se trouve la substance grise en forme de H ou de papillon (corps cellulaires des neurones). Sélectionne chaque élément : cornes antérieures, cornes postérieures, cornes latérales et canal central.",
+      question: "Quelle est la forme et la position de la substance grise sur une coupe transversale de moelle épinière ?",
+      options: [
+        "Elle occupe la région centrale et dessine une forme caractéristique en H ou en papillon.",
+        "Elle forme un anneau lisse uniquement à l'extérieur sous la pie-mère."
+      ],
+      correct: 0,
+      feedbackOk: "Parfait ! Contrairement au cerveau, la substance grise de la moelle épinière est centrale (en H / papillon).",
+      feedbackKo: "Observe le centre de la section : la substance grise forme un papillon (ou H) percé du canal central."
+    },
+    {
+      id: 6,
+      tabLabel: "7. Subst. Blanche",
+      durationSec: 24,
+      title: "7. Découverte de la substance blanche périphérique",
+      phase: "ORGANISATION INTERNE (2/2)",
+      heading: "Anneau périphérique subdivisé en cordons antérieur, latéraux et postérieur",
+      keyIdea: "La substance blanche (axones myélinisés) entoure complètement la substance grise centrale. Elle est organisée en cordons : postérieur, latéraux et antérieur. Utilise le bouton de masquage pour isoler la substance grise.",
+      question: "Où est située la substance blanche de la moelle épinière par rapport à la substance grise ?",
+      options: [
+        "En position périphérique, entourant entièrement la substance grise centrale.",
+        "Uniquement à l'intérieur du canal central."
+      ],
+      correct: 0,
+      feedbackOk: "Exact ! La substance blanche est périphérique et forme les cordons de conduction nerveuse.",
+      feedbackKo: "La substance blanche entoure le papillon gris : elle occupe toute la périphérie de la moelle."
+    },
+    {
+      id: 7,
+      tabLabel: "8. Comparaison",
+      durationSec: 24,
+      title: "8. Comparaison et synthèse des deux substances",
+      phase: "DUALITÉ TISSULAIRE",
+      heading: "Animation en 3 temps : Gris seul → Blanc seul → Ensemble",
+      keyIdea: "Compare les deux tissus nerveux : 1. Substance grise centrale (corps cellulaires) ; 2. Substance blanche périphérique (fibres nerveuses myélinisées) ; 3. Superposition complète montrant leur complémentarité.",
+      question: "Comment compare-t-on l'organisation de la moelle épinière à celle des hémisphères cérébraux ?",
+      options: [
+        "Elles sont inversées : dans la moelle épinière, la substance grise est centrale et la substance blanche est périphérique.",
+        "Elles sont identiques : le cortex de la moelle épinière est formé de substance grise externe."
+      ],
+      correct: 0,
+      feedbackOk: "Bravo ! C'est une notion fondamentale : gris central / blanc périphérique dans la moelle épinière.",
+      feedbackKo: "Dans le cerveau, le gris est à l'extérieur (cortex) ; dans la moelle épinière, c'est l'inverse (gris au centre)."
+    },
+    {
+      id: 8,
+      tabLabel: "9. Évaluation",
+      durationSec: 22,
+      title: "9. Évaluation interactive des acquis",
+      phase: "BILAN FINAL",
+      heading: "Vérification complète de l'organisation de la moelle épinière",
+      keyIdea: "Mobilise toutes tes observations : localisation rachidienne, méninges, racines antérieure/postérieure, ganglion spinal, nerf rachidien, substance grise centrale en H et substance blanche périphérique.",
+      question: "Que devient la réunion de la racine postérieure (portant le ganglion spinal) et de la racine antérieure ?",
+      options: [
+        "Elle forme le nerf rachidien (nerf mixte sensitif et moteur).",
+        "Elle forme le canal central de l'épendyme."
+      ],
+      correct: 0,
+      feedbackOk: "Félicitations ! Tu maîtrises parfaitement l'organisation anatomique de la moelle épinière.",
+      feedbackKo: "Les deux racines se réunissent au niveau du trou de conjugaison pour constituer le nerf rachidien."
+    }
+  ];
+
+  // =========================================================================
+  // 2. FICHES DÉTAILLÉES DES STRUCTURES ANATOMIQUES
+  // =========================================================================
+  const STRUCTURE_INFO = {
+    spinal_cord: {
+      title: "Moelle épinière (Moelle spinale)",
+      desc: "Cordon nerveux cylindrique logé dans le canal rachidien. Elle assure la conduction des messages nerveux entre l'encéphale et le reste du corps et constitue un centre nerveux réflexe."
+    },
+    enlargements: {
+      title: "Renflements cervical et lombaire",
+      desc: "Dilatations naturelles de la moelle épinière correspondant à l'abondance des neurones destinés à l'innervation des membres supérieurs (renflement cervical) et inférieurs (renflement lombaire)."
+    },
+    vertebrae: {
+      title: "Colonne vertébrale (Canal rachidien)",
+      desc: "Empilement de vertèbres dont les trous vertébraux forment le canal rachidien, protégeant mécaniquement la moelle épinière."
+    },
+    dura: {
+      title: "Dure-mère spinale (Méninge externe)",
+      desc: "Enveloppe fibreuse épaisse et résistante formant un fourreau protecteur autour de la moelle épinière et des racines nerveuses."
+    },
+    arachnoid: {
+      title: "Arachnoïde & Espace sous-arachnoïdien (LCR)",
+      desc: "Membrane intermédiaire délicate appliquée contre la face interne de la dure-mère. Sous elle circule le liquide céphalorachidien (LCR), amortisseur hydraulique essentiel."
+    },
+    pia: {
+      title: "Pie-mère spinale (Méninge interne)",
+      desc: "Fine membrane conjonctive richement vascularisée adhérant directement à la surface de la moelle épinière et pénétrant dans le sillon médian antérieur."
+    },
+    dorsal_root: {
+      title: "Racine postérieure (ou dorsale)",
+      desc: "Faisceau de fibres nerveuses pénétrant dans la face postérieure de la moelle épinière. Elle conduit exclusivement les messages nerveux sensitifs (afférents)."
+    },
+    ganglion: {
+      title: "Ganglion spinal (Ganglion rachidien)",
+      desc: "Renflement ovoïde situé sur la racine postérieure. Il renferme les corps cellulaires des neurones sensitifs (neurones en T)."
+    },
+    ventral_root: {
+      title: "Racine antérieure (ou ventrale)",
+      desc: "Faisceau de fibres nerveuses émergeant de la face antérieure de la moelle épinière. Dépourvue de ganglion, elle conduit les messages moteurs (efférents) vers les muscles."
+    },
+    spinal_nerve: {
+      title: "Nerf rachidien (Nerf spinal mixte)",
+      desc: "Résulte de la réunion de la racine postérieure et de la racine antérieure. Il contient à la fois des fibres sensitives et des fibres motrices (nerf mixte)."
+    },
+    grey_matter: {
+      title: "Substance grise centrale (Forme en H / papillon)",
+      desc: "Située au centre de la moelle épinière, elle est constituée par les corps cellulaires des neurones (centres de traitement et relais synaptiques)."
+    },
+    anterior_horn: {
+      title: "Corne antérieure (ventrale) de substance grise",
+      desc: "Prolongement antérieur large et arrondi du papillon gris. Elle contient les corps cellulaires des grands neurones moteurs (motoneurones) dont les axones forment la racine antérieure."
+    },
+    posterior_horn: {
+      title: "Corne postérieure (dorsale) de substance grise",
+      desc: "Prolongement postérieur fin et effilé du papillon gris. Elle reçoit les terminaisons des neurones sensitifs provenant de la racine postérieure."
+    },
+    lateral_horn: {
+      title: "Corne latérale de substance grise",
+      desc: "Petite saillie latérale visible notamment dans la région thoracique ; elle abrite les corps cellulaires des neurones du système nerveux végétatif (sympathique)."
+    },
+    central_canal: {
+      title: "Canal central (Canal de l'épendyme)",
+      desc: "Étroit conduit percé exactement au centre de la commissure grise de la moelle épinière, rempli de liquide céphalorachidien (LCR)."
+    },
+    white_matter: {
+      title: "Substance blanche périphérique",
+      desc: "Entoure complètement la substance grise. Constituée d'axones entourés de gaines de myéline (blanchâtres), elle assure la conduction rapide des influx nerveux."
+    },
+    posterior_funiculus: {
+      title: "Cordon postérieur (Substance blanche)",
+      desc: "Faisceau de substance blanche situé entre les deux cornes postérieures, assurant principalement la montée des informations sensitives vers l'encéphale."
+    },
+    lateral_funiculus: {
+      title: "Cordon latéral (Substance blanche)",
+      desc: "Faisceau de substance blanche situé sur chaque flanc de la moelle épinière, contenant d'importantes voies motrices descendantes et sensitives ascendantes."
+    },
+    anterior_funiculus: {
+      title: "Cordon antérieur (Substance blanche)",
+      desc: "Faisceau de substance blanche situé en avant des cornes antérieures, de part et d'autre du sillon médian antérieur."
+    }
+  };
+
+  // =========================================================================
+  // 3. LES 4 ACTIVITÉS PÉDAGOGIQUES STRUCTURÉES (PROGRAMME SVT)
+  // =========================================================================
+  const ACTIVITIES = [
+    {
+      id: 0,
+      shortTitle: "Activité 1",
+      fullTitle: "Activité 1 : Localisation et protections de la moelle épinière",
+      problem: "Comment un cordon nerveux aussi fragile que la moelle épinière est-il protégé lors des mouvements du dos ?",
+      observation: "Observe la Scène 1 (colonne vertébrale translucide) et la Scène 3 (retrait progressif des enveloppes méningées).",
+      qReflexion: "Pourquoi une fracture de la colonne vertébrale représente-t-elle un danger grave pour la motricité et la sensibilité ?",
+      qDescription: "Décris la localisation de la moelle épinière et cite les trois enveloppes méningées de l'extérieur vers l'intérieur.",
+      qExplication: "Explique le rôle complémentaire des vertèbres, des méninges et du liquide céphalorachidien (LCR).",
+      quizPrompt: "Vérifie ta compréhension (Activité 1) : Où circule le liquide céphalorachidien autour de la moelle épinière ?",
+      quizOptions: [
+        "Dans l'espace sous-arachnoïdien, situé entre l'arachnoïde et la pie-mère.",
+        "À l'extérieur de la colonne vertébrale, directement sous la peau."
+      ],
+      quizCorrect: 0,
+      conclusion: "La moelle épinière est logée dans le canal rachidien de la colonne vertébrale et protégée par trois méninges (dure-mère, arachnoïde, pie-mère) ainsi que par le liquide céphalorachidien qui amortit les chocs."
+    },
+    {
+      id: 1,
+      shortTitle: "Activité 2",
+      fullTitle: "Activité 2 : Structures externes et racines des nerfs rachidiens",
+      problem: "Comment la moelle épinière est-elle reliée aux organes sensoriels et aux muscles du tronc et des membres ?",
+      observation: "Explore la Scène 2 (360°) puis active la Scène 4 (« Rapports avec les racines des nerfs rachidiens »).",
+      qReflexion: "Pourquoi observe-t-on deux racines distinctes de chaque côté de la moelle avant la formation du nerf rachidien ?",
+      qDescription: "Décris la racine postérieure, le ganglion spinal, la racine antérieure et leur point de réunion.",
+      qExplication: "Explique pourquoi le nerf rachidien est qualifié de nerf mixte alors que chaque racine a un rôle spécialisé.",
+      quizPrompt: "Vérifie ta compréhension (Activité 2) : Quelle structure résulte de la réunion des racines antérieure et postérieure ?",
+      quizOptions: [
+        "Le nerf rachidien (ou nerf spinal).",
+        "Le renflement cervical."
+      ],
+      quizCorrect: 0,
+      conclusion: "De chaque côté de la moelle épinière émergent une racine postérieure (portant le ganglion spinal) et une racine antérieure, qui se réunissent pour former un nerf rachidien mixte."
+    },
+    {
+      id: 2,
+      shortTitle: "Activité 3",
+      fullTitle: "Activité 3 : Structures internes sur une coupe transversale",
+      problem: "Quelle est l'organisation interne révélée lorsqu'on réalise une coupe transversale de la moelle épinière ?",
+      observation: "Déclenche la coupe transversale (Scène 5), puis sélectionne chaque structure sur la section rapprochée (Scènes 6 et 7).",
+      qReflexion: "Comment reconnaît-on immédiatement l'orientation avant/arrière d'une coupe transversale de moelle épinière ?",
+      qDescription: "Décris la forme de la substance grise centrale (cornes antérieures larges, cornes postérieures fines, canal central) et les cordons de substance blanche.",
+      qExplication: "Explique la différence de composition cellulaire entre la substance grise et la substance blanche.",
+      quizPrompt: "Vérifie ta compréhension (Activité 3) : Quel orifice est situé au centre exact de la substance grise ?",
+      quizOptions: [
+        "Le canal central (canal de l'épendyme).",
+        "Le ganglion spinal."
+      ],
+      quizCorrect: 0,
+      conclusion: "La coupe transversale de moelle épinière montre une substance grise centrale en forme de H (avec cornes antérieures, latérales, postérieures et canal central) entourée par la substance blanche périphérique."
+    },
+    {
+      id: 3,
+      shortTitle: "Activité 4",
+      fullTitle: "Activité 4 : Disposition respective des substances grise et blanche",
+      problem: "En quoi la répartition des deux tissus nerveux dans la moelle épinière diffère-t-elle de celle du cerveau ?",
+      observation: "Active l'animation comparative en trois temps de la Scène 8 (Gris seul → Blanc seul → Superposition).",
+      qReflexion: "Que se passerait-il pour la conduction rapide des messages nerveux si la substance blanche périphérique était absente ?",
+      qDescription: "Compare la position de la substance grise et de la substance blanche dans la moelle épinière.",
+      qExplication: "Explique que la substance grise centrale traite les informations (corps cellulaires) tandis que la substance blanche périphérique les conduit (axones myélinisés).",
+      quizPrompt: "Vérifie ta compréhension (Activité 4) : Quelle affirmation décrit exactement la coupe transversale de moelle épinière ?",
+      quizOptions: [
+        "La substance grise est centrale (en papillon) et la substance blanche est périphérique.",
+        "La substance blanche est centrale et la substance grise forme un anneau externe."
+      ],
+      quizCorrect: 0,
+      conclusion: "Dans la moelle épinière, la substance grise occupe la région centrale (forme en H) et la substance blanche occupe la région périphérique (cordons), à l'inverse des hémisphères cérébraux."
+    }
+  ];
+
+  // =========================================================================
+  // 4. ÉTAT GLOBAL DE L'APPLICATION
+  // =========================================================================
+  const state = {
+    currentScene: 0,
+    activeTab: "learn",
+    activeActivity: 0,
+    activityAnswers: {},
+    autoPlay: false,
+    sceneElapsed: 0,
+    soundEnabled: true,
+    showLabels: true,
+
+    // Caméra orbitale & panoramique
+    camYaw: 0.52,
+    camPitch: 0.35,
+    camDist: 6.4,
+    targetCamYaw: 0.52,
+    targetCamPitch: 0.35,
+    targetCamDist: 6.4,
+    panOffset: new THREE.Vector3(0, 0, 0),
+    targetPanOffset: new THREE.Vector3(0, 0, 0),
+    panMode: false,
+    isDragging: false,
+    isRightDrag: false,
+    prevX: 0,
+    prevY: 0,
+    downX: 0,
+    downY: 0,
+    activeViewPreset: "",
+
+    // Paramètres de coupe transversale & dissection
+    cutProgress: 0,         // 0 = moelle intacte, 1 = coupe transversale ouverte
+    cutAnimating: false,
+    cutLevelY: 0.0,         // Niveau vertical de coupe (-1.4 .. +1.4)
+    closeUpSection: false,  // false = moelle entière + niveau de coupe ; true = vue rapprochée de la section
+    meningesPeel: 0,        // 0 = enveloppes fermées, 1 = retrait progressif
+    meningesAnimating: false,
+    rootsRevealStep: 4,     // 1..4 apparition progressive des racines et nerf rachidien
+    showGreyMatter: true,
+    showWhiteMatter: true,
+    compareStep: 3,         // 1 = gris seul, 2 = blanc seul, 3 = les deux
+    compareAuto: false,
+    compareTimer: 0,
+
+    selectedStructure: null,
+
+    // Signaux visuels interpolés (0..1)
+    signalWeights: {
+      spinal_cord: 0,
+      enlargements: 0,
+      vertebrae: 0,
+      dura: 0,
+      arachnoid: 0,
+      pia: 0,
+      dorsal_root: 0,
+      ganglion: 0,
+      ventral_root: 0,
+      spinal_nerve: 0,
+      grey_matter: 0,
+      anterior_horn: 0,
+      posterior_horn: 0,
+      lateral_horn: 0,
+      central_canal: 0,
+      white_matter: 0,
+      posterior_funiculus: 0,
+      lateral_funiculus: 0,
+      anterior_funiculus: 0
+    },
+
+    shuffledSceneOrders: {},
+    shuffledActivityOrders: {},
+    quizAnswers: {},
+    quizCorrect: {}
+  };
+
+  function getShuffledOrder(cacheObj, key, len) {
+    if (!cacheObj[key] || cacheObj[key].length !== len) {
+      const order = Array.from({ length: len }, (_, i) => i);
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      cacheObj[key] = order;
+    }
+    return cacheObj[key];
+  }
+
+  // =========================================================================
+  // 5. AUDIO & NOTIFICATIONS
+  // =========================================================================
+  let audioCtx = null;
+
+  function playTone(freq, dur = 0.1, type = "sine", vol = 0.04) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
+
+  function playClick() { playTone(460, 0.05, "triangle", 0.035); }
+  function playSuccess() {
+    playTone(523.25, 0.11, "triangle", 0.06);
+    setTimeout(() => playTone(659.25, 0.14, "triangle", 0.06), 90);
+  }
+  function playError() { playTone(210, 0.16, "sawtooth", 0.045); }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  function toggleLabels() {
+    playClick();
+    state.showLabels = !state.showLabels;
+    document.getElementById("btn-labels").classList.toggle("active", state.showLabels);
+    if (!state.showLabels) document.getElementById("overlay-layer").innerHTML = "";
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  function isFullScreenActive() {
+    return Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.documentElement.classList.contains("is-fullscreen")
+    );
+  }
+
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active);
+    document.body.classList.toggle("is-fullscreen", active);
+    const btn = document.getElementById("btn-fullscreen");
+    if (btn) {
+      btn.textContent = active ? "🗗" : "⛶";
+      btn.classList.toggle("active", active);
+    }
+    setTimeout(handleResize, 60);
+  }
+
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(root);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.add("is-fullscreen");
+              document.body.classList.add("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.add("is-fullscreen");
+      document.body.classList.add("is-fullscreen");
+      syncFullScreenUI();
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          const p = exit.call(document);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.remove("is-fullscreen");
+              document.body.classList.remove("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+      syncFullScreenUI();
+    }
+  }
+
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+  document.addEventListener("webkitfullscreenchange", syncFullScreenUI);
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2200);
+  }
+
+  // =========================================================================
+  // 6. MODÉLISATION 3D DE LA MOELLE ÉPINIÈRE & COUPE TRANSVERSALE
+  // =========================================================================
+  let scene3D, camera3D, renderer3D, raycaster, pointerNDC;
+  let cordRoot, upperCordGroup, lowerCordGroup, lowerMesh, cutPlaneIndicator;
+  let cervicalBulgeMesh, lumbarBulgeMesh;
+  let sectionGroup, greyButterflyMesh, anteriorHornMeshes = [], posteriorHornMeshes = [], lateralHornMeshes = [], centralCanalMesh;
+  let whiteRingMesh, posteriorFuniculusMesh, lateralFuniculusMeshes = [], anteriorFuniculusMesh;
+  let rootsGroup, dorsalRootGroup, ganglionGroup, ventralRootGroup, spinalNerveGroup;
+  let meningesGroup, duraMesh, arachnoidMesh, lcrLayerMesh, piaMesh;
+  let vertebraeGroup;
+  let interactiveMeshes = [];
+  const mats = {};
+
+  function registerInteractive(mesh, key) {
+    mesh.userData.structureKey = key;
+    interactiveMeshes.push(mesh);
+  }
+
+  function init3DScene() {
+    const host = document.getElementById("webgl-canvas-host");
+    const w = host.clientWidth || 360;
+    const h = host.clientHeight || 365;
+
+    scene3D = new THREE.Scene();
+    camera3D = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
+    camera3D.position.set(2.8, 2.2, 5.4);
+
+    renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer3D.setSize(w, h);
+    renderer3D.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer3D.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer3D.toneMappingExposure = 1.1;
+    host.appendChild(renderer3D.domElement);
+
+    raycaster = new THREE.Raycaster();
+    pointerNDC = new THREE.Vector2();
+
+    scene3D.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.45));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.85);
+    keyLight.position.set(5, 8, 6);
+    scene3D.add(keyLight);
+    const backLight = new THREE.DirectionalLight(0xe0f2fe, 0.95);
+    backLight.position.set(-5, -4, -6);
+    scene3D.add(backLight);
+
+    buildSpinalCord3DModel();
+    setupPointerControls(host);
+    window.addEventListener("resize", handleResize);
+  }
+
+  // Profil 2D du papillon (substance grise) dans le plan XZ (X = gauche/droite, Z = +antérieur / -postérieur)
+  function createGreyButterflyShape() {
+    const s = new THREE.Shape();
+    // Démarrage commissure antérieure (x=0, z=+0.11)
+    s.moveTo(0, 0.11);
+    // Corne antérieure droite (large et arrondie vers +X, +Z)
+    s.bezierCurveTo(0.14, 0.11, 0.24, 0.34, 0.42, 0.44);
+    s.bezierCurveTo(0.56, 0.50, 0.64, 0.36, 0.56, 0.20);
+    // Corne latérale droite (+X, z ~ 0.02)
+    s.bezierCurveTo(0.50, 0.10, 0.62, 0.05, 0.60, -0.03);
+    s.bezierCurveTo(0.58, -0.10, 0.44, -0.10, 0.40, -0.16);
+    // Corne postérieure droite (fine et allongée vers -Z)
+    s.bezierCurveTo(0.36, -0.28, 0.44, -0.52, 0.36, -0.60);
+    s.bezierCurveTo(0.30, -0.64, 0.22, -0.50, 0.18, -0.32);
+    // Commissure postérieure (x=0, z=-0.10)
+    s.bezierCurveTo(0.12, -0.14, 0.06, -0.10, 0, -0.10);
+    // Symétrie côté gauche (-X)
+    s.bezierCurveTo(-0.06, -0.10, -0.12, -0.14, -0.18, -0.32);
+    s.bezierCurveTo(-0.22, -0.50, -0.30, -0.64, -0.36, -0.60);
+    s.bezierCurveTo(-0.44, -0.52, -0.36, -0.28, -0.40, -0.16);
+    s.bezierCurveTo(-0.44, -0.10, -0.58, -0.10, -0.60, -0.03);
+    s.bezierCurveTo(-0.62, 0.05, -0.50, 0.10, -0.56, 0.20);
+    s.bezierCurveTo(-0.64, 0.36, -0.56, 0.50, -0.42, 0.44);
+    s.bezierCurveTo(-0.24, 0.34, -0.14, 0.11, 0, 0.11);
+    return s;
+  }
+
+  // Contour externe ovale de la moelle épinière avec sillon médian antérieur (+Z)
+  function createSpinalOuterShape() {
+    const s = new THREE.Shape();
+    s.moveTo(0, 0.54);
+    // Sillon médian antérieur (+Z)
+    s.lineTo(0.045, 0.72);
+    s.bezierCurveTo(0.55, 0.74, 0.96, 0.42, 0.96, 0.0);
+    s.bezierCurveTo(0.96, -0.44, 0.55, -0.74, 0.02, -0.74);
+    // Sillon médian postérieur (-Z)
+    s.lineTo(0, -0.64);
+    s.lineTo(-0.02, -0.74);
+    s.bezierCurveTo(-0.55, -0.74, -0.96, -0.44, -0.96, 0.0);
+    s.bezierCurveTo(-0.96, 0.42, -0.55, 0.74, -0.045, 0.72);
+    s.lineTo(0, 0.54);
+    return s;
+  }
+
+  function buildSpinalCord3DModel() {
+    cordRoot = new THREE.Group();
+    scene3D.add(cordRoot);
+
+    // Matériaux contrastés haute visibilité pour projection en classe
+    mats.cordSurface = new THREE.MeshPhysicalMaterial({
+      color: 0x94a3b8, roughness: 0.34, clearcoat: 0.35, emissive: 0x0f172a, emissiveIntensity: 0.14
+    });
+    mats.bulge = new THREE.MeshPhysicalMaterial({
+      color: 0x0284c7, roughness: 0.30, clearcoat: 0.40, emissive: 0x075985, emissiveIntensity: 0.22
+    });
+    mats.greyMatter = new THREE.MeshPhysicalMaterial({
+      color: 0x1e293b, roughness: 0.38, emissive: 0x0f172a, emissiveIntensity: 0.22
+    });
+    mats.whiteMatter = new THREE.MeshPhysicalMaterial({
+      color: 0x7dd3fc, roughness: 0.26, clearcoat: 0.35, emissive: 0x0369a1, emissiveIntensity: 0.16
+    });
+    mats.hornAnt = new THREE.MeshPhysicalMaterial({
+      color: 0xe11d48, roughness: 0.28, emissive: 0x881337, emissiveIntensity: 0.28
+    });
+    mats.hornPost = new THREE.MeshPhysicalMaterial({
+      color: 0x7e22ce, roughness: 0.28, emissive: 0x4c1d95, emissiveIntensity: 0.28
+    });
+    mats.hornLat = new THREE.MeshPhysicalMaterial({
+      color: 0xea580c, roughness: 0.28, emissive: 0x7c2d12, emissiveIntensity: 0.28
+    });
+    mats.canal = new THREE.MeshBasicMaterial({
+      color: 0xfacc15
+    });
+    mats.funiculusPost = new THREE.MeshPhysicalMaterial({
+      color: 0x9333ea, transparent: true, opacity: 0.96, roughness: 0.26, emissive: 0x581c87, emissiveIntensity: 0.24
+    });
+    mats.funiculusLat = new THREE.MeshPhysicalMaterial({
+      color: 0x0284c7, transparent: true, opacity: 0.96, roughness: 0.26, emissive: 0x075985, emissiveIntensity: 0.24
+    });
+    mats.funiculusAnt = new THREE.MeshPhysicalMaterial({
+      color: 0xe11d48, transparent: true, opacity: 0.96, roughness: 0.26, emissive: 0x881337, emissiveIntensity: 0.24
+    });
+    mats.dorsalRoot = new THREE.MeshPhysicalMaterial({
+      color: 0x7e22ce, roughness: 0.28, emissive: 0x4c1d95, emissiveIntensity: 0.26
+    });
+    mats.ventralRoot = new THREE.MeshPhysicalMaterial({
+      color: 0xe11d48, roughness: 0.28, emissive: 0x881337, emissiveIntensity: 0.26
+    });
+    mats.spinalNerve = new THREE.MeshPhysicalMaterial({
+      color: 0xd97706, roughness: 0.28, emissive: 0x78350f, emissiveIntensity: 0.26
+    });
+    mats.dura = new THREE.MeshPhysicalMaterial({
+      color: 0x0f766e, transparent: true, opacity: 0.56, roughness: 0.38, side: THREE.DoubleSide, depthWrite: false
+    });
+    mats.arachnoid = new THREE.MeshPhysicalMaterial({
+      color: 0x0284c7, transparent: true, opacity: 0.48, roughness: 0.22, side: THREE.DoubleSide, depthWrite: false
+    });
+    mats.lcr = new THREE.MeshPhysicalMaterial({
+      color: 0x38bdf8, transparent: true, opacity: 0.42, roughness: 0.14, side: THREE.DoubleSide, depthWrite: false
+    });
+    mats.pia = new THREE.MeshPhysicalMaterial({
+      color: 0xe11d48, transparent: true, opacity: 0.52, roughness: 0.28, side: THREE.DoubleSide, depthWrite: false
+    });
+    mats.vertebra = new THREE.MeshPhysicalMaterial({
+      color: 0x475569, transparent: true, opacity: 0.46, roughness: 0.38, side: THREE.DoubleSide, depthWrite: false
+    });
+    mats.intervertebralDisc = new THREE.MeshPhysicalMaterial({
+      color: 0x0284c7, transparent: true, opacity: 0.58, roughness: 0.30, side: THREE.DoubleSide, depthWrite: false
+    });
+    mats.bulge = new THREE.MeshPhysicalMaterial({
+      color: 0x94a3b8, roughness: 0.34, clearcoat: 0.3, emissive: 0x000000, emissiveIntensity: 0
+    });
+    mats.greyMatter = new THREE.MeshPhysicalMaterial({
+      color: 0x334155, roughness: 0.42, emissive: 0x000000, emissiveIntensity: 0
+    });
+    mats.whiteMatter = new THREE.MeshPhysicalMaterial({
+      color: 0xbae6fd, roughness: 0.32, clearcoat: 0.2, emissive: 0x000000, emissiveIntensity: 0
+    });
+    mats.hornAnt = new THREE.MeshPhysicalMaterial({
+      color: 0xdc2626, roughness: 0.35, emissive: 0x000000, emissiveIntensity: 0
+    });
+    mats.hornPost = new THREE.MeshPhysicalMaterial({
+      color: 0x6d28d9, roughness: 0.35, emissive: 0x000000, emissiveIntensity: 0
+    });
+    mats.hornLat = new THREE.MeshPhysicalMaterial({
+      color: 0xd97706, roughness: 0.35, emissive: 0x000000, emissiveIntensity: 0
+    });
+    mats.canal = new THREE.MeshBasicMaterial({
+      color: 0x0369a1
+    });
+    mats.funiculusPost = new THREE.MeshPhysicalMaterial({
+      color: 0x9333ea, transparent: true, opacity: 0.92, roughness: 0.3
+    });
+    mats.funiculusLat = new THREE.MeshPhysicalMaterial({
+      color: 0x0284c7, transparent: true, opacity: 0.92, roughness: 0.3
+    });
+    mats.funiculusAnt = new THREE.MeshPhysicalMaterial({
+      color: 0xe11d48, transparent: true, opacity: 0.92, roughness: 0.3
+    });
+    mats.dorsalRoot = new THREE.MeshPhysicalMaterial({
+      color: 0x6d28d9, roughness: 0.32, emissive: 0x000000, emissiveIntensity: 0
+    });
+    mats.ventralRoot = new THREE.MeshPhysicalMaterial({
+      color: 0xdc2626, roughness: 0.32, emissive: 0x000000, emissiveIntensity: 0
+    });
+    mats.spinalNerve = new THREE.MeshPhysicalMaterial({
+      color: 0xd97706, roughness: 0.32, emissive: 0x000000, emissiveIntensity: 0
+    });
+    mats.dura = new THREE.MeshPhysicalMaterial({
+      color: 0x0f766e, transparent: true, opacity: 0.45, roughness: 0.42, side: THREE.DoubleSide, depthWrite: false
+    });
+    mats.arachnoid = new THREE.MeshPhysicalMaterial({
+      color: 0x0369a1, transparent: true, opacity: 0.38, roughness: 0.25, side: THREE.DoubleSide, depthWrite: false
+    });
+    mats.lcr = new THREE.MeshPhysicalMaterial({
+      color: 0x0ea5e9, transparent: true, opacity: 0.32, roughness: 0.15, side: THREE.DoubleSide, depthWrite: false
+    });
+    mats.pia = new THREE.MeshPhysicalMaterial({
+      color: 0xbe123c, transparent: true, opacity: 0.42, roughness: 0.3, side: THREE.DoubleSide, depthWrite: false
+    });
+    mats.vertebra = new THREE.MeshPhysicalMaterial({
+      color: 0x64748b, transparent: true, opacity: 0.36, roughness: 0.42, side: THREE.DoubleSide, depthWrite: false
+    });
+    mats.intervertebralDisc = new THREE.MeshPhysicalMaterial({
+      color: 0x0284c7, transparent: true, opacity: 0.46, roughness: 0.35, side: THREE.DoubleSide, depthWrite: false
+    });
+
+    // 1. Tronc principal de la moelle épinière (partie supérieure fixe + partie inférieure coulissante pour la coupe)
+    const outerShape = createSpinalOuterShape();
+    const upperGeom = new THREE.ExtrudeGeometry(outerShape, {
+      depth: 2.1,
+      bevelEnabled: true,
+      bevelThickness: 0.05,
+      bevelSize: 0.04,
+      bevelSegments: 3
+    });
+    upperGeom.rotateX(Math.PI / 2);
+
+    upperCordGroup = new THREE.Group();
+    const upperMesh = new THREE.Mesh(upperGeom, mats.cordSurface);
+    upperMesh.position.set(0, 2.15, 0);
+    registerInteractive(upperMesh, "spinal_cord");
+    upperCordGroup.add(upperMesh);
+
+    // Renflement cervical (haut) & renflement lombaire (bas)
+    cervicalBulgeMesh = new THREE.Mesh(new THREE.SphereGeometry(1.06, 24, 18), mats.bulge);
+    cervicalBulgeMesh.scale.set(1.08, 0.72, 0.82);
+    cervicalBulgeMesh.position.set(0, 1.32, 0);
+    registerInteractive(cervicalBulgeMesh, "enlargements");
+    upperCordGroup.add(cervicalBulgeMesh);
+    cordRoot.add(upperCordGroup);
+
+    const lowerGeom = new THREE.ExtrudeGeometry(outerShape, {
+      depth: 2.1,
+      bevelEnabled: true,
+      bevelThickness: 0.05,
+      bevelSize: 0.04,
+      bevelSegments: 3
+    });
+    lowerGeom.rotateX(Math.PI / 2);
+
+    lowerCordGroup = new THREE.Group();
+    lowerMesh = new THREE.Mesh(lowerGeom, mats.cordSurface);
+    lowerMesh.position.set(0, 0.0, 0);
+    registerInteractive(lowerMesh, "spinal_cord");
+    lowerCordGroup.add(lowerMesh);
+
+    lumbarBulgeMesh = new THREE.Mesh(new THREE.SphereGeometry(1.04, 24, 18), mats.bulge);
+    lumbarBulgeMesh.scale.set(1.06, 0.68, 0.80);
+    lumbarBulgeMesh.position.set(0, -1.25, 0);
+    registerInteractive(lumbarBulgeMesh, "enlargements");
+    lowerCordGroup.add(lumbarBulgeMesh);
+    cordRoot.add(lowerCordGroup);
+
+    // Plan indicateur du niveau de coupe sur la moelle entière
+    cutPlaneIndicator = new THREE.Mesh(
+      new THREE.RingGeometry(1.04, 1.24, 36),
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide })
+    );
+    cutPlaneIndicator.rotation.x = Math.PI / 2;
+    cordRoot.add(cutPlaneIndicator);
+
+    // 2. Section transversale détaillée (Substance blanche périphérique + Substance grise centrale en H)
+    sectionGroup = new THREE.Group();
+    sectionGroup.position.set(0, 0.04, 0);
+
+    // Anneau externe de substance blanche
+    const whiteGeom = new THREE.ExtrudeGeometry(outerShape, { depth: 0.14, bevelEnabled: false });
+    whiteGeom.rotateX(Math.PI / 2);
+    whiteRingMesh = new THREE.Mesh(whiteGeom, mats.whiteMatter);
+    whiteRingMesh.position.set(0, 0.07, 0);
+    registerInteractive(whiteRingMesh, "white_matter");
+    sectionGroup.add(whiteRingMesh);
+
+    // Cordons de substance blanche (postérieur, latéraux, antérieur)
+    posteriorFuniculusMesh = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.16, 0.42), mats.funiculusPost);
+    posteriorFuniculusMesh.position.set(0, 0.02, -0.46);
+    registerInteractive(posteriorFuniculusMesh, "posterior_funiculus");
+    sectionGroup.add(posteriorFuniculusMesh);
+
+    [-1, 1].forEach(side => {
+      const latF = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.68), mats.funiculusLat);
+      latF.position.set(side * 0.74, 0.02, 0.0);
+      registerInteractive(latF, "lateral_funiculus");
+      sectionGroup.add(latF);
+      lateralFuniculusMeshes.push(latF);
+    });
+
+    anteriorFuniculusMesh = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.16, 0.34), mats.funiculusAnt);
+    anteriorFuniculusMesh.position.set(0, 0.02, 0.48);
+    registerInteractive(anteriorFuniculusMesh, "anterior_funiculus");
+    sectionGroup.add(anteriorFuniculusMesh);
+
+    // Papillon central de substance grise
+    const greyShape = createGreyButterflyShape();
+    const greyGeom = new THREE.ExtrudeGeometry(greyShape, { depth: 0.16, bevelEnabled: false });
+    greyGeom.rotateX(Math.PI / 2);
+    greyButterflyMesh = new THREE.Mesh(greyGeom, mats.greyMatter);
+    greyButterflyMesh.position.set(0, 0.09, 0);
+    registerInteractive(greyButterflyMesh, "grey_matter");
+    sectionGroup.add(greyButterflyMesh);
+
+    // Cornes antérieures, postérieures, latérales & canal central sélectionnables
+    [-1, 1].forEach(side => {
+      const antH = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 14), mats.hornAnt);
+      antH.scale.set(1.1, 0.65, 1.2);
+      antH.position.set(side * 0.42, 0.05, 0.34);
+      registerInteractive(antH, "anterior_horn");
+      sectionGroup.add(antH);
+      anteriorHornMeshes.push(antH);
+
+      const postH = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 14), mats.hornPost);
+      postH.scale.set(0.85, 0.65, 1.55);
+      postH.position.set(side * 0.33, 0.05, -0.44);
+      registerInteractive(postH, "posterior_horn");
+      sectionGroup.add(postH);
+      posteriorHornMeshes.push(postH);
+
+      const latH = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 12), mats.hornLat);
+      latH.scale.set(1.2, 0.65, 0.85);
+      latH.position.set(side * 0.54, 0.05, -0.02);
+      registerInteractive(latH, "lateral_horn");
+      sectionGroup.add(latH);
+      lateralHornMeshes.push(latH);
+    });
+
+    centralCanalMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.22, 16), mats.canal);
+    centralCanalMesh.position.set(0, 0.04, 0.0);
+    registerInteractive(centralCanalMesh, "central_canal");
+    sectionGroup.add(centralCanalMesh);
+
+    cordRoot.add(sectionGroup);
+
+    // 3. Racines antérieure et postérieure soudées au ganglion spinal et au nerf rachidien
+    rootsGroup = new THREE.Group();
+    dorsalRootGroup = new THREE.Group();
+    ganglionGroup = new THREE.Group();
+    ventralRootGroup = new THREE.Group();
+    spinalNerveGroup = new THREE.Group();
+
+    [-1, 1].forEach(side => {
+      const junctionPt = new THREE.Vector3(side * 2.15, 0.0, 0.0);
+
+      // Racine postérieure (-Z) passant par le ganglion spinal jusqu'au point de jonction
+      const dorsalCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(side * 0.35, 0.04, -0.58),
+        new THREE.Vector3(side * 1.15, 0.03, -0.52),
+        new THREE.Vector3(side * 1.62, 0.02, -0.34),
+        junctionPt
+      ]);
+      const dMesh = new THREE.Mesh(new THREE.TubeGeometry(dorsalCurve, 24, 0.078, 12, false), mats.dorsalRoot);
+      registerInteractive(dMesh, "dorsal_root");
+      dorsalRootGroup.add(dMesh);
+
+      // Ganglion spinal ovoïde sur la racine postérieure
+      const gMesh = new THREE.Mesh(new THREE.SphereGeometry(0.18, 18, 16), mats.dorsalRoot);
+      gMesh.scale.set(1.45, 0.85, 0.88);
+      gMesh.rotation.y = side * -0.32;
+      gMesh.position.set(side * 1.56, 0.02, -0.36);
+      registerInteractive(gMesh, "ganglion");
+      ganglionGroup.add(gMesh);
+
+      // Racine antérieure (+Z) rejoignant exactement junctionPt
+      const ventralCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(side * 0.44, -0.04, 0.56),
+        new THREE.Vector3(side * 1.25, -0.02, 0.46),
+        new THREE.Vector3(side * 1.78, -0.01, 0.24),
+        junctionPt
+      ]);
+      const vMesh = new THREE.Mesh(new THREE.TubeGeometry(ventralCurve, 24, 0.078, 12, false), mats.ventralRoot);
+      registerInteractive(vMesh, "ventral_root");
+      ventralRootGroup.add(vMesh);
+
+      // Nerf rachidien mixte partant directement de junctionPt
+      const nerveCurve = new THREE.CatmullRomCurve3([
+        junctionPt,
+        new THREE.Vector3(side * 2.65, -0.03, 0.02),
+        new THREE.Vector3(side * 3.15, -0.08, 0.05)
+      ]);
+      const nMesh = new THREE.Mesh(new THREE.TubeGeometry(nerveCurve, 18, 0.115, 14, false), mats.spinalNerve);
+      registerInteractive(nMesh, "spinal_nerve");
+      spinalNerveGroup.add(nMesh);
+    });
+
+    rootsGroup.add(dorsalRootGroup);
+    rootsGroup.add(ganglionGroup);
+    rootsGroup.add(ventralRootGroup);
+    rootsGroup.add(spinalNerveGroup);
+    cordRoot.add(rootsGroup);
+
+    // 4. Enveloppes méningées (Pie-mère, LCR, Arachnoïde, Dure-mère)
+    meningesGroup = new THREE.Group();
+
+    piaMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.01, 1.01, 3.8, 28, 1, true), mats.pia);
+    piaMesh.scale.set(1.0, 1.0, 0.78);
+    registerInteractive(piaMesh, "pia");
+    meningesGroup.add(piaMesh);
+
+    lcrLayerMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.11, 1.11, 3.6, 28, 1, true), mats.lcr);
+    lcrLayerMesh.scale.set(1.0, 1.0, 0.80);
+    registerInteractive(lcrLayerMesh, "arachnoid");
+    meningesGroup.add(lcrLayerMesh);
+
+    arachnoidMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.19, 1.19, 3.4, 28, 1, true), mats.arachnoid);
+    arachnoidMesh.scale.set(1.0, 1.0, 0.82);
+    registerInteractive(arachnoidMesh, "arachnoid");
+    meningesGroup.add(arachnoidMesh);
+
+    duraMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.30, 1.30, 3.2, 28, 1, true), mats.dura);
+    duraMesh.scale.set(1.0, 1.0, 0.85);
+    registerInteractive(duraMesh, "dura");
+    meningesGroup.add(duraMesh);
+
+    cordRoot.add(meningesGroup);
+
+    // 5. Colonne vertébrale anatomique réaliste (corps vertébraux, disques intervertébraux, arcs neuraux, processus transverses et apophyses épineuses)
+    vertebraeGroup = new THREE.Group();
+    const vertebraLevels = [-1.55, -0.52, 0.52, 1.55];
+
+    function createNeuralArchShape() {
+      const s = new THREE.Shape();
+      s.moveTo(-0.78, 0.72);
+      s.bezierCurveTo(-1.26, 0.55, -1.42, -0.15, -1.16, -0.78);
+      s.bezierCurveTo(-0.88, -1.24, -0.32, -1.38, 0, -1.38);
+      s.bezierCurveTo(0.32, -1.38, 0.88, -1.24, 1.16, -0.78);
+      s.bezierCurveTo(1.42, -0.15, 1.26, 0.55, 0.78, 0.72);
+      s.lineTo(0.56, 0.62);
+      s.bezierCurveTo(1.06, 0.45, 1.14, -0.15, 0.92, -0.62);
+      s.bezierCurveTo(0.68, -0.96, 0.25, -1.06, 0, -1.06);
+      s.bezierCurveTo(-0.25, -1.06, -0.68, -0.96, -0.92, -0.62);
+      s.bezierCurveTo(-1.14, -0.15, -1.06, 0.45, -0.56, 0.62);
+      s.closePath();
+      return s;
+    }
+
+    const archGeom = new THREE.ExtrudeGeometry(createNeuralArchShape(), {
+      depth: 0.44,
+      bevelEnabled: true,
+      bevelThickness: 0.04,
+      bevelSize: 0.04,
+      bevelSegments: 2
+    });
+    archGeom.rotateX(Math.PI / 2);
+
+    vertebraLevels.forEach((yV, idx) => {
+      const singleVert = new THREE.Group();
+      singleVert.position.set(0, yV, 0);
+
+      // A. Corps vertébral massif en position antérieure (+Z)
+      const bodyGeom = new THREE.CylinderGeometry(0.95, 0.98, 0.56, 28);
+      bodyGeom.scale(1.18, 1.0, 0.82);
+      const vertBody = new THREE.Mesh(bodyGeom, mats.vertebra);
+      vertBody.position.set(0, 0, 1.56);
+      registerInteractive(vertBody, "vertebrae");
+      singleVert.add(vertBody);
+
+      // B. Arc neural (pédicules + lames) délimitant le canal rachidien autour de la moelle
+      const neuralArch = new THREE.Mesh(archGeom, mats.vertebra);
+      neuralArch.position.set(0, 0.22, 0.0);
+      registerInteractive(neuralArch, "vertebrae");
+      singleVert.add(neuralArch);
+
+      // C. Processus transverses et articulaires gauche et droit
+      [-1, 1].forEach(side => {
+        const transProc = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 1.05, 12), mats.vertebra);
+        transProc.rotation.set(0.12, side * -0.28, Math.PI / 2);
+        transProc.position.set(side * 1.48, 0.02, -0.32);
+        registerInteractive(transProc, "vertebrae");
+        singleVert.add(transProc);
+
+        const artProc = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.68, 10), mats.vertebra);
+        artProc.position.set(side * 0.98, 0.04, -0.58);
+        registerInteractive(artProc, "vertebrae");
+        singleVert.add(artProc);
+      });
+
+      // D. Apophyse épineuse postérieure (-Z), inclinée vers le bas
+      const spinous = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 1.15), mats.vertebra);
+      spinous.rotation.x = 0.34;
+      spinous.position.set(0, -0.18, -1.78);
+      registerInteractive(spinous, "vertebrae");
+      singleVert.add(spinous);
+
+      vertebraeGroup.add(singleVert);
+
+      // E. Disque intervertébral fibro-cartilagineux entre deux corps vertébraux consécutifs
+      if (idx < vertebraLevels.length - 1) {
+        const yDisc = (yV + vertebraLevels[idx + 1]) * 0.5;
+        const discGeom = new THREE.CylinderGeometry(0.96, 0.96, 0.24, 28);
+        discGeom.scale(1.18, 1.0, 0.82);
+        const discMesh = new THREE.Mesh(discGeom, mats.intervertebralDisc);
+        discMesh.position.set(0, yDisc, 1.56);
+        registerInteractive(discMesh, "vertebrae");
+        vertebraeGroup.add(discMesh);
+      }
+    });
+
+    cordRoot.add(vertebraeGroup);
+  }
+
+  // =========================================================================
+  // 7. SÉLECTION DES STRUCTURES, SIGNAUX VISUELS & JEU D'IDENTIFICATION 3D
+  // =========================================================================
+  function selectStructure(key) {
+    if (!key) return;
+    playClick();
+
+    // Si l'utilisateur est dans l'onglet Jeux (identification directe sur le modèle 3D)
+    if (state.activeTab === "game" && !game3D.finished) {
+      handleGame3DSelection(key);
+      return;
+    }
+
+    if (state.selectedStructure === key) {
+      state.selectedStructure = null;
+      if (state.activeTab === "learn") renderLearnCard();
+      return;
+    }
+    state.selectedStructure = key;
+
+    // Ouvrir la coupe automatiquement si une structure interne est sélectionnée
+    if ([
+      "grey_matter", "anterior_horn", "posterior_horn", "lateral_horn", "central_canal",
+      "white_matter", "posterior_funiculus", "lateral_funiculus", "anterior_funiculus"
+    ].includes(key) && state.cutProgress < 0.8) {
+      state.cutProgress = 1;
+      state.closeUpSection = true;
+    }
+
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  // =========================================================================
+  // 8. VUES ANATOMIQUES PRÉDÉFINIES & CONTRÔLES CAMÉRA
+  // =========================================================================
+  function setAnatomicalView(viewName) {
+    playClick();
+    state.activeViewPreset = viewName;
+    document.querySelectorAll(".view-chip").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.view === viewName);
+    });
+    state.targetPanOffset.set(0, 0, 0);
+
+    if (viewName === "transverse") {
+      state.targetCamYaw = 0.0;
+      state.targetCamPitch = 1.44;
+      state.targetCamDist = 4.6;
+      if (state.cutProgress < 0.8) state.cutProgress = 1;
+      state.closeUpSection = true;
+      if (state.activeTab === "learn") renderLearnCard();
+    } else if (viewName === "posterior") {
+      state.targetCamYaw = Math.PI;
+      state.targetCamPitch = 0.14;
+      state.targetCamDist = 6.2;
+    } else if (viewName === "anterior") {
+      state.targetCamYaw = 0.0;
+      state.targetCamPitch = 0.14;
+      state.targetCamDist = 6.2;
+    } else if (viewName === "lateral") {
+      state.targetCamYaw = Math.PI / 2;
+      state.targetCamPitch = 0.14;
+      state.targetCamDist = 6.2;
+    } else if (viewName === "oblique") {
+      state.targetCamYaw = 0.54;
+      state.targetCamPitch = 0.42;
+      state.targetCamDist = 6.0;
+    }
+  }
+
+  function togglePanMode() {
+    playClick();
+    state.panMode = !state.panMode;
+    document.getElementById("btn-pan-mode").classList.toggle("pan-active", state.panMode);
+  }
+
+  function zoomCamera(delta) {
+    playClick();
+    state.targetCamDist = Math.max(2.8, Math.min(11.0, state.targetCamDist + delta));
+  }
+
+  function resetCamera() {
+    playClick();
+    state.activeViewPreset = "";
+    document.querySelectorAll(".view-chip").forEach(btn => btn.classList.remove("active"));
+    state.targetPanOffset.set(0, 0, 0);
+    state.targetCamYaw = 0.52;
+    state.targetCamPitch = 0.35;
+    state.targetCamDist = 6.4;
+  }
+
+  function setupPointerControls(host) {
+    let pinchDist = 0;
+
+    host.addEventListener("contextmenu", e => e.preventDefault());
+
+    host.addEventListener("pointerdown", e => {
+      state.isDragging = true;
+      state.isRightDrag = (e.button === 2);
+      state.prevX = e.clientX;
+      state.prevY = e.clientY;
+      state.downX = e.clientX;
+      state.downY = e.clientY;
+    });
+
+    window.addEventListener("pointermove", e => {
+      if (!state.isDragging) return;
+      const dx = e.clientX - state.prevX;
+      const dy = e.clientY - state.prevY;
+      state.prevX = e.clientX;
+      state.prevY = e.clientY;
+
+      if (state.panMode || state.isRightDrag) {
+        state.targetPanOffset.x = Math.max(-2.2, Math.min(2.2, state.targetPanOffset.x - dx * 0.006));
+        state.targetPanOffset.y = Math.max(-1.8, Math.min(1.8, state.targetPanOffset.y + dy * 0.006));
+      } else {
+        state.targetCamYaw -= dx * 0.009;
+        state.targetCamPitch = Math.max(-1.48, Math.min(1.48, state.targetCamPitch + dy * 0.008));
+      }
+    });
+
+    window.addEventListener("pointerup", e => {
+      if (!state.isDragging) return;
+      const moved = Math.hypot(e.clientX - state.downX, e.clientY - state.downY);
+      state.isDragging = false;
+      state.isRightDrag = false;
+
+      if (moved < 6) {
+        const rect = host.getBoundingClientRect();
+        pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera3D);
+        const visibleTargets = interactiveMeshes.filter(m => {
+          let obj = m;
+          while (obj) {
+            if (obj.visible === false) return false;
+            obj = obj.parent;
+          }
+          return true;
+        });
+        const hits = raycaster.intersectObjects(visibleTargets, false);
+        if (hits.length > 0 && hits[0].object.userData.structureKey) {
+          selectStructure(hits[0].object.userData.structureKey);
+        }
+      }
+    });
+
+    host.addEventListener("wheel", e => {
+      e.preventDefault();
+      state.targetCamDist = Math.max(2.8, Math.min(11.0, state.targetCamDist + e.deltaY * 0.004));
+    }, { passive: false });
+
+    host.addEventListener("touchstart", e => {
+      if (e.touches.length === 2) {
+        pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      }
+    }, { passive: true });
+
+    host.addEventListener("touchmove", e => {
+      if (e.touches.length === 2 && pinchDist > 0) {
+        e.preventDefault();
+        const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        state.targetCamDist = Math.max(2.8, Math.min(11.0, state.targetCamDist + (pinchDist - nd) * 0.016));
+        pinchDist = nd;
+      }
+    }, { passive: false });
+  }
+
+  function handleResize() {
+    const host = document.getElementById("webgl-canvas-host");
+    if (!host || !renderer3D || !camera3D) return;
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    if (w > 0 && h > 0) {
+      camera3D.aspect = w / h;
+      camera3D.updateProjectionMatrix();
+      renderer3D.setSize(w, h);
+    }
+  }
+
+  // =========================================================================
+  // 9. COMMANDES DE COUPE TRANSVERSALE, MÉNINGES & COMPARAISON
+  // =========================================================================
+  function triggerTransverseCut() {
+    playClick();
+    state.cutAnimating = !state.cutAnimating;
+    if (state.cutAnimating && state.cutProgress >= 0.98) {
+      state.cutProgress = 0;
+    }
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  function setCutLevel(val) {
+    state.cutLevelY = parseFloat(val);
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  function toggleCloseUpSection(isCloseUp) {
+    playClick();
+    state.closeUpSection = isCloseUp;
+    if (isCloseUp) {
+      state.cutProgress = 1;
+      state.targetCamYaw = 0.0;
+      state.targetCamPitch = 1.38;
+      state.targetCamDist = 4.5;
+    } else {
+      state.targetCamYaw = 0.52;
+      state.targetCamPitch = 0.35;
+      state.targetCamDist = 6.4;
+    }
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  function setCompareStep(step) {
+    playClick();
+    state.compareStep = step;
+    if (step === 1) {
+      state.showGreyMatter = true;
+      state.showWhiteMatter = false;
+    } else if (step === 2) {
+      state.showGreyMatter = false;
+      state.showWhiteMatter = true;
+    } else {
+      state.showGreyMatter = true;
+      state.showWhiteMatter = true;
+    }
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  function toggleCompareAuto() {
+    playClick();
+    state.compareAuto = !state.compareAuto;
+    state.compareTimer = 0;
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  function resetCurrentControls() {
+    playClick();
+    state.cutProgress = (state.currentScene >= 4) ? 1 : 0;
+    state.cutAnimating = false;
+    state.cutLevelY = 0;
+    state.closeUpSection = (state.currentScene >= 5);
+    state.meningesPeel = 0;
+    state.meningesAnimating = false;
+    state.rootsRevealStep = 4;
+    state.showGreyMatter = true;
+    state.showWhiteMatter = true;
+    state.compareStep = 3;
+    state.compareAuto = false;
+    state.selectedStructure = null;
+    resetCamera();
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  // =========================================================================
+  // 10. PROJECTION 3D -> 2D DES LÉGENDES INTERACTIVES
+  // =========================================================================
+  function projectVec3(vec3) {
+    const v = vec3.clone().project(camera3D);
+    const host = document.getElementById("webgl-canvas-host");
+    return {
+      x: (v.x * 0.5 + 0.5) * host.clientWidth,
+      y: (-v.y * 0.5 + 0.5) * host.clientHeight,
+      visible: v.z < 1
+    };
+  }
+
+  function update3DLabels() {
+    const overlay = document.getElementById("overlay-layer");
+    const host = document.getElementById("webgl-canvas-host");
+    if (!overlay || !host || !state.showLabels) return;
+
+    const w = host.clientWidth || 360;
+    const h = host.clientHeight || 365;
+    const s = state.currentScene;
+    const items = [];
+
+    if (state.activeTab === "game") {
+      // En mode jeu d'identification 3D, masquer les étiquettes textuelles pour tester l'élève
+      overlay.innerHTML = "";
+      return;
+    }
+
+    if (s === 0) {
+      items.push({ key: "vertebrae", pos: new THREE.Vector3(1.1, 1.55, 0), dx: 76, dy: -14, cls: "blue", txt: "🦴 Vertèbre (canal)" });
+      items.push({ key: "enlargements", pos: new THREE.Vector3(-0.9, 1.32, 0), dx: -76, dy: -12, cls: "purple", txt: "⬆️ Renflement cervical" });
+      items.push({ key: "enlargements", pos: new THREE.Vector3(-0.9, -1.25, 0), dx: -76, dy: 12, cls: "purple", txt: "⬇️ Renflement lombaire" });
+    } else if (s === 1) {
+      items.push({ key: "spinal_cord", pos: new THREE.Vector3(0, 0.3, 0.72), dx: 76, dy: -16, cls: "blue", txt: "🧬 Sillon médian ant." });
+      items.push({ key: "enlargements", pos: new THREE.Vector3(-0.9, 1.32, 0), dx: -76, dy: -12, cls: "purple", txt: "⬆️ Renflement cervical" });
+      items.push({ key: "enlargements", pos: new THREE.Vector3(-0.9, -1.25, 0), dx: -76, dy: 14, cls: "purple", txt: "⬇️ Renflement lombaire" });
+    } else if (s === 2) {
+      items.push({ key: "dura", pos: new THREE.Vector3(1.25, 1.15, 0), dx: 74, dy: -16, cls: "green", txt: "1. Dure-mère" });
+      items.push({ key: "arachnoid", pos: new THREE.Vector3(-1.15, 0.45, 0), dx: -76, dy: -10, cls: "blue", txt: "2. Arachnoïde + LCR" });
+      items.push({ key: "pia", pos: new THREE.Vector3(1.0, -0.35, 0), dx: 72, dy: 14, cls: "red", txt: "3. Pie-mère" });
+    } else if (s === 3) {
+      if (state.rootsRevealStep >= 1) items.push({ key: "dorsal_root", pos: new THREE.Vector3(1.15, 0.04, -0.52), dx: 72, dy: -22, cls: "purple", txt: "🟣 Racine postérieure" });
+      if (state.rootsRevealStep >= 2) items.push({ key: "ganglion", pos: new THREE.Vector3(1.56, 0.03, -0.36), dx: -74, dy: -26, cls: "purple", txt: "🔮 Ganglion spinal" });
+      if (state.rootsRevealStep >= 3) items.push({ key: "ventral_root", pos: new THREE.Vector3(1.25, -0.02, 0.46), dx: -72, dy: 24, cls: "red", txt: "🔴 Racine antérieure" });
+      if (state.rootsRevealStep >= 4) items.push({ key: "spinal_nerve", pos: new THREE.Vector3(2.75, -0.04, 0.03), dx: 48, dy: 22, cls: "amber", txt: "🟠 Nerf rachidien" });
+    } else if (s === 4) {
+      if (state.cutProgress > 0.35) {
+        items.push({ key: "grey_matter", pos: new THREE.Vector3(-0.35, 0.1, 0.25), dx: -74, dy: -16, cls: "", txt: "🦋 Substance grise" });
+        items.push({ key: "white_matter", pos: new THREE.Vector3(0.68, 0.1, -0.3), dx: 74, dy: 14, cls: "blue", txt: "⬜ Substance blanche" });
+      }
+    } else if (s === 5) {
+      items.push({ key: "anterior_horn", pos: new THREE.Vector3(0.42, 0.1, 0.38), dx: 74, dy: 18, cls: "red", txt: "🔴 Corne antérieure" });
+      items.push({ key: "posterior_horn", pos: new THREE.Vector3(0.33, 0.1, -0.46), dx: 74, dy: -18, cls: "purple", txt: "🟣 Corne postérieure" });
+      items.push({ key: "lateral_horn", pos: new THREE.Vector3(-0.54, 0.1, -0.02), dx: -76, dy: 0, cls: "amber", txt: "🟠 Corne latérale" });
+      items.push({ key: "central_canal", pos: new THREE.Vector3(0, 0.12, 0), dx: -74, dy: -24, cls: "blue", txt: "🔵 Canal central" });
+    } else if (s === 6) {
+      items.push({ key: "posterior_funiculus", pos: new THREE.Vector3(0, 0.1, -0.52), dx: 74, dy: -18, cls: "purple", txt: "🟣 Cordon postérieur" });
+      items.push({ key: "lateral_funiculus", pos: new THREE.Vector3(-0.76, 0.1, 0), dx: -76, dy: 0, cls: "blue", txt: "🔵 Cordon latéral" });
+      items.push({ key: "anterior_funiculus", pos: new THREE.Vector3(0, 0.1, 0.52), dx: 74, dy: 18, cls: "red", txt: "🔴 Cordon antérieur" });
+    } else if (s === 7 || s === 8) {
+      if (state.showGreyMatter) items.push({ key: "grey_matter", pos: new THREE.Vector3(-0.38, 0.1, 0.25), dx: -74, dy: -14, cls: "", txt: "🦋 Substance grise (centre)" });
+      if (state.showWhiteMatter) items.push({ key: "white_matter", pos: new THREE.Vector3(0.72, 0.1, -0.2), dx: 76, dy: 14, cls: "blue", txt: "⬜ Substance blanche (périph.)" });
+    }
+
+    let svgLines = "";
+    let tagsHtml = "";
+    items.forEach(it => {
+      const p = projectVec3(it.pos);
+      if (!p.visible) return;
+      const lx = Math.max(58, Math.min(w - 58, p.x + it.dx));
+      const ly = Math.max(42, Math.min(h - 46, p.y + it.dy));
+      const isAct = (state.selectedStructure === it.key);
+      svgLines += `<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#0f293a" stroke-width="1.5" stroke-dasharray="3 2"/>`;
+      tagsHtml += `<div class="tag-3d ${it.cls} ${isAct ? 'active-tag' : ''}" style="left:${lx.toFixed(1)}px; top:${ly.toFixed(1)}px;" onclick="selectStructure('${it.key}')">${it.txt}</div>`;
+    });
+
+    overlay.innerHTML = `<svg class="tag-leader-svg">${svgLines}</svg>${tagsHtml}`;
+  }
+
+  // =========================================================================
+  // 11. BOUCLE D'ANIMATION 3D PRINCIPALE
+  // =========================================================================
+  let lastTs = 0, simTime = 0;
+
+  function animateLoop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.08, (ts - lastTs) / 1000);
+    lastTs = ts;
+    simTime += dt;
+
+    const s = state.currentScene;
+
+    // Lecture automatique des scènes
+    if (state.autoPlay) {
+      state.sceneElapsed += dt;
+      if (state.sceneElapsed >= SCENES[s].durationSec) {
+        if (s < SCENES.length - 1) goToScene(s + 1, true);
+        else {
+          state.autoPlay = false;
+          document.getElementById("btn-auto").textContent = "▶ Auto";
+          document.getElementById("btn-auto").classList.remove("active");
+        }
+      }
+    }
+
+    // Animation lente de la coupe transversale (Scène 5)
+    if (state.cutAnimating) {
+      state.cutProgress = Math.min(1, state.cutProgress + dt * 0.38);
+      if (state.cutProgress >= 1) {
+        state.cutAnimating = false;
+        if (state.activeTab === "learn") renderLearnCard();
+      }
+    }
+
+    // Animation lente du retrait des enveloppes méningées (Scène 3)
+    if (state.meningesAnimating) {
+      state.meningesPeel = Math.min(1, state.meningesPeel + dt * 0.35);
+      if (state.meningesPeel >= 1) {
+        state.meningesAnimating = false;
+        if (state.activeTab === "learn") renderLearnCard();
+      }
+    }
+
+    // Animation comparative en 3 temps (Scène 8)
+    if (s === 7 && state.compareAuto) {
+      state.compareTimer += dt;
+      if (state.compareTimer >= 2.6) {
+        state.compareTimer = 0;
+        const nextStep = (state.compareStep % 3) + 1;
+        setCompareStep(nextStep);
+      }
+    }
+
+    // Interpolation caméra
+    state.camYaw += (state.targetCamYaw - state.camYaw) * 0.12;
+    state.camPitch += (state.targetCamPitch - state.camPitch) * 0.12;
+    state.camDist += (state.targetCamDist - state.camDist) * 0.12;
+    state.panOffset.lerp(state.targetPanOffset, 0.14);
+
+    camera3D.position.x = state.panOffset.x + Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+    camera3D.position.y = state.panOffset.y + Math.sin(state.camPitch) * state.camDist + 0.1;
+    camera3D.position.z = state.panOffset.z + Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+    camera3D.lookAt(state.panOffset);
+
+    // Mise à jour des poids de signaux (coloration pulsée + détachement progressif)
+    const sel = state.selectedStructure;
+    const pulse = 0.55 + 0.45 * Math.sin(simTime * 5.2);
+
+    Object.keys(state.signalWeights).forEach(k => {
+      const goal = (sel === k) ? 1 : 0;
+      state.signalWeights[k] += (goal - state.signalWeights[k]) * 0.12;
+    });
+
+    // Gestion de l'ouverture de la coupe transversale
+    const cutY = state.cutLevelY;
+    cutPlaneIndicator.position.y = cutY;
+    cutPlaneIndicator.visible = (!state.closeUpSection && (s === 4 || state.cutProgress > 0.05));
+
+    upperCordGroup.visible = !state.closeUpSection;
+    lowerCordGroup.visible = !state.closeUpSection;
+    upperCordGroup.position.set(0, 1.85 * state.cutProgress + cutY * 0.25, 0);
+    lowerCordGroup.position.set(0, -0.25 * state.cutProgress + cutY * 0.25, 0);
+
+    sectionGroup.visible = (state.cutProgress > 0.12) || state.closeUpSection;
+    sectionGroup.position.y = state.closeUpSection ? 0 : (cutY * 0.25);
+
+    // Signaux de détachement sur la coupe transversale
+    const wGrey = Math.max(state.signalWeights.grey_matter, state.signalWeights.anterior_horn, state.signalWeights.posterior_horn, state.signalWeights.lateral_horn, state.signalWeights.central_canal);
+    const wWhite = state.signalWeights.white_matter;
+
+    greyButterflyMesh.visible = state.showGreyMatter;
+    greyButterflyMesh.position.y = 0.09 + 0.12 * state.signalWeights.grey_matter;
+
+    anteriorHornMeshes.forEach((m, idx) => {
+      m.visible = state.showGreyMatter;
+      const side = idx === 0 ? -1 : 1;
+      m.position.set(side * (0.42 + 0.10 * state.signalWeights.anterior_horn), 0.05 + 0.18 * state.signalWeights.anterior_horn, 0.34 + 0.10 * state.signalWeights.anterior_horn);
+    });
+    posteriorHornMeshes.forEach((m, idx) => {
+      m.visible = state.showGreyMatter;
+      const side = idx === 0 ? -1 : 1;
+      m.position.set(side * (0.33 + 0.08 * state.signalWeights.posterior_horn), 0.05 + 0.18 * state.signalWeights.posterior_horn, -0.44 - 0.10 * state.signalWeights.posterior_horn);
+    });
+    lateralHornMeshes.forEach((m, idx) => {
+      m.visible = state.showGreyMatter;
+      const side = idx === 0 ? -1 : 1;
+      m.position.set(side * (0.54 + 0.14 * state.signalWeights.lateral_horn), 0.05 + 0.18 * state.signalWeights.lateral_horn, -0.02);
+    });
+    centralCanalMesh.visible = state.showGreyMatter;
+    centralCanalMesh.position.y = 0.04 + 0.24 * state.signalWeights.central_canal;
+
+    whiteRingMesh.visible = state.showWhiteMatter;
+    whiteRingMesh.position.y = 0.07 - 0.06 * wWhite;
+
+    const showFuniculi = state.showWhiteMatter && (s === 6 || ["posterior_funiculus", "lateral_funiculus", "anterior_funiculus"].includes(sel));
+    posteriorFuniculusMesh.visible = showFuniculi;
+    posteriorFuniculusMesh.position.set(0, 0.02 + 0.16 * state.signalWeights.posterior_funiculus, -0.46 - 0.16 * state.signalWeights.posterior_funiculus);
+
+    lateralFuniculusMeshes.forEach((m, idx) => {
+      m.visible = showFuniculi;
+      const side = idx === 0 ? -1 : 1;
+      m.position.set(side * (0.74 + 0.18 * state.signalWeights.lateral_funiculus), 0.02 + 0.16 * state.signalWeights.lateral_funiculus, 0);
+    });
+
+    anteriorFuniculusMesh.visible = showFuniculi;
+    anteriorFuniculusMesh.position.set(0, 0.02 + 0.16 * state.signalWeights.anterior_funiculus, 0.48 + 0.16 * state.signalWeights.anterior_funiculus);
+
+    // Racines et nerf rachidien (visibles sur les scènes externes/racines/coupe non-zoomée)
+    const showRoots = !state.closeUpSection || s === 3;
+    rootsGroup.visible = showRoots;
+    dorsalRootGroup.visible = showRoots && state.rootsRevealStep >= 1;
+    ganglionGroup.visible = showRoots && state.rootsRevealStep >= 2;
+    ventralRootGroup.visible = showRoots && state.rootsRevealStep >= 3;
+    spinalNerveGroup.visible = showRoots && state.rootsRevealStep >= 4;
+
+    dorsalRootGroup.position.set(0, 0.22 * state.signalWeights.dorsal_root, -0.24 * state.signalWeights.dorsal_root);
+    ganglionGroup.position.set(0, 0.26 * state.signalWeights.ganglion, -0.18 * state.signalWeights.ganglion);
+    ventralRootGroup.position.set(0, 0.22 * state.signalWeights.ventral_root, 0.24 * state.signalWeights.ventral_root);
+    spinalNerveGroup.position.set(0, 0.24 * state.signalWeights.spinal_nerve, 0);
+
+    // Enveloppes méningées (Scène 2 principalement)
+    meningesGroup.visible = (s === 2);
+    if (s === 2) {
+      const peel = state.meningesPeel;
+      duraMesh.position.y = 1.65 * peel + 0.45 * state.signalWeights.dura;
+      duraMesh.visible = peel < 0.96;
+      arachnoidMesh.position.y = 1.15 * Math.max(0, peel - 0.15) * 1.18 + 0.35 * state.signalWeights.arachnoid;
+      arachnoidMesh.visible = peel < 0.98;
+      lcrLayerMesh.position.y = arachnoidMesh.position.y;
+      lcrLayerMesh.visible = peel < 0.98;
+      piaMesh.position.y = 0.65 * Math.max(0, peel - 0.35) * 1.5 + 0.28 * state.signalWeights.pia;
+    }
+
+    // Colonne vertébrale (Scène 0)
+    vertebraeGroup.visible = (s === 0);
+    vertebraeGroup.position.y = 0.25 * state.signalWeights.vertebrae;
+
+    // Renflements cervical & lombaire
+    const bulgeScale = 1 + 0.16 * state.signalWeights.enlargements;
+    cervicalBulgeMesh.scale.set(1.08 * bulgeScale, 0.72 * bulgeScale, 0.82 * bulgeScale);
+    lumbarBulgeMesh.scale.set(1.06 * bulgeScale, 0.68 * bulgeScale, 0.80 * bulgeScale);
+
+    // Surbrillance émissive pulsée sur la structure sélectionnée
+    mats.cordSurface.emissive.setHex(0x38bdf8);
+    mats.cordSurface.emissiveIntensity = (sel === "spinal_cord") ? pulse * 0.55 : 0;
+    mats.bulge.emissive.setHex(0xc084fc);
+    mats.bulge.emissiveIntensity = (sel === "enlargements") ? pulse * 0.65 : 0;
+    mats.greyMatter.emissive.setHex(0xfacc15);
+    mats.greyMatter.emissiveIntensity = (sel === "grey_matter") ? pulse * 0.55 : 0;
+    mats.whiteMatter.emissive.setHex(0x38bdf8);
+    mats.whiteMatter.emissiveIntensity = (sel === "white_matter") ? pulse * 0.55 : 0;
+    mats.hornAnt.emissive.setHex(0xfef08a);
+    mats.hornAnt.emissiveIntensity = (sel === "anterior_horn") ? pulse * 0.75 : 0;
+    mats.hornPost.emissive.setHex(0xe9d5ff);
+    mats.hornPost.emissiveIntensity = (sel === "posterior_horn") ? pulse * 0.75 : 0;
+    mats.hornLat.emissive.setHex(0xfed7aa);
+    mats.hornLat.emissiveIntensity = (sel === "lateral_horn") ? pulse * 0.75 : 0;
+    mats.dorsalRoot.emissive.setHex(0xe9d5ff);
+    mats.dorsalRoot.emissiveIntensity = (sel === "dorsal_root" || sel === "ganglion") ? pulse * 0.75 : 0;
+    mats.ventralRoot.emissive.setHex(0xfecdd3);
+    mats.ventralRoot.emissiveIntensity = (sel === "ventral_root") ? pulse * 0.75 : 0;
+    mats.spinalNerve.emissive.setHex(0xfef08a);
+    mats.spinalNerve.emissiveIntensity = (sel === "spinal_nerve") ? pulse * 0.75 : 0;
+
+    update3DLabels();
+    renderer3D.render(scene3D, camera3D);
+    requestAnimationFrame(animateLoop);
+  }
+
+  // =========================================================================
+  // 12. PANNEAU APPRENDRE (BOUTONS D'IDENTIFICATION + EXPLICATIONS + ACTIVITÉS)
+  // =========================================================================
+  function renderLearnCard() {
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    const sel = state.selectedStructure;
+    let controlsHtml = "";
+
+    if (s === 0 || s === 1) {
+      controlsHtml = `
+        <div class="ctrl-grid-3">
+          <button class="toggle-chip ${sel === 'spinal_cord' ? 'active' : ''}" onclick="selectStructure('spinal_cord')">🧬 Moelle spinale</button>
+          <button class="toggle-chip ${sel === 'enlargements' ? 'active' : ''}" onclick="selectStructure('enlargements')">⬆️⬇️ Renflements</button>
+          <button class="toggle-chip ${sel === 'vertebrae' ? 'active' : ''}" onclick="selectStructure('vertebrae')">🦴 Colonne vertéb.</button>
+        </div>
+      `;
+    } else if (s === 2) {
+      controlsHtml = `
+        <div class="dissection-panel">
+          <div class="dissection-header">
+            <span>🛡️ Retrait progressif des enveloppes méningées</span>
+            <span>${Math.round(state.meningesPeel * 100)}%</span>
+          </div>
+          <input class="dissection-slider" type="range" min="0" max="1" step="0.02" value="${state.meningesPeel}" oninput="state.meningesPeel=parseFloat(this.value); renderLearnCard();">
+          <div class="ctrl-grid" style="margin-bottom:6px;">
+            <button class="toggle-chip ${state.meningesAnimating ? 'active' : ''}" onclick="state.meningesAnimating=!state.meningesAnimating; playClick(); renderLearnCard();">
+              ${state.meningesAnimating ? '⏸ Pause retrait' : '▶ Retirer progressivement'}
+            </button>
+            <button class="toggle-chip" onclick="resetCurrentControls()">↺ Réinitialiser</button>
+          </div>
+          <div class="ctrl-grid-3">
+            <button class="toggle-chip ${sel === 'dura' ? 'active' : ''}" onclick="selectStructure('dura')">1. Dure-mère</button>
+            <button class="toggle-chip ${sel === 'arachnoid' ? 'active' : ''}" onclick="selectStructure('arachnoid')">2. Arachnoïde & LCR</button>
+            <button class="toggle-chip ${sel === 'pia' ? 'active' : ''}" onclick="selectStructure('pia')">3. Pie-mère</button>
+          </div>
+        </div>
+      `;
+    } else if (s === 3) {
+      controlsHtml = `
+        <div class="dissection-panel">
+          <div class="dissection-header">
+            <span>🔌 Apparition progressive des racines et du nerf rachidien</span>
+            <span>Étape ${state.rootsRevealStep} / 4</span>
+          </div>
+          <div class="ctrl-grid-3" style="margin-bottom:6px;">
+            <button class="toggle-chip" onclick="state.rootsRevealStep=Math.max(1, state.rootsRevealStep-1); playClick(); renderLearnCard();" ${state.rootsRevealStep===1?'disabled':''}>⬅ Étape</button>
+            <button class="toggle-chip" onclick="state.rootsRevealStep=Math.min(4, state.rootsRevealStep+1); playClick(); renderLearnCard();" ${state.rootsRevealStep===4?'disabled':''}>Étape ➔</button>
+            <button class="toggle-chip" onclick="state.rootsRevealStep=1; playClick(); renderLearnCard();">↺ Recommencer</button>
+          </div>
+          <div class="ctrl-grid">
+            <button class="toggle-chip ${sel === 'dorsal_root' ? 'active' : ''}" onclick="selectStructure('dorsal_root')">🟣 1. Racine postérieure</button>
+            <button class="toggle-chip ${sel === 'ganglion' ? 'active' : ''}" onclick="selectStructure('ganglion')">🔮 2. Ganglion spinal</button>
+            <button class="toggle-chip ${sel === 'ventral_root' ? 'active' : ''}" onclick="selectStructure('ventral_root')">🔴 3. Racine antérieure</button>
+            <button class="toggle-chip ${sel === 'spinal_nerve' ? 'active' : ''}" onclick="selectStructure('spinal_nerve')">🟠 4. Nerf rachidien</button>
+          </div>
+        </div>
+      `;
+    } else if (s === 4) {
+      controlsHtml = `
+        <div class="dissection-panel">
+          <div class="dissection-header">
+            <span>🔪 Coupe transversale progressive</span>
+            <span>${Math.round(state.cutProgress * 100)}%</span>
+          </div>
+          <div style="font-size:0.75rem; font-weight:800; color:#334155; margin-bottom:2px;">Niveau de coupe sur la moelle entière :</div>
+          <input class="dissection-slider" type="range" min="-1.2" max="1.2" step="0.05" value="${state.cutLevelY}" oninput="setCutLevel(this.value)">
+          <div class="ctrl-grid" style="margin-bottom:6px;">
+            <button class="toggle-chip ${state.cutAnimating ? 'active' : ''}" onclick="triggerTransverseCut()">
+              ${state.cutAnimating ? '⏸ Pause coupe' : '🔪 Réaliser la coupe'}
+            </button>
+            <button class="toggle-chip" onclick="resetCurrentControls()">↺ Réinitialiser</button>
+          </div>
+          <div class="ctrl-grid">
+            <button class="toggle-chip ${!state.closeUpSection ? 'active' : ''}" onclick="toggleCloseUpSection(false)">🧬 Moelle entière + niveau</button>
+            <button class="toggle-chip ${state.closeUpSection ? 'active' : ''}" onclick="toggleCloseUpSection(true)">🔍 Section rapprochée</button>
+          </div>
+        </div>
+      `;
+    } else if (s === 5) {
+      controlsHtml = `
+        <div class="ctrl-grid-3">
+          <button class="toggle-chip ${sel === 'grey_matter' ? 'active' : ''}" onclick="selectStructure('grey_matter')">🦋 Papillon gris</button>
+          <button class="toggle-chip ${sel === 'anterior_horn' ? 'active' : ''}" onclick="selectStructure('anterior_horn')">🔴 Corne antérieure</button>
+          <button class="toggle-chip ${sel === 'posterior_horn' ? 'active' : ''}" onclick="selectStructure('posterior_horn')">🟣 Corne postérieure</button>
+          <button class="toggle-chip ${sel === 'lateral_horn' ? 'active' : ''}" onclick="selectStructure('lateral_horn')">🟠 Corne latérale</button>
+          <button class="toggle-chip ${sel === 'central_canal' ? 'active' : ''}" onclick="selectStructure('central_canal')">🔵 Canal central</button>
+        </div>
+      `;
+    } else if (s === 6) {
+      controlsHtml = `
+        <div class="ctrl-grid" style="margin-bottom:6px;">
+          <button class="toggle-chip ${state.showWhiteMatter ? 'active' : ''}" onclick="state.showWhiteMatter=!state.showWhiteMatter; playClick(); renderLearnCard();">
+            ${state.showWhiteMatter ? '👁️ Substance blanche : Visible' : '🙈 Substance blanche : Masquée'}
+          </button>
+          <button class="toggle-chip ${sel === 'white_matter' ? 'active' : ''}" onclick="selectStructure('white_matter')">⬜ Anneau périphérique</button>
+        </div>
+        <div class="ctrl-grid-3">
+          <button class="toggle-chip ${sel === 'posterior_funiculus' ? 'active' : ''}" onclick="selectStructure('posterior_funiculus')">🟣 Cordon postérieur</button>
+          <button class="toggle-chip ${sel === 'lateral_funiculus' ? 'active' : ''}" onclick="selectStructure('lateral_funiculus')">🔵 Cordons latéraux</button>
+          <button class="toggle-chip ${sel === 'anterior_funiculus' ? 'active' : ''}" onclick="selectStructure('anterior_funiculus')">🔴 Cordon antérieur</button>
+        </div>
+      `;
+    } else if (s === 7 || s === 8) {
+      const stepLabels = {
+        1: "Temps 1 : Substance grise seule (centrale, en forme de H / papillon).",
+        2: "Temps 2 : Substance blanche seule (périphérique, entourant le centre).",
+        3: "Temps 3 : Les deux substances réunies (gris central + blanc périphérique)."
+      };
+      controlsHtml = `
+        <div class="dissection-panel">
+          <div class="dissection-header">
+            <span>⚖️ Comparaison en 3 temps</span>
+            <span>${state.compareStep} / 3</span>
+          </div>
+          <div style="font-size:0.78rem; font-weight:800; color:#0f293a; margin-bottom:6px;">${stepLabels[state.compareStep]}</div>
+          <div class="ctrl-grid-3" style="margin-bottom:6px;">
+            <button class="toggle-chip ${state.compareStep === 1 ? 'active' : ''}" onclick="setCompareStep(1)">1. Gris seul</button>
+            <button class="toggle-chip ${state.compareStep === 2 ? 'active' : ''}" onclick="setCompareStep(2)">2. Blanc seul</button>
+            <button class="toggle-chip ${state.compareStep === 3 ? 'active' : ''}" onclick="setCompareStep(3)">3. Ensemble</button>
+          </div>
+          <button class="toggle-chip ${state.compareAuto ? 'active' : ''}" style="width:100%;" onclick="toggleCompareAuto()">
+            ${state.compareAuto ? '⏸ Pause animation 3 temps' : '▶ Lancer l’animation comparative (3 temps)'}
+          </button>
+        </div>
+      `;
+    }
+
+    const infoHtml = (sel && STRUCTURE_INFO[sel]) ? `
+      <div style="background:#fefce8; border:1.5px solid #eab308; border-radius:9px; padding:8px 10px; margin-top:8px; font-size:0.8rem; color:#713f12;">
+        <strong>📍 ${STRUCTURE_INFO[sel].title} :</strong> ${STRUCTURE_INFO[sel].desc}
+      </div>
+    ` : "";
+
+    document.getElementById("learn-card").innerHTML = `
+      ${controlsHtml}
+      ${infoHtml}
+      <div style="margin-top:10px;">
+        <span class="badge-phase">${sc.phase} • Scène ${s + 1} / 9</span>
+        <h2 class="card-h2">${sc.heading}</h2>
+        <div class="key-box">${sc.keyIdea}</div>
+      </div>
+    `;
+  }
+
+  function selectActivityTab(idx) {
+    playClick();
+    state.activeActivity = idx;
+    renderActivitiesCard();
+  }
+
+  function answerActivityQuiz(actIdx, optIdx) {
+    state.activityAnswers[actIdx] = optIdx;
+    if (optIdx === ACTIVITIES[actIdx].quizCorrect) playSuccess();
+    else playError();
+    renderActivitiesCard();
+  }
+
+  function renderActivitiesCard() {
+    const act = ACTIVITIES[state.activeActivity];
+    const picked = state.activityAnswers[state.activeActivity];
+    const order = getShuffledOrder(state.shuffledActivityOrders, state.activeActivity, act.quizOptions.length);
+
+    document.getElementById("activities-container").innerHTML = `
+      <div class="activity-tabs">
+        ${ACTIVITIES.map((a, i) => `
+          <button class="act-tab ${i === state.activeActivity ? 'active' : ''}" onclick="selectActivityTab(${i})">
+            ${a.shortTitle} ${state.activityAnswers[i] === a.quizCorrect ? '✓' : ''}
+          </button>
+        `).join("")}
+      </div>
+      <div class="activity-body">
+        <div style="font-size:0.92rem; font-weight:900; color:#0f293a; margin-bottom:8px;">🔬 ${act.fullTitle}</div>
+
+        <div class="act-block act-pb">
+          <span class="act-label">1. Situation-problème</span>
+          ${act.problem}
+        </div>
+
+        <div class="act-block act-obs">
+          <span class="act-label">2. Support d'observation 3D</span>
+          ${act.observation}
+        </div>
+
+        <div class="act-block act-q">
+          <span class="act-label">3. Démarche scientifique (Réflexion • Description • Explication)</span>
+          <div style="margin-bottom:5px;"><strong>• Question de réflexion :</strong> ${act.qReflexion}</div>
+          <div style="margin-bottom:5px;"><strong>• Question de description :</strong> ${act.qDescription}</div>
+          <div style="margin-bottom:8px;"><strong>• Question d'explication :</strong> ${act.qExplication}</div>
+
+          <div style="font-weight:800; color:#0f293a; margin-bottom:6px;">${act.quizPrompt}</div>
+          ${order.map((origIdx) => {
+            const opt = act.quizOptions[origIdx];
+            let cls = "opt-btn";
+            let ico = "○";
+            if (picked === origIdx) {
+              cls += (origIdx === act.quizCorrect) ? " ok" : " ko";
+              ico = (origIdx === act.quizCorrect) ? "✅" : "❌";
+            }
+            return `<button class="${cls}" style="padding:8px 10px; font-size:0.81rem;" onclick="answerActivityQuiz(${state.activeActivity}, ${origIdx})">${ico} ${opt}</button>`;
+          }).join("")}
+        </div>
+
+        ${picked === act.quizCorrect ? `
+          <div class="act-block act-conc">
+            <span class="act-label">4. Conclusion scientifique validée</span>
+            ${act.conclusion}
+          </div>
+        ` : ""}
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 13. ONGLET QUESTIONS (ÉVALUATION PAR SCÈNE AVEC RÉPONSES MÉLANGÉES)
+  // =========================================================================
+  function answerSceneQuiz(optIdx) {
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    state.quizAnswers[s] = optIdx;
+    if (optIdx === sc.correct) {
+      state.quizCorrect[s] = true;
+      playSuccess();
+    } else {
+      playError();
+    }
+    renderSceneStrip();
+    renderQuizCard();
+  }
+
+  function renderQuizCard() {
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    const picked = state.quizAnswers[s];
+    const solved = Boolean(state.quizCorrect[s]);
+    const totalSolved = Object.keys(state.quizCorrect).length;
+    const order = getShuffledOrder(state.shuffledSceneOrders, s, sc.options.length);
+
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
+        <span class="badge-phase" style="margin:0;">Question • Scène ${s + 1}/9</span>
+        <span style="font-size:0.78rem; font-weight:900; color:#16a34a;">✅ Validées : ${totalSolved} / 9</span>
+      </div>
+      <div style="font-size:0.8rem; font-weight:800; color:#475569; margin-bottom:8px;">${sc.title}</div>
+      <div class="question-prompt">❓ ${sc.question}</div>
+      ${order.map((origIdx) => {
+        const opt = sc.options[origIdx];
+        let cls = "opt-btn";
+        let icon = "○";
+        if (picked === origIdx) {
+          if (origIdx === sc.correct) { cls += " ok"; icon = "✅"; }
+          else { cls += " ko"; icon = "❌"; }
+        } else if (solved && origIdx === sc.correct) {
+          cls += " ok"; icon = "✅";
+        }
+        return `<button class="${cls}" onclick="answerSceneQuiz(${origIdx})">${icon} ${opt}</button>`;
+      }).join("")}
+      ${picked !== undefined ? `
+        <div class="fb-box ${picked === sc.correct ? 'fb-ok' : 'fb-ko'}">
+          ${picked === sc.correct ? "✅ " + sc.feedbackOk : "⚠️ " + sc.feedbackKo}
+        </div>
+      ` : ""}
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px;">
+        <button class="toggle-chip" onclick="prevScene()" ${s === 0 ? 'disabled' : ''}>⬅ Précédente</button>
+        <button class="toggle-chip active" onclick="switchTab('learn')">👁️ Observer 3D</button>
+        <button class="toggle-chip" onclick="nextScene()" ${s === SCENES.length - 1 ? 'disabled' : ''}>Suivante ➔</button>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 14. ONGLET JEUX (IDENTIFICATION DIRECTE SUR LE MODÈLE 3D + QCM)
+  // =========================================================================
+  const GAME_3D_TARGETS = [
+    {
+      targetKey: "grey_matter",
+      acceptKeys: ["grey_matter", "anterior_horn", "posterior_horn", "lateral_horn"],
+      prompt: "🎯 Clique directement sur la SUBSTANCE GRISE centrale (en forme de papillon / H) sur le modèle 3D !",
+      hint: "Elle occupe le centre de la coupe transversale (couleur gris foncé en papillon)."
+    },
+    {
+      targetKey: "white_matter",
+      acceptKeys: ["white_matter", "posterior_funiculus", "lateral_funiculus", "anterior_funiculus"],
+      prompt: "🎯 Clique directement sur la SUBSTANCE BLANCHE périphérique sur le modèle 3D !",
+      hint: "Elle entoure complètement le papillon gris à l'extérieur de la section."
+    },
+    {
+      targetKey: "ganglion",
+      acceptKeys: ["ganglion"],
+      prompt: "🎯 Clique directement sur le GANGLION SPINAL porté par la racine postérieure !",
+      hint: "Cherche le renflement ovoïde violet sur la racine arrière."
+    },
+    {
+      targetKey: "ventral_root",
+      acceptKeys: ["ventral_root"],
+      prompt: "🎯 Clique directement sur la RACINE ANTÉRIEURE (motrice, sans ganglion) !",
+      hint: "Elle part de la face avant de la moelle (couleur rouge) vers le nerf rachidien."
+    },
+    {
+      targetKey: "spinal_nerve",
+      acceptKeys: ["spinal_nerve"],
+      prompt: "🎯 Clique directement sur le NERF RACHIDIEN issu de la réunion des deux racines !",
+      hint: "Il se situe latéralement après la jonction des racines antérieure et postérieure."
+    },
+    {
+      targetKey: "central_canal",
+      acceptKeys: ["central_canal"],
+      prompt: "🎯 Clique directement sur le CANAL CENTRAL au cœur de la substance grise !",
+      hint: "Petit conduit bleu situé exactement au milieu de la commissure grise."
+    }
+  ];
+
+  const game3D = { idx: 0, score: 0, streak: 0, lastStatus: "", lastMsg: "", finished: false };
+
+  function handleGame3DSelection(clickedKey) {
+    const task = GAME_3D_TARGETS[game3D.idx];
+    state.selectedStructure = clickedKey;
+    if (task.acceptKeys.includes(clickedKey)) {
+      game3D.streak++;
+      game3D.score += 100 + (game3D.streak > 1 ? (game3D.streak - 1) * 25 : 0);
+      game3D.lastStatus = "ok";
+      game3D.lastMsg = `✅ Bravo ! Tu as bien identifié : ${STRUCTURE_INFO[clickedKey].title}.`;
+      playSuccess();
+      setTimeout(() => {
+        if (game3D.idx < GAME_3D_TARGETS.length - 1) {
+          game3D.idx++;
+          game3D.lastStatus = "";
+          state.selectedStructure = null;
+        } else {
+          game3D.finished = true;
+        }
+        renderGameCard();
+      }, 1300);
+    } else {
+      game3D.streak = 0;
+      game3D.lastStatus = "ko";
+      const clickedName = STRUCTURE_INFO[clickedKey] ? STRUCTURE_INFO[clickedKey].title : clickedKey;
+      game3D.lastMsg = `❌ Tu as cliqué sur « ${clickedName} ». Indice : ${task.hint}`;
+      playError();
+    }
+    renderGameCard();
+  }
+
+  function restartGame3D() {
+    playClick();
+    game3D.idx = 0;
+    game3D.score = 0;
+    game3D.streak = 0;
+    game3D.lastStatus = "";
+    game3D.lastMsg = "";
+    game3D.finished = false;
+    state.selectedStructure = null;
+    renderGameCard();
+  }
+
+  function renderGameCard() {
+    const card = document.getElementById("game-card");
+    const banner = document.getElementById("game-3d-banner");
+
+    if (state.activeTab === "game" && !game3D.finished) {
+      banner.style.display = "block";
+      banner.textContent = GAME_3D_TARGETS[game3D.idx].prompt;
+    } else {
+      banner.style.display = "none";
+    }
+
+    const hud = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #e2e8f0;">
+        <span style="font-size:0.8rem; font-weight:900; color:#0f293a;">🎯 Repérage 3D • Cible ${Math.min(game3D.idx + 1, 6)} / 6</span>
+        <div style="display:flex; gap:6px;">
+          <span style="background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">⭐ ${game3D.score} pts</span>
+          <span style="background:#dcfce7; color:#14532d; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">🔥 Série ${game3D.streak}</span>
+        </div>
+      </div>
+    `;
+
+    if (game3D.finished) {
+      const rank = game3D.score >= 550 ? "🏆 Expert de la moelle épinière !" : (game3D.score >= 350 ? "🎖️ Anatomiste SVT confirmé !" : "📘 Apprenti neuroanatomiste");
+      card.innerHTML = `
+        ${hud}
+        <div style="text-align:center; padding:12px 4px;">
+          <h3 style="font-size:1.1rem; font-weight:900; color:#0f293a; margin-bottom:6px;">${rank}</h3>
+          <p style="font-size:0.88rem; color:#334155; font-weight:700; margin-bottom:14px;">Score final : <strong>${game3D.score} points</strong></p>
+          <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%;" onclick="restartGame3D()">🔁 Rejouer le repérage 3D</button>
+        </div>
+      `;
+      return;
+    }
+
+    const task = GAME_3D_TARGETS[game3D.idx];
+    card.innerHTML = `
+      ${hud}
+      <span class="badge-phase">Identification directe sur le modèle 3D</span>
+      <div class="question-prompt">${task.prompt}</div>
+      <div style="font-size:0.8rem; color:#475569; font-weight:700; margin-bottom:8px;">
+        💡 Fais tourner le modèle 3D à 360° si nécessaire et touche directement la structure demandée.
+      </div>
+      ${game3D.lastStatus ? `
+        <div class="fb-box ${game3D.lastStatus === 'ok' ? 'fb-ok' : 'fb-ko'}">
+          ${game3D.lastMsg}
+        </div>
+      ` : ""}
+    `;
+  }
+
+  // =========================================================================
+  // 15. NAVIGATION ENTRE LES 9 SCÈNES ET LES 4 ONGLETS
+  // =========================================================================
+  function renderSceneStrip() {
+    const strip = document.getElementById("scene-strip");
+    strip.innerHTML = SCENES.map((sc, idx) => `
+      <button class="scene-pill ${idx === state.currentScene ? 'active' : ''} ${state.quizCorrect[idx] ? 'done' : ''}" onclick="goToScene(${idx})">
+        ${sc.tabLabel} ${state.quizCorrect[idx] ? '✓' : ''}
+      </button>
+    `).join("");
+    const activePill = strip.children[state.currentScene];
+    if (activePill) activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }
+
+  function goToScene(idx, keepAuto = false) {
+    if (!keepAuto) playClick();
+    state.currentScene = Math.max(0, Math.min(SCENES.length - 1, idx));
+    state.sceneElapsed = 0;
+
+    const s = state.currentScene;
+    document.getElementById("stage-title").textContent = SCENES[s].title;
+    document.getElementById("btn-prev").disabled = (s === 0);
+    document.getElementById("btn-next").disabled = (s === SCENES.length - 1);
+    document.getElementById("progress-fill").style.width = `${(((s + 1) / SCENES.length) * 100).toFixed(0)}%`;
+
+    // Configuration automatique de la scène 3D selon l'étape pédagogique
+    if (s <= 3) {
+      state.cutProgress = 0;
+      state.cutAnimating = false;
+      state.closeUpSection = false;
+      state.showGreyMatter = true;
+      state.showWhiteMatter = true;
+      if (s === 2) { state.meningesPeel = 0; state.meningesAnimating = false; }
+      if (s === 3) { state.rootsRevealStep = 1; }
+      state.targetCamYaw = (s === 3) ? 0.35 : 0.52;
+      state.targetCamPitch = (s === 3) ? 0.65 : 0.35;
+      state.targetCamDist = 6.4;
+    } else if (s === 4) {
+      state.cutProgress = 0;
+      state.cutAnimating = false;
+      state.closeUpSection = false;
+      state.showGreyMatter = true;
+      state.showWhiteMatter = true;
+      state.targetCamYaw = 0.52;
+      state.targetCamPitch = 0.42;
+      state.targetCamDist = 6.2;
+    } else if (s >= 5) {
+      state.cutProgress = 1;
+      state.cutAnimating = false;
+      state.closeUpSection = true;
+      state.showGreyMatter = true;
+      state.showWhiteMatter = true;
+      state.compareStep = 3;
+      state.compareAuto = false;
+      state.targetCamYaw = 0.0;
+      state.targetCamPitch = 1.36;
+      state.targetCamDist = 4.5;
+    }
+
+    renderSceneStrip();
+    renderLearnCard();
+    renderQuizCard();
+  }
+
+  function prevScene() { goToScene(state.currentScene - 1); }
+  function nextScene() { goToScene(state.currentScene + 1); }
+
+  function toggleAutoPlay() {
+    playClick();
+    state.autoPlay = !state.autoPlay;
+    const btn = document.getElementById("btn-auto");
+    btn.textContent = state.autoPlay ? "⏸ Pause" : "▶ Auto";
+    btn.classList.toggle("active", state.autoPlay);
+    if (state.autoPlay && state.currentScene === SCENES.length - 1) goToScene(0, true);
+  }
+
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    document.querySelector(".app-header").style.display = isNotes ? "none" : "flex";
+    document.getElementById("scene-strip").style.display = isNotes ? "none" : "flex";
+    document.querySelector(".progress-bar").style.display = isNotes ? "none" : "block";
+
+    // Garder la scène 3D visible dans Apprendre ET dans Jeux (repérage direct 3D)
+    const showStage = (tabName === "learn" || tabName === "game");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    document.getElementById("legend-bar").style.display = (tabName === "learn") ? "flex" : "none";
+
+    if (tabName === "game") {
+      state.cutProgress = 1;
+      state.closeUpSection = false;
+      state.rootsRevealStep = 4;
+      state.showGreyMatter = true;
+      state.showWhiteMatter = true;
+      state.targetCamYaw = 0.42;
+      state.targetCamPitch = 0.72;
+      state.targetCamDist = 5.8;
+      renderGameCard();
+    } else {
+      document.getElementById("game-3d-banner").style.display = "none";
+    }
+
+    window.scrollTo({ top: 0, behavior: "instant" });
+    if (showStage) setTimeout(handleResize, 50);
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText
+      .replace("📋 Copier le cours", "")
+      .replace("🖨️ Enregistrer PDF", "")
+      .trim();
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      playSuccess();
+      showToast("Trace écrite copiée !");
+    } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  window.onload = function () {
+    init3DScene();
+    renderActivitiesCard();
+    renderGameCard();
+    goToScene(0, true);
+    requestAnimationFrame(animateLoop);
+  };
+</script>
+</body>
+</html>
