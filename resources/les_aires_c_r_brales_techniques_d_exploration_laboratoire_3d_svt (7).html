@@ -1,0 +1,3184 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Les Aires Cérébrales &amp; Exploration du Cerveau — Laboratoire 3D SVT</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --accent: #0284c7;
+    --pink: #be185d;
+    --amber: #d97706;
+    --green: #16a34a;
+    --purple: #6d28d9;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 84px;
+  }
+
+  /* En-tête sticky fidèle à la plateforme de référence */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 11px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.24);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.94rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.72rem;
+    color: #bae6fd;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  /* Barre de progression */
+  .progress-bar {
+    height: 4px;
+    background: #e2e8f0;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 50%;
+    background: linear-gradient(90deg, #0284c7, #be185d, #d97706, #16a34a);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Légende dynamique */
+  .legend-bar {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px 12px;
+    font-size: 0.73rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 1.5px solid rgba(15, 23, 42, 0.35);
+  }
+
+  /* Zone centrale de visualisation 3D synchronisée */
+  .stage-card {
+    background: #ffffff;
+    border: 2px solid #94a3b8;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1.5px solid #cbd5e1;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stage-title {
+    font-size: 0.78rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-transform: uppercase;
+  }
+
+  .stage-nav-btns {
+    display: flex;
+    gap: 5px;
+  }
+
+  .nav-arrow {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .nav-arrow:disabled {
+    background: #cbd5e1;
+    color: #64748b;
+  }
+
+  .dual-stage-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+
+  @media (min-width: 760px) {
+    .dual-stage-grid.split-mode {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .pane-viewport {
+    position: relative;
+    width: 100%;
+    height: 365px;
+    background: radial-gradient(circle at 50% 42%, #ffffff 0%, #94a3b8 100%);
+    overflow: hidden;
+    border-bottom: 1.5px solid #64748b;
+  }
+
+  @media (min-width: 760px) {
+    .pane-viewport {
+      height: 430px;
+      border-bottom: none;
+    }
+    .dual-stage-grid.split-mode .pane-viewport:first-child {
+      border-right: 3px solid #0f293a;
+    }
+  }
+
+  .canvas-host {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .canvas-host:active {
+    cursor: grabbing;
+  }
+
+  .labels-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .pane-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 15;
+    background: rgba(15, 41, 58, 0.94);
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 0.70rem;
+    font-weight: 900;
+    pointer-events: none;
+  }
+
+  .pane-controls {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 15;
+    display: flex;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1.5px solid #64748b;
+    border-radius: 8px;
+    padding: 3px 5px;
+  }
+
+  .zoom-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 6px;
+    font-size: 0.75rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .tag-3d {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: #ffffff;
+    border: 2.5px solid #0f293a;
+    color: #0f172a;
+    border-radius: 7px;
+    padding: 3px 8px;
+    font-size: 0.68rem;
+    font-weight: 900;
+    white-space: nowrap;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.30);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .tag-3d.active-tag {
+    background: #fef08a;
+    border-color: #92400e;
+    color: #451a03;
+    z-index: 13;
+  }
+
+  .tag-3d.amber { border-color: #b45309; color: #78350f; background: #fef3c7; }
+  .tag-3d.green { border-color: #15803d; color: #052e16; background: #dcfce7; }
+  .tag-3d.pink { border-color: #9d174d; color: #500724; background: #fce7f3; }
+  .tag-3d.purple { border-color: #5b21b6; color: #2e1065; background: #ede9fe; }
+  .tag-3d.blue { border-color: #0369a1; color: #082f49; background: #e0f2fe; }
+
+  .tag-leader-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* Écran de résultats pédagogiques temps réel (EEG, BOLD, TEP, MEG) */
+  .signal-monitor {
+    position: absolute;
+    top: 38px;
+    right: 8px;
+    width: 185px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1.5px solid #38bdf8;
+    border-radius: 9px;
+    padding: 6px;
+    z-index: 14;
+    color: #f8fafc;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.32);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .signal-monitor-title {
+    font-size: 0.65rem;
+    font-weight: 900;
+    color: #38bdf8;
+    margin-bottom: 3px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .signal-monitor canvas {
+    width: 100%;
+    height: 78px;
+    display: block;
+    border-radius: 5px;
+    background: #090d16;
+  }
+
+  .signal-monitor-sub {
+    font-size: 0.61rem;
+    color: #cbd5e1;
+    margin-top: 3px;
+    line-height: 1.25;
+  }
+
+  /* Console de commandes placée sous les vues 3D */
+  .lab-console {
+    background: #f8fafc;
+    border-top: 2px solid #cbd5e1;
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .console-top-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .cmd-btn {
+    background: #ffffff;
+    border: 1.5px solid #94a3b8;
+    color: #0f172a;
+    border-radius: 9px;
+    padding: 7px 11px;
+    font-size: 0.77rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .cmd-btn.active {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+  }
+
+  .cmd-btn.start { background: #16a34a; color: #ffffff; border-color: #15803d; }
+  .cmd-btn.pause { background: #d97706; color: #ffffff; border-color: #b45309; }
+  .cmd-btn.reset { background: #0f293a; color: #ffffff; border-color: #0f293a; }
+
+  .stim-panel {
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  @media (min-width: 760px) {
+    .stim-panel {
+      grid-template-columns: 1.28fr 1fr;
+      align-items: center;
+    }
+  }
+
+  .laws-quick-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+  }
+
+  .law-chip {
+    background: #f1f5f9;
+    border: 1.5px solid #94a3b8;
+    color: #0f172a;
+    border-radius: 7px;
+    padding: 5px 8px;
+    font-size: 0.73rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .law-chip.active {
+    background: #0284c7;
+    color: #ffffff;
+    border-color: #0369a1;
+  }
+
+  .obs-readout {
+    background: #0f293a;
+    color: #ffffff;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.78rem;
+    line-height: 1.44;
+  }
+
+  .obs-readout strong {
+    color: #fde047;
+  }
+
+  /* Cartes pédagogiques */
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-phase {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .card-h2 {
+    font-size: 1.02rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .key-box {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #0c4a6e;
+    line-height: 1.46;
+    margin-bottom: 8px;
+  }
+
+  .act-block {
+    border-radius: 9px;
+    padding: 9px 11px;
+    margin-bottom: 8px;
+    font-size: 0.83rem;
+    line-height: 1.45;
+  }
+
+  .act-pb { background: #fffbeb; border-left: 4px solid #d97706; color: #78350f; }
+  .act-obs { background: #f0f9ff; border-left: 4px solid #0284c7; color: #0c4a6e; }
+  .act-conc { background: #f0fdf4; border-left: 4px solid #16a34a; color: #14532d; }
+
+  .act-label {
+    font-size: 0.71rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 3px;
+    display: block;
+  }
+
+  /* Tableaux scientifiques comparatifs */
+  .comp-table-wrap {
+    overflow-x: auto;
+    margin-top: 8px;
+    border-radius: 10px;
+    border: 1.5px solid #cbd5e1;
+  }
+
+  .comp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.76rem;
+    min-width: 620px;
+  }
+
+  .comp-table th, .comp-table td {
+    border: 1px solid #cbd5e1;
+    padding: 7px 8px;
+    text-align: left;
+    line-height: 1.36;
+  }
+
+  .comp-table th {
+    background: #0f293a;
+    color: #ffffff;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .comp-table th.active-col {
+    background: #0284c7;
+  }
+
+  .comp-table td.active-col {
+    background: #f0f9ff;
+    font-weight: 700;
+  }
+
+  .view-panel {
+    display: none;
+  }
+
+  .view-panel.active {
+    display: block;
+  }
+
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #78350f;
+    margin-bottom: 9px;
+    line-height: 1.45;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #94a3b8;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.83rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 8px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+
+  .opt-btn.ok {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+    font-weight: 800;
+  }
+
+  .opt-btn.ko {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+  }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 0.83rem;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+
+  .fb-ok { background: #f0fdf4; border: 1.5px solid #22c55e; color: #14532d; }
+  .fb-ko { background: #fef2f2; border: 1.5px solid #ef4444; color: #991b1b; }
+
+  /* Trace écrite */
+  .notes-hero {
+    background: linear-gradient(135deg, #0f293a 0%, #16425b 100%);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+
+  .notes-hero h2 { font-size: 1.03rem; font-weight: 900; margin-bottom: 3px; }
+  .notes-hero p { font-size: 0.78rem; color: #bae6fd; font-weight: 600; }
+
+  .fiche-card {
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    border: 1.5px solid;
+    background: #ffffff;
+  }
+
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-pink { border-color: #be185d; background: #fdf2f8; }
+  .fiche-amber { border-color: #d97706; background: #fffbeb; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+  .fiche-purple { border-color: #6d28d9; background: #f5f3ff; }
+
+  .fiche-title {
+    font-size: 0.9rem;
+    font-weight: 900;
+    margin-bottom: 6px;
+  }
+
+  .fiche-blue .fiche-title { color: #0369a1; }
+  .fiche-pink .fiche-title { color: #9d174d; }
+  .fiche-amber .fiche-title { color: #92400e; }
+  .fiche-green .fiche-title { color: #14532d; }
+  .fiche-purple .fiche-title { color: #4c1d95; }
+
+  .fiche-body { font-size: 0.84rem; line-height: 1.52; color: #1e293b; }
+  .fiche-body ul { padding-left: 18px; margin-top: 4px; }
+  .fiche-body li { margin-bottom: 5px; }
+
+  .export-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-export {
+    border: none;
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  /* Navigation inférieure fixe */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .tab-btn .ico { font-size: 1.15rem; line-height: 1; }
+  .tab-btn.active { background: #f1f5f9; color: var(--primary); font-weight: 900; }
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: #0f293a;
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    display: none;
+  }
+
+  html.is-fullscreen, body.is-fullscreen {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+  }
+
+  body.is-fullscreen .pane-viewport {
+    height: 50vh;
+    min-height: 290px;
+  }
+
+  @media print {
+    .app-header, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row {
+      display: none !important;
+    }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- En-tête sticky -->
+  <header class="app-header">
+    <div>
+      <div class="app-title">🧠 AIRES CÉRÉBRALES &amp; EXPLORATION DU CERVEAU</div>
+      <div class="app-sub">M. NDAO</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-labels" class="btn-mini active" onclick="toggleLabels()" title="Afficher ou masquer les étiquettes 3D">🏷️ Étiquettes</button>
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()" title="Son">🔊</button>
+    </div>
+  </header>
+
+  <!-- Barre de progression -->
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <!-- Légende dynamique -->
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#be185d"></i>Cortex moteur primaire (Gyrus précentral)</span>
+      <span class="legend-item"><i class="dot" style="background:#7c3aed"></i>Aires prémotrices &amp; motrice suppl.</span>
+      <span class="legend-item"><i class="dot" style="background:#0284c7"></i>Gyrus postcentral / Signaux fonctionnels</span>
+      <span class="legend-item"><i class="dot" style="background:#d97706"></i>Somatotopie &amp; Stimulation / Mesure</span>
+    </div>
+
+    <!-- Zone centrale de visualisation 3D synchronisée -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">ACTIVITÉ 1 : DÉTERMINER LES AIRES CORTICALES DE LA MOTRICITÉ VOLONTAIRE</span>
+        <div class="stage-nav-btns">
+          <button id="btn-prev" class="nav-arrow" onclick="prevActivity()">⬅</button>
+          <button id="btn-next" class="nav-arrow" onclick="nextActivity()">➔</button>
+        </div>
+      </div>
+
+      <!-- Deux vues 3D synchronisées -->
+      <div id="dual-stage-grid" class="dual-stage-grid split-mode">
+        <!-- GAUCHE : CERVEAU 3D ANATOMIQUE & SOMATOTOPIE (ACT 1) / SUJET EN TÂCHE MOTRICE (ACT 2) -->
+        <div id="pane-left" class="pane-viewport">
+          <div id="badge-left" class="pane-badge">🧠 Cerveau humain 3D (Sillons, lobes &amp; aires)</div>
+          <div id="left-canvas-host" class="canvas-host"></div>
+          <div id="left-labels-overlay" class="labels-overlay"></div>
+          <div class="pane-controls">
+            <button class="zoom-btn" onclick="setLeftPreset('lateral')" title="Vue latérale">Lat.</button>
+            <button class="zoom-btn" onclick="setLeftPreset('superior')" title="Vue supérieure">Sup.</button>
+            <button class="zoom-btn" onclick="zoomLeft(-0.55)" title="Zoomer">+</button>
+            <button class="zoom-btn" onclick="zoomLeft(0.55)" title="Dézoomer">−</button>
+            <button class="zoom-btn" onclick="resetLeftCam()" title="Réinitialiser">↺</button>
+          </div>
+        </div>
+
+        <!-- DROITE : RÉPONSE MOTRICE / HOMONCULE (ACT 1) & APPAREILS EEG / IRMf / TEP / MEG / TMS (ACT 2) -->
+        <div id="pane-right" class="pane-viewport">
+          <div id="badge-right" class="pane-badge">🧍 Modèle humain &amp; Homoncule moteur</div>
+          <div id="signal-monitor" class="signal-monitor" style="display:none;" onclick="inspectCurrentSignal()" title="Cliquer pour analyser ce signal">
+            <div class="signal-monitor-title">
+              <span id="monitor-title">EEG (Simulation)</span>
+              <span>🔍</span>
+            </div>
+            <canvas id="monitor-canvas" width="172" height="78"></canvas>
+            <div id="monitor-sub" class="signal-monitor-sub">Simulation pédagogique</div>
+          </div>
+          <div id="right-canvas-host" class="canvas-host"></div>
+          <div id="right-labels-overlay" class="labels-overlay"></div>
+          <div class="pane-controls">
+            <button class="zoom-btn" onclick="zoomRight(-0.55)" title="Zoomer">+</button>
+            <button class="zoom-btn" onclick="zoomRight(0.55)" title="Dézoomer">−</button>
+            <button class="zoom-btn" onclick="resetRightCam()" title="Réinitialiser">↺</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Console de commandes placée sous les vues 3D -->
+      <div class="lab-console">
+        <div id="console-sub-panel" class="stim-panel"></div>
+
+        <div class="console-top-row">
+          <div class="btn-group">
+            <button id="btn-act-0" class="cmd-btn active" onclick="selectActivity(0)">Activité 1 : Aires corticales</button>
+            <button id="btn-act-1" class="cmd-btn" onclick="selectActivity(1)">Activité 2 : Techniques d'exploration</button>
+          </div>
+          <div class="btn-group">
+            <button id="btn-view-both" class="cmd-btn active" onclick="setViewMode('both')">⏸ Double vue</button>
+            <button id="btn-view-left" class="cmd-btn" onclick="setViewMode('left')">🧠 Vue gauche</button>
+            <button id="btn-view-right" class="cmd-btn" onclick="setViewMode('right')">🔬 Vue droite</button>
+          </div>
+        </div>
+
+        <div class="console-top-row">
+          <div class="btn-group">
+            <button id="btn-start" class="cmd-btn start" onclick="triggerLabAction()">⚡ DÉCLENCHER / OBSERVER</button>
+            <button id="btn-pause" class="cmd-btn pause" onclick="togglePause()">⏸ PAUSE</button>
+            <button id="btn-speed" class="cmd-btn" onclick="cycleSpeed()">⏱ Vitesse : 1×</button>
+            <button id="btn-reset" class="cmd-btn reset" onclick="resetLab()">↺ RÉINITIALISER</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Onglet 1 : APPRENDRE -->
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 2 : QUESTIONS -->
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 3 : JEUX -->
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 4 : TRACE ÉCRITE -->
+    <section id="view-notes" class="view-panel">
+      <div class="notes-hero">
+        <h2>📘 TRACE ÉCRITE — AIRES CÉRÉBRALES &amp; EXPLORATION DU CERVEAU</h2>
+        <p>Synthèse scientifique de SVT : détermination des aires motrices et techniques modernes d'exploration</p>
+      </div>
+
+      <div class="fiche-card fiche-pink">
+        <div class="fiche-title">I. Les aires cérébrales impliquées dans la motricité volontaire</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Aire cérébrale :</strong> région du cortex cérébral spécialisée ou particulièrement impliquée dans une fonction donnée (motrice, sensorielle, cognitive). Les fonctions cérébrales reposent sur des <strong>réseaux de régions interconnectées</strong>.</li>
+            <li><strong>Localisation des aires motrices :</strong> situées dans le <strong>lobe frontal</strong>, en avant du <strong>sillon central</strong> :
+              <br>• Le <strong>cortex moteur primaire</strong> (<em>gyrus précentral</em>) commande l'exécution des mouvements volontaires du côté opposé du corps (organisation controlatérale).
+              <br>• Les <strong>régions prémotrices</strong> et l'<strong>aire motrice supplémentaire (AMS)</strong> planifient, préparent et coordonnent les séquences de mouvements.</li>
+            <li><strong>Détermination expérimentale et clinique :</strong>
+              <br>• La <em>stimulation électrique localisée</em> du cortex moteur déclenche des mouvements précis d'un territoire corporel, révélant une <strong>organisation somatotopique</strong> (représentée par l'<strong>homoncule moteur</strong>, où l'étendue corticale reflète la finesse du contrôle moteur, notamment pour la main et le visage).
+              <br>• L'<em>étude des lésions cérébrales</em> montre qu'une atteinte d'une région corticale entraîne des troubles moteurs du côté opposé, dont la gravité dépend de la localisation, de l'étendue et des structures épargnées.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">II. Les techniques modernes d'exploration de l'activité du cerveau</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>A. Techniques d'enregistrement des phénomènes électriques et magnétiques :</strong>
+              <br>• <strong>Électroencéphalographie (EEG) :</strong> des électrodes placées sur le cuir chevelu enregistrent les variations de potentiel électrique issues de l'activité synchronisée de populations de neurones. <em>Excellente résolution temporelle</em>, mais localisation spatiale généralement limitée.
+              <br>• <strong>Magnétoencéphalographie (MEG) :</strong> des capteurs très sensibles disposés autour de la tête détectent les faibles champs magnétiques associés aux courants électriques neuronaux. <em>Excellente résolution temporelle</em> et estimation des sources corticales.</li>
+            <li><strong>B. Techniques d'imagerie fonctionnelle :</strong>
+              <br>• <strong>IRMf (Imagerie par Résonance Magnétique fonctionnelle) :</strong> mesure les variations locales d'oxygénation du sang (<strong>signal BOLD</strong>), indicateur hémodynamique indirect de l'activité neuronale. <em>Bonne résolution spatiale</em>, mais résolution temporelle limitée par la réponse vasculaire.
+              <br>• <strong>TEP (Tomographie par Émission de Positons) :</strong> utilise un traceur radiopharmaceutique injecté pour visualiser le métabolisme (ex. consommation de glucose) ou la perfusion cérébrale. Implique une exposition à des rayonnements ionisants et une résolution temporelle limitée.</li>
+            <li><strong>C. Stimulation Magnétique Transcrânienne (TMS) :</strong> méthode de <em>stimulation et de perturbation contrôlée</em> utilisant une bobine magnétique au-dessus du cuir chevelu pour activer ou perturber transitoirement une région corticale et étudier son rôle fonctionnel.</li>
+          </ul>
+
+          <div class="comp-table-wrap">
+            <table class="comp-table">
+              <thead>
+                <tr>
+                  <th>Critère</th>
+                  <th>EEG</th>
+                  <th>IRMf</th>
+                  <th>TEP</th>
+                  <th>MEG</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Nature</strong></td><td>Enregistrement</td><td>Imagerie fonctionnelle</td><td>Imagerie fonctionnelle</td><td>Enregistrement</td></tr>
+                <tr><td><strong>Phénomène étudié</strong></td><td>Activité électrique (potentiels)</td><td>Variations hémodynamiques (BOLD)</td><td>Métabolisme ou perfusion (traceur)</td><td>Champs magnétiques neuronaux</td></tr>
+                <tr><td><strong>Résultat obtenu</strong></td><td>Tracés électriques</td><td>Cartes d'activation BOLD</td><td>Images fonctionnelles</td><td>Signaux &amp; sources estimées</td></tr>
+                <tr><td><strong>Résolution temporelle</strong></td><td>Excellente</td><td>Limitée (réponse hémodynamique)</td><td>Généralement limitée</td><td>Excellente</td></tr>
+                <tr><td><strong>Résolution spatiale</strong></td><td>Généralement limitée</td><td>Généralement bonne</td><td>Variable selon protocole</td><td>Variable selon reconstruction</td></tr>
+                <tr><td><strong>Rayonnements ionisants</strong></td><td>Non</td><td>Non</td><td>Oui (radiotraceur)</td><td>Non</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">III. Conclusion générale</div>
+        <div class="fiche-body">
+          Les techniques modernes d'exploration du cerveau sont <strong>complémentaires</strong> : elles ne mesurent pas le même phénomène biologique (électrique, magnétique, hémodynamique ou métabolique) et apportent des informations différentes sur la localisation et la dynamique temporelle de l'activité cérébrale.
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier la trace écrite</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Imprimer / PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Navigation inférieure fixe -->
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>Apprendre</span>
+    </button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>Questions</span>
+    </button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>Jeux</span>
+    </button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. DONNÉES SCIENTIFIQUES ET PÉDAGOGIQUES
+  // =========================================================================
+  const ACT1_STIM_ZONES = [
+    {
+      id: "hand",
+      label: "Stimuler : Main",
+      region: "Gyrus précentral gauche — Territoire de la main droite",
+      coords: [0.66, 0.24, 0.14],
+      obs: "La stimulation électrique localisée déclenche un mouvement d'élévation et d'ouverture de la main droite (côté opposé).",
+      question: "Que révèle la réponse motrice obtenue lors de la stimulation électrique de cette zone du gyrus précentral gauche ?",
+      opts: [
+        "Cette région du cortex moteur primaire commande les mouvements de la main opposée (organisation somatotopique et controlatérale).",
+        "Toutes les régions du cortex cérébral commandent indifféremment l'ensemble du corps."
+      ],
+      ok: 0,
+      fbOk: "Exact ! La stimulation localisée montre que chaque territoire corporel dépend d'une région précise du gyrus précentral controlatéral."
+    },
+    {
+      id: "fingers",
+      label: "Stimuler : Doigts",
+      region: "Gyrus précentral gauche — Territoire étendu des doigts droits",
+      coords: [0.69, 0.14, 0.18],
+      obs: "Une stimulation de faible intensité provoque des mouvements fins de flexion/extension des doigts de la main droite.",
+      question: "Pourquoi le territoire cortical consacré aux doigts et à la main est-il très étendu sur l'homoncule moteur ?",
+      opts: [
+        "Parce que la motricité fine et précise des doigts mobilise un très grand nombre de neurones corticaux.",
+        "Parce que les doigts contiennent les plus gros muscles du corps humain."
+      ],
+      ok: 0,
+      fbOk: "Parfait ! Sur l'homoncule moteur, la surface corticale est proportionnelle à la précision du contrôle moteur, non au volume anatomique."
+    },
+    {
+      id: "arm",
+      label: "Stimuler : Bras",
+      region: "Gyrus précentral gauche — Territoire du membre supérieur droit",
+      coords: [0.56, 0.44, 0.10],
+      obs: "La stimulation entraîne une flexion du coude et une élévation du bras droit.",
+      question: "Quelle précaution scientifique faut-il garder à l'esprit concernant la stimulation électrique expérimentale ?",
+      opts: [
+        "Elle révèle les régions impliquées dans la commande motrice mais ne reproduit pas à elle seule toute la complexité d'un mouvement volontaire naturel.",
+        "Elle prouve que les aires prémotrices et les autres régions cérébrales n'interviennent jamais."
+      ],
+      ok: 0,
+      fbOk: "Bravo ! Un mouvement volontaire naturel mobilise un réseau coordonné (aires prémotrices, AMS, cortex moteur primaire)."
+    },
+    {
+      id: "leg",
+      label: "Stimuler : Jambe",
+      region: "Gyrus précentral gauche (partie supérieure) — Territoire de la jambe droite",
+      coords: [0.34, 0.66, 0.04],
+      obs: "La stimulation de la partie supérieure du gyrus précentral gauche déclenche un mouvement de flexion de la cuisse et de la jambe droites.",
+      question: "Comment évolue la localisation des territoires corporels lorsqu'on remonte le long du gyrus précentral ?",
+      opts: [
+        "On passe progressivement du visage (en bas) vers la main, le bras, puis la jambe et le pied (en haut).",
+        "Les territoires sont répartis de manière totalement aléatoire sans aucune organisation."
+      ],
+      ok: 0,
+      fbOk: "Exact ! Cette carte ordonnée constitue la somatotopie motrice (homoncule moteur de Penfield)."
+    },
+    {
+      id: "foot",
+      label: "Stimuler : Pied",
+      region: "Gyrus précentral gauche (face médiale supérieure) — Territoire du pied droit",
+      coords: [0.18, 0.74, 0.00],
+      obs: "La stimulation déclenche une flexion/extension de la cheville et des orteils du pied droit.",
+      question: "De quel côté du corps se produit la réponse motrice lorsqu'on stimule l'hémisphère gauche ?",
+      opts: [
+        "Du côté droit (côté opposé), en raison du croisement des voies motrices.",
+        "Uniquement du côté gauche."
+      ],
+      ok: 0,
+      fbOk: "Très bien ! Chaque hémisphère cérébral commande la motricité volontaire du côté opposé."
+    },
+    {
+      id: "face",
+      label: "Stimuler : Visage",
+      region: "Gyrus précentral gauche (partie inférieure latérale) — Territoire du visage",
+      coords: [0.74, -0.04, 0.24],
+      obs: "La stimulation de la partie inférieure du gyrus précentral provoque une contraction des muscles des lèvres et du bas du visage.",
+      question: "Quelle notion fondamentale ces expériences permettent-elles de construire ?",
+      opts: [
+        "La notion d'aire cérébrale : une région du cortex spécialisée ou particulièrement impliquée dans une fonction donnée.",
+        "L'idée que le cortex cérébral est homogène et dépourvu de spécialisation fonctionnelle."
+      ],
+      ok: 0,
+      fbOk: "Parfait ! Le cortex moteur primaire est une aire cérébrale spécialisée dans la commande des mouvements volontaires."
+    }
+  ];
+
+  const ACT1_CLINICAL_CASES = [
+    {
+      id: "clin_left",
+      label: "Cas 1 : Lésion cortex gauche",
+      title: "Situation clinique 1 : Lésion du cortex moteur primaire gauche",
+      coords: [0.62, 0.28, 0.14],
+      obs: "Atteinte localisée du gyrus précentral gauche (ex. suite à un accident vasculaire). Le patient présente des difficultés importantes pour exécuter volontairement des mouvements de la main et de la jambe droites, alors que sa motricité gauche est préservée.",
+      question: "Comment interpréter les troubles moteurs observés du côté droit du corps ?",
+      opts: [
+        "La lésion du cortex moteur gauche perturbe l'élaboration des commandes motrices destinées au côté droit du corps.",
+        "Les muscles du bras droit ont été directement sectionnés."
+      ],
+      ok: 0,
+      fbOk: "Exact ! L'étude des lésions confirme le rôle moteur du gyrus précentral et le caractère controlatéral de la commande."
+    },
+    {
+      id: "clin_right",
+      label: "Cas 2 : Lésion cortex droit",
+      title: "Situation clinique 2 : Lésion du cortex moteur primaire droit",
+      coords: [-0.62, 0.28, 0.14],
+      obs: "Atteinte du gyrus précentral droit. Le patient éprouve un déficit de motricité volontaire affectant le membre supérieur et le membre inférieur gauches, dont l'ampleur dépend de l'étendue de la lésion et des structures épargnées.",
+      question: "Pourquoi les conséquences d'une lésion corticale ne sont-elles jamais rigoureusement identiques d'un patient à l'autre ?",
+      opts: [
+        "Elles dépendent de la localisation précise, de l'étendue de la lésion, des structures épargnées et des possibilités de récupération.",
+        "Parce que le cerveau droit n'intervient jamais dans les mouvements volontaires."
+      ],
+      ok: 0,
+      fbOk: "Parfait ! En neurologie, les conséquences d'une atteinte dépendent toujours de sa localisation, de son étendue et des réseaux épargnés."
+    },
+    {
+      id: "clin_hand",
+      label: "Cas 3 : Aire de la main",
+      title: "Situation clinique 3 : Atteinte focale de l'aire motrice de la main droite",
+      coords: [0.68, 0.20, 0.20],
+      obs: "Atteinte très circonscrite de la zone latérale du gyrus précentral gauche commandant la main droite : le patient conserve la marche et l'élévation du bras, mais perd la capacité de bouger volontairement les doigts de la main droite.",
+      question: "Que démontre cette perte isolée de la motricité fine des doigts droits alors que la jambe fonctionne normalement ?",
+      opts: [
+        "Que le cortex moteur primaire est organisé en territoires spécialisés (somatotopie) : l'aire de la main est distincte de celle de la jambe.",
+        "Que les doigts sont commandés par le lobe occipital."
+      ],
+      ok: 0,
+      fbOk: "Exact ! La paralysie limitée à la main droite prouve la spécialisation somatotopique du gyrus précentral."
+    },
+    {
+      id: "clin_leg",
+      label: "Cas 4 : Aire de la jambe",
+      title: "Situation clinique 4 : Atteinte focale de l'aire motrice de la jambe droite",
+      coords: [0.34, 0.66, 0.04],
+      obs: "Atteinte localisée de la partie supérieure du gyrus précentral gauche : le patient bouge normalement ses deux mains et son visage, mais présente une paralysie de la jambe droite l'empêchant de la lever.",
+      question: "Où se situe l'aire cérébrale commandant les mouvements volontaires de la jambe ?",
+      opts: [
+        "Dans la partie supérieure (dorsale) du gyrus précentral de l'hémisphère opposé.",
+        "Dans la partie inférieure du lobe temporal."
+      ],
+      ok: 0,
+      fbOk: "Parfait ! La partie supérieure du gyrus précentral commande le membre inférieur opposé."
+    },
+    {
+      id: "clin_eyes",
+      label: "Cas 5 : Aire des yeux",
+      title: "Situation clinique 5 : Atteinte focale de l'aire motrice des yeux (champ oculomoteur frontal gauche)",
+      coords: [0.64, 0.34, 0.48],
+      obs: "Atteinte circonscrite en avant du gyrus précentral gauche (aire oculomotrice frontale) : le patient bouge normalement ses bras et ses jambes, mais ne peut plus diriger volontairement son regard vers la droite.",
+      question: "Quelle limite méthodologique l'étude des lésions focales (main, jambe, yeux) comporte-t-elle ?",
+      opts: [
+        "Elle renseigne sur le rôle fonctionnel d'une aire spécialisée mais ne suffit pas à elle seule à révéler toute l'organisation dynamique d'un réseau cérébral.",
+        "Elle permet d'enregistrer directement les potentiels d'action à la milliseconde près."
+      ],
+      ok: 0,
+      fbOk: "Bravo ! L'étude des lésions localise les aires spécialisées (main, jambe, yeux) et doit être complétée par l'exploration fonctionnelle."
+    }
+  ];
+
+  const ACT2_TECHNIQUES = [
+    {
+      id: "eeg",
+      short: "1. EEG",
+      name: "Électroencéphalographie (EEG)",
+      nature: "Technique d'enregistrement électrophysiologique",
+      phenomenon: "Variations de potentiel électrique à la surface du cuir chevelu (activité synchronisée de populations de neurones).",
+      signal: "Tracés électriques multi-voies (ondes cérébrales évoluant en fonction du temps).",
+      advantages: "Excellente résolution temporelle (suivi dynamique au fil des millisecondes) ; non invasif, sans rayonnements ionisants.",
+      limits: "Localisation spatiale des sources profondes généralement moins précise que l'IRMf.",
+      motorApp: "Permet de suivre en temps réel la chronologie des variations électriques corticales avant et pendant le mouvement des doigts.",
+      question: "Quel phénomène biologique l'électroencéphalographie (EEG) enregistre-t-elle ?",
+      opts: [
+        "Les variations de potentiel électrique mesurées sur le cuir chevelu, issues de l'activité synchronisée de populations de neurones.",
+        "Les variations locales d'oxygénation du sang dans les capillaires cérébraux."
+      ],
+      ok: 0,
+      fbOk: "Exact ! L'EEG enregistre directement des variations de potentiel électrique avec une excellente résolution temporelle."
+    },
+    {
+      id: "fmri",
+      short: "2. IRMf",
+      name: "Imagerie par Résonance Magnétique fonctionnelle (IRMf)",
+      nature: "Technique d'imagerie fonctionnelle",
+      phenomenon: "Variations locales d'oxygénation et de débit sanguin cérébral (signal BOLD), indicateur hémodynamique indirect.",
+      signal: "Cartes d'activation cérébrale superposées à l'anatomie 3D du cerveau.",
+      advantages: "Généralement bonne résolution spatiale permettant de localiser précisément les aires activées (cortex moteur gauche lors du mouvement des doigts droits) ; sans rayonnements ionisants.",
+      limits: "Ne mesure pas directement les influx nerveux ; résolution temporelle limitée par la lenteur de la réponse hémodynamique.",
+      motorApp: "Localise précisément l'activation du cortex moteur primaire gauche et de l'aire motrice supplémentaire lors du mouvement des doigts droits.",
+      question: "Pourquoi dit-on que l'IRMf fournit une indication indirecte de l'activité neuronale ?",
+      opts: [
+        "Parce qu'elle exploite le signal BOLD lié aux variations locales d'oxygénation du sang (réponse hémodynamique) et non directement les potentiels d'action.",
+        "Parce qu'elle injecte un traceur radioactif émetteur de positons."
+      ],
+      ok: 0,
+      fbOk: "Parfait ! L'IRMf repose sur le couplage neurovasculaire (signal BOLD) : excellente localisation spatiale, mais réponse hémodynamique décalée dans le temps."
+    },
+    {
+      id: "pet",
+      short: "3. TEP",
+      name: "Tomographie par Émission de Positons (TEP)",
+      nature: "Technique d'imagerie fonctionnelle nucléaire",
+      phenomenon: "Métabolisme énergétique (ex. consommation de glucose marqué) ou perfusion cérébrale selon le traceur radiopharmaceutique employé.",
+      signal: "Images fonctionnelles montrant la distribution du traceur dans les régions cérébrales.",
+      advantages: "Permet d'explorer divers processus métaboliques ou de perfusion cérébrale grâce au choix de traceurs spécifiques.",
+      limits: "Implique l'injection d'un radiotraceur (exposition à des rayonnements ionisants) et une résolution temporelle généralement limitée.",
+      motorApp: "Met en évidence une augmentation du métabolisme ou de la perfusion locale dans les régions motrices engagées durant la tâche.",
+      question: "Quelle particularité distingue la TEP des trois autres techniques (EEG, IRMf, MEG) ?",
+      opts: [
+        "Elle nécessite l'administration d'un traceur radiopharmaceutique et implique une exposition à des rayonnements ionisants.",
+        "Elle ne nécessite aucun appareil de détection autour de la tête du sujet."
+      ],
+      ok: 0,
+      fbOk: "Exact ! La TEP utilise des radiotraceurs pour étudier le métabolisme ou la perfusion cérébrale selon le protocole."
+    },
+    {
+      id: "meg",
+      short: "4. MEG",
+      name: "Magnétoencéphalographie (MEG)",
+      nature: "Technique d'enregistrement magnétique",
+      phenomenon: "Très faibles champs magnétiques produits par les courants électriques intracellulaires des neurones actifs.",
+      signal: "Signaux magnétiques temporels et cartes de sources cérébrales estimées par reconstruction.",
+      advantages: "Excellente résolution temporelle associée à une bonne estimation spatiale des sources corticales ; les champs magnétiques ne sont pas déformés par les os du crâne.",
+      limits: "Nécessite des capteurs supraconducteurs très spécialisés en chambre blindée et des algorithmes de reconstruction.",
+      motorApp: "Suit la dynamique rapide des champs magnétiques au niveau du gyrus précentral gauche lors du mouvement volontaire des doigts droits.",
+      question: "En quoi la magnétoencéphalographie (MEG) diffère-t-elle de l'EEG ?",
+      opts: [
+        "La MEG détecte les faibles champs magnétiques associés aux courants neuronaux à l'aide de capteurs autour de la tête, tandis que l'EEG mesure des potentiels électriques.",
+        "La MEG mesure le taux de glucose radioactif dans le sang."
+      ],
+      ok: 0,
+      fbOk: "Bravo ! Courants électriques et champs magnétiques sont liés, mais la MEG mesure le signal magnétique sans contact direct avec la peau."
+    },
+    {
+      id: "tms",
+      short: "5. TMS (Complément)",
+      name: "Stimulation Magnétique Transcrânienne (TMS)",
+      nature: "Méthode complémentaire de stimulation et de perturbation contrôlée (et non une technique d'enregistrement ou d'imagerie)",
+      phenomenon: "Une bobine génère une brève impulsion magnétique qui induit un courant localisé dans le cortex sous-jacent, activant ou perturbant transitoirement les neurones.",
+      signal: "Réponse motrice évoquée (potentiel évoqué moteur / contraction musculaire) ou perturbation transitoire d'une tâche.",
+      advantages: "Permet de tester le rôle fonctionnel causal d'une région corticale et l'intégrité des voies motrices chez l'humain.",
+      limits: "C'est une méthode d'intervention/stimulation focale, pas une technique d'imagerie globale de l'activité spontanée du cerveau.",
+      motorApp: "Placée au-dessus du cortex moteur gauche, la bobine TMS déclenche une brève contraction des muscles de la main droite.",
+      question: "Quelle différence fondamentale sépare la TMS des techniques comme l'EEG, la MEG, l'IRMf ou la TEP ?",
+      opts: [
+        "La TMS agit sur le cerveau en stimulant ou perturbant une région corticale, tandis que les autres enregistrent ou imagent l'activité cérébrale.",
+        "La TMS est une radiographie des os du crâne."
+      ],
+      ok: 0,
+      fbOk: "Parfait ! La TMS est une technique de stimulation/perturbation contrôlée, complémentaire des méthodes d'enregistrement et d'imagerie."
+    }
+  ];
+
+  // =========================================================================
+  // 2. FICHES ANATOMIQUES INTERACTIVES (CLIC SUR LE CERVEAU 3D)
+  // =========================================================================
+  const BRAIN_STRUCTURES_INFO = {
+    hemispheres: {
+      title: "Hémisphères cérébraux (Gauche et Droit)",
+      desc: "Les deux moitiés symétriques du cerveau, séparées par la fissure longitudinale. Chaque hémisphère contrôle la motricité volontaire du côté opposé du corps."
+    },
+    frontal: {
+      title: "Lobe frontal",
+      desc: "Situé à l'avant du cerveau, en avant du sillon central. Il abrite le cortex moteur primaire, les régions prémotrices et l'aire motrice supplémentaire."
+    },
+    parietal: {
+      title: "Lobe pariétal",
+      desc: "Situé en arrière du sillon central ; il comprend notamment le gyrus postcentral (cortex somatosensoriel primaire recevant les informations tactiles et proprioceptives)."
+    },
+    temporal: {
+      title: "Lobe temporal",
+      desc: "Situé latéralement sous le sillon latéral ; impliqué notamment dans l'audition, le langage et la mémoire."
+    },
+    occipital: {
+      title: "Lobe occipital",
+      desc: "Situé à l'arrière de l'encéphale ; il assure le traitement des informations visuelles."
+    },
+    central_sulcus: {
+      title: "Sillon central (de Rolando)",
+      desc: "Sillon anatomique majeur séparant le gyrus précentral (moteur, dans le lobe frontal) du gyrus postcentral (sensitif, dans le lobe pariétal)."
+    },
+    precentral: {
+      title: "Gyrus précentral — Cortex moteur primaire",
+      desc: "Circonvolution située immédiatement en avant du sillon central. Aire cérébrale commandant l'exécution des mouvements volontaires selon une carte somatotopique (homoncule moteur)."
+    },
+    postcentral: {
+      title: "Gyrus postcentral — Cortex somatosensoriel primaire",
+      desc: "Circonvolution située immédiatement en arrière du sillon central, traitant les informations sensitives provenant du corps."
+    },
+    premotor: {
+      title: "Régions prémotrices & Aire motrice supplémentaire (AMS)",
+      desc: "Situées en avant du gyrus précentral dans le lobe frontal ; elles planifient, programment et coordonnent les mouvements volontaires complexes."
+    }
+  };
+
+  // =========================================================================
+  // 3. ÉTAT GLOBAL DE L'APPLICATION
+  // =========================================================================
+  const state = {
+    currentActivity: 0, // 0: Act 1 (Aires corticales), 1: Act 2 (Exploration EEG/IRMf/TEP/MEG/TMS)
+    act1Mode: "stim", // "stim" | "clinic"
+    act1ZoneIdx: 0,
+    act1CaseIdx: 0,
+    showHomunculus: true,
+
+    act2TechIdx: 0, // 0: EEG, 1: IRMf, 2: TEP, 3: MEG, 4: TMS
+    act2TaskMode: "motor", // "rest" | "motor" (ou état EEG : "open" | "closed" | "mental" | "sleep")
+    eegState: "mental", // "open" | "closed" | "mental" | "sleep"
+
+    viewMode: "both",
+    isPlaying: true,
+    paused: false,
+    speedIdx: 1,
+    speeds: [0.4, 1.0, 1.8],
+    phase: 0,
+    activeTab: "learn",
+    soundEnabled: true,
+    showLabels: true,
+    selectedStructure: null,
+
+    actAnswers: {},
+    actOrders: {},
+
+    // Caméras 3D avec inertie fluide
+    leftCam: {
+      yaw: -0.95, pitch: 0.25, dist: 4.5, panX: 0, panY: 0.1,
+      targetYaw: -0.95, targetPitch: 0.25, targetDist: 4.5, targetPanX: 0, targetPanY: 0.1,
+      velYaw: 0, velPitch: 0, dragging: false, panDragging: false, px: 0, py: 0
+    },
+    rightCam: {
+      yaw: 0.35, pitch: 0.24, dist: 5.8, panX: 0, panY: 0.05,
+      targetYaw: 0.35, targetPitch: 0.24, targetDist: 5.8, targetPanX: 0, targetPanY: 0.05,
+      velYaw: 0, velPitch: 0, dragging: false, panDragging: false, px: 0, py: 0
+    },
+
+    // Espace Questions (25 questions) & Jeux (6 ateliers)
+    quizIdx: 0,
+    quizAnswers: {},
+    quizOrders: {},
+    gameIdx: 0,
+    gameScore: 0,
+    gameOrders: {},
+    gameAnswered: false,
+    gamePicked: null
+  };
+
+  function getShuffledIndices(cache, key, len) {
+    if (!cache[key] || cache[key].length !== len) {
+      const arr = Array.from({ length: len }, (_, i) => i);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      cache[key] = arr;
+    }
+    return cache[key];
+  }
+
+  let audioCtx = null;
+  function playTone(freq, dur = 0.1, type = "sine", vol = 0.04) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
+
+  function playClick() { playTone(460, 0.05, "triangle", 0.035); }
+  function playSuccess() {
+    playTone(523.25, 0.10, "triangle", 0.055);
+    setTimeout(() => playTone(659.25, 0.13, "triangle", 0.055), 85);
+  }
+  function playError() { playTone(210, 0.15, "sawtooth", 0.04); }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  function toggleLabels() {
+    playClick();
+    state.showLabels = !state.showLabels;
+    const btn = document.getElementById("btn-labels");
+    btn.classList.toggle("active", state.showLabels);
+    btn.textContent = state.showLabels ? "🏷️ Étiquettes" : "🏷️ Masquées";
+    if (!state.showLabels) {
+      document.getElementById("left-labels-overlay").innerHTML = "";
+      document.getElementById("right-labels-overlay").innerHTML = "";
+    }
+  }
+
+  function isFullScreenActive() {
+    return Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.documentElement.classList.contains("is-fullscreen"));
+  }
+
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active);
+    document.body.classList.toggle("is-fullscreen", active);
+    const btn = document.getElementById("btn-fullscreen");
+    if (btn) {
+      btn.textContent = active ? "🗗" : "⛶";
+      btn.classList.toggle("active", active);
+    }
+    setTimeout(handleResize, 60);
+  }
+
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(root);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => { root.classList.add("is-fullscreen"); document.body.classList.add("is-fullscreen"); syncFullScreenUI(); });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.add("is-fullscreen");
+      document.body.classList.add("is-fullscreen");
+      syncFullScreenUI();
+    } else {
+      // TMS : Potentiel évoqué moteur (MEP)
+      titleEl.textContent = "TMS — Potentiel évoqué (MEP)";
+      subEl.textContent = "Impulsion magnétique ➔ Réponse motrice";
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 2;
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          const p = exit.call(document);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => { root.classList.remove("is-fullscreen"); document.body.classList.remove("is-fullscreen"); syncFullScreenUI(); });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+      syncFullScreenUI();
+    }
+  }
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+  document.addEventListener("webkitfullscreenchange", syncFullScreenUI);
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2200);
+  }
+
+  // =========================================================================
+  // 4. SCÈNE 3D GAUCHE : CERVEAU HUMAIN ANATOMIQUE AVEC CIRCONVOLUTIONS + SUJET TÂCHE MOTRICE
+  // =========================================================================
+  let leftScene, leftCamera, leftRenderer, leftRaycaster, leftPointerNDC;
+  let leftPickables = [];
+  let brainModelGroup, electrodeGroup, stimGlowSphere, lesionGlowMesh, somatotopyGroup;
+  let subjectTaskGroup, subjRightShoulder, subjRightElbow, subjRightFingers;
+
+  function registerLeftPick(mesh, key) {
+    mesh.userData.brainKey = key;
+    leftPickables.push(mesh);
+  }
+
+  function createCortexSurfaceTextures() {
+    const colorCanvas = document.createElement("canvas");
+    colorCanvas.width = 512;
+    colorCanvas.height = 512;
+    const cCtx = colorCanvas.getContext("2d");
+
+    const bumpCanvas = document.createElement("canvas");
+    bumpCanvas.width = 512;
+    bumpCanvas.height = 512;
+    const bCtx = bumpCanvas.getContext("2d");
+
+    cCtx.fillStyle = "#f2b8c6";
+    cCtx.fillRect(0, 0, 512, 512);
+
+    bCtx.fillStyle = "#d4d4d8";
+    bCtx.fillRect(0, 0, 512, 512);
+
+    for (let row = 0; row < 24; row++) {
+      const yBase = (row / 24) * 512;
+      cCtx.beginPath();
+      bCtx.beginPath();
+      for (let x = 0; x <= 512; x += 6) {
+        const y = yBase
+          + Math.sin(x * 0.048 + row * 1.55) * 13
+          + Math.cos(x * 0.11 - row * 0.92) * 6.5
+          + Math.sin(x * 0.19 + row * 2.3) * 2.8;
+        if (x === 0) {
+          cCtx.moveTo(x, y);
+          bCtx.moveTo(x, y);
+        } else {
+          cCtx.lineTo(x, y);
+          bCtx.lineTo(x, y);
+        }
+      }
+      cCtx.lineWidth = 4.2;
+      cCtx.strokeStyle = "rgba(136, 19, 55, 0.36)";
+      cCtx.stroke();
+
+      bCtx.lineWidth = 6.5;
+      bCtx.strokeStyle = "#27272a";
+      bCtx.stroke();
+    }
+
+    const colorTex = new THREE.CanvasTexture(colorCanvas);
+    colorTex.wrapS = THREE.RepeatWrapping;
+    colorTex.wrapT = THREE.RepeatWrapping;
+    const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+    bumpTex.wrapS = THREE.RepeatWrapping;
+    bumpTex.wrapT = THREE.RepeatWrapping;
+    return { colorTex, bumpTex };
+  }
+
+  function createAnatomicalHemisphereGeometry(isLeft) {
+    const geom = new THREE.SphereGeometry(1, 96, 72);
+    const pos = geom.attributes.position;
+    const sign = isLeft ? 1 : -1;
+    for (let i = 0; i < pos.count; i++) {
+      let x = pos.getX(i);
+      let y = pos.getY(i);
+      let z = pos.getZ(i);
+
+      // Profil sagittal anatomique : pôle frontal (+Z) arrondi, pôle occipital (-Z) effilé
+      const zStretch = z > 0 ? 1.44 : 1.56;
+      const yScale = y > 0 ? 1.06 : 0.68;
+
+      // Encoche orbitaire sous le lobe frontal (+Z, y < 0)
+      if (z > 0.25 && y < 0) {
+        y += 0.22 * (z - 0.25) * (-y);
+      }
+
+      // Lobe temporal distinct sous le sillon latéral (de Sylvius)
+      const sylvianDist = Math.abs((y + 0.08) - 0.16 * z);
+      const inLateralRegion = Math.abs(x) > 0.35 && z > -0.35 && z < 0.55;
+      let fold = 0.024 * Math.sin(x * 16 + y * 13) * Math.cos(z * 15 - y * 11)
+               + 0.012 * Math.sin(z * 26 + x * 21);
+
+      if (inLateralRegion && sylvianDist < 0.09) {
+        fold -= 0.055 * (1 - sylvianDist / 0.09);
+      }
+      if (inLateralRegion && y < -0.08 && z > -0.32 && z < 0.48) {
+        x += (x > 0 ? 0.08 : -0.08) * Math.sin(((z + 0.32) / 0.80) * Math.PI);
+      }
+
+      // Sillon central (de Rolando) creusé autour de z ≈ 0.12 - 0.15 * y
+      const centralDist = Math.abs(z - (0.14 - 0.16 * y));
+      if (y > -0.1 && centralDist < 0.065) {
+        fold -= 0.048 * (1 - centralDist / 0.065);
+      }
+
+      // Face médiale aplatie le long de la fissure longitudinale
+      let nx = x * 0.78;
+      if (sign * nx < 0.04) {
+        nx = sign * 0.045;
+      }
+
+      pos.setXYZ(i, nx + (nx > 0 ? fold : -fold), y * yScale + fold * 0.7, z * zStretch + fold * 0.7);
+    }
+    geom.computeVertexNormals();
+    return geom;
+  }
+
+  function createRealisticHumanFigure(shirtHex = 0x0284c7, pantHex = 0x1e293b) {
+    const group = new THREE.Group();
+    const skinMat = new THREE.MeshPhysicalMaterial({ color: 0xefc098, roughness: 0.40, clearcoat: 0.14 });
+    const hairMat = new THREE.MeshPhysicalMaterial({ color: 0x231710, roughness: 0.68 });
+    const shirtMat = new THREE.MeshPhysicalMaterial({ color: shirtHex, roughness: 0.50 });
+    const collarMat = new THREE.MeshPhysicalMaterial({ color: 0xf8fafc, roughness: 0.45 });
+    const pantMat = new THREE.MeshPhysicalMaterial({ color: pantHex, roughness: 0.58 });
+    const beltMat = new THREE.MeshPhysicalMaterial({ color: 0x0f172a, roughness: 0.35 });
+    const shoeMat = new THREE.MeshPhysicalMaterial({ color: 0x0f172a, roughness: 0.36, clearcoat: 0.25 });
+    const soleMat = new THREE.MeshPhysicalMaterial({ color: 0xe2e8f0, roughness: 0.65 });
+    const eyeWhite = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const irisMat = new THREE.MeshBasicMaterial({ color: 0x3b2f2f });
+    const pupilMat = new THREE.MeshBasicMaterial({ color: 0x090d16 });
+
+    function makeLimbSegment(rTop, rBot, len, mat) {
+      const g = new THREE.CylinderGeometry(rTop, rBot, len, 18, 8);
+      const pos = g.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i);
+        const t = (y + len * 0.5) / len;
+        const bulge = 1 + 0.14 * Math.sin(t * Math.PI);
+        pos.setX(i, pos.getX(i) * bulge);
+        pos.setZ(i, pos.getZ(i) * bulge * 0.94);
+      }
+      g.computeVertexNormals();
+      return new THREE.Mesh(g, mat);
+    }
+
+    // Buste anatomique galbé (pectoraux, taille affinée, ceinture & bassin)
+    const torsoGeom = new THREE.CylinderGeometry(0.245, 0.185, 0.76, 24, 10);
+    const tPos = torsoGeom.attributes.position;
+    for (let i = 0; i < tPos.count; i++) {
+      const y = tPos.getY(i);
+      const z = tPos.getZ(i);
+      const t = (y + 0.38) / 0.76;
+      const chest = Math.exp(-Math.pow((t - 0.72) / 0.22, 2)) * 0.032;
+      tPos.setX(i, tPos.getX(i) * (1 + chest * 1.4));
+      tPos.setZ(i, z * 0.68 + (z > 0 ? chest : 0));
+    }
+    torsoGeom.computeVertexNormals();
+    const torso = new THREE.Mesh(torsoGeom, shirtMat);
+    torso.position.set(0, 0.34, 0);
+    group.add(torso);
+
+    // Col de chemise & épaules deltoïdes
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.018, 10, 22), collarMat);
+    collar.rotation.x = Math.PI / 2 + 0.18;
+    collar.position.set(0, 0.72, 0.01);
+    group.add(collar);
+
+    const shoulders = new THREE.Mesh(new THREE.SphereGeometry(0.265, 22, 16), shirtMat);
+    shoulders.scale.set(1.08, 0.44, 0.68);
+    shoulders.position.set(0, 0.68, 0);
+    group.add(shoulders);
+
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.192, 0.192, 0.045, 22), beltMat);
+    belt.scale.set(1.0, 1.0, 0.70);
+    belt.position.set(0, -0.03, 0);
+    group.add(belt);
+
+    const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.192, 0.185, 0.20, 22), pantMat);
+    pelvis.scale.set(1.0, 1.0, 0.70);
+    pelvis.position.set(0, -0.14, 0);
+    group.add(pelvis);
+
+    // Cou & Tête sculptée (mâchoire douce, pommettes, nez, lèvres, yeux, sourcils, oreilles, chevelure)
+    const neck = makeLimbSegment(0.066, 0.076, 0.17, skinMat);
+    neck.position.set(0, 0.78, 0.01);
+    group.add(neck);
+
+    const headGroup = new THREE.Group();
+    headGroup.position.set(0, 0.99, 0.02);
+
+    const headGeom = new THREE.SphereGeometry(0.165, 28, 24);
+    const hPos = headGeom.attributes.position;
+    for (let i = 0; i < hPos.count; i++) {
+      let x = hPos.getX(i);
+      let y = hPos.getY(i);
+      let z = hPos.getZ(i);
+      if (y < 0) {
+        const jawTaper = 1 + 0.26 * y;
+        x *= jawTaper;
+        z *= (1 + 0.14 * y);
+      }
+      hPos.setXYZ(i, x * 0.85, y * 1.08, z * 0.96);
+    }
+    headGeom.computeVertexNormals();
+    const cranium = new THREE.Mesh(headGeom, skinMat);
+    headGroup.add(cranium);
+
+    // Chevelure structurée avec frange latérale
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.172, 26, 20, 0, Math.PI * 2, 0, Math.PI * 0.57), hairMat);
+    hair.scale.set(0.88, 1.06, 0.99);
+    hair.rotation.x = -0.22;
+    hair.position.set(0, 0.022, -0.012);
+    headGroup.add(hair);
+
+    // Nez profilé (arête + pointe)
+    const noseBridge = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.019, 0.056, 10), skinMat);
+    noseBridge.rotation.x = -0.26;
+    noseBridge.position.set(0, 0.002, 0.156);
+    headGroup.add(noseBridge);
+    const noseTip = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), skinMat);
+    noseTip.position.set(0, -0.022, 0.168);
+    headGroup.add(noseTip);
+
+    // Lèvres supérieure et inférieure
+    const lipMat = new THREE.MeshPhysicalMaterial({ color: 0xc26d68, roughness: 0.42 });
+    const upperLip = new THREE.Mesh(new THREE.SphereGeometry(0.025, 12, 10), lipMat);
+    upperLip.scale.set(1.22, 0.34, 0.60);
+    upperLip.position.set(0, -0.062, 0.150);
+    headGroup.add(upperLip);
+    const lowerLip = new THREE.Mesh(new THREE.SphereGeometry(0.023, 12, 10), lipMat);
+    lowerLip.scale.set(1.12, 0.36, 0.62);
+    lowerLip.position.set(0, -0.072, 0.147);
+    headGroup.add(lowerLip);
+
+    // Yeux avec sclérotique, iris, pupille et sourcils
+    [-0.050, 0.050].forEach(ex => {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.020, 14, 12), eyeWhite);
+      eye.position.set(ex, 0.024, 0.143);
+      headGroup.add(eye);
+      const iris = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 10), irisMat);
+      iris.position.set(ex, 0.024, 0.158);
+      headGroup.add(iris);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.006, 8, 8), pupilMat);
+      pupil.position.set(ex, 0.024, 0.164);
+      headGroup.add(pupil);
+
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.008, 0.012), hairMat);
+      brow.rotation.z = ex < 0 ? 0.08 : -0.08;
+      brow.position.set(ex, 0.049, 0.148);
+      headGroup.add(brow);
+    });
+
+    // Oreilles anatomiques
+    [-0.142, 0.142].forEach(earX => {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 10), skinMat);
+      ear.scale.set(0.42, 1.18, 0.72);
+      ear.position.set(earX, 0.0, -0.005);
+      headGroup.add(ear);
+    });
+    group.add(headGroup);
+
+    // Jambes galbées avec genou et chaussures profilées à semelle
+    [-0.105, 0.105].forEach(lx => {
+      const thigh = makeLimbSegment(0.090, 0.070, 0.48, pantMat);
+      thigh.position.set(lx, -0.45, 0);
+      group.add(thigh);
+      const knee = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), pantMat);
+      knee.position.set(lx, -0.68, 0.005);
+      group.add(knee);
+      const shin = makeLimbSegment(0.068, 0.050, 0.46, pantMat);
+      shin.position.set(lx, -0.90, 0);
+      group.add(shin);
+
+      const shoeGroup = new THREE.Group();
+      shoeGroup.position.set(lx, -1.15, 0.045);
+      const shoeUpper = new THREE.Mesh(new THREE.SphereGeometry(0.066, 16, 12), shoeMat);
+      shoeUpper.scale.set(0.86, 0.54, 1.78);
+      shoeGroup.add(shoeUpper);
+      const shoeSole = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.022, 0.22), soleMat);
+      shoeSole.position.set(0, -0.028, 0);
+      shoeGroup.add(shoeSole);
+      group.add(shoeGroup);
+    });
+
+    // Bras gauche naturel (manche courte + bras + avant-bras + main)
+    const lShoulder = new THREE.Group();
+    lShoulder.position.set(0.30, 0.64, 0);
+    const lSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.064, 0.16, 14), shirtMat);
+    lSleeve.position.set(0, -0.08, 0);
+    lShoulder.add(lSleeve);
+    const leftArm = makeLimbSegment(0.056, 0.040, 0.52, skinMat);
+    leftArm.position.set(0.01, -0.34, 0);
+    leftArm.rotation.z = -0.06;
+    lShoulder.add(leftArm);
+    const lHand = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 10), skinMat);
+    lHand.scale.set(0.72, 1.35, 0.92);
+    lHand.position.set(0.03, -0.63, 0.01);
+    lShoulder.add(lHand);
+    group.add(lShoulder);
+
+    // Bras droit articulé (manche courte + épaule -> coude -> poignet -> main + pouce & 4 doigts)
+    const rShoulder = new THREE.Group();
+    rShoulder.position.set(-0.30, 0.64, 0);
+    const rSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.064, 0.16, 14), shirtMat);
+    rSleeve.position.set(0, -0.08, 0);
+    rShoulder.add(rSleeve);
+    const rUpperArm = makeLimbSegment(0.058, 0.048, 0.28, skinMat);
+    rUpperArm.position.set(0, -0.16, 0);
+    rShoulder.add(rUpperArm);
+
+    const rElbow = new THREE.Group();
+    rElbow.position.set(0, -0.30, 0);
+    const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.047, 12, 10), skinMat);
+    rElbow.add(elbowJoint);
+    const rForearm = makeLimbSegment(0.048, 0.036, 0.27, skinMat);
+    rForearm.position.set(0, -0.14, 0);
+    rElbow.add(rForearm);
+
+    const rHandGroup = new THREE.Group();
+    rHandGroup.position.set(0, -0.28, 0);
+    const wrist = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), skinMat);
+    rHandGroup.add(wrist);
+    const palm = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.082, 0.026), skinMat);
+    palm.position.set(0, -0.042, 0);
+    rHandGroup.add(palm);
+
+    // Pouce opposable réaliste
+    const thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.007, 0.052, 8), skinMat);
+    thumb.position.set(0.044, -0.048, 0.014);
+    thumb.rotation.set(0.25, 0, -0.45);
+    rHandGroup.add(thumb);
+
+    const rFingers = new THREE.Group();
+    rFingers.position.set(0, -0.082, 0);
+    const fingerLens = [0.058, 0.068, 0.064, 0.050];
+    [-0.026, -0.009, 0.009, 0.026].forEach((fx, idx) => {
+      const fLen = fingerLens[idx];
+      const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.006, fLen, 8), skinMat);
+      finger.position.set(fx, -fLen * 0.5, 0);
+      rFingers.add(finger);
+    });
+    rHandGroup.add(rFingers);
+    rElbow.add(rHandGroup);
+    rShoulder.add(rElbow);
+    group.add(rShoulder);
+
+    // Halo d'alerte clinique sur le membre atteint lors d'une lésion cérébrale
+    const deficitMarker = new THREE.Mesh(
+      new THREE.SphereGeometry(0.16, 18, 16),
+      new THREE.MeshBasicMaterial({ color: 0xdc2626, transparent: true, opacity: 0.68 })
+    );
+    deficitMarker.visible = false;
+    group.add(deficitMarker);
+
+    return { group, headGroup, lShoulder, rShoulder, rElbow, rHandGroup, rFingers, deficitMarker };
+  }
+
+  function buildLeftViewport() {
+    const host = document.getElementById("left-canvas-host");
+    const w = host.clientWidth || 380;
+    const h = host.clientHeight || 380;
+
+    leftScene = new THREE.Scene();
+    leftCamera = new THREE.PerspectiveCamera(38, w / h, 0.1, 100);
+    leftRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    leftRenderer.setSize(w, h);
+    leftRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    leftRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+    leftRenderer.toneMappingExposure = 1.15;
+    host.appendChild(leftRenderer.domElement);
+
+    leftRaycaster = new THREE.Raycaster();
+    leftPointerNDC = new THREE.Vector2();
+
+    leftScene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.45));
+    const key = new THREE.DirectionalLight(0xffffff, 1.85);
+    key.position.set(5, 7, 6);
+    leftScene.add(key);
+    const fill = new THREE.DirectionalLight(0xe0f2fe, 0.85);
+    fill.position.set(-5, -3, -5);
+    leftScene.add(fill);
+
+    // 1) Cerveau humain anatomique 3D (Activité 1)
+    brainModelGroup = new THREE.Group();
+    leftScene.add(brainModelGroup);
+
+    const { colorTex, bumpTex } = createCortexSurfaceTextures();
+    const cortexMat = new THREE.MeshPhysicalMaterial({
+      map: colorTex,
+      bumpMap: bumpTex,
+      bumpScale: 0.032,
+      color: 0xffffff,
+      roughness: 0.44,
+      clearcoat: 0.25
+    });
+
+    const leftHemi = new THREE.Mesh(createAnatomicalHemisphereGeometry(true), cortexMat);
+    leftHemi.position.set(0.05, 0.12, 0);
+    registerLeftPick(leftHemi, "hemispheres");
+    brainModelGroup.add(leftHemi);
+
+    const rightHemi = new THREE.Mesh(createAnatomicalHemisphereGeometry(false), cortexMat);
+    rightHemi.position.set(-0.05, 0.12, 0);
+    registerLeftPick(rightHemi, "hemispheres");
+    brainModelGroup.add(rightHemi);
+
+    // Corps calleux au fond de la fissure interhémisphérique
+    const corpusCallosum = new THREE.Mesh(
+      new THREE.TorusGeometry(0.46, 0.075, 14, 32, Math.PI),
+      new THREE.MeshPhysicalMaterial({ color: 0xfef3c7, roughness: 0.35 })
+    );
+    corpusCallosum.rotation.y = Math.PI / 2;
+    corpusCallosum.position.set(0, 0.08, 0.04);
+    brainModelGroup.add(corpusCallosum);
+
+    // Repères des lobes cérébraux cliquables
+    const lobeMarkers = [
+      { key: "frontal", pos: [0.54, 0.28, 0.78], color: 0x38bdf8 },
+      { key: "parietal", pos: [0.54, 0.42, -0.45], color: 0x34d399 },
+      { key: "temporal", pos: [0.68, -0.22, 0.15], color: 0xfbbf24 },
+      { key: "occipital", pos: [0.42, 0.04, -1.18], color: 0xa78bfa }
+    ];
+    lobeMarkers.forEach(lm => {
+      const m = new THREE.Mesh(
+        new THREE.SphereGeometry(0.18, 16, 14),
+        new THREE.MeshPhysicalMaterial({ color: lm.color, transparent: true, opacity: 0.32, roughness: 0.3 })
+      );
+      m.position.set(...lm.pos);
+      registerLeftPick(m, lm.key);
+      brainModelGroup.add(m);
+    });
+
+    // Sillon central, Gyrus précentral (cortex moteur primaire), Gyrus postcentral & Régions prémotrices
+    const centralSulcusCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.08, 1.14, 0.02),
+      new THREE.Vector3(0.44, 0.92, 0.08),
+      new THREE.Vector3(0.72, 0.46, 0.16),
+      new THREE.Vector3(0.79, -0.02, 0.24)
+    ]);
+    const centralSulcus = new THREE.Mesh(
+      new THREE.TubeGeometry(centralSulcusCurve, 28, 0.024, 10, false),
+      new THREE.MeshBasicMaterial({ color: 0x0f172a })
+    );
+    registerLeftPick(centralSulcus, "central_sulcus");
+    brainModelGroup.add(centralSulcus);
+
+    const precentralCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.08, 1.13, 0.14),
+      new THREE.Vector3(0.44, 0.91, 0.20),
+      new THREE.Vector3(0.72, 0.45, 0.28),
+      new THREE.Vector3(0.79, -0.02, 0.35)
+    ]);
+    const precentralGyrus = new THREE.Mesh(
+      new THREE.TubeGeometry(precentralCurve, 28, 0.062, 12, false),
+      new THREE.MeshPhysicalMaterial({ color: 0xbe185d, emissive: 0x9d174d, emissiveIntensity: 0.42, roughness: 0.35 })
+    );
+    registerLeftPick(precentralGyrus, "precentral");
+    brainModelGroup.add(precentralGyrus);
+
+    const postcentralCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.08, 1.13, -0.10),
+      new THREE.Vector3(0.44, 0.91, -0.04),
+      new THREE.Vector3(0.72, 0.45, 0.04),
+      new THREE.Vector3(0.79, -0.02, 0.12)
+    ]);
+    const postcentralGyrus = new THREE.Mesh(
+      new THREE.TubeGeometry(postcentralCurve, 28, 0.054, 12, false),
+      new THREE.MeshPhysicalMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.32, roughness: 0.35 })
+    );
+    registerLeftPick(postcentralGyrus, "postcentral");
+    brainModelGroup.add(postcentralGyrus);
+
+    const premotorCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.10, 1.08, 0.34),
+      new THREE.Vector3(0.46, 0.85, 0.42),
+      new THREE.Vector3(0.71, 0.40, 0.48)
+    ]);
+    const premotorArea = new THREE.Mesh(
+      new THREE.TubeGeometry(premotorCurve, 22, 0.065, 12, false),
+      new THREE.MeshPhysicalMaterial({ color: 0x7c3aed, emissive: 0x6d28d9, emissiveIntensity: 0.36, roughness: 0.35 })
+    );
+    registerLeftPick(premotorArea, "premotor");
+    brainModelGroup.add(premotorArea);
+
+    // Localisations physiologiques explicites sur l'hémisphère gauche : Aire de la jambe, Aire de la main, Aire des yeux (FEF)
+    const physioZones = [
+      { key: "precentral", pos: [0.24, 1.04, 0.16], r: 0.085, color: 0x16a34a }, // Aire de la jambe (partie supérieure dorsale du gyrus précentral)
+      { key: "precentral", pos: [0.64, 0.56, 0.26], r: 0.095, color: 0x0284c7 }, // Aire de la main (partie moyenne latérale du gyrus précentral)
+      { key: "premotor",   pos: [0.58, 0.64, 0.52], r: 0.082, color: 0xd97706 }  // Aire motrice des yeux / champ oculomoteur frontal (en avant du gyrus précentral)
+    ];
+    physioZones.forEach(pz => {
+      const zoneMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(pz.r, 18, 16),
+        new THREE.MeshPhysicalMaterial({ color: pz.color, emissive: pz.color, emissiveIntensity: 0.55, roughness: 0.28 })
+      );
+      zoneMesh.scale.set(0.85, 1.15, 0.85);
+      zoneMesh.position.set(...pz.pos);
+      registerLeftPick(zoneMesh, pz.key);
+      brainModelGroup.add(zoneMesh);
+    });
+
+    // Cervelet & Tronc cérébral
+    const cerebellumMat = new THREE.MeshPhysicalMaterial({ color: 0xd99b9b, bumpMap: bumpTex, bumpScale: 0.022, roughness: 0.48 });
+    [-0.36, 0.36].forEach(cx => {
+      const cbHemi = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 18), cerebellumMat);
+      cbHemi.scale.set(1.05, 0.68, 0.86);
+      cbHemi.position.set(cx, -0.58, -0.82);
+      brainModelGroup.add(cbHemi);
+    });
+
+    const pons = new THREE.Mesh(
+      new THREE.SphereGeometry(0.28, 20, 16),
+      new THREE.MeshPhysicalMaterial({ color: 0xfde68a, roughness: 0.4 })
+    );
+    pons.scale.set(0.95, 0.85, 0.88);
+    pons.position.set(0, -0.56, -0.26);
+    brainModelGroup.add(pons);
+
+    const medulla = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.17, 0.12, 0.72, 18),
+      new THREE.MeshPhysicalMaterial({ color: 0xfef3c7, roughness: 0.42 })
+    );
+    medulla.rotation.x = 0.24;
+    medulla.position.set(0, -0.96, -0.36);
+    brainModelGroup.add(medulla);
+
+    // Électrode de stimulation électrique + halo lumineux + halo de lésion
+    electrodeGroup = new THREE.Group();
+    const shaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.028, 0.028, 0.75, 12),
+      new THREE.MeshPhysicalMaterial({ color: 0x475569, metalness: 0.8, roughness: 0.2 })
+    );
+    shaft.position.set(0.32, 0.20, 0);
+    shaft.rotation.z = -0.85;
+    electrodeGroup.add(shaft);
+    const tip = new THREE.Mesh(
+      new THREE.SphereGeometry(0.045, 12, 10),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+    );
+    electrodeGroup.add(tip);
+    brainModelGroup.add(electrodeGroup);
+
+    stimGlowSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.15, 18, 16),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.72 })
+    );
+    brainModelGroup.add(stimGlowSphere);
+
+    lesionGlowMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.19, 18, 16),
+      new THREE.MeshBasicMaterial({ color: 0xdc2626, transparent: true, opacity: 0.78 })
+    );
+    lesionGlowMesh.visible = false;
+    brainModelGroup.add(lesionGlowMesh);
+
+    // 2) Sujet humain exécutant le mouvement volontaire des doigts de la main droite (Activité 2)
+    const subjBuild = createRealisticHumanFigure(0x0284c7, 0x1e293b);
+    subjectTaskGroup = subjBuild.group;
+    subjRightShoulder = subjBuild.rShoulder;
+    subjRightElbow = subjBuild.rElbow;
+    subjRightFingers = subjBuild.rFingers;
+    subjectTaskGroup.position.set(0, 0.05, 0);
+    subjectTaskGroup.scale.setScalar(1.38);
+    subjectTaskGroup.visible = false;
+    leftScene.add(subjectTaskGroup);
+
+    host.addEventListener("pointerup", e => {
+      if (state.currentActivity !== 0) return;
+      const rect = host.getBoundingClientRect();
+      leftPointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      leftPointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      leftRaycaster.setFromCamera(leftPointerNDC, leftCamera);
+      const hits = leftRaycaster.intersectObjects(leftPickables, false);
+      if (hits.length > 0 && hits[0].object.userData.brainKey) {
+        selectBrainStructure(hits[0].object.userData.brainKey);
+      }
+    });
+  }
+
+  function selectBrainStructure(key) {
+    if (!key) return;
+    playClick();
+    state.selectedStructure = (state.selectedStructure === key) ? null : key;
+    if (state.activeTab === "learn") renderLearnCard();
+  }
+
+  // =========================================================================
+  // 5. SCÈNE 3D DROITE : MODÈLE HUMAIN + HOMONCULE (ACT 1) & APPAREILS EEG / IRMf / TEP / MEG / TMS (ACT 2)
+  // =========================================================================
+  let rightScene, rightCamera, rightRenderer;
+  let act1RightGroup, humanRespBuild, homunculusGroup;
+  let act2RightGroup, eegRigGroup, fmriRigGroup, petRigGroup, megRigGroup, tmsRigGroup, tmsPulseRing;
+
+  function buildRightViewport() {
+    const host = document.getElementById("right-canvas-host");
+    const w = host.clientWidth || 380;
+    const h = host.clientHeight || 380;
+
+    rightScene = new THREE.Scene();
+    rightCamera = new THREE.PerspectiveCamera(38, w / h, 0.1, 100);
+    rightRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    rightRenderer.setSize(w, h);
+    rightRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    rightRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+    rightRenderer.toneMappingExposure = 1.15;
+    host.appendChild(rightRenderer.domElement);
+
+    rightScene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.45));
+    const key = new THREE.DirectionalLight(0xffffff, 1.85);
+    key.position.set(5, 7, 6);
+    rightScene.add(key);
+    const fill = new THREE.DirectionalLight(0xe0f2fe, 0.85);
+    fill.position.set(-5, -3, -5);
+    rightScene.add(fill);
+
+    // --- GROUPE ACTIVITÉ 1 : Modèle humain + Homoncule moteur pédagogique ---
+    act1RightGroup = new THREE.Group();
+    rightScene.add(act1RightGroup);
+
+    humanRespBuild = createRealisticHumanFigure(0x0f766e, 0x1e293b);
+    humanRespBuild.group.position.set(-0.68, 0.05, 0);
+    humanRespBuild.group.scale.setScalar(1.36);
+    act1RightGroup.add(humanRespBuild.group);
+
+    // Homoncule moteur pédagogique (proportions selon le contrôle moteur fin)
+    homunculusGroup = new THREE.Group();
+    homunculusGroup.position.set(0.95, 0.05, 0);
+    const hSkin = new THREE.MeshPhysicalMaterial({ color: 0xfdba74, roughness: 0.42 });
+    const hBody = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.65, 16), hSkin);
+    homunculusGroup.add(hBody);
+    // Grande tête / lèvres disproportionnées
+    const hHead = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 16), hSkin);
+    hHead.position.set(0, 0.56, 0.04);
+    homunculusGroup.add(hHead);
+    const hLips = new THREE.Mesh(
+      new THREE.SphereGeometry(0.11, 14, 12),
+      new THREE.MeshPhysicalMaterial({ color: 0xe11d48, roughness: 0.35 })
+    );
+    hLips.scale.set(1.35, 0.65, 0.8);
+    hLips.position.set(0, 0.46, 0.28);
+    homunculusGroup.add(hLips);
+    // Mains géantes illustrant la finesse du contrôle moteur
+    [-0.44, 0.44].forEach(hx => {
+      const bigHand = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 14), hSkin);
+      bigHand.scale.set(1.15, 1.25, 0.55);
+      bigHand.position.set(hx, 0.05, 0.12);
+      homunculusGroup.add(bigHand);
+    });
+    // Jambes et pieds réduits
+    [-0.08, 0.08].forEach(lx => {
+      const smallLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.48, 12), hSkin);
+      smallLeg.position.set(lx, -0.54, 0);
+      homunculusGroup.add(smallLeg);
+    });
+    act1RightGroup.add(homunculusGroup);
+
+    // --- GROUPE ACTIVITÉ 2 : Appareils biomédicaux EEG, IRMf, TEP, MEG, TMS ---
+    act2RightGroup = new THREE.Group();
+    act2RightGroup.visible = false;
+    rightScene.add(act2RightGroup);
+
+    const scannerShellMat = new THREE.MeshPhysicalMaterial({ color: 0xf8fafc, roughness: 0.25, clearcoat: 0.45 });
+    const ringAccentMat = new THREE.MeshPhysicalMaterial({ color: 0x0284c7, roughness: 0.3 });
+
+    // 1. EEG : Patient assis avec bonnet d'électrodes 10-20
+    eegRigGroup = new THREE.Group();
+    const eegPatient = createRealisticHumanFigure(0x0284c7, 0x334155);
+    eegPatient.group.position.set(0, -0.15, 0);
+    eegPatient.group.scale.setScalar(1.32);
+    eegRigGroup.add(eegPatient.group);
+    const eegCap = new THREE.Mesh(
+      new THREE.SphereGeometry(0.245, 22, 18, 0, Math.PI * 2, 0, Math.PI * 0.6),
+      new THREE.MeshPhysicalMaterial({ color: 0x1e293b, transparent: true, opacity: 0.72 })
+    );
+    eegCap.position.set(0, 1.18, 0.02);
+    eegRigGroup.add(eegCap);
+    for (let i = 0; i < 14; i++) {
+      const ang = (i / 14) * Math.PI * 2;
+      const el = new THREE.Mesh(
+        new THREE.SphereGeometry(0.028, 10, 8),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+      );
+      el.position.set(Math.cos(ang) * 0.21, 1.24 + (i % 3) * 0.05, Math.sin(ang) * 0.21 + 0.02);
+      eegRigGroup.add(el);
+    }
+    act2RightGroup.add(eegRigGroup);
+
+    // 2. IRMf : Tunnel aimant supraconducteur + table mobile + patient allongé
+    fmriRigGroup = new THREE.Group();
+    fmriRigGroup.visible = false;
+    const fmriGantry = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.36, 24, 48), scannerShellMat);
+    fmriGantry.position.set(0, 0.25, -0.2);
+    fmriRigGroup.add(fmriGantry);
+    const fmriRing = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.05, 14, 48), ringAccentMat);
+    fmriRing.position.set(0, 0.25, 0.16);
+    fmriRigGroup.add(fmriRing);
+    const fmriBed = new THREE.Mesh(
+      new THREE.BoxGeometry(0.68, 0.12, 2.75),
+      new THREE.MeshPhysicalMaterial({ color: 0x94a3b8, roughness: 0.45 })
+    );
+    fmriBed.position.set(0, -0.18, 0.35);
+    fmriRigGroup.add(fmriBed);
+    const fmriPatient = createRealisticHumanFigure(0x0ea5e9, 0x334155);
+    fmriPatient.group.rotation.x = -Math.PI / 2;
+    fmriPatient.group.position.set(0, -0.02, 0.72);
+    fmriRigGroup.add(fmriPatient.group);
+    act2RightGroup.add(fmriRigGroup);
+
+    // 3. TEP : Anneau de détecteurs gamma + traceur radiopharmaceutique
+    petRigGroup = new THREE.Group();
+    petRigGroup.visible = false;
+    const petRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.05, 0.28, 22, 44),
+      new THREE.MeshPhysicalMaterial({ color: 0xfef3c7, roughness: 0.3, clearcoat: 0.35 })
+    );
+    petRing.position.set(0, 0.25, -0.25);
+    petRigGroup.add(petRing);
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const det = new THREE.Mesh(
+        new THREE.BoxGeometry(0.11, 0.11, 0.18),
+        new THREE.MeshBasicMaterial({ color: 0xd97706 })
+      );
+      det.position.set(Math.cos(a) * 0.82, 0.25 + Math.sin(a) * 0.82, -0.25);
+      petRigGroup.add(det);
+    }
+    const petPatient = createRealisticHumanFigure(0xd97706, 0x334155);
+    petPatient.group.rotation.x = -Math.PI / 2;
+    petPatient.group.position.set(0, -0.02, 0.72);
+    petRigGroup.add(petPatient.group);
+    act2RightGroup.add(petRigGroup);
+
+    // 4. MEG : Casque supraconducteur cryogénique autour de la tête
+    megRigGroup = new THREE.Group();
+    megRigGroup.visible = false;
+    const megHelmet = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.56, 0.48, 0.92, 28),
+      scannerShellMat
+    );
+    megHelmet.position.set(0, 1.15, -0.06);
+    megRigGroup.add(megHelmet);
+    const megPatient = createRealisticHumanFigure(0x7c3aed, 0x334155);
+    megPatient.group.position.set(0, -0.35, 0.05);
+    megPatient.group.scale.setScalar(1.25);
+    megRigGroup.add(megPatient.group);
+    act2RightGroup.add(megRigGroup);
+
+    // 5. TMS : Bobine en huit au-dessus du cortex moteur gauche + onde magnétique
+    tmsRigGroup = new THREE.Group();
+    tmsRigGroup.visible = false;
+    const tmsPatient = createRealisticHumanFigure(0xbe185d, 0x334155);
+    tmsPatient.group.position.set(0, -0.22, 0);
+    tmsPatient.group.scale.setScalar(1.3);
+    tmsRigGroup.add(tmsPatient.group);
+    [-0.14, 0.14].forEach(bx => {
+      const coil = new THREE.Mesh(
+        new THREE.TorusGeometry(0.14, 0.032, 14, 28),
+        new THREE.MeshPhysicalMaterial({ color: 0x0f293a, roughness: 0.25 })
+      );
+      coil.rotation.x = Math.PI / 2 - 0.35;
+      coil.position.set(-0.22 + bx, 1.38, 0.06);
+      tmsRigGroup.add(coil);
+    });
+    tmsPulseRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.08, 0.15, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide })
+    );
+    tmsPulseRing.rotation.x = Math.PI / 2 - 0.35;
+    tmsPulseRing.position.set(-0.22, 1.26, 0.06);
+    tmsPulseRing.visible = false;
+    tmsRigGroup.add(tmsPulseRing);
+    act2RightGroup.add(tmsRigGroup);
+  }
+
+  // =========================================================================
+  // 6. MONITEUR TEMPS RÉEL (TRACÉS EEG, CARTES BOLD IRMf, TEP, MEG, TMS)
+  // =========================================================================
+  function drawSignalMonitor(ts) {
+    const mon = document.getElementById("signal-monitor");
+    if (!mon || state.currentActivity !== 1) return;
+    const canvas = document.getElementById("monitor-canvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const titleEl = document.getElementById("monitor-title");
+    const subEl = document.getElementById("monitor-sub");
+    const t = ts * 0.003 * state.speeds[state.speedIdx];
+    const tech = state.act2TechIdx;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#090d16";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    if (tech === 0) {
+      // EEG : 4 dérivations temporelles
+      titleEl.textContent = "EEG — Tracés électriques";
+      const labels = {
+        open: "Repos yeux ouverts (rythme bêta faible)",
+        closed: "Repos yeux fermés (rythme alpha ample)",
+        mental: "Tâche motrice / mentale (désynchronisation rapide)",
+        sleep: "Sommeil lent (ondes delta amples et lentes)"
+      };
+      subEl.textContent = labels[state.eegState] || "Simulation pédagogique";
+      const colors = ["#38bdf8", "#4ade80", "#facc15", "#f472b6"];
+      for (let ch = 0; ch < 4; ch++) {
+        ctx.strokeStyle = colors[ch];
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        const y0 = 13 + ch * 17;
+        for (let x = 4; x < 168; x += 2) {
+          let amp = 4.5, freq = 0.22;
+          if (state.eegState === "closed") { amp = 7.2; freq = 0.16; }
+          else if (state.eegState === "mental") { amp = 3.2; freq = 0.36; }
+          else if (state.eegState === "sleep") { amp = 8.2; freq = 0.07; }
+          const y = y0 + Math.sin(x * freq + t * 2.4 + ch) * amp + Math.cos(x * freq * 1.9 - t) * (amp * 0.35);
+          if (x === 4) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+    } else if (tech === 1) {
+      // IRMf : Carte d'activation hémodynamique BOLD
+      titleEl.textContent = "IRMf — Signal BOLD";
+      const isMotor = (state.act2TaskMode === "motor");
+      subEl.textContent = isMotor ? "Activation cortex moteur gauche (doigts droits)" : "Sujet au repos (activité basale)";
+      ctx.fillStyle = "#334155";
+      ctx.beginPath();
+      ctx.ellipse(86, 39, 54, 30, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#64748b";
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(86, 9);
+      ctx.lineTo(86, 69);
+      ctx.stroke();
+      if (isMotor) {
+        const pulse = 0.85 + 0.15 * Math.sin(t * 2);
+        const grad = ctx.createRadialGradient(58, 32, 2, 58, 32, 18 * pulse);
+        grad.addColorStop(0, "#fef08a");
+        grad.addColorStop(0.5, "#f97316");
+        grad.addColorStop(1, "rgba(220,38,38,0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(58, 32, 18 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fde047";
+        ctx.font = "bold 9px sans-serif";
+        ctx.fillText("Cortex moteur G", 12, 14);
+      }
+    } else if (tech === 2) {
+      // TEP : Distribution d'un traceur radiopharmaceutique
+      titleEl.textContent = "TEP — Traceur métabolique";
+      const isMotor = (state.act2TaskMode === "motor");
+      subEl.textContent = isMotor ? "Fixation accrue du traceur (aire motrice G)" : "Distribution basale de repos";
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath();
+      ctx.ellipse(86, 39, 52, 29, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const baseGrad = ctx.createRadialGradient(86, 39, 8, 86, 39, 48);
+      baseGrad.addColorStop(0, "rgba(16, 185, 129, 0.45)");
+      baseGrad.addColorStop(1, "rgba(14, 165, 233, 0.15)");
+      ctx.fillStyle = baseGrad;
+      ctx.beginPath();
+      ctx.ellipse(86, 39, 48, 26, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (isMotor) {
+        const spot = ctx.createRadialGradient(58, 30, 2, 58, 30, 17);
+        spot.addColorStop(0, "#ffffff");
+        spot.addColorStop(0.45, "#f59e0b");
+        spot.addColorStop(1, "rgba(239,68,68,0)");
+        ctx.fillStyle = spot;
+        ctx.beginPath();
+        ctx.arc(58, 30, 17, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (tech === 3) {
+      // MEG : Signaux magnétiques + source corticale estimée
+      titleEl.textContent = "MEG — Champs magnétiques";
+      const isMotor = (state.act2TaskMode === "motor");
+      subEl.textContent = isMotor ? "Dipôle magnétique cortical gauche actif" : "Champ magnétique de repos";
+      ctx.strokeStyle = "#c084fc";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let x = 6; x < 166; x += 2) {
+        const amp = isMotor ? 13 : 4;
+        const y = 24 + Math.sin(x * 0.14 + t * 3) * amp;
+        if (x === 6) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = "#334155";
+      ctx.beginPath();
+      ctx.arc(86, 56, 17, 0, Math.PI * 2);
+      ctx.fill();
+      if (isMotor) {
+        ctx.fillStyle = "#e879f9";
+        ctx.beginPath();
+        ctx.arc(77, 52, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      // TMS : Potentiel évoqué moteur (MEP) uniquement lors de la stimulation active
+      titleEl.textContent = "TMS — Potentiel évoqué (MEP)";
+      const isMotorStim = (state.act2TaskMode === "motor");
+      subEl.textContent = isMotorStim
+        ? "Impulsion TMS ➔ Réponse motrice (MEP)"
+        : "Sujet au repos : aucun signal évoqué";
+      ctx.strokeStyle = isMotorStim ? "#facc15" : "#64748b";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (isMotorStim) {
+        const pulseAmp = 0.6 + 0.4 * Math.sin(t * 2.5);
+        ctx.moveTo(10, 44);
+        ctx.lineTo(48, 44);
+        ctx.lineTo(52, 22);
+        ctx.lineTo(56, 56);
+        ctx.lineTo(60, 44);
+        ctx.lineTo(82, 44);
+        ctx.lineTo(92, 44 - 30 * pulseAmp);
+        ctx.lineTo(104, 44 + 26 * pulseAmp);
+        ctx.lineTo(114, 44 - 10 * pulseAmp);
+        ctx.lineTo(122, 44);
+        ctx.lineTo(162, 44);
+      } else {
+        ctx.moveTo(10, 44);
+        ctx.lineTo(162, 44);
+      }
+      ctx.stroke();
+    }
+  }
+
+  function inspectCurrentSignal() {
+    playClick();
+    const tech = ACT2_TECHNIQUES[state.act2TechIdx];
+    showToast(`${tech.name} : ${tech.signal}`);
+  }
+
+  // =========================================================================
+  // 7. ÉTIQUETTES 3D SYNCHRONISÉES
+  // =========================================================================
+  function projectToScreen(vec3, cam, host) {
+    const v = vec3.clone().project(cam);
+    return {
+      x: (v.x * 0.5 + 0.5) * host.clientWidth,
+      y: (-v.y * 0.5 + 0.5) * host.clientHeight,
+      visible: v.z < 1
+    };
+  }
+
+  function renderOverlayTags(overlayId, hostId, cam, items) {
+    const ov = document.getElementById(overlayId);
+    const host = document.getElementById(hostId);
+    if (!ov || !host) return;
+    if (!state.showLabels) {
+      ov.innerHTML = "";
+      return;
+    }
+    const w = host.clientWidth || 380;
+    const h = host.clientHeight || 380;
+    let lines = "";
+    let tags = "";
+    items.forEach(it => {
+      const p = projectToScreen(it.pos, cam, host);
+      if (!p.visible) return;
+      const lx = Math.max(66, Math.min(w - 66, p.x + it.dx));
+      const ly = Math.max(40, Math.min(h - 44, p.y + it.dy));
+      const activeCls = (state.selectedStructure === it.key) ? "active-tag" : "";
+      lines += `<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#0f293a" stroke-width="1.5" stroke-dasharray="3 2"/>`;
+      tags += `<div class="tag-3d ${it.cls || ''} ${activeCls}" style="left:${lx.toFixed(1)}px; top:${ly.toFixed(1)}px;" onclick="selectBrainStructure('${it.key || ''}')">${it.txt}</div>`;
+    });
+    ov.innerHTML = `<svg class="tag-leader-svg">${lines}</svg>${tags}`;
+  }
+
+  function updateSyncedLabels() {
+    if (state.currentActivity === 0) {
+      const z = ACT1_STIM_ZONES[state.act1ZoneIdx];
+      const c = ACT1_CLINICAL_CASES[state.act1CaseIdx];
+      const leftItems = [
+        { key: "central_sulcus", pos: new THREE.Vector3(0.55, 0.78, 0.10), dx: -56, dy: -24, cls: "blue", txt: "Sillon central" },
+        { key: "precentral", pos: new THREE.Vector3(0.24, 1.04, 0.16), dx: -42, dy: -32, cls: "green", txt: "🦵 Aire de la jambe" },
+        { key: "precentral", pos: new THREE.Vector3(0.64, 0.56, 0.26), dx: 68, dy: -12, cls: "blue", txt: "✋ Aire de la main" },
+        { key: "premotor", pos: new THREE.Vector3(0.58, 0.64, 0.52), dx: 70, dy: 16, cls: "amber", txt: "👁️ Aire des yeux (FEF)" },
+        { key: "frontal", pos: new THREE.Vector3(0.50, 0.24, 0.92), dx: 48, dy: 28, cls: "", txt: "Lobe frontal" },
+        { key: "occipital", pos: new THREE.Vector3(0.36, 0.04, -1.25), dx: -44, dy: 20, cls: "", txt: "Lobe occipital" }
+      ];
+      if (state.act1Mode === "stim") {
+        leftItems.push({ key: "precentral", pos: new THREE.Vector3(...z.coords), dx: 56, dy: -28, cls: "amber", txt: "⚡ Électrode" });
+      } else {
+        leftItems.push({ key: "precentral", pos: new THREE.Vector3(...c.coords), dx: 56, dy: -28, cls: "pink", txt: "⚠️ Lésion corticale" });
+      }
+      renderOverlayTags("left-labels-overlay", "left-canvas-host", leftCamera, leftItems);
+
+      const rightItems = [
+        { key: "", pos: new THREE.Vector3(-0.68, 0.92, 0), dx: -30, dy: -20, cls: "green", txt: "🧍 Réponse motrice" }
+      ];
+      if (state.act1Mode === "clinic") {
+        const cId = c.id;
+        if (cId === "clin_left") {
+          rightItems[0] = { key: "", pos: new THREE.Vector3(-1.05, 0.25, 0), dx: -36, dy: -16, cls: "pink", txt: "⚠️ Déficit moteur droit (opposé)" };
+        } else if (cId === "clin_right") {
+          rightItems[0] = { key: "", pos: new THREE.Vector3(-0.28, 0.25, 0), dx: 42, dy: -16, cls: "pink", txt: "⚠️ Déficit moteur gauche (opposé)" };
+        } else if (cId === "clin_hand") {
+          rightItems[0] = { key: "", pos: new THREE.Vector3(-1.08, 0.05, 0), dx: -36, dy: 16, cls: "pink", txt: "⚠️ Paralysie focale main droite" };
+        } else if (cId === "clin_leg") {
+          rightItems[0] = { key: "", pos: new THREE.Vector3(-0.86, -0.78, 0), dx: -36, dy: 14, cls: "pink", txt: "⚠️ Paralysie focale jambe droite" };
+        } else {
+          rightItems[0] = { key: "", pos: new THREE.Vector3(-0.68, 1.38, 0.18), dx: -36, dy: -18, cls: "pink", txt: "⚠️ Déficit mouvement volontaire des yeux" };
+        }
+      }
+      if (state.showHomunculus) {
+        rightItems.push({ key: "", pos: new THREE.Vector3(0.95, 0.62, 0), dx: 26, dy: -22, cls: "amber", txt: "🧠 Homoncule moteur" });
+      }
+      renderOverlayTags("right-labels-overlay", "right-canvas-host", rightCamera, rightItems);
+    } else {
+      renderOverlayTags("left-labels-overlay", "left-canvas-host", leftCamera, [
+        { key: "", pos: new THREE.Vector3(-0.42, 0.12, 0.05), dx: -45, dy: 18, cls: "green", txt: "✋ Doigts main droite" }
+      ]);
+      const tech = ACT2_TECHNIQUES[state.act2TechIdx];
+      renderOverlayTags("right-labels-overlay", "right-canvas-host", rightCamera, [
+        { key: "", pos: new THREE.Vector3(0, 1.15, 0), dx: -52, dy: -16, cls: "blue", txt: `🔬 ${tech.short}` }
+      ]);
+    }
+  }
+
+  // =========================================================================
+  // 8. CONTRÔLES CAMÉRA, NAVIGATION ET ACTIONS DE LABORATOIRE
+  // =========================================================================
+  function bindSmoothOrbit(hostId, camState) {
+    const host = document.getElementById(hostId);
+    if (!host) return;
+    let pinchDist = 0;
+    host.addEventListener("contextmenu", e => e.preventDefault());
+    host.addEventListener("pointerdown", e => {
+      if (e.button === 2) camState.panDragging = true;
+      else camState.dragging = true;
+      camState.px = e.clientX;
+      camState.py = e.clientY;
+    });
+    window.addEventListener("pointermove", e => {
+      if (!camState.dragging && !camState.panDragging) return;
+      const dx = e.clientX - camState.px;
+      const dy = e.clientY - camState.py;
+      camState.px = e.clientX;
+      camState.py = e.clientY;
+      if (camState.panDragging) {
+        camState.targetPanX = Math.max(-2.2, Math.min(2.2, camState.targetPanX - dx * 0.005));
+        camState.targetPanY = Math.max(-1.8, Math.min(1.8, camState.targetPanY + dy * 0.005));
+      } else {
+        camState.velYaw = -dx * 0.0085;
+        camState.velPitch = dy * 0.0075;
+        camState.targetYaw += camState.velYaw;
+        camState.targetPitch = Math.max(-1.42, Math.min(1.42, camState.targetPitch + camState.velPitch));
+      }
+    });
+    window.addEventListener("pointerup", () => {
+      camState.dragging = false;
+      camState.panDragging = false;
+    });
+    host.addEventListener("wheel", e => {
+      e.preventDefault();
+      camState.targetDist = Math.max(2.4, Math.min(10.5, camState.targetDist + e.deltaY * 0.004));
+    }, { passive: false });
+    host.addEventListener("touchstart", e => {
+      if (e.touches.length === 2) {
+        pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      }
+    }, { passive: true });
+    host.addEventListener("touchmove", e => {
+      if (e.touches.length === 2 && pinchDist > 0) {
+        e.preventDefault();
+        const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        camState.targetDist = Math.max(2.4, Math.min(10.5, camState.targetDist + (pinchDist - nd) * 0.015));
+        pinchDist = nd;
+      }
+    }, { passive: false });
+  }
+
+  function updateCameraSmooth(cam, cState) {
+    if (!cState.dragging) {
+      cState.targetYaw += cState.velYaw;
+      cState.targetPitch = Math.max(-1.42, Math.min(1.42, cState.targetPitch + cState.velPitch));
+      cState.velYaw *= 0.88;
+      cState.velPitch *= 0.88;
+    }
+    cState.yaw += (cState.targetYaw - cState.yaw) * 0.14;
+    cState.pitch += (cState.targetPitch - cState.pitch) * 0.14;
+    cState.dist += (cState.targetDist - cState.dist) * 0.14;
+    cState.panX += (cState.targetPanX - cState.panX) * 0.14;
+    cState.panY += (cState.targetPanY - cState.panY) * 0.14;
+
+    cam.position.x = cState.panX + Math.sin(cState.yaw) * Math.cos(cState.pitch) * cState.dist;
+    cam.position.y = cState.panY + Math.sin(cState.pitch) * cState.dist;
+    cam.position.z = Math.cos(cState.yaw) * Math.cos(cState.pitch) * cState.dist;
+    cam.lookAt(cState.panX, cState.panY, 0);
+  }
+
+  function setLeftPreset(preset) {
+    playClick();
+    if (preset === "superior") {
+      state.leftCam.targetYaw = 0;
+      state.leftCam.targetPitch = 1.38;
+      state.leftCam.targetDist = 4.5;
+    } else {
+      state.leftCam.targetYaw = -1.25;
+      state.leftCam.targetPitch = 0.22;
+      state.leftCam.targetDist = 4.4;
+    }
+  }
+  function zoomLeft(d) { playClick(); state.leftCam.targetDist = Math.max(2.4, Math.min(10.5, state.leftCam.targetDist + d)); }
+  function resetLeftCam() {
+    playClick();
+    if (state.currentActivity === 0) {
+      state.leftCam.targetYaw = -0.95; state.leftCam.targetPitch = 0.25; state.leftCam.targetDist = 4.5;
+    } else {
+      state.leftCam.targetYaw = -0.25; state.leftCam.targetPitch = 0.18; state.leftCam.targetDist = 4.8;
+    }
+    state.leftCam.targetPanX = 0; state.leftCam.targetPanY = 0.1;
+  }
+  function zoomRight(d) { playClick(); state.rightCam.targetDist = Math.max(2.4, Math.min(10.5, state.rightCam.targetDist + d)); }
+  function resetRightCam() {
+    playClick();
+    state.rightCam.targetYaw = 0.35; state.rightCam.targetPitch = 0.24; state.rightCam.targetDist = 5.8;
+    state.rightCam.targetPanX = 0; state.rightCam.targetPanY = 0.05;
+  }
+
+  function handleResize() {
+    const lHost = document.getElementById("left-canvas-host");
+    const rHost = document.getElementById("right-canvas-host");
+    if (lHost && leftRenderer && leftCamera && lHost.clientWidth > 0) {
+      leftCamera.aspect = lHost.clientWidth / lHost.clientHeight;
+      leftCamera.updateProjectionMatrix();
+      leftRenderer.setSize(lHost.clientWidth, lHost.clientHeight);
+    }
+    if (rHost && rightRenderer && rightCamera && rHost.clientWidth > 0) {
+      rightCamera.aspect = rHost.clientWidth / rHost.clientHeight;
+      rightCamera.updateProjectionMatrix();
+      rightRenderer.setSize(rHost.clientWidth, rHost.clientHeight);
+    }
+  }
+
+  function selectActivity(idx) {
+    playClick();
+    state.currentActivity = idx;
+    state.selectedStructure = null;
+    state.phase = 0;
+    if (idx === 0) resetLeftCam();
+    else {
+      state.leftCam.targetYaw = -0.25; state.leftCam.targetPitch = 0.18; state.leftCam.targetDist = 4.8;
+    }
+    syncAllUI();
+  }
+
+  function prevActivity() { selectActivity(Math.max(0, state.currentActivity - 1)); }
+  function nextActivity() { selectActivity(Math.min(1, state.currentActivity + 1)); }
+
+  function setViewMode(mode) {
+    playClick();
+    state.viewMode = mode;
+    const grid = document.getElementById("dual-stage-grid");
+    const pL = document.getElementById("pane-left");
+    const pR = document.getElementById("pane-right");
+    document.getElementById("btn-view-both").classList.toggle("active", mode === "both");
+    document.getElementById("btn-view-left").classList.toggle("active", mode === "left");
+    document.getElementById("btn-view-right").classList.toggle("active", mode === "right");
+    if (mode === "both") {
+      grid.classList.add("split-mode");
+      pL.style.display = "block";
+      pR.style.display = "block";
+    } else if (mode === "left") {
+      grid.classList.remove("split-mode");
+      pL.style.display = "block";
+      pR.style.display = "none";
+    } else {
+      grid.classList.remove("split-mode");
+      pL.style.display = "none";
+      pR.style.display = "block";
+    }
+    setTimeout(handleResize, 40);
+  }
+
+  function triggerLabAction() {
+    playClick();
+    state.isPlaying = true;
+    state.paused = false;
+    state.phase = 0.01;
+    document.getElementById("btn-pause").textContent = "⏸ PAUSE";
+  }
+
+  function togglePause() {
+    playClick();
+    state.paused = !state.paused;
+    document.getElementById("btn-pause").textContent = state.paused ? "▶ REPRISE" : "⏸ PAUSE";
+  }
+
+  function cycleSpeed() {
+    playClick();
+    state.speedIdx = (state.speedIdx + 1) % state.speeds.length;
+    document.getElementById("btn-speed").textContent = `⏱ Vitesse : ${state.speeds[state.speedIdx]}×`;
+  }
+
+  function resetLab() {
+    playClick();
+    state.phase = 0;
+    state.paused = false;
+    document.getElementById("btn-pause").textContent = "⏸ PAUSE";
+    resetLeftCam();
+    resetRightCam();
+  }
+
+  function syncAllUI() {
+    const act = state.currentActivity;
+    document.getElementById("btn-act-0").classList.toggle("active", act === 0);
+    document.getElementById("btn-act-1").classList.toggle("active", act === 1);
+    document.getElementById("btn-prev").disabled = (act === 0);
+    document.getElementById("btn-next").disabled = (act === 1);
+    document.getElementById("progress-fill").style.width = act === 0 ? "50%" : "100%";
+
+    const mon = document.getElementById("signal-monitor");
+    const subPanel = document.getElementById("console-sub-panel");
+
+    if (act === 0) {
+      document.getElementById("stage-title").textContent = "ACTIVITÉ 1 : DÉTERMINER LES AIRES CORTICALES DE LA MOTRICITÉ VOLONTAIRE";
+      document.getElementById("badge-left").textContent = "🧠 Cerveau humain 3D (Sillons, lobes & aires)";
+      document.getElementById("badge-right").textContent = "🧍 Modèle humain & Homoncule moteur";
+      mon.style.display = "none";
+
+      brainModelGroup.visible = true;
+      subjectTaskGroup.visible = true;
+      subjectTaskGroup.position.set(0, -50, 0);
+      act1RightGroup.visible = true;
+      act2RightGroup.visible = false;
+      homunculusGroup.visible = state.showHomunculus;
+
+      if (state.act1Mode === "stim") {
+        const z = ACT1_STIM_ZONES[state.act1ZoneIdx];
+        electrodeGroup.visible = true;
+        stimGlowSphere.visible = true;
+        lesionGlowMesh.visible = false;
+        electrodeGroup.position.set(...z.coords);
+        stimGlowSphere.position.set(...z.coords);
+
+        subPanel.innerHTML = `
+          <div>
+            <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:6px;">
+              <button class="law-chip active" onclick="state.act1Mode='stim'; playClick(); syncAllUI();">⚡ 1. Stimulation électrique</button>
+              <button class="law-chip" onclick="state.act1Mode='clinic'; playClick(); syncAllUI();">🏥 2. Lésions cérébrales</button>
+              <button class="law-chip ${state.showHomunculus ? 'active' : ''}" onclick="state.showHomunculus=!state.showHomunculus; playClick(); syncAllUI();">🧠 Homoncule moteur</button>
+            </div>
+            <div class="laws-quick-row">
+              ${ACT1_STIM_ZONES.map((item, i) => `
+                <button class="law-chip ${i === state.act1ZoneIdx ? 'active' : ''}" onclick="state.act1ZoneIdx=${i}; state.phase=0.01; playClick(); syncAllUI();">${item.label}</button>
+              `).join("")}
+            </div>
+          </div>
+          <div class="obs-readout">
+            <strong>${z.region}</strong><br>${z.obs}
+          </div>
+        `;
+      } else {
+        const c = ACT1_CLINICAL_CASES[state.act1CaseIdx];
+        electrodeGroup.visible = false;
+        stimGlowSphere.visible = false;
+        lesionGlowMesh.visible = true;
+        lesionGlowMesh.position.set(...c.coords);
+
+        subPanel.innerHTML = `
+          <div>
+            <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:6px;">
+              <button class="law-chip" onclick="state.act1Mode='stim'; playClick(); syncAllUI();">⚡ 1. Stimulation électrique</button>
+              <button class="law-chip active" onclick="state.act1Mode='clinic'; playClick(); syncAllUI();">🏥 2. Lésions cérébrales</button>
+            </div>
+            <div class="laws-quick-row">
+              ${ACT1_CLINICAL_CASES.map((item, i) => `
+                <button class="law-chip ${i === state.act1CaseIdx ? 'active' : ''}" onclick="state.act1CaseIdx=${i}; state.phase=0.01; playClick(); syncAllUI();">${item.label}</button>
+              `).join("")}
+            </div>
+          </div>
+          <div class="obs-readout">
+            <strong>${c.title}</strong><br>${c.obs}
+          </div>
+        `;
+      }
+    } else {
+      const tech = ACT2_TECHNIQUES[state.act2TechIdx];
+      document.getElementById("stage-title").textContent = "ACTIVITÉ 2 : EXPLORER L'ACTIVITÉ DU CERVEAU (EEG, IRMf, TEP, MEG & TMS)";
+      document.getElementById("badge-left").textContent = "🧍 Sujet : mouvement volontaire des doigts droits";
+      document.getElementById("badge-right").textContent = `🔬 Dispositif : ${tech.name}`;
+      mon.style.display = "block";
+
+      brainModelGroup.visible = false;
+      subjectTaskGroup.visible = true;
+      subjectTaskGroup.position.set(0, 0.05, 0);
+      act1RightGroup.visible = false;
+      act2RightGroup.visible = true;
+
+      eegRigGroup.visible = (state.act2TechIdx === 0);
+      fmriRigGroup.visible = (state.act2TechIdx === 1);
+      petRigGroup.visible = (state.act2TechIdx === 2);
+      megRigGroup.visible = (state.act2TechIdx === 3);
+      tmsRigGroup.visible = (state.act2TechIdx === 4);
+
+      const taskControls = state.act2TechIdx === 0
+        ? `
+          <div class="laws-quick-row">
+            <button class="law-chip ${state.eegState === 'open' ? 'active' : ''}" onclick="state.eegState='open'; playClick(); syncAllUI();">Repos yeux ouverts</button>
+            <button class="law-chip ${state.eegState === 'closed' ? 'active' : ''}" onclick="state.eegState='closed'; playClick(); syncAllUI();">Repos yeux fermés</button>
+            <button class="law-chip ${state.eegState === 'mental' ? 'active' : ''}" onclick="state.eegState='mental'; playClick(); syncAllUI();">Tâche motrice (doigts)</button>
+            <button class="law-chip ${state.eegState === 'sleep' ? 'active' : ''}" onclick="state.eegState='sleep'; playClick(); syncAllUI();">Sommeil (comparaison)</button>
+          </div>
+        `
+        : `
+          <div class="laws-quick-row">
+            <button class="law-chip ${state.act2TaskMode === 'rest' ? 'active' : ''}" onclick="state.act2TaskMode='rest'; playClick(); syncAllUI();">1. Sujet au repos</button>
+            <button class="law-chip ${state.act2TaskMode === 'motor' ? 'active' : ''}" onclick="state.act2TaskMode='motor'; state.phase=0.01; playClick(); syncAllUI();">2. ${state.act2TechIdx === 4 ? 'Stimulation TMS / Tâche motrice' : 'Tâche motrice (doigts droits)'}</button>
+          </div>
+        `;
+
+      subPanel.innerHTML = `
+        <div>
+          <div class="laws-quick-row" style="margin-top:0;">
+            ${ACT2_TECHNIQUES.map((t, i) => `
+              <button class="law-chip ${i === state.act2TechIdx ? 'active' : ''}" onclick="state.act2TechIdx=${i}; state.phase=0.01; playClick(); syncAllUI();">${t.short}</button>
+            `).join("")}
+          </div>
+          ${taskControls}
+        </div>
+        <div class="obs-readout">
+          <strong>${tech.name}</strong> — <em>${tech.nature}</em><br>
+          <strong>Phénomène :</strong> ${tech.phenomenon}
+        </div>
+      `;
+    }
+
+    renderLearnCard();
+    renderQuizCard();
+  }
+
+  // =========================================================================
+  // 9. BOUCLE D'ANIMATION 3D PRINCIPALE
+  // =========================================================================
+  let lastFrameTs = 0;
+  function animateLoop(ts) {
+    if (!lastFrameTs) lastFrameTs = ts;
+    const rawDt = Math.min(0.08, (ts - lastFrameTs) / 1000);
+    lastFrameTs = ts;
+    const speed = state.paused ? 0 : state.speeds[state.speedIdx];
+    state.phase += rawDt * speed;
+
+    updateCameraSmooth(leftCamera, state.leftCam);
+    updateCameraSmooth(rightCamera, state.rightCam);
+
+    const p = state.phase;
+    const wave = 0.5 + 0.5 * Math.sin(p * Math.PI * 1.4);
+
+    if (state.currentActivity === 0) {
+      // Animation Activité 1 : stimulation corticale ou observation clinique
+      humanRespBuild.lShoulder.rotation.set(0, 0, 0);
+      humanRespBuild.rShoulder.rotation.set(0, 0, 0);
+      humanRespBuild.rElbow.rotation.set(0, 0, 0);
+      humanRespBuild.rFingers.rotation.set(0, 0, 0);
+      humanRespBuild.headGroup.rotation.set(0, 0, 0);
+      humanRespBuild.deficitMarker.visible = false;
+
+      if (state.act1Mode === "stim") {
+        stimGlowSphere.scale.setScalar(0.85 + 0.45 * wave);
+        const zId = ACT1_STIM_ZONES[state.act1ZoneIdx].id;
+        if (zId === "hand") {
+          humanRespBuild.rShoulder.rotation.set(-0.65 * wave, 0, -0.35 * wave);
+          humanRespBuild.rElbow.rotation.set(-0.55 * wave, 0, 0);
+        } else if (zId === "fingers") {
+          humanRespBuild.rShoulder.rotation.set(-0.35 * wave, 0, -0.2 * wave);
+          humanRespBuild.rFingers.rotation.set(-0.85 * wave, 0, 0);
+        } else if (zId === "arm") {
+          humanRespBuild.rShoulder.rotation.set(-1.15 * wave, 0, -0.55 * wave);
+          humanRespBuild.rElbow.rotation.set(-0.75 * wave, 0, 0);
+        } else if (zId === "leg" || zId === "foot") {
+          humanRespBuild.group.position.y = 0.05 + 0.14 * wave;
+        } else if (zId === "face") {
+          humanRespBuild.headGroup.rotation.set(0.08 * wave, 0.18 * Math.sin(p * 4), 0);
+        }
+      } else {
+        lesionGlowMesh.scale.setScalar(0.9 + 0.3 * wave);
+        const cId = ACT1_CLINICAL_CASES[state.act1CaseIdx].id;
+        humanRespBuild.deficitMarker.visible = true;
+        humanRespBuild.deficitMarker.scale.setScalar(0.85 + 0.38 * wave);
+
+        if (cId === "clin_left") {
+          // Lésion cortex moteur gauche -> bras droit paralysé/tombant, bras gauche sain lève normalement
+          humanRespBuild.rShoulder.rotation.set(0.06, 0, 0.10);
+          humanRespBuild.lShoulder.rotation.set(-0.85 * wave, 0, 0.35 * wave);
+          humanRespBuild.headGroup.rotation.set(0.06, -0.22 * wave, 0);
+          humanRespBuild.deficitMarker.position.set(-0.32, 0.24, 0.06);
+        } else if (cId === "clin_right") {
+          // Lésion cortex moteur droit -> bras gauche paralysé/tombant, bras droit sain lève normalement
+          humanRespBuild.lShoulder.rotation.set(0.06, 0, -0.10);
+          humanRespBuild.rShoulder.rotation.set(-0.85 * wave, 0, -0.35 * wave);
+          humanRespBuild.rElbow.rotation.set(-0.45 * wave, 0, 0);
+          humanRespBuild.headGroup.rotation.set(0.06, 0.22 * wave, 0);
+          humanRespBuild.deficitMarker.position.set(0.32, 0.24, 0.06);
+        } else if (cId === "clin_hand") {
+          // Atteinte focale aire de la main droite -> épaule lève partiellement mais les doigts droits restent inertes
+          humanRespBuild.rShoulder.rotation.set(-0.48 * wave, 0, -0.22 * wave);
+          humanRespBuild.rFingers.rotation.set(0, 0, 0);
+          humanRespBuild.headGroup.rotation.set(0.10, -0.18 * wave, 0);
+          humanRespBuild.deficitMarker.position.set(-0.34, 0.04, 0.14);
+        } else if (cId === "clin_leg") {
+          // Atteinte focale aire de la jambe droite -> bras sains bougent mais jambe droite immobilisée
+          humanRespBuild.rShoulder.rotation.set(-0.55 * wave, 0, -0.25 * wave);
+          humanRespBuild.lShoulder.rotation.set(-0.55 * wave, 0, 0.25 * wave);
+          humanRespBuild.headGroup.rotation.set(0.14, -0.15 * wave, 0);
+          humanRespBuild.deficitMarker.position.set(-0.14, -0.62, 0.08);
+        } else {
+          // Atteinte focale aire des yeux (champ oculomoteur frontal gauche) -> membres sains mobiles, regard bloqué
+          humanRespBuild.rShoulder.rotation.set(-0.52 * wave, 0, -0.22 * wave);
+          humanRespBuild.lShoulder.rotation.set(-0.52 * wave, 0, 0.22 * wave);
+          humanRespBuild.headGroup.rotation.set(0, 0.18, 0);
+          humanRespBuild.deficitMarker.position.set(0, 1.01, 0.18);
+        }
+      }
+    } else {
+      // Activité 2 : sujet exécutant la tâche motrice des doigts de la main droite
+      const activeMotor = (state.act2TechIdx === 0 && state.eegState === "mental") ||
+                          (state.act2TechIdx > 0 && state.act2TaskMode === "motor");
+      if (activeMotor) {
+        subjRightShoulder.rotation.set(-0.25 * wave, 0, -0.15 * wave);
+        subjRightFingers.rotation.set(-0.75 * Math.sin(p * Math.PI * 4), 0, 0);
+      } else {
+        subjRightShoulder.rotation.set(0, 0, 0);
+        subjRightFingers.rotation.set(0, 0, 0);
+      }
+      if (tmsPulseRing && tmsRigGroup.visible) {
+        tmsPulseRing.visible = activeMotor;
+        tmsPulseRing.scale.setScalar(0.8 + 0.6 * wave);
+      }
+    }
+
+    drawSignalMonitor(ts);
+    updateSyncedLabels();
+    if (leftRenderer && leftScene && leftCamera) leftRenderer.render(leftScene, leftCamera);
+    if (rightRenderer && rightScene && rightCamera) rightRenderer.render(rightScene, rightCamera);
+    requestAnimationFrame(animateLoop);
+  }
+
+  // =========================================================================
+  // 10. PANNEAU APPRENDRE (DÉMARCHE PROGRESSIVE DES 2 ACTIVITÉS)
+  // =========================================================================
+  function answerDiscovery(key, optIdx) {
+    state.actAnswers[key] = optIdx;
+    renderLearnCard();
+  }
+
+  function renderLearnCard() {
+    const act = state.currentActivity;
+    const sel = state.selectedStructure;
+    const info = sel ? BRAIN_STRUCTURES_INFO[sel] : null;
+    let qKey = "", prompt = "", opts = [], okIdx = 0, fbOk = "", fbKo = "", extraHtml = "";
+
+    if (act === 0) {
+      if (state.act1Mode === "stim") {
+        const z = ACT1_STIM_ZONES[state.act1ZoneIdx];
+        qKey = `a1_stim_${z.id}`;
+        prompt = z.question; opts = z.opts; okIdx = z.ok; fbOk = z.fbOk;
+        fbKo = "Observe la localisation de l'électrode sur le gyrus précentral gauche et le mouvement déclenché du côté opposé.";
+      } else {
+        const c = ACT1_CLINICAL_CASES[state.act1CaseIdx];
+        qKey = `a1_clin_${c.id}`;
+        prompt = c.question; opts = c.opts; okIdx = c.ok; fbOk = c.fbOk;
+        fbKo = "Compare la localisation de la lésion corticale et le côté du corps atteint.";
+      }
+      extraHtml = `
+        <div class="act-block act-conc">
+          <span class="act-label">Notion construite — Aire cérébrale</span>
+          Une <strong>aire cérébrale</strong> est une région du cortex cérébral spécialisée ou particulièrement impliquée dans certaines fonctions (par exemple le <strong>cortex moteur primaire</strong> dans le gyrus précentral du lobe frontal). Les fonctions cérébrales reposent souvent sur des <strong>réseaux de régions interconnectées</strong> (aires prémotrices, AMS, cortex moteur primaire).
+        </div>
+      `;
+    } else {
+      const tech = ACT2_TECHNIQUES[state.act2TechIdx];
+      qKey = `a2_tech_${tech.id}`;
+      prompt = tech.question; opts = tech.opts; okIdx = tech.ok; fbOk = tech.fbOk;
+      fbKo = "Compare le phénomène biologique mesuré par cette technique (électrique, magnétique, hémodynamique ou métabolique).";
+      extraHtml = `
+        <div class="key-box">
+          <strong>Avantages :</strong> ${tech.advantages}<br>
+          <strong>Limites :</strong> ${tech.limits}<br>
+          <strong>Application motricité volontaire :</strong> ${tech.motorApp}
+        </div>
+        <div style="font-size:0.8rem; font-weight:900; color:#0f293a; margin-top:8px;">
+          📊 Tableau comparatif interactif (clique sur une colonne pour explorer la technique) :
+        </div>
+        <div class="comp-table-wrap">
+          <table class="comp-table">
+            <thead>
+              <tr>
+                <th>Critère</th>
+                <th class="${state.act2TechIdx === 0 ? 'active-col' : ''}" onclick="state.act2TechIdx=0; playClick(); syncAllUI();">EEG</th>
+                <th class="${state.act2TechIdx === 1 ? 'active-col' : ''}" onclick="state.act2TechIdx=1; playClick(); syncAllUI();">IRMf</th>
+                <th class="${state.act2TechIdx === 2 ? 'active-col' : ''}" onclick="state.act2TechIdx=2; playClick(); syncAllUI();">TEP</th>
+                <th class="${state.act2TechIdx === 3 ? 'active-col' : ''}" onclick="state.act2TechIdx=3; playClick(); syncAllUI();">MEG</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Nature</strong></td>
+                <td class="${state.act2TechIdx === 0 ? 'active-col' : ''}">Enregistrement</td>
+                <td class="${state.act2TechIdx === 1 ? 'active-col' : ''}">Imagerie fonctionnelle</td>
+                <td class="${state.act2TechIdx === 2 ? 'active-col' : ''}">Imagerie fonctionnelle</td>
+                <td class="${state.act2TechIdx === 3 ? 'active-col' : ''}">Enregistrement</td>
+              </tr>
+              <tr>
+                <td><strong>Phénomène étudié</strong></td>
+                <td class="${state.act2TechIdx === 0 ? 'active-col' : ''}">Activité électrique</td>
+                <td class="${state.act2TechIdx === 1 ? 'active-col' : ''}">Variations hémodynamiques BOLD</td>
+                <td class="${state.act2TechIdx === 2 ? 'active-col' : ''}">Métabolisme ou perfusion</td>
+                <td class="${state.act2TechIdx === 3 ? 'active-col' : ''}">Champs magnétiques neuronaux</td>
+              </tr>
+              <tr>
+                <td><strong>Signal / résultat</strong></td>
+                <td class="${state.act2TechIdx === 0 ? 'active-col' : ''}">Tracés électriques</td>
+                <td class="${state.act2TechIdx === 1 ? 'active-col' : ''}">Cartes BOLD</td>
+                <td class="${state.act2TechIdx === 2 ? 'active-col' : ''}">Images fonctionnelles</td>
+                <td class="${state.act2TechIdx === 3 ? 'active-col' : ''}">Signaux &amp; sources estimées</td>
+              </tr>
+              <tr>
+                <td><strong>Résolution temporelle</strong></td>
+                <td class="${state.act2TechIdx === 0 ? 'active-col' : ''}">Excellente</td>
+                <td class="${state.act2TechIdx === 1 ? 'active-col' : ''}">Limitée (réponse BOLD)</td>
+                <td class="${state.act2TechIdx === 2 ? 'active-col' : ''}">Généralement limitée</td>
+                <td class="${state.act2TechIdx === 3 ? 'active-col' : ''}">Excellente</td>
+              </tr>
+              <tr>
+                <td><strong>Résolution spatiale</strong></td>
+                <td class="${state.act2TechIdx === 0 ? 'active-col' : ''}">Généralement limitée</td>
+                <td class="${state.act2TechIdx === 1 ? 'active-col' : ''}">Généralement bonne</td>
+                <td class="${state.act2TechIdx === 2 ? 'active-col' : ''}">Variable selon protocole</td>
+                <td class="${state.act2TechIdx === 3 ? 'active-col' : ''}">Variable selon reconstruction</td>
+              </tr>
+              <tr>
+                <td><strong>Rayonnements ionisants</strong></td>
+                <td class="${state.act2TechIdx === 0 ? 'active-col' : ''}">Non</td>
+                <td class="${state.act2TechIdx === 1 ? 'active-col' : ''}">Non</td>
+                <td class="${state.act2TechIdx === 2 ? 'active-col' : ''}">Oui (radiotraceur)</td>
+                <td class="${state.act2TechIdx === 3 ? 'active-col' : ''}">Non</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="act-block act-conc" style="margin-top:8px;">
+          <span class="act-label">Conclusion comparative obligatoire</span>
+          Les techniques modernes d'exploration du cerveau sont <strong>complémentaires</strong> : l'EEG enregistre des variations électriques, la MEG détecte des champs magnétiques, l'IRMf étudie des modifications hémodynamiques (BOLD) et la TEP explore le métabolisme ou la perfusion grâce à des traceurs.
+        </div>
+      `;
+    }
+
+    const picked = state.actAnswers[qKey];
+    const order = getShuffledIndices(state.actOrders, qKey, opts.length);
+
+    document.getElementById("learn-card").innerHTML = `
+      ${info ? `
+        <div style="background:#fefce8; border:1.5px solid #eab308; border-radius:10px; padding:9px 11px; margin-bottom:10px; font-size:0.82rem; color:#713f12;">
+          <strong>📍 ${info.title} :</strong> ${info.desc}
+        </div>
+      ` : ""}
+      <span class="badge-phase">Activité ${act + 1} / 2 • Démarche d'investigation</span>
+      <div class="question-prompt">❓ ${prompt}</div>
+      ${order.map(origIdx => {
+        let cls = "opt-btn";
+        let ico = "○";
+        if (picked !== undefined) {
+          if (origIdx === okIdx) { cls += " ok"; ico = "✅"; }
+          else if (origIdx === picked) { cls += " ko"; ico = "❌"; }
+        }
+        return `<button class="${cls}" onclick="answerDiscovery('${qKey}', ${origIdx}); ${origIdx === okIdx ? 'playSuccess()' : 'playError()'};">${ico} ${opts[origIdx]}</button>`;
+      }).join("")}
+      ${picked !== undefined ? `<div class="fb-box ${picked === okIdx ? 'fb-ok' : 'fb-ko'}">${picked === okIdx ? fbOk : fbKo}</div>` : ""}
+      <div style="margin-top:9px;">${extraHtml}</div>
+    `;
+  }
+
+  // =========================================================================
+  // 11. ONGLET QUESTIONS (25 QUESTIONS INTERACTIVES + RETOUR À LA SCÈNE)
+  // =========================================================================
+  const QUIZ_25 = [
+    { act: 0, q: "1. Quelle définition correspond à la notion d'aire cérébrale ?", opts: ["Une région du cortex cérébral spécialisée ou particulièrement impliquée dans certaines fonctions", "Un nerf périphérique reliant la moelle épinière au muscle"], ok: 0, fb: "Une aire cérébrale est une région corticale impliquée dans une fonction spécifique au sein de réseaux interconnectés." },
+    { act: 0, q: "2. Dans quel lobe et quelle circonvolution se situe le cortex moteur primaire ?", opts: ["Dans le gyrus précentral du lobe frontal, juste en avant du sillon central", "Dans le lobe occipital, à l'arrière du cerveau"], ok: 0, fb: "Le gyrus précentral appartient au lobe frontal, en avant du sillon central." },
+    { act: 0, q: "3. Quel sillon anatomique sépare le cortex moteur primaire (gyrus précentral) du gyrus postcentral ?", opts: ["Le sillon central", "La décussation des pyramides"], ok: 0, fb: "Le sillon central sépare le lobe frontal moteur du lobe pariétal somatosensoriel." },
+    { act: 0, q: "4. Quel est le rôle des régions prémotrices et de l'aire motrice supplémentaire (AMS) ?", opts: ["Planifier, préparer et coordonner les séquences de mouvements volontaires", "Produire les globules rouges du sang"], ok: 0, fb: "Les régions prémotrices et l'AMS organisent le programme moteur en amont du cortex moteur primaire." },
+    { act: 0, q: "5. Que permet de montrer la stimulation électrique localisée du gyrus précentral ?", opts: ["Qu'à chaque région corticale correspond un territoire corporel précis (organisation somatotopique)", "Que le cerveau n'intervient pas dans la motricité"], ok: 0, fb: "La stimulation électrique met en évidence l'organisation somatotopique du cortex moteur." },
+    { act: 0, q: "6. Que traduit la grande taille des mains et du visage sur l'homoncule moteur ?", opts: ["L'importance et la finesse du contrôle moteur exercé sur ces régions", "Uniquement le poids anatomique des os de la main"], ok: 0, fb: "L'étendue corticale est proportionnelle à la précision du contrôle moteur." },
+    { act: 0, q: "7. Quelle précaution scientifique s'impose lors de l'interprétation d'une stimulation électrique corticale ?", opts: ["Elle ne reproduit pas à elle seule toute la complexité d'un mouvement volontaire naturel coordonné", "Elle remplace totalement les réseaux cérébraux naturels"], ok: 0, fb: "Un mouvement volontaire naturel mobilise plusieurs aires corticales et sous-corticales interconnectées." },
+    { act: 0, q: "8. Quelle conséquence motrice peut provoquer une lésion du cortex moteur gauche ?", opts: ["Des difficultés de motricité volontaire du côté droit du corps", "Uniquement une paralysie du côté gauche"], ok: 0, fb: "Chaque hémisphère commande la motricité volontaire du côté opposé." },
+    { act: 0, q: "9. De quoi dépendent les conséquences cliniques d'une lésion cérébrale ?", opts: ["De sa localisation précise, de son étendue et des structures épargnées", "Elles sont strictement identiques chez tous les patients"], ok: 0, fb: "La localisation, l'étendue et les réseaux épargnés déterminent les troubles observés." },
+    { act: 0, q: "10. Vrai ou Faux : L'étude des lésions cérébrales suffit à elle seule à expliquer toute l'organisation dynamique d'une fonction cérébrale.", opts: ["Faux : elle renseigne sur le rôle d'une région mais doit être complétée par d'autres méthodes d'exploration", "Vrai : aucune autre technique n'est nécessaire"], ok: 0, fb: "L'étude des lésions est complémentaire des techniques d'enregistrement et d'imagerie fonctionnelle." },
+    { act: 1, q: "11. Que mesure l'électroencéphalographie (EEG) ?", opts: ["Les variations de potentiel électrique à la surface du cuir chevelu liées à l'activité synchronisée de populations de neurones", "Le débit sanguin dans les artères carotides"], ok: 0, fb: "L'EEG enregistre des signaux électriques neuronaux via des électrodes posées sur le cuir chevelu." },
+    { act: 1, q: "12. Quel est le principal atout de l'EEG pour étudier l'activité cérébrale ?", opts: ["Son excellente résolution temporelle permettant de suivre l'activité au fil du temps", "Sa capacité à injecter des positons radioactifs"], ok: 0, fb: "L'EEG suit en temps réel la dynamique temporelle rapide de l'activité électrique cérébrale." },
+    { act: 1, q: "13. Quelle est la principale limite spatiale de l'EEG ?", opts: ["La localisation précise des régions profondes à l'origine du signal est généralement moins précise que l'IRMf", "Il expose le patient à des rayonnements ionisants"], ok: 0, fb: "Les tissus (crâne, cuir chevelu) diffusent les potentiels électriques, limitant la résolution spatiale." },
+    { act: 1, q: "14. Sur quel phénomène biologique repose l'IRMf ?", opts: ["Les variations locales d'oxygénation du sang (signal BOLD), indicateur hémodynamique indirect", "L'enregistrement direct des potentiels d'action par des électrodes"], ok: 0, fb: "L'IRMf exploite le signal BOLD lié aux modifications hémodynamiques locales." },
+    { act: 1, q: "15. Pourquoi la résolution temporelle de l'IRMf est-elle limitée ?", opts: ["Parce que la réponse hémodynamique (variation vasculaire) est plus lente que l'activité électrique des neurones", "Parce que l'aimant ne fonctionne que la nuit"], ok: 0, fb: "Le couplage neurovasculaire introduit un délai de quelques secondes." },
+    { act: 1, q: "16. Quel est l'atout majeur de l'IRMf par rapport à l'EEG ?", opts: ["Une généralement bonne résolution spatiale permettant de localiser précisément les régions activées", "L'absence totale de champ magnétique"], ok: 0, fb: "L'IRMf localise avec précision les aires actives sur l'anatomie cérébrale." },
+    { act: 1, q: "17. Quel principe caractérise la Tomographie par Émission de Positons (TEP) ?", opts: ["L'utilisation d'un traceur radiopharmaceutique pour étudier le métabolisme ou la perfusion cérébrale", "La pose d'un bonnet d'électrodes sans traceur"], ok: 0, fb: "La TEP détecte les rayonnements issus d'un radiotraceur adapté au processus étudié." },
+    { act: 1, q: "18. Quelle précaution médicale est liée à la TEP ?", opts: ["Elle implique une exposition à des rayonnements ionisants en raison du radiotraceur", "Elle est strictement identique à une échographie"], ok: 0, fb: "L'usage de radiotraceurs expose le sujet à de faibles rayonnements ionisants." },
+    { act: 1, q: "19. Que détecte la magnétoencéphalographie (MEG) ?", opts: ["Les faibles champs magnétiques associés aux courants électriques produits par l'activité neuronale", "La température cutanée du front"], ok: 0, fb: "La MEG mesure les champs magnétiques neuronaux grâce à des capteurs disposés autour de la tête." },
+    { act: 1, q: "20. Quel avantage combine la MEG ?", opts: ["Une excellente résolution temporelle et une estimation spatiale des sources corticales", "L'utilisation de traceurs radioactifs"], ok: 0, fb: "Les champs magnétiques traversent le crâne sans déformation, facilitant l'estimation des sources." },
+    { act: 1, q: "21. Quel est le principe de la stimulation magnétique transcrânienne (TMS) ?", opts: ["Une bobine génère une impulsion magnétique qui stimule ou perturbe transitoirement une région corticale", "Elle photographie passivement le métabolisme du glucose"], ok: 0, fb: "La TMS est une méthode de stimulation/perturbation contrôlée du cortex." },
+    { act: 1, q: "22. Quelle distinction fondamentale sépare la TMS de l'EEG et de l'IRMf ?", opts: ["La TMS agit sur le cerveau (stimulation), tandis que l'EEG et l'IRMf mesurent ou imagent son activité", "Il n'y a aucune différence entre stimulation et enregistrement"], ok: 0, fb: "Il faut toujours distinguer les méthodes d'intervention (TMS) des méthodes d'observation/enregistrement." },
+    { act: 1, q: "23. Lorsqu'un sujet déplace volontairement les doigts de sa main droite, quelle région s'active principalement en IRMf ?", opts: ["Le cortex moteur primaire de l'hémisphère gauche", "Uniquement le lobe occipital droit"], ok: 0, fb: "La commande de la main droite provient du cortex moteur gauche." },
+    { act: 1, q: "24. Quelle technique choisir en priorité pour suivre les variations rapides (millisecondes) de l'activité électrique cérébrale ?", opts: ["L'EEG (électroencéphalographie)", "La TEP"], ok: 0, fb: "L'EEG possède une excellente résolution temporelle pour les phénomènes électriques." },
+    { act: 1, q: "25. Pourquoi les techniques modernes (EEG, IRMf, TEP, MEG) sont-elles dites complémentaires ?", opts: ["Parce qu'elles explorent des phénomènes biologiques différents (électrique, magnétique, hémodynamique, métabolique)", "Parce qu'elles fournissent toutes exactement le même tracé"], ok: 0, fb: "Chaque technique éclaire une facette complémentaire du fonctionnement cérébral." }
+  ];
+
+  function goToSceneFromQuiz(actIdx) {
+    selectActivity(actIdx);
+    switchTab("learn");
+  }
+
+  function answerQuiz(qIdx, optIdx) {
+    state.quizAnswers[qIdx] = optIdx;
+    if (optIdx === QUIZ_25[qIdx].ok) playSuccess();
+    else playError();
+    renderQuizCard();
+  }
+
+  function renderQuizCard() {
+    const q = QUIZ_25[state.quizIdx];
+    const picked = state.quizAnswers[state.quizIdx];
+    const score = Object.keys(state.quizAnswers).filter(k => state.quizAnswers[k] === QUIZ_25[k].ok).length;
+    const order = getShuffledIndices(state.quizOrders, state.quizIdx, q.opts.length);
+    const actLabels = ["Activité 1", "Activité 2"];
+
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span class="badge-phase" style="margin:0;">Question ${state.quizIdx + 1} / ${QUIZ_25.length}</span>
+        <span style="font-size:0.8rem; font-weight:900; color:#16a34a;">✅ Score : ${score} / ${QUIZ_25.length}</span>
+      </div>
+      <div class="question-prompt">${q.q}</div>
+      ${order.map(origIdx => {
+        let cls = "opt-btn";
+        let ico = "○";
+        if (picked !== undefined) {
+          if (origIdx === q.ok) { cls += " ok"; ico = "✅"; }
+          else if (origIdx === picked) { cls += " ko"; ico = "❌"; }
+        }
+        return `<button class="${cls}" onclick="answerQuiz(${state.quizIdx}, ${origIdx})">${ico} ${q.opts[origIdx]}</button>`;
+      }).join("")}
+      ${picked !== undefined ? `<div class="fb-box ${picked === q.ok ? 'fb-ok' : 'fb-ko'}">${q.fb}</div>` : ""}
+      <div style="display:grid; grid-template-columns:1fr 1.25fr 1fr; gap:6px; margin-top:10px;">
+        <button class="cmd-btn" onclick="state.quizIdx=Math.max(0, state.quizIdx-1); playClick(); renderQuizCard();" ${state.quizIdx === 0 ? 'disabled' : ''}>⬅ Précédente</button>
+        <button class="cmd-btn start" onclick="goToSceneFromQuiz(${q.act})">👁️ Scène (${actLabels[q.act]})</button>
+        <button class="cmd-btn active" onclick="state.quizIdx=Math.min(${QUIZ_25.length - 1}, state.quizIdx+1); playClick(); renderQuizCard();" ${state.quizIdx === QUIZ_25.length - 1 ? 'disabled' : ''}>Suivante ➔</button>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 12. ONGLET JEUX (6 DÉFIS INTERACTIFS + 8 SITUATIONS DE CHOIX DE TECHNIQUE)
+  // =========================================================================
+  const GAME_CHALLENGES = [
+    { badge: "Jeu 1 • Identifier les aires cérébrales", q: "Où se situe le cortex moteur primaire sur le cerveau humain ?", opts: ["Dans le gyrus précentral du lobe frontal, juste en avant du sillon central", "Dans le lobe occipital", "Dans le cervelet"], ok: 0, fb: "Le gyrus précentral (lobe frontal) abrite le cortex moteur primaire." },
+    { badge: "Jeu 2 • Associer techniques et appareils", q: "Quel dispositif utilise un bonnet équipé d'électrodes posées sur le cuir chevelu ?", opts: ["L'électroencéphalographie (EEG)", "La tomographie par émission de positons (TEP)", "L'IRMf"], ok: 0, fb: "Le bonnet d'électrodes enregistre les potentiels électriques de surface en EEG." },
+    { badge: "Jeu 3 • Reconnaître les résultats", q: "Quel type de résultat fournit l'IRMf lors d'une tâche motrice ?", opts: ["Une carte d'activation cérébrale basée sur les variations hémodynamiques du signal BOLD", "Un tracé électrique d'électrodes cutanées", "Une radiographie osseuse"], ok: 0, fb: "L'IRMf produit des cartes spatiales d'activation fondées sur le signal BOLD." },
+    { badge: "Jeu 4 • Classer les phénomènes explorés", q: "Associe chaque technique au phénomène biologique étudié :", opts: ["EEG : électrique | MEG : magnétique | IRMf : hémodynamique (BOLD) | TEP : métabolique/perfusion", "EEG : métabolique | TEP : électrique | IRMf : magnétique | MEG : hémodynamique"], ok: 0, fb: "C'est la clé de la complémentarité des quatre techniques." },
+    { badge: "Jeu 5 • Interpréter une expérience clinique", q: "Un patient présente un déficit de motricité volontaire de la main gauche après une lésion focale. Quelle région est la plus probablement atteinte ?", opts: ["Le cortex moteur primaire droit (territoire de la main)", "Le cortex moteur primaire gauche"], ok: 0, fb: "La commande motrice corticale est controlatérale : l'hémisphère droit commande le côté gauche." },
+    { badge: "Jeu 6 • Quelle technique choisir ? (Situations scientifiques)", q: "Situation : Un chercheur veut étudier le métabolisme énergétique du cerveau (consommation de glucose) à l'aide d'un traceur, puis tester le rôle causal du cortex moteur par impulsion magnétique. Quelles méthodes répondent respectivement à ces deux objectifs ?", opts: ["1. La TEP (traceur métabolique) — 2. La TMS (impulsion magnétique)", "1. L'EEG — 2. La TEP"], ok: 0, fb: "La TEP utilise des radiotraceurs métaboliques/de perfusion, tandis que la TMS stimule ou perturbe le cortex par impulsion magnétique." }
+  ];
+
+  function answerGame(idx) {
+    if (state.gameAnswered) return;
+    state.gameAnswered = true;
+    state.gamePicked = idx;
+    if (idx === GAME_CHALLENGES[state.gameIdx].ok) { state.gameScore += 100; playSuccess(); }
+    else playError();
+    renderGameCard();
+  }
+
+  function renderGameCard() {
+    const g = GAME_CHALLENGES[state.gameIdx];
+    const isOk = state.gameAnswered && state.gamePicked === g.ok;
+    const order = getShuffledIndices(state.gameOrders, state.gameIdx, g.opts.length);
+    document.getElementById("game-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span class="badge-phase" style="margin:0;">${g.badge} (${state.gameIdx + 1}/${GAME_CHALLENGES.length})</span>
+        <span style="font-size:0.8rem; font-weight:900; color:#d97706;">⭐ ${state.gameScore} pts</span>
+      </div>
+      <div class="question-prompt">${g.q}</div>
+      ${order.map(origIdx => {
+        let cls = "opt-btn";
+        if (state.gameAnswered) {
+          if (origIdx === g.ok) cls += " ok";
+          else if (origIdx === state.gamePicked) cls += " ko";
+        }
+        return `<button class="${cls}" ${state.gameAnswered ? "disabled" : ""} onclick="answerGame(${origIdx})">${g.opts[origIdx]}</button>`;
+      }).join("")}
+      ${state.gameAnswered ? `
+        <div class="fb-box ${isOk ? 'fb-ok' : 'fb-ko'}">${g.fb}</div>
+        <button class="cmd-btn active" style="width:100%; margin-top:8px;" onclick="state.gameIdx=(state.gameIdx+1)%${GAME_CHALLENGES.length}; state.gameAnswered=false; state.gamePicked=null; playClick(); renderGameCard();">
+          Atelier suivant ➔
+        </button>
+      ` : ""}
+    `;
+  }
+
+  // =========================================================================
+  // 13. NAVIGATION ONGLETS & EXPORT TRACE ÉCRITE
+  // =========================================================================
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    document.querySelector(".app-header").style.display = isNotes ? "none" : "flex";
+    document.querySelector(".progress-bar").style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    document.getElementById("legend-bar").style.display = showStage ? "flex" : "none";
+
+    window.scrollTo({ top: 0, behavior: "instant" });
+    if (showStage) setTimeout(handleResize, 50);
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText
+      .replace("📋 Copier la trace écrite", "")
+      .replace("🖨️ Imprimer / PDF", "")
+      .trim();
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); playSuccess(); showToast("Trace écrite copiée !"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  window.onload = function () {
+    buildLeftViewport();
+    buildRightViewport();
+    bindSmoothOrbit("left-canvas-host", state.leftCam);
+    bindSmoothOrbit("right-canvas-host", state.rightCam);
+    window.addEventListener("resize", handleResize);
+    renderGameCard();
+    syncAllUI();
+    requestAnimationFrame(animateLoop);
+  };
+</script>
+</body>
+</html>
