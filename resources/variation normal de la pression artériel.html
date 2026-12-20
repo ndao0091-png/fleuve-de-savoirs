@@ -1,0 +1,2488 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>La Tension Artérielle Varie-t-elle ? : Activité, Âge & Sexe — SVT 3D Mobile</title>
+<!-- Chargement de Three.js r128 pour la modélisation 3D du cœur humain et de la micro-anatomie artérielle -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --val-norm: #16a34a;
+    --val-high: #ef4444;
+    --val-low: #3b82f6;
+    --act-orange: #f97316;
+    --age-purple: #8b5cf6;
+    --sex-teal: #14b8a6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 78px;
+  }
+
+  /* En-tête sticky mobile */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 12px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.22);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.96rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.72rem;
+    color: #bae6fd;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  /* Ruban horizontal scrollable des 12 scènes */
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scene-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 41, 58, 0.25);
+  }
+
+  .scene-pill.done {
+    border-color: var(--val-norm);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: #e2e8f0;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 8%;
+    background: linear-gradient(90deg, #16a34a, #f97316, #8b5cf6, #14b8a6);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Barre de légende officielle (6 repères couleur) */
+  .legend-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 12px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #1e293b;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* Carte principale contenant la scène 3D et les schémas SVG/HTML */
+  .stage-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stage-title {
+    font-size: 0.78rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-transform: uppercase;
+    line-height: 1.25;
+  }
+
+  .stage-nav-btns {
+    display: flex;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .nav-arrow {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .nav-arrow:disabled {
+    background: #cbd5e1;
+    color: #64748b;
+  }
+
+  .stage-viewport {
+    position: relative;
+    width: 100%;
+    height: 330px;
+    background: radial-gradient(circle at 50% 42%, #ffffff 0%, #e8eef5 100%);
+    overflow: hidden;
+  }
+
+  @media (min-width: 640px) {
+    .stage-viewport {
+      height: 410px;
+    }
+  }
+
+  #webgl-canvas-host {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+
+  #overlay-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  #overlay-layer.interactive {
+    pointer-events: auto;
+    background: #f8fafc;
+    overflow: auto;
+    padding: 10px;
+  }
+
+  /* Étiquettes 3D projetées */
+  .tag-3d {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: rgba(255, 255, 255, 0.96);
+    border: 2px solid #0f293a;
+    color: #0f172a;
+    border-radius: 8px;
+    padding: 4px 9px;
+    font-size: 0.72rem;
+    font-weight: 900;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18);
+    pointer-events: none;
+  }
+
+  .tag-3d.green { border-color: #16a34a; color: #14532d; background: #f0fdf4; }
+  .tag-3d.red { border-color: #ef4444; color: #991b1b; background: #fef2f2; }
+  .tag-3d.blue { border-color: #3b82f6; color: #1e3a8a; background: #eff6ff; }
+  .tag-3d.orange { border-color: #f97316; color: #7c2d12; background: #fff7ed; }
+  .tag-3d.purple { border-color: #8b5cf6; color: #4c1d95; background: #f5f3ff; }
+  .tag-3d.teal { border-color: #14b8a6; color: #115e59; background: #f0fdfa; }
+
+  /* Moniteur numérique HUD sur les scènes 3D (Scènes 2 et 3) */
+  .live-gauge-hud {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 13;
+    background: rgba(15, 23, 42, 0.94);
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 6px 10px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+    pointer-events: none;
+    max-width: 195px;
+  }
+
+  .camera-controls {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 15;
+    display: flex;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #94a3b8;
+    border-radius: 9px;
+    padding: 4px 7px;
+    align-items: center;
+  }
+
+  .zoom-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    width: 28px;
+    height: 28px;
+    font-size: 1rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-phase {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .card-h2 {
+    font-size: 1.02rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .key-box {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #0c4a6e;
+    line-height: 1.45;
+    margin-bottom: 10px;
+  }
+
+  .ctrl-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+    margin-top: 8px;
+  }
+
+  .ctrl-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .toggle-chip {
+    background: #f8fafc;
+    border: 1.5px solid #94a3b8;
+    border-radius: 9px;
+    padding: 8px 6px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .toggle-chip.active {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+  }
+
+  .view-panel {
+    display: none;
+  }
+
+  .view-panel.active {
+    display: block;
+  }
+
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: #78350f;
+    margin-bottom: 10px;
+    line-height: 1.45;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #94a3b8;
+    border-radius: 10px;
+    padding: 11px 12px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 8px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+
+  .opt-btn.ok {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+    font-weight: 800;
+  }
+
+  .opt-btn.ko {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+  }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+
+  .fb-ok {
+    background: #f0fdf4;
+    border: 1.5px solid #22c55e;
+    color: #14532d;
+  }
+
+  .fb-ko {
+    background: #fef2f2;
+    border: 1.5px solid #ef4444;
+    color: #991b1b;
+  }
+
+  /* Fiches de trace écrite */
+  .fiche-card {
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    border: 1.5px solid;
+    background: #ffffff;
+  }
+
+  .fiche-green {
+    border-color: #16a34a;
+    background: #f0fdf4;
+  }
+
+  .fiche-orange {
+    border-color: #f97316;
+    background: #fff7ed;
+  }
+
+  .fiche-purple {
+    border-color: #8b5cf6;
+    background: #f5f3ff;
+  }
+
+  .fiche-teal {
+    border-color: #14b8a6;
+    background: #f0fdfa;
+  }
+
+  .fiche-title {
+    font-size: 0.9rem;
+    font-weight: 900;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .fiche-green .fiche-title { color: #14532d; }
+  .fiche-orange .fiche-title { color: #7c2d12; }
+  .fiche-purple .fiche-title { color: #4c1d95; }
+  .fiche-teal .fiche-title { color: #115e59; }
+
+  .fiche-body {
+    font-size: 0.86rem;
+    line-height: 1.52;
+    color: #1e293b;
+  }
+
+  .export-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-export {
+    border: none;
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  /* Barre de navigation inférieure fixe à 4 onglets */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .tab-btn .ico {
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+
+  .tab-btn.active {
+    background: #f1f5f9;
+    color: var(--primary);
+    font-weight: 900;
+  }
+
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: #0f293a;
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    display: none;
+  }
+
+  /* Classes pour les schémas SVG et infographies interactives */
+  .ov-wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .ov-hdr {
+    background: #0f172a;
+    color: #ffffff;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .ov-badge {
+    padding: 2px 9px;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 900;
+  }
+
+  .ov-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+
+  @media (min-width: 580px) {
+    .ov-grid-2 {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .ov-grid-3 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  @media (min-width: 580px) {
+    .ov-grid-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .ov-card {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 10px;
+    border: 2px solid #cbd5e1;
+  }
+
+  .ov-chain-step {
+    width: 100%;
+    max-width: 420px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 2px solid;
+    text-align: center;
+    font-size: 0.8rem;
+    font-weight: 900;
+  }
+
+  .ov-arrow-down {
+    font-weight: 900;
+    font-size: 1.05rem;
+    line-height: 1;
+  }
+
+  /* Mode plein écran mobile / bureau */
+  html.is-fullscreen, body.is-fullscreen {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+
+  body.is-fullscreen .stage-viewport {
+    height: calc(100vh - 220px);
+    min-height: 240px;
+  }
+
+  body.is-fullscreen .container {
+    max-width: 100%;
+    padding: 8px 12px 68px 12px;
+  }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row {
+      display: none !important;
+    }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- En-tête sticky mobile -->
+  <header class="app-header">
+    <div>
+      <div class="app-title">🩺 TENSION ARTÉRIELLE — SVT 3D</div>
+      <div class="app-sub">Activité physique, âge & sexe</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="btn-mini" onclick="toggleAutoPlay()">▶ Auto</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <!-- Ruban horizontal scrollable des 12 scènes -->
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <!-- Barre de légende officielle (6 repères couleur) -->
+    <div class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#16a34a;"></i>Normales</span>
+      <span class="legend-item"><i class="dot" style="background:#ef4444;"></i>Élevées</span>
+      <span class="legend-item"><i class="dot" style="background:#3b82f6;"></i>Basses</span>
+      <span class="legend-item"><i class="dot" style="background:#f97316;"></i>Activité</span>
+      <span class="legend-item"><i class="dot" style="background:#8b5cf6;"></i>Âge</span>
+      <span class="legend-item"><i class="dot" style="background:#14b8a6;"></i>Sexe</span>
+    </div>
+
+    <!-- Zone visuelle : Scènes 3D (Scènes 2, 3, 6) et Schémas interactifs (Scènes 1, 4, 5, 7 à 12) -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">1. QUESTION DE DÉPART</span>
+        <div class="stage-nav-btns">
+          <button id="btn-prev" class="nav-arrow" onclick="prevScene()">⬅</button>
+          <button id="btn-next" class="nav-arrow" onclick="nextScene()">➔</button>
+        </div>
+      </div>
+
+      <div id="stage-viewport" class="stage-viewport">
+        <div id="webgl-canvas-host"></div>
+        <div id="overlay-layer"></div>
+        <div id="camera-controls" class="camera-controls">
+          <span style="font-size:0.7rem; font-weight:800; color:#334155;">Zoom</span>
+          <button class="zoom-btn" onclick="zoomCamera(-0.85)" aria-label="Zoomer">+</button>
+          <button class="zoom-btn" onclick="zoomCamera(0.85)" aria-label="Dézoomer">−</button>
+          <button class="zoom-btn" style="width:auto; padding:0 7px; font-size:0.72rem;" onclick="resetCamera()">↺</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Onglet 1 : Apprendre -->
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 2 : Questions -->
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 3 : Jeux -->
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 4 : Trace écrite (fidèle mot pour mot au bilan scientifique SVT d'origine) -->
+    <section id="view-notes" class="view-panel">
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">📝 Notion construite : Variation de la tension artérielle</div>
+        <div class="fiche-body">
+          « La tension artérielle n'est pas constante. Elle varie selon l'<strong>activité physique</strong>, l'<strong>âge</strong>, le <strong>sexe</strong> et plusieurs autres facteurs physiologiques. »
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-orange">
+        <div class="fiche-title">🏃 Influence de l'activité physique</div>
+        <div class="fiche-body">
+          <strong>Influence de l'activité physique :</strong> lors d'un effort (ex. marche rapide <strong>125/82 mmHg</strong>, course <strong>145/90 mmHg</strong>), les besoins musculaires en oxygène augmentent ; le cœur bat plus vite et plus fort, ce qui augmente temporairement la tension artérielle.
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-purple">
+        <div class="fiche-title">🧬 Influence de l'âge</div>
+        <div class="fiche-body">
+          <strong>Influence de l'âge :</strong> avec l'âge (enfant <strong>100/65 mmHg</strong>, adulte <strong>120/80 mmHg</strong>, personne âgée <strong>135/85 mmHg</strong>), la paroi des artères devient moins souple (rigidité artérielle), ce qui augmente la résistance et la pression du sang.
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-teal">
+        <div class="fiche-title">⚖️ Influence du sexe</div>
+        <div class="fiche-body">
+          <strong>Influence du sexe :</strong> des différences moyennes existent selon les hormones et la composition corporelle, mais les valeurs individuelles varient fortement d'une personne à l'autre.
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier le cours</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Enregistrer PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Barre de navigation inférieure fixe à 4 onglets -->
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>Apprendre</span>
+    </button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>Questions</span>
+    </button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>Jeux</span>
+    </button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. CONFIGURATION DES 12 SCÈNES PÉDAGOGIQUES (100 % DU CONTENU PRÉSERVÉ)
+  // =========================================================================
+  const SCENES = [
+    {
+      id: 0,
+      tabLabel: "1. Départ",
+      durationSec: 18,
+      title: "1. Question de départ",
+      phase: "PROBLÉMATISATION",
+      heading: "Classe de sciences • Comparaison des personnes A, B et C",
+      keyIdea: "En classe de sciences, les fiches de trois personnes affichent : Personne A = 120/80 mmHg, Personne B = 130/85 mmHg, Personne C = 110/70 mmHg.",
+      question: "Quelle hypothèse scientifique peut-on formuler à partir de ces observations ?",
+      options: [
+        "La tension artérielle n'est pas identique chez tout le monde : elle varie selon des facteurs biologiques et l'activité.",
+        "L'appareil de mesure est déréglé car la tension devrait toujours être strictement égale à 120/80 mmHg."
+      ],
+      correct: 0,
+      feedbackOk: "Ces différences invitent à mener une investigation scientifique sur les facteurs responsables des variations.",
+      feedbackKo: "Les trois mesures sont valides : elles montrent que la tension artérielle varie d'une personne ou d'une situation à l'autre."
+    },
+    {
+      id: 1,
+      tabLabel: "2. Rappel 120/80",
+      durationSec: 20,
+      title: "2. Rappel sur la tension artérielle",
+      phase: "MODÈLE CARDIAQUE 3D",
+      heading: "Contraction cardiaque • Circulation du sang • Pression sur les artères",
+      keyIdea: "« La tension artérielle correspond à la pression exercée par le sang dans les artères. » (Ex. 120 / 80 mmHg : 120 = tension maximale, 80 = tension minimale).",
+      question: "À quoi correspondent les deux valeurs affichées (120 / 80 mmHg) ?",
+      options: [
+        "120 est la tension maximale (contraction cardiaque) et 80 est la tension minimale (relâchement cardiaque).",
+        "120 est la tension minimale et 80 est la tension maximale."
+      ],
+      correct: 0,
+      feedbackOk: "La première valeur traduit la pression lors de la contraction du cœur, la seconde lors de son relâchement.",
+      feedbackKo: "Regarde la légende en haut à droite : 120 = tension maximale, 80 = tension minimale."
+    },
+    {
+      id: 2,
+      tabLabel: "3. Inv. 1 : Activité",
+      durationSec: 24,
+      title: "3. Investigation n°1 : Activité physique",
+      phase: "INVESTIGATION N°1",
+      heading: "Repos (120/80) • Marche rapide (125/82) • Course intense (145/90)",
+      keyIdea: "Un même individu passe du repos (120/80 mmHg) à la marche rapide (125/82 mmHg) puis à la course intense (145/90 mmHg).",
+      question: "Quel facteur semble influencer la tension artérielle ?",
+      options: [
+        "L'intensité de l'activité physique : plus l'effort augmente, plus la tension artérielle augmente temporairement.",
+        "L'activité physique fait diminuer la tension artérielle et ralentit les battements du cœur."
+      ],
+      correct: 0,
+      feedbackOk: "✓ Plus l'activité physique augmente, plus la tension artérielle tend à augmenter temporairement.",
+      feedbackKo: "Teste les trois boutons (Repos, Marche rapide, Course intense) et observe l'accélération du cœur et des valeurs."
+    },
+    {
+      id: 3,
+      tabLabel: "4. Explication effort",
+      durationSec: 20,
+      title: "4. Explication physiologique",
+      phase: "MÉCANISME BIOLOGIQUE",
+      heading: "Activité musculaire ➔ Besoins en O₂ ➔ Cœur plus rapide ➔ Pression accrue",
+      keyIdea: "Pendant un effort physique, les muscles consomment davantage de dioxygène (O₂) et d'énergie.",
+      question: "Comment le système cardiovasculaire répond-il à l'augmentation des besoins musculaires en O₂ ?",
+      options: [
+        "Le cœur bat plus vite et plus fort, ce qui augmente le débit sanguin et la pression du sang dans les artères.",
+        "Le cœur ralentit pour économiser le sang dans les artères."
+      ],
+      correct: 0,
+      feedbackOk: "Activité musculaire accrue ➔ Besoins en O₂ ↑ ➔ Cœur plus rapide et plus fort ➔ Pression du sang ↑.",
+      feedbackKo: "Suis la chaîne causale fléchée affichée au centre de l'écran."
+    },
+    {
+      id: 4,
+      tabLabel: "5. Inv. 2 : Âge",
+      durationSec: 24,
+      title: "5. Investigation n°2 : Influence de l'âge",
+      phase: "INVESTIGATION N°2",
+      heading: "Enfant (100/65) • Adulte (120/80) • Personne âgée (135/85 mmHg)",
+      keyIdea: "Les mesures moyennes au repos montrent : Enfant = 100/65 mmHg, Adulte = 120/80 mmHg, Personne âgée = 135/85 mmHg.",
+      question: "Quelle évolution générale observe-t-on avec l'avancée en âge ?",
+      options: [
+        "La tension artérielle tend à augmenter progressivement avec l'âge.",
+        "La tension artérielle diminue fortement chez les personnes âgées."
+      ],
+      correct: 0,
+      feedbackOk: "✓ La tension artérielle tend à augmenter avec l'âge.",
+      feedbackKo: "Compare les trois fiches : 100/65 (enfant) ➔ 120/80 (adulte) ➔ 135/85 mmHg (personne âgée)."
+    },
+    {
+      id: 5,
+      tabLabel: "6. Artère & âge",
+      durationSec: 22,
+      title: "6. Explication de l'effet de l'âge",
+      phase: "MÉCANISME VASCULAIRE",
+      heading: "Artère jeune souple/élastique vs Artère âgée plus rigide",
+      keyIdea: "À l'échelle microscopique, une artère jeune est souple et élastique, tandis qu'une artère âgée devient plus rigide.",
+      question: "Pourquoi la perte d'élasticité (rigidité artérielle) fait-elle augmenter la tension ?",
+      options: [
+        "Une artère plus rigide se dilate moins facilement, ce qui augmente la résistance à l'écoulement du sang et donc la pression.",
+        "Une artère rigide supprime la circulation du sang dans le corps."
+      ],
+      correct: 0,
+      feedbackOk: "Rigidité artérielle ➔ Résistance à l'écoulement du sang ➔ Augmentation de la pression.",
+      feedbackKo: "Compare l'artère verte du haut (souple) et l'artère violette du bas (rigide) dans la scène 3D."
+    },
+    {
+      id: 6,
+      tabLabel: "7. Inv. 3 : Sexe",
+      durationSec: 22,
+      title: "7. Investigation n°3 : Influence du sexe",
+      phase: "INVESTIGATION N°3",
+      heading: "Comparaison groupes Hommes / Femmes & dispersion des valeurs individuelles",
+      keyIdea: "En moyenne, les hommes adultes jeunes présentent une tension légèrement supérieure aux femmes, mais les courbes individuelles se chevauchent.",
+      question: "Quelle conclusion rigoureuse faut-il tirer de l'étude des groupes hommes et femmes ?",
+      options: [
+        "Le sexe peut influencer légèrement les valeurs moyennes, mais les valeurs individuelles varient fortement d'une personne à l'autre.",
+        "Tous les hommes ont exactement la même tension et toutes les femmes ont une tension fixe."
+      ],
+      correct: 0,
+      feedbackOk: "✓ Le sexe peut influencer légèrement les valeurs moyennes de tension artérielle, sans effacer les variations individuelles.",
+      feedbackKo: "Observe les points dispersés sur le graphique : chaque individu a sa propre mesure."
+    },
+    {
+      id: 7,
+      tabLabel: "8. Analyse données",
+      durationSec: 22,
+      title: "8. Analyse de données",
+      phase: "INTERPRÉTATION",
+      heading: "Tableaux, histogrammes & courbes reliant Activité, Âge et Sexe à la tension",
+      keyIdea: "En croisant les tableaux, histogrammes et courbes, trois facteurs principaux sont reliés aux variations observées.",
+      question: "Quels sont les trois facteurs mis en évidence par cette enquête scientifique ?",
+      options: [
+        "L'activité physique, l'âge et le sexe.",
+        "La couleur des yeux, la taille des mains et le groupe sanguin."
+      ],
+      correct: 0,
+      feedbackOk: "L'analyse des données relie directement l'activité physique, l'âge et le sexe aux variations de la tension artérielle.",
+      feedbackKo: "Repère les trois colonnes colorées (orange, violet, turquoise) sur le panneau visuel."
+    },
+    {
+      id: 8,
+      tabLabel: "9. Définition",
+      durationSec: 20,
+      title: "9. Construction de la notion",
+      phase: "INSTITUTIONNALISATION",
+      heading: "Construction progressive de la définition scientifique",
+      keyIdea: "« La tension artérielle n'est pas constante. Elle varie selon l'activité physique, l'âge, le sexe et plusieurs autres facteurs physiologiques. »",
+      question: "Pourquoi dit-on que la tension artérielle est une grandeur physiologique dynamique ?",
+      options: [
+        "Parce qu'elle s'adapte en permanence aux besoins de l'organisme et aux caractéristiques de l'individu.",
+        "Parce qu'elle ne change jamais de la naissance à la vieillesse."
+      ],
+      correct: 0,
+      feedbackOk: "La notion de variation de la tension artérielle est parfaitement construite !",
+      feedbackKo: "Relis la définition construite à l'écran : « La tension artérielle n'est pas constante... »"
+    },
+    {
+      id: 9,
+      tabLabel: "10. Schéma synthèse",
+      durationSec: 20,
+      title: "10. Schéma de synthèse",
+      phase: "MODÉLISATION SVT",
+      heading: "3 voies explicatives animées vers la variation de la tension artérielle",
+      keyIdea: "Le schéma fonctionnel relie chaque facteur à son mécanisme physiologique interne.",
+      question: "Par quel mécanisme l'âge modifie-t-il la tension artérielle ?",
+      options: [
+        "Par la modification de l'élasticité des artères.",
+        "Uniquement par une course intense."
+      ],
+      correct: 0,
+      feedbackOk: "Âge ➔ Modification de l'élasticité des artères ➔ Variation de la tension artérielle.",
+      feedbackKo: "Consulte la colonne centrale (violet) du schéma fonctionnel."
+    },
+    {
+      id: 10,
+      tabLabel: "11. Grande synthèse",
+      durationSec: 22,
+      title: "11. Grande synthèse finale",
+      phase: "STRUCTURATION",
+      heading: "Cœur, artères, graphiques, âges, sexes et états repos/effort réunis",
+      keyIdea: "Cœur en activité, artères, données chiffrées, âges, sexes et états repos/effort forment un ensemble cohérent.",
+      question: "Les variations observées lors de la marche, de la course ou selon l'âge sont-elles normales ?",
+      options: [
+        "Oui, ces variations sont généralement normales lorsqu'elles restent dans des limites physiologiques.",
+        "Non, toute variation au-dessus de 120/80 mmHg pendant une course est une maladie grave."
+      ],
+      correct: 0,
+      feedbackOk: "Une élévation temporaire pendant l'effort est une adaptation physiologique normale de l'organisme.",
+      feedbackKo: "Relis le 5e point clé en vert sur l'écran de synthèse."
+    },
+    {
+      id: 11,
+      tabLabel: "12. Conclusion",
+      durationSec: 24,
+      title: "12. Conclusion",
+      phase: "BILAN FINAL SVT",
+      heading: "Activité physique • Âge • Sexe ➔ Variation dynamique de la tension artérielle",
+      keyIdea: "« La tension artérielle est une grandeur physiologique dynamique. Elle varie naturellement en fonction de l'activité de l'organisme, de l'âge et du sexe. »",
+      question: "Quel outil permet de mettre en évidence ces variations en SVT ?",
+      options: [
+        "L'analyse et la comparaison de données chiffrées (tableaux, histogrammes, courbes).",
+        "Une seule mesure isolée sans comparer les situations."
+      ],
+      correct: 0,
+      feedbackOk: "Bravo ! Tu as terminé toute l'investigation scientifique. Tu peux tester tes acquis dans l'onglet Jeux !",
+      feedbackKo: "C'est en comparant plusieurs mesures et graphiques que l'on met en évidence les variations."
+    }
+  ];
+
+  // =========================================================================
+  // 2. ÉTAT GLOBAL DE L'APPLICATION
+  // =========================================================================
+  const state = {
+    currentScene: 0,
+    activeTab: "learn",
+    autoPlay: false,
+    sceneElapsed: 0,
+    soundEnabled: true,
+    webglAvailable: false,
+
+    // Caméra orbitale 3D
+    camYaw: 0.18,
+    camPitch: 0.12,
+    camDist: 5.5,
+    targetCamYaw: 0.18,
+    targetCamPitch: 0.12,
+    targetCamDist: 5.5,
+    isDragging: false,
+    prevX: 0,
+    prevY: 0,
+
+    // États interactifs des scènes
+    s3Activity: "rest", // "rest", "walk", "run"
+    s9WordCount: 25,
+    s9WordTimer: 0,
+    svgZoom: 1.0,
+
+    // Suivi des réponses aux questions par scène
+    quizAnswers: {},
+    quizCorrect: {}
+  };
+
+  // =========================================================================
+  // 3. SYNTHÈSE AUDIO DISCRÈTE (WEB AUDIO API)
+  // =========================================================================
+  let audioCtx = null;
+
+  function playTone(freq, dur = 0.1, type = "sine", vol = 0.04) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
+
+  function playClick() { playTone(460, 0.05, "triangle", 0.035); }
+  function playSuccess() {
+    playTone(523.25, 0.11, "triangle", 0.06);
+    setTimeout(() => playTone(659.25, 0.14, "triangle", 0.06), 90);
+  }
+  function playError() { playTone(210, 0.16, "sawtooth", 0.045); }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  // Gestion du plein écran mobile / bureau
+  function isFullScreenActive() {
+    return Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.documentElement.classList.contains("is-fullscreen")
+    );
+  }
+
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active);
+    document.body.classList.toggle("is-fullscreen", active);
+    const btn = document.getElementById("btn-fullscreen");
+    if (btn) {
+      btn.textContent = active ? "🗗" : "⛶";
+      btn.classList.toggle("active", active);
+    }
+    setTimeout(handleResize, 60);
+  }
+
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(root);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.add("is-fullscreen");
+              document.body.classList.add("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.add("is-fullscreen");
+      document.body.classList.add("is-fullscreen");
+      syncFullScreenUI();
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          const p = exit.call(document);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.remove("is-fullscreen");
+              document.body.classList.remove("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+      syncFullScreenUI();
+    }
+  }
+
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+  document.addEventListener("webkitfullscreenchange", syncFullScreenUI);
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2200);
+  }
+
+  // =========================================================================
+  // 4. MOTEUR 3D THREE.JS (CŒUR HUMAIN 3D & ARTÈRES JEUNE VS ÂGÉE)
+  // =========================================================================
+  let scene3D = null, camera3D = null, renderer3D = null;
+  let heartGroup = null, ventL = null, ventR = null, atriaGroup = null, aortaTube = null, heartParticles = [];
+  let arteryCompareGroup = null, youngArteryWall = null, oldArteryWall = null, youngRbc = [], oldRbc = [], youngWave = null, oldWave = null;
+
+  function createBiconcaveRBCGeometry(radius = 0.16) {
+    const pts = [];
+    const steps = 16;
+    for (let i = 0; i <= steps; i++) {
+      const u = (i / steps) * Math.PI;
+      const r = Math.sin(u) * radius;
+      const pinch = 0.34 + 0.66 * Math.pow(Math.sin(u), 1.6);
+      const y = Math.cos(u) * (radius * 0.35) * pinch;
+      pts.push(new THREE.Vector2(Math.max(0.001, r), y));
+    }
+    const geom = new THREE.LatheGeometry(pts, 24);
+    geom.computeVertexNormals();
+    return geom;
+  }
+
+  function init3DScene() {
+    const host = document.getElementById("webgl-canvas-host");
+    if (!host || typeof THREE === "undefined") {
+      state.webglAvailable = false;
+      return;
+    }
+
+    const w = host.clientWidth || 360;
+    const h = host.clientHeight || 330;
+
+    try {
+      scene3D = new THREE.Scene();
+      camera3D = new THREE.PerspectiveCamera(42, w / h, 0.1, 120);
+      camera3D.position.set(0, 0.25, state.camDist);
+
+      renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "default" });
+      renderer3D.setSize(w, h);
+      renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      host.appendChild(renderer3D.domElement);
+
+      const hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.25);
+      scene3D.add(hemiLight);
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+      keyLight.position.set(5, 8, 7);
+      scene3D.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.75);
+      rimLight.position.set(-6, 3, -5);
+      scene3D.add(rimLight);
+
+      buildHeart3D();
+      buildArteryComparison3D();
+      setupPointerControls(host);
+
+      window.addEventListener("resize", handleResize);
+      state.webglAvailable = true;
+    } catch (err) {
+      console.warn("WebGL indisponible :", err);
+      state.webglAvailable = false;
+    }
+  }
+
+  // Modèle 3D du cœur humain battant et de l'aorte (Scènes 2 & 3)
+  function buildHeart3D() {
+    heartGroup = new THREE.Group();
+    scene3D.add(heartGroup);
+
+    const leftMat = new THREE.MeshPhongMaterial({ color: 0xef4444, shininess: 65, emissive: 0x7f1d1d, emissiveIntensity: 0.24 });
+    const rightMat = new THREE.MeshPhongMaterial({ color: 0x1e3a8a, shininess: 55, emissive: 0x172554, emissiveIntensity: 0.24 });
+    const vesselRedMat = new THREE.MeshPhongMaterial({ color: 0xdc2626, shininess: 68, emissive: 0x991b1b, emissiveIntensity: 0.28 });
+    const vesselBlueMat = new THREE.MeshPhongMaterial({ color: 0x1d4ed8, shininess: 68, emissive: 0x2563eb, emissiveIntensity: 0.3 });
+
+    ventL = new THREE.Mesh(new THREE.SphereGeometry(0.98, 36, 32), leftMat);
+    ventL.scale.set(0.92, 1.54, 0.9);
+    ventL.position.set(0.38, -0.38, 0.06);
+    ventL.rotation.z = 0.28;
+    heartGroup.add(ventL);
+
+    ventR = new THREE.Mesh(new THREE.SphereGeometry(0.86, 34, 30), rightMat);
+    ventR.scale.set(0.92, 1.42, 0.86);
+    ventR.position.set(-0.34, -0.3, 0.16);
+    ventR.rotation.z = 0.22;
+    heartGroup.add(ventR);
+
+    const sulcusCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.04, 0.42, 0.82),
+      new THREE.Vector3(0.05, -0.25, 0.86),
+      new THREE.Vector3(0.18, -1.15, 0.56)
+    ]);
+    const sulcusTube = new THREE.Mesh(
+      new THREE.TubeGeometry(sulcusCurve, 24, 0.045, 12, false),
+      new THREE.MeshPhongMaterial({ color: 0x450a0a, shininess: 35 })
+    );
+    heartGroup.add(sulcusTube);
+
+    atriaGroup = new THREE.Group();
+    const la = new THREE.Mesh(new THREE.SphereGeometry(0.56, 28, 24), leftMat);
+    la.scale.set(1.05, 0.92, 0.96);
+    la.position.set(0.58, 0.68, -0.06);
+    atriaGroup.add(la);
+
+    const ra = new THREE.Mesh(new THREE.SphereGeometry(0.56, 28, 24), rightMat);
+    ra.scale.set(1.05, 0.92, 0.96);
+    ra.position.set(-0.58, 0.65, 0.08);
+    atriaGroup.add(ra);
+    heartGroup.add(atriaGroup);
+
+    const aortaCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.16, 0.36, 0.04),
+      new THREE.Vector3(0.12, 1.28, 0.02),
+      new THREE.Vector3(-0.24, 1.78, -0.05),
+      new THREE.Vector3(-0.72, 1.5, -0.15),
+      new THREE.Vector3(-0.78, 0.38, -0.24)
+    ]);
+    aortaTube = new THREE.Mesh(
+      new THREE.TubeGeometry(aortaCurve, 48, 0.26, 24, false),
+      vesselRedMat
+    );
+    heartGroup.add(aortaTube);
+
+    const branchOffsets = [
+      { x: 0.05, y: 1.52, tilt: -0.18 },
+      { x: -0.18, y: 1.72, tilt: 0.0 },
+      { x: -0.42, y: 1.66, tilt: 0.22 }
+    ];
+    branchOffsets.forEach(b => {
+      const bCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(b.x, b.y - 0.1, -0.03),
+        new THREE.Vector3(b.x + b.tilt * 0.6, b.y + 0.35, -0.05),
+        new THREE.Vector3(b.x + b.tilt * 1.2, b.y + 0.72, -0.06)
+      ]);
+      const branchMesh = new THREE.Mesh(
+        new THREE.TubeGeometry(bCurve, 16, 0.085, 14, false),
+        vesselRedMat
+      );
+      heartGroup.add(branchMesh);
+    });
+
+    const cavaCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.62, 0.78, 0.05),
+      new THREE.Vector3(-0.64, 1.38, 0.02),
+      new THREE.Vector3(-0.66, 1.98, -0.02)
+    ]);
+    const cavaMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(cavaCurve, 20, 0.16, 16, false),
+      vesselBlueMat
+    );
+    heartGroup.add(cavaMesh);
+
+    const pGeom = new THREE.SphereGeometry(0.072, 12, 12);
+    const pMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+    for (let i = 0; i < 16; i++) {
+      const m = new THREE.Mesh(pGeom, pMat);
+      heartGroup.add(m);
+      heartParticles.push({ mesh: m, curve: aortaCurve, t: i / 16 });
+    }
+  }
+
+  // Modèle 3D comparatif : Artère jeune (souple/élastique) vs Artère âgée (rigide) — Scène 6
+  function buildArteryComparison3D() {
+    arteryCompareGroup = new THREE.Group();
+    scene3D.add(arteryCompareGroup);
+
+    const youngGeom = new THREE.CylinderGeometry(0.72, 0.72, 6.8, 36, 1, true);
+    youngGeom.rotateZ(Math.PI / 2);
+    youngArteryWall = new THREE.Mesh(
+      youngGeom,
+      new THREE.MeshPhongMaterial({
+        color: 0x16a34a,
+        transparent: true,
+        opacity: 0.32,
+        shininess: 65,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      })
+    );
+    youngArteryWall.position.y = 1.05;
+    arteryCompareGroup.add(youngArteryWall);
+
+    const oldGeom = new THREE.CylinderGeometry(0.54, 0.54, 6.8, 36, 1, true);
+    oldGeom.rotateZ(Math.PI / 2);
+    oldArteryWall = new THREE.Mesh(
+      oldGeom,
+      new THREE.MeshPhongMaterial({
+        color: 0x8b5cf6,
+        transparent: true,
+        opacity: 0.45,
+        shininess: 30,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      })
+    );
+    oldArteryWall.position.y = -1.05;
+    arteryCompareGroup.add(oldArteryWall);
+
+    const rbcGeom = createBiconcaveRBCGeometry(0.15);
+    const rbcMat = new THREE.MeshPhongMaterial({ color: 0xef4444, shininess: 45, emissive: 0x7f1d1d, emissiveIntensity: 0.22 });
+
+    for (let i = 0; i < 16; i++) {
+      const my = new THREE.Mesh(rbcGeom, rbcMat);
+      arteryCompareGroup.add(my);
+      youngRbc.push({ mesh: my, x: -3.2 + (i / 16) * 6.4, r: 0.1 + (i % 4) * 0.1, angle: i * 1.8 });
+
+      const mo = new THREE.Mesh(rbcGeom, rbcMat);
+      arteryCompareGroup.add(mo);
+      oldRbc.push({ mesh: mo, x: -3.2 + (i / 16) * 6.4, r: 0.06 + (i % 3) * 0.08, angle: i * 2.1 });
+    }
+
+    youngWave = new THREE.Mesh(
+      new THREE.TorusGeometry(0.68, 0.04, 14, 36),
+      new THREE.MeshBasicMaterial({ color: 0x16a34a, transparent: true, opacity: 0.85 })
+    );
+    youngWave.rotation.y = Math.PI / 2;
+    youngWave.position.y = 1.05;
+    arteryCompareGroup.add(youngWave);
+
+    oldWave = new THREE.Mesh(
+      new THREE.TorusGeometry(0.52, 0.05, 14, 36),
+      new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.9 })
+    );
+    oldWave.rotation.y = Math.PI / 2;
+    oldWave.position.y = -1.05;
+    arteryCompareGroup.add(oldWave);
+  }
+
+  // =========================================================================
+  // 5. CONTRÔLES DE ZOOM & ROTATION (3D + SVG/HTML)
+  // =========================================================================
+  function isCurrentScene3D() {
+    const s = state.currentScene;
+    return state.webglAvailable && (s === 1 || s === 2 || s === 5);
+  }
+
+  function applySvgZoom() {
+    const overlay = document.getElementById("overlay-layer");
+    if (!overlay) return;
+    if (!isCurrentScene3D()) {
+      const inner = overlay.firstElementChild;
+      if (inner) {
+        inner.style.transformOrigin = "top left";
+        inner.style.transform = `scale(${state.svgZoom.toFixed(2)})`;
+        inner.style.width = `${(100 * state.svgZoom).toFixed(0)}%`;
+      }
+    }
+  }
+
+  function zoomCamera(delta) {
+    playClick();
+    if (!isCurrentScene3D()) {
+      const step = delta < 0 ? 0.25 : -0.25;
+      state.svgZoom = Math.max(1.0, Math.min(2.5, state.svgZoom + step));
+      applySvgZoom();
+      return;
+    }
+    state.targetCamDist = Math.max(2.6, Math.min(11.0, state.targetCamDist + delta));
+  }
+
+  function resetCamera() {
+    playClick();
+    if (!isCurrentScene3D()) {
+      state.svgZoom = 1.0;
+      applySvgZoom();
+      const overlay = document.getElementById("overlay-layer");
+      if (overlay) overlay.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+      return;
+    }
+    state.targetCamYaw = 0.18;
+    state.targetCamPitch = 0.12;
+    state.targetCamDist = state.currentScene === 5 ? 5.6 : 5.4;
+  }
+
+  function setupPointerControls(host) {
+    let pinchDist = 0;
+    host.addEventListener("pointerdown", e => {
+      state.isDragging = true;
+      state.prevX = e.clientX;
+      state.prevY = e.clientY;
+    });
+    window.addEventListener("pointermove", e => {
+      if (!state.isDragging) return;
+      state.targetCamYaw -= (e.clientX - state.prevX) * 0.009;
+      state.targetCamPitch = Math.max(-0.8, Math.min(0.8, state.targetCamPitch + (e.clientY - state.prevY) * 0.007));
+      state.prevX = e.clientX;
+      state.prevY = e.clientY;
+    });
+    window.addEventListener("pointerup", () => { state.isDragging = false; });
+
+    host.addEventListener("touchstart", e => {
+      if (e.touches.length === 2) {
+        pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      }
+    }, { passive: true });
+
+    host.addEventListener("touchmove", e => {
+      if (e.touches.length === 2 && pinchDist > 0) {
+        e.preventDefault();
+        const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        state.targetCamDist = Math.max(2.6, Math.min(11.0, state.targetCamDist + (pinchDist - nd) * 0.018));
+        pinchDist = nd;
+      }
+    }, { passive: false });
+
+    const overlayEl = document.getElementById("overlay-layer");
+    let overlayPinch = 0;
+    overlayEl.addEventListener("touchstart", e => {
+      if (e.touches.length === 2) {
+        overlayPinch = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      }
+    }, { passive: true });
+    overlayEl.addEventListener("touchmove", e => {
+      if (e.touches.length === 2 && overlayPinch > 0 && !isCurrentScene3D()) {
+        e.preventDefault();
+        const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        state.svgZoom = Math.max(1.0, Math.min(2.5, state.svgZoom + (nd - overlayPinch) * 0.006));
+        overlayPinch = nd;
+        applySvgZoom();
+      }
+    }, { passive: false });
+  }
+
+  function handleResize() {
+    const host = document.getElementById("webgl-canvas-host");
+    if (!host || !renderer3D || !camera3D) return;
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    if (w > 0 && h > 0) {
+      camera3D.aspect = w / h;
+      camera3D.updateProjectionMatrix();
+      renderer3D.setSize(w, h);
+    }
+  }
+
+  // =========================================================================
+  // 6. BOUCLE D'ANIMATION TEMPS RÉEL (60 FPS)
+  // =========================================================================
+  let lastTs = 0;
+  let simTime = 0;
+
+  function animateLoop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.08, (ts - lastTs) / 1000);
+    lastTs = ts;
+    simTime += dt;
+
+    const s = state.currentScene;
+
+    if (state.autoPlay) {
+      state.sceneElapsed += dt;
+      if (state.sceneElapsed >= SCENES[s].durationSec) {
+        if (s < SCENES.length - 1) goToScene(s + 1, true);
+        else {
+          state.autoPlay = false;
+          document.getElementById("btn-auto").textContent = "▶ Auto";
+          document.getElementById("btn-auto").classList.remove("active");
+        }
+      }
+    }
+
+    // Construction progressive mot par mot en Scène 9
+    if (s === 8 && state.s9WordCount < 25) {
+      state.s9WordTimer += dt;
+      if (state.s9WordTimer >= 0.14) {
+        state.s9WordTimer = 0;
+        state.s9WordCount++;
+        renderOverlay();
+        applySvgZoom();
+      }
+    }
+
+    // Fréquence cardiaque adaptée à l'état d'activité (Scène 3)
+    let beatHz = 1.15;
+    let systoleForce = 1.0;
+    if (s === 2) {
+      if (state.s3Activity === "walk") {
+        beatHz = 1.65;
+        systoleForce = 1.25;
+      } else if (state.s3Activity === "run") {
+        beatHz = 2.45;
+        systoleForce = 1.65;
+      }
+    }
+
+    const cyclePhase = (simTime * beatHz) % 1;
+    const systoleWave = Math.exp(-Math.pow((cyclePhase - 0.18) / 0.11, 2));
+
+    if (state.webglAvailable && renderer3D && camera3D && scene3D) {
+      state.camYaw += (state.targetCamYaw - state.camYaw) * 0.12;
+      state.camPitch += (state.targetCamPitch - state.camPitch) * 0.12;
+      state.camDist += (state.targetCamDist - state.camDist) * 0.12;
+
+      camera3D.position.x = Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+      camera3D.position.y = Math.sin(state.camPitch) * state.camDist + 0.15;
+      camera3D.position.z = Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+      camera3D.lookAt(0, 0.1, 0);
+
+      // Scènes 2 & 3 : Cœur battant en 3D
+      if (heartGroup && heartGroup.visible) {
+        const ventScale = 1 - 0.08 * systoleWave * systoleForce;
+        const atriaScale = 1 + 0.06 * systoleWave;
+        const aortaExpand = 1 + 0.15 * systoleWave * systoleForce;
+
+        ventL.scale.set(0.92 * ventScale, 1.48 * ventScale, 0.88 * ventScale);
+        ventR.scale.set(0.9 * ventScale, 1.38 * ventScale, 0.84 * ventScale);
+        atriaGroup.scale.set(atriaScale, atriaScale, atriaScale);
+        aortaTube.scale.set(aortaExpand, 1, aortaExpand);
+
+        heartParticles.forEach(hp => {
+          hp.t = (hp.t + dt * (0.24 + 0.72 * systoleWave) * systoleForce) % 1;
+          hp.mesh.position.copy(hp.curve.getPointAt(hp.t));
+        });
+      }
+
+      // Scène 6 : Comparaison 3D Artère jeune (souple) vs Artère âgée (rigide)
+      if (arteryCompareGroup && arteryCompareGroup.visible) {
+        const youngDilate = 1 + 0.18 * systoleWave;
+        youngArteryWall.scale.set(1, youngDilate, youngDilate);
+        youngRbc.forEach(rbc => {
+          rbc.x += dt * (1.35 + 0.8 * systoleWave);
+          if (rbc.x > 3.2) rbc.x = -3.2;
+          const ang = rbc.angle + simTime * 1.1;
+          rbc.mesh.position.set(
+            rbc.x,
+            1.05 + Math.sin(ang) * rbc.r * youngDilate,
+            Math.cos(ang) * rbc.r * youngDilate
+          );
+          rbc.mesh.rotation.x += dt * 1.4;
+        });
+        youngWave.position.x = -3.0 + ((simTime * 2.1) % 6.0);
+        youngWave.scale.setScalar(youngDilate);
+
+        const oldDilate = 1 + 0.03 * systoleWave;
+        oldArteryWall.scale.set(1, oldDilate, oldDilate);
+        oldRbc.forEach(rbc => {
+          rbc.x += dt * (1.05 + 1.45 * systoleWave);
+          if (rbc.x > 3.2) rbc.x = -3.2;
+          const ang = rbc.angle + simTime * 1.4;
+          rbc.mesh.position.set(
+            rbc.x,
+            -1.05 + Math.sin(ang) * rbc.r * oldDilate,
+            Math.cos(ang) * rbc.r * oldDilate
+          );
+          rbc.mesh.rotation.x += dt * 1.9;
+        });
+        oldWave.position.x = -3.0 + ((simTime * 2.8) % 6.0);
+        oldWave.scale.setScalar(oldDilate);
+      }
+
+      renderer3D.render(scene3D, camera3D);
+    }
+
+    requestAnimationFrame(animateLoop);
+  }
+
+  // =========================================================================
+  // 7. RENDU DES ÉTIQUETTES 3D & SCHÉMAS INTERACTIFS DES 12 SCÈNES
+  // =========================================================================
+  function renderOverlay() {
+    const overlay = document.getElementById("overlay-layer");
+    const s = state.currentScene;
+
+    // Scènes 3D natives (Scènes 2, 3 et 6)
+    if (state.webglAvailable && (s === 1 || s === 2 || s === 5)) {
+      overlay.classList.remove("interactive");
+
+      if (s === 1) {
+        overlay.innerHTML = `
+          <div class="live-gauge-hud" style="border-color:#16a34a;">
+            <div style="font-size:0.62rem; font-weight:900; text-transform:uppercase; color:#86efac;">Valeur de référence au repos</div>
+            <div style="font-size:1.15rem; font-weight:900; color:#ffffff; margin:2px 0;">
+              <span style="color:#ef4444;">120</span> / <span style="color:#3b82f6;">80</span> <span style="font-size:0.75rem; color:#4ade80;">mmHg</span>
+            </div>
+            <div style="font-size:0.64rem; font-weight:700; color:#e2e8f0;">120 = tension maximale</div>
+            <div style="font-size:0.64rem; font-weight:700; color:#e2e8f0;">80 = tension minimale</div>
+          </div>
+          <div class="tag-3d red" style="left:28%; top:24%;">❤️ Contraction cardiaque (Systole)</div>
+          <div class="tag-3d" style="left:30%; top:76%;">🩸 Circulation du sang dans l'aorte</div>
+          <div class="tag-3d green" style="left:70%; top:64%;">📈 Pression sur les artères</div>
+        `;
+        return;
+      }
+
+      if (s === 2) {
+        const actInfo = {
+          rest: {
+            title: "Situation 1 : Repos (Personnage assis)",
+            bp: "120 / 80 mmHg",
+            hr: "Fréquence cardiaque normale",
+            badgeCls: "green",
+            pctSys: 52,
+            pctDia: 45,
+            barColor: "#16a34a"
+          },
+          walk: {
+            title: "Situation 2 : Marche rapide (Marche active)",
+            bp: "125 / 82 mmHg",
+            hr: "Accélération modérée du cœur",
+            badgeCls: "orange",
+            pctSys: 66,
+            pctDia: 54,
+            barColor: "#f97316"
+          },
+          run: {
+            title: "Situation 3 : Course intense (Effort soutenu)",
+            bp: "145 / 90 mmHg",
+            hr: "Accélération importante du rythme cardiaque",
+            badgeCls: "red",
+            pctSys: 92,
+            pctDia: 74,
+            barColor: "#ef4444"
+          }
+        }[state.s3Activity];
+
+        overlay.innerHTML = `
+          <div class="live-gauge-hud" style="border-color:${actInfo.barColor};">
+            <div style="font-size:0.62rem; font-weight:900; text-transform:uppercase; color:#fdba74;">Moniteur temps réel (Activité)</div>
+            <div style="font-size:1.15rem; font-weight:900; color:${actInfo.barColor}; margin:2px 0;">${actInfo.bp}</div>
+            <div style="font-size:0.65rem; font-weight:800; color:#f1f5f9; margin-bottom:4px;">${actInfo.hr}</div>
+            <div style="font-size:0.6rem; font-weight:700; display:flex; justify-content:space-between;"><span>Tension max</span><span>${actInfo.bp.split('/')[0].trim()} mmHg</span></div>
+            <div style="width:100%; height:6px; background:#334155; border-radius:999px; overflow:hidden; margin:2px 0 4px 0;">
+              <div style="height:100%; width:${actInfo.pctSys}%; background:${actInfo.barColor}; transition:width 0.3s;"></div>
+            </div>
+            <div style="font-size:0.6rem; font-weight:700; display:flex; justify-content:space-between;"><span>Tension min</span><span>${actInfo.bp.split('/')[1].trim()}</span></div>
+            <div style="width:100%; height:6px; background:#334155; border-radius:999px; overflow:hidden; margin-top:2px;">
+              <div style="height:100%; width:${actInfo.pctDia}%; background:#38bdf8; transition:width 0.3s;"></div>
+            </div>
+          </div>
+          <div class="tag-3d ${actInfo.badgeCls}" style="left:32%; top:24%;">🏃 ${actInfo.title}</div>
+          <div class="tag-3d orange" style="left:34%; top:76%;">💓 Battements & flux synchronisés</div>
+        `;
+        return;
+      }
+
+      if (s === 5) {
+        overlay.innerHTML = `
+          <div class="tag-3d green" style="left:50%; top:18%;">🟢 Artère jeune : souple & élastique (amortit la pression)</div>
+          <div class="tag-3d purple" style="left:50%; top:74%;">🟣 Artère âgée : moins souple, plus rigide (résistance accrue)</div>
+        `;
+        return;
+      }
+    }
+
+    // Scènes vectorielles & infographies interactives
+    overlay.classList.add("interactive");
+
+    if (s === 0) {
+      // SCÈNE 1 : QUESTION DE DÉPART (Classe de sciences & fiches A, B, C)
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr" style="flex-direction:column; text-align:center; gap:2px;">
+            <span style="font-size:0.68rem; text-transform:uppercase; color:#7dd3fc;">Problématique scientifique SVT</span>
+            <span style="font-size:0.95rem; font-weight:900;">« La tension artérielle varie-t-elle ? »</span>
+          </div>
+
+          <div class="ov-card">
+            <div style="font-size:0.72rem; font-weight:900; text-transform:uppercase; color:#334155; margin-bottom:7px;">
+              🧑‍🏫 Classe de sciences — Mesures présentées par l'enseignant :
+            </div>
+            <div class="ov-grid-3">
+              <div style="border-radius:10px; border:2px solid #16a34a; background:#f0fdf4; padding:10px; text-align:center;">
+                <div style="font-size:0.7rem; font-weight:900; text-transform:uppercase; color:#14532d;">Fiche médicale • Personne A</div>
+                <div style="font-size:1.35rem; font-weight:900; color:#15803d; margin:4px 0;">120 / 80</div>
+                <div style="font-size:0.72rem; font-weight:800; color:#14532d;">mmHg (Valeur normale)</div>
+              </div>
+
+              <div style="border-radius:10px; border:2px solid #ef4444; background:#fef2f2; padding:10px; text-align:center;">
+                <div style="font-size:0.7rem; font-weight:900; text-transform:uppercase; color:#7f1d1d;">Fiche médicale • Personne B</div>
+                <div style="font-size:1.35rem; font-weight:900; color:#dc2626; margin:4px 0;">130 / 85</div>
+                <div style="font-size:0.72rem; font-weight:800; color:#7f1d1d;">mmHg (Plus élevée)</div>
+              </div>
+
+              <div style="border-radius:10px; border:2px solid #3b82f6; background:#eff6ff; padding:10px; text-align:center;">
+                <div style="font-size:0.7rem; font-weight:900; text-transform:uppercase; color:#1e3a8a;">Fiche médicale • Personne C</div>
+                <div style="font-size:1.35rem; font-weight:900; color:#2563eb; margin:4px 0;">110 / 70</div>
+                <div style="font-size:0.72rem; font-weight:800; color:#1e3a8a;">mmHg (Plus basse)</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="background:#fffbeb; border-left:4px solid #f59e0b; border-radius:9px; padding:9px 11px; font-size:0.8rem; font-weight:900; color:#78350f;">
+            ❓ Question affichée au tableau : « Pourquoi les valeurs de tension artérielle sont-elles différentes d'une personne à l'autre ? »
+          </div>
+        </div>
+      `;
+    } else if (s === 1 || s === 2 || s === 5) {
+      // Fallback graphique SVG si WebGL indisponible
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr" style="justify-content:center; text-align:center;">${SCENES[s].title}</div>
+          <svg viewBox="0 0 640 210" style="width:100%; height:auto; background:#ffffff; border-radius:12px; border:2px solid #cbd5e1;">
+            <rect x="40" y="50" width="560" height="110" rx="50" fill="#fee2e2" stroke="#991b1b" stroke-width="4"/>
+            <text x="320" y="34" text-anchor="middle" font-size="13" font-weight="900" fill="#0f293a">${SCENES[s].heading}</text>
+            <text x="320" y="112" text-anchor="middle" font-size="22" font-weight="900" fill="#be123c">120 / 80 mmHg ➔ 145 / 90 mmHg</text>
+          </svg>
+        </div>
+      `;
+    } else if (s === 3) {
+      // SCÈNE 4 : EXPLICATION PHYSIOLOGIQUE (Chaîne causale fléchée)
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr" style="background:#7c2d12; justify-content:center; text-align:center;">
+            EXPLICATION PHYSIOLOGIQUE : POURQUOI L'EFFORT AUGMENTE LA TENSION ?
+          </div>
+
+          <div class="ov-card" style="border-color:#f97316; display:flex; flex-direction:column; align-items:center; gap:6px;">
+            <div class="ov-chain-step" style="background:#fff7ed; border-color:#f97316; color:#7c2d12;">
+              1. Activité musculaire accrue (marche, course)
+            </div>
+            <div class="ov-arrow-down" style="color:#ea580c;">↓</div>
+            <div class="ov-chain-step" style="background:#f0f9ff; border-color:#0ea5e9; color:#0c4a6e;">
+              2. Besoins en oxygène (O₂) et nutriments plus élevés
+            </div>
+            <div class="ov-arrow-down" style="color:#ea580c;">↓</div>
+            <div class="ov-chain-step" style="background:#fff1f2; border-color:#f43f5e; color:#881337;">
+              3. Le cœur bat plus vite et plus fort (débit cardiaque ↑)
+            </div>
+            <div class="ov-arrow-down" style="color:#dc2626;">↓</div>
+            <div class="ov-chain-step" style="background:#dc2626; border-color:#991b1b; color:#ffffff;">
+              4. La pression du sang dans les artères augmente
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (s === 4) {
+      // SCÈNE 5 : INVESTIGATION N°2 — INFLUENCE DE L'ÂGE
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr" style="background:#3b0764;">
+            <span>INVESTIGATION N°2 : COMPARAISON SELON L'ÂGE</span>
+            <span class="ov-badge" style="background:#8b5cf6; color:#ffffff;">Facteur : Âge</span>
+          </div>
+
+          <div class="ov-grid-3">
+            <div style="background:#eff6ff; border:2px solid #3b82f6; border-radius:11px; padding:10px; display:flex; flex-direction:column; justify-content:space-between;">
+              <div>
+                <div style="font-size:0.72rem; font-weight:900; text-transform:uppercase; color:#1e3a8a;">👦 Enfant (8 ans)</div>
+                <div style="font-size:1.25rem; font-weight:900; color:#2563eb; margin:3px 0;">100 / 65 mmHg</div>
+                <div style="font-size:0.74rem; font-weight:700; color:#1e293b;">• Artères très souples<br>• Élasticité maximale</div>
+              </div>
+              <div style="height:9px; background:#cbd5e1; border-radius:999px; overflow:hidden; margin-top:8px;">
+                <div style="height:100%; width:55%; background:#3b82f6;"></div>
+              </div>
+            </div>
+
+            <div style="background:#f0fdf4; border:2px solid #16a34a; border-radius:11px; padding:10px; display:flex; flex-direction:column; justify-content:space-between;">
+              <div>
+                <div style="font-size:0.72rem; font-weight:900; text-transform:uppercase; color:#14532d;">🧑 Adulte (30 ans)</div>
+                <div style="font-size:1.25rem; font-weight:900; color:#16a34a; margin:3px 0;">120 / 80 mmHg</div>
+                <div style="font-size:0.74rem; font-weight:700; color:#1e293b;">• Diamètre adulte<br>• Bonne élasticité</div>
+              </div>
+              <div style="height:9px; background:#cbd5e1; border-radius:999px; overflow:hidden; margin-top:8px;">
+                <div style="height:100%; width:72%; background:#16a34a;"></div>
+              </div>
+            </div>
+
+            <div style="background:#fef2f2; border:2px solid #ef4444; border-radius:11px; padding:10px; display:flex; flex-direction:column; justify-content:space-between;">
+              <div>
+                <div style="font-size:0.72rem; font-weight:900; text-transform:uppercase; color:#7f1d1d;">🧓 Personne âgée (72 ans)</div>
+                <div style="font-size:1.25rem; font-weight:900; color:#dc2626; margin:3px 0;">135 / 85 mmHg</div>
+                <div style="font-size:0.74rem; font-weight:700; color:#1e293b;">• Paroi moins souple<br>• Résistance vasculaire ↑</div>
+              </div>
+              <div style="height:9px; background:#cbd5e1; border-radius:999px; overflow:hidden; margin-top:8px;">
+                <div style="height:100%; width:88%; background:#dc2626;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div style="background:#f5f3ff; border-left:4px solid #8b5cf6; border-radius:9px; padding:9px 11px; font-size:0.8rem; font-weight:900; color:#4c1d95;">
+            ✓ Conclusion : La tension artérielle tend à augmenter progressivement avec l'âge.
+          </div>
+        </div>
+      `;
+    } else if (s === 6) {
+      // SCÈNE 7 : INVESTIGATION N°3 — INFLUENCE DU SEXE & VARIABILITÉ INDIVIDUELLE
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr" style="background:#134e4a;">
+            <span>INVESTIGATION N°3 : COMPARAISON SELON LE SEXE</span>
+            <span class="ov-badge" style="background:#14b8a6; color:#042f2e;">Facteur : Sexe</span>
+          </div>
+
+          <div class="ov-grid-2">
+            <div class="ov-card" style="border-color:#14b8a6;">
+              <div style="font-size:0.72rem; font-weight:900; text-transform:uppercase; color:#115e59; margin-bottom:6px;">
+                📊 Tableau de mesures moyennes au repos
+              </div>
+              <table style="width:100%; font-size:0.75rem; text-align:left; border-collapse:collapse;">
+                <thead>
+                  <tr style="background:#f0fdfa; border-bottom:2px solid #99f6e4; color:#042f2e;">
+                    <th style="padding:5px; font-weight:900;">Groupe</th>
+                    <th style="padding:5px; font-weight:900;">Moyenne (25 ans)</th>
+                    <th style="padding:5px; font-weight:900;">Étendue</th>
+                  </tr>
+                </thead>
+                <tbody style="font-weight:700;">
+                  <tr style="border-bottom:1px solid #e2e8f0;">
+                    <td style="padding:5px; color:#0c4a6e; font-weight:900;">👨 Groupe d'hommes</td>
+                    <td style="padding:5px; color:#15803d; font-weight:900;">122 / 78 mmHg</td>
+                    <td style="padding:5px; color:#334155;">108/68 à 134/86</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:5px; color:#115e59; font-weight:900;">👩 Groupe de femmes</td>
+                    <td style="padding:5px; color:#15803d; font-weight:900;">115 / 74 mmHg</td>
+                    <td style="padding:5px; color:#334155;">102/64 à 130/84</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div style="margin-top:7px; font-size:0.72rem; font-weight:800; color:#334155; background:#f8fafc; padding:6px 8px; border-radius:7px; border:1px solid #e2e8f0;">
+                Facteurs explicatifs : différences hormonales (œstrogènes), masse musculaire et composition corporelle, qui évoluent aussi avec l'âge.
+              </div>
+            </div>
+
+            <div class="ov-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+              <div style="font-size:0.72rem; font-weight:900; text-transform:uppercase; color:#1e293b; margin-bottom:4px;">
+                📈 Dispersion des mesures individuelles
+              </div>
+              <svg viewBox="0 0 320 140" style="width:100%; height:112px; background:#f0fdfa; border-radius:8px; border:1px solid #99f6e4;">
+                <line x1="35" y1="115" x2="300" y2="115" stroke="#64748b" stroke-width="2"/>
+                <line x1="35" y1="15" x2="35" y2="115" stroke="#64748b" stroke-width="2"/>
+                <circle cx="90" cy="48" r="5" fill="#0284c7"/><circle cx="105" cy="64" r="5" fill="#0284c7"/>
+                <circle cx="118" cy="40" r="5" fill="#0284c7"/><circle cx="130" cy="72" r="5" fill="#0284c7"/>
+                <line x1="80" y1="54" x2="140" y2="54" stroke="#0f293a" stroke-width="3"/>
+                <text x="110" y="130" text-anchor="middle" font-size="10" font-weight="900" fill="#0369a1">Hommes (moy. 122)</text>
+
+                <circle cx="205" cy="62" r="5" fill="#14b8a6"/><circle cx="220" cy="78" r="5" fill="#14b8a6"/>
+                <circle cx="232" cy="46" r="5" fill="#14b8a6"/><circle cx="245" cy="70" r="5" fill="#14b8a6"/>
+                <line x1="195" y1="65" x2="255" y2="65" stroke="#0f293a" stroke-width="3"/>
+                <text x="225" y="130" text-anchor="middle" font-size="10" font-weight="900" fill="#0f766e">Femmes (moy. 115)</text>
+              </svg>
+              <div style="font-size:0.7rem; font-weight:900; color:#78350f; background:#fffbeb; border:1px solid #fcd34d; border-radius:6px; padding:5px 7px; margin-top:5px;">
+                ⚠️ Important : les valeurs individuelles se chevauchent et varient fortement d'une personne à l'autre !
+              </div>
+            </div>
+          </div>
+
+          <div style="background:#f0fdfa; border-left:4px solid #14b8a6; border-radius:9px; padding:8px 11px; font-size:0.8rem; font-weight:900; color:#115e59;">
+            ✓ Conclusion : Le sexe peut influencer légèrement les valeurs moyennes de tension artérielle.
+          </div>
+        </div>
+      `;
+    } else if (s === 7) {
+      // SCÈNE 8 : ANALYSE DE DONNÉES (Enquête scientifique multi-facteurs)
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr">
+            <span>ENQUÊTE SCIENTIFIQUE : TABLEAUX, HISTOGRAMMES & COURBES</span>
+            <span class="ov-badge" style="background:rgba(14,165,233,0.25); color:#bae6fd; border:1px solid #38bdf8;">Analyse croisée</span>
+          </div>
+
+          <div class="ov-grid-3">
+            <div style="background:#fff7ed; border:2px solid #f97316; border-radius:11px; padding:10px; display:flex; flex-direction:column; justify-content:space-between;">
+              <div>
+                <div style="font-size:0.72rem; font-weight:900; text-transform:uppercase; color:#7c2d12; margin-bottom:4px;">1. Facteur : ACTIVITÉ</div>
+                <div style="font-size:0.76rem; font-weight:700; color:#1e293b; line-height:1.45;">
+                  • Repos : <strong style="color:#15803d;">120/80</strong><br>
+                  • Marche : <strong style="color:#ea580c;">125/82</strong><br>
+                  • Course : <strong style="color:#dc2626;">145/90</strong>
+                </div>
+              </div>
+              <div style="margin-top:8px; padding-top:6px; border-top:1px solid #fed7aa; text-align:center; font-weight:900; font-size:0.74rem; color:#7c2d12;">
+                Activité ➔ Tension artérielle ↑
+              </div>
+            </div>
+
+            <div style="background:#f5f3ff; border:2px solid #8b5cf6; border-radius:11px; padding:10px; display:flex; flex-direction:column; justify-content:space-between;">
+              <div>
+                <div style="font-size:0.72rem; font-weight:900; text-transform:uppercase; color:#4c1d95; margin-bottom:4px;">2. Facteur : ÂGE</div>
+                <div style="font-size:0.76rem; font-weight:700; color:#1e293b; line-height:1.45;">
+                  • Enfant : <strong style="color:#2563eb;">100/65</strong><br>
+                  • Adulte : <strong style="color:#15803d;">120/80</strong><br>
+                  • Âgé : <strong style="color:#dc2626;">135/85</strong>
+                </div>
+              </div>
+              <div style="margin-top:8px; padding-top:6px; border-top:1px solid #ddd6fe; text-align:center; font-weight:900; font-size:0.74rem; color:#4c1d95;">
+                Âge ➔ Tension artérielle ↑
+              </div>
+            </div>
+
+            <div style="background:#f0fdfa; border:2px solid #14b8a6; border-radius:11px; padding:10px; display:flex; flex-direction:column; justify-content:space-between;">
+              <div>
+                <div style="font-size:0.72rem; font-weight:900; text-transform:uppercase; color:#115e59; margin-bottom:4px;">3. Facteur : SEXE</div>
+                <div style="font-size:0.76rem; font-weight:700; color:#1e293b; line-height:1.45;">
+                  • Moy. Hommes : <strong>122/78</strong><br>
+                  • Moy. Femmes : <strong>115/74</strong><br>
+                  • Forte variabilité individuelle
+                </div>
+              </div>
+              <div style="margin-top:8px; padding-top:6px; border-top:1px solid #99f6e4; text-align:center; font-weight:900; font-size:0.74rem; color:#115e59;">
+                Sexe ➔ Variation moyenne légère
+              </div>
+            </div>
+          </div>
+
+          <div class="ov-card" style="text-align:center; font-size:0.78rem; font-weight:900; color:#0f172a;">
+            Toutes ces variations restent normales lorsqu'elles demeurent dans les limites physiologiques de l'organisme.
+          </div>
+        </div>
+      `;
+    } else if (s === 8) {
+      // SCÈNE 9 : CONSTRUCTION DE LA NOTION (Apparition progressive)
+      const tokens = [
+        "«", "La", "tension", "artérielle", "n'est", "pas", "constante.",
+        "Elle", "varie", "selon",
+        "<span style='padding:2px 7px; border-radius:6px; background:#ffedd5; color:#7c2d12;'>l'activité physique</span>,",
+        "<span style='padding:2px 7px; border-radius:6px; background:#ede9fe; color:#4c1d95;'>l'âge</span>,",
+        "<span style='padding:2px 7px; border-radius:6px; background:#ccfbf1; color:#115e59;'>le sexe</span>",
+        "et", "plusieurs", "autres", "facteurs", "physiologiques.", "»"
+      ];
+      const shownText = tokens.slice(0, state.s9WordCount).join(" ");
+
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr" style="flex-direction:column; text-align:center; gap:2px;">
+            <span style="font-size:0.68rem; text-transform:uppercase; color:#4ade80;">Notion scientifique construite</span>
+            <span style="font-size:0.95rem; font-weight:900;">VARIATION DE LA TENSION ARTÉRIELLE</span>
+          </div>
+
+          <div class="ov-card" style="border-color:#16a34a; padding:16px;">
+            <p style="font-size:0.95rem; font-weight:900; color:#0f172a; line-height:1.65;">
+              ${shownText}
+            </p>
+          </div>
+        </div>
+      `;
+    } else if (s === 9) {
+      // SCÈNE 10 : SCHÉMA DE SYNTHÈSE (3 voies explicatives animées)
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr" style="justify-content:center; text-align:center;">
+            SCHÉMA DE SYNTHÈSE — LES 3 VOIES DE VARIATION DE LA TENSION ARTÉRIELLE
+          </div>
+
+          <div class="ov-grid-3">
+            <div style="background:#fff7ed; border:2px solid #f97316; border-radius:12px; padding:10px; display:flex; flex-direction:column; align-items:center; gap:5px;">
+              <div style="width:100%; padding:6px 8px; border-radius:8px; background:#f97316; color:#ffffff; text-align:center; font-weight:900; font-size:0.8rem;">Activité physique</div>
+              <div style="color:#ea580c; font-weight:900; font-size:0.95rem;">↓</div>
+              <div style="width:100%; padding:6px 8px; border-radius:8px; background:#ffffff; border:1.8px solid #fb923c; text-align:center; font-weight:900; font-size:0.74rem; color:#0f172a;">Modification du travail cardiaque</div>
+              <div style="color:#ea580c; font-weight:900; font-size:0.95rem;">↓</div>
+              <div style="width:100%; padding:7px 8px; border-radius:8px; background:#16a34a; color:#ffffff; text-align:center; font-weight:900; font-size:0.74rem;">Variation de la tension artérielle</div>
+            </div>
+
+            <div style="background:#f5f3ff; border:2px solid #8b5cf6; border-radius:12px; padding:10px; display:flex; flex-direction:column; align-items:center; gap:5px;">
+              <div style="width:100%; padding:6px 8px; border-radius:8px; background:#8b5cf6; color:#ffffff; text-align:center; font-weight:900; font-size:0.8rem;">Âge</div>
+              <div style="color:#7c3aed; font-weight:900; font-size:0.95rem;">↓</div>
+              <div style="width:100%; padding:6px 8px; border-radius:8px; background:#ffffff; border:1.8px solid #a78bfa; text-align:center; font-weight:900; font-size:0.74rem; color:#0f172a;">Modification de l'élasticité des artères</div>
+              <div style="color:#7c3aed; font-weight:900; font-size:0.95rem;">↓</div>
+              <div style="width:100%; padding:7px 8px; border-radius:8px; background:#16a34a; color:#ffffff; text-align:center; font-weight:900; font-size:0.74rem;">Variation de la tension artérielle</div>
+            </div>
+
+            <div style="background:#f0fdfa; border:2px solid #14b8a6; border-radius:12px; padding:10px; display:flex; flex-direction:column; align-items:center; gap:5px;">
+              <div style="width:100%; padding:6px 8px; border-radius:8px; background:#14b8a6; color:#ffffff; text-align:center; font-weight:900; font-size:0.8rem;">Sexe</div>
+              <div style="color:#0d9488; font-weight:900; font-size:0.95rem;">↓</div>
+              <div style="width:100%; padding:6px 8px; border-radius:8px; background:#ffffff; border:1.8px solid #2dd4bf; text-align:center; font-weight:900; font-size:0.74rem; color:#0f172a;">Différences physiologiques</div>
+              <div style="color:#0d9488; font-weight:900; font-size:0.95rem;">↓</div>
+              <div style="width:100%; padding:7px 8px; border-radius:8px; background:#16a34a; color:#ffffff; text-align:center; font-weight:900; font-size:0.74rem;">Variation de la tension artérielle</div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (s === 10) {
+      // SCÈNE 11 : GRANDE SYNTHÈSE FINALE (5 acquis essentiels)
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr" style="justify-content:center; text-align:center;">
+            GRANDE SYNTHÈSE FINALE — CŒUR, ARTÈRES, DONNÉES & POPULATIONS
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            <div style="background:#ffffff; border-left:4px solid #16a34a; border-radius:8px; padding:7px 11px; font-size:0.78rem; font-weight:900; color:#0f172a;">
+              ✓ La tension artérielle varie selon les besoins de l'organisme.
+            </div>
+            <div style="background:#ffffff; border-left:4px solid #f97316; border-radius:8px; padding:7px 11px; font-size:0.78rem; font-weight:900; color:#0f172a;">
+              ✓ L'activité physique augmente temporairement la tension artérielle.
+            </div>
+            <div style="background:#ffffff; border-left:4px solid #8b5cf6; border-radius:8px; padding:7px 11px; font-size:0.78rem; font-weight:900; color:#0f172a;">
+              ✓ La tension a tendance à augmenter avec l'âge.
+            </div>
+            <div style="background:#ffffff; border-left:4px solid #14b8a6; border-radius:8px; padding:7px 11px; font-size:0.78rem; font-weight:900; color:#0f172a;">
+              ✓ Le sexe peut également influencer certaines valeurs moyennes.
+            </div>
+            <div style="background:#f0fdf4; border-left:4px solid #15803d; border-radius:8px; padding:7px 11px; font-size:0.78rem; font-weight:900; color:#14532d;">
+              ✓ Ces variations sont généralement normales lorsqu'elles restent dans des limites physiologiques.
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (s === 11) {
+      // SCÈNE 12 : CONCLUSION (Infographie récapitulative finale)
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr" style="justify-content:center; text-align:center;">
+            CONCLUSION — INFOGRAPHIE RÉCAPITULATIVE FINALE
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; text-align:center;">
+            <div style="background:#f97316; color:#ffffff; border-radius:9px; padding:7px 5px; font-weight:900; font-size:0.75rem;">✓ Activité physique</div>
+            <div style="background:#8b5cf6; color:#ffffff; border-radius:9px; padding:7px 5px; font-weight:900; font-size:0.75rem;">✓ Âge</div>
+            <div style="background:#14b8a6; color:#ffffff; border-radius:9px; padding:7px 5px; font-weight:900; font-size:0.75rem;">✓ Sexe</div>
+          </div>
+
+          <div style="text-align:center; font-size:1.1rem; font-weight:900; color:#1e293b; line-height:1;">↓↓</div>
+
+          <div style="background:#16a34a; color:#ffffff; border-radius:9px; padding:8px 10px; text-align:center; font-weight:900; font-size:0.82rem;">
+            ✓ Variation de la tension artérielle
+          </div>
+
+          <div style="background:#f0f9ff; border-left:4px solid #0369a1; border-radius:9px; padding:9px 11px; font-size:0.78rem; font-weight:800; color:#0f172a; line-height:1.45;">
+            « La tension artérielle est une grandeur physiologique dynamique. Elle varie naturellement en fonction de l'activité de l'organisme, de l'âge et du sexe. L'analyse des données permet de mettre en évidence ces variations et de mieux comprendre le fonctionnement du système cardiovasculaire. »
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  // =========================================================================
+  // 8. ONGLET 1 : APPRENDRE (IDÉE CLÉ + CONTRÔLES INTERACTIFS PAR SCÈNE)
+  // =========================================================================
+  function renderLearnCard() {
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    let extraControls = "";
+
+    if (s === 2) {
+      extraControls = `
+        <div class="ctrl-grid-3">
+          <button class="toggle-chip ${state.s3Activity === 'rest' ? 'active' : ''}" onclick="state.s3Activity='rest'; playClick(); renderOverlay(); renderLearnCard();">🪑 Repos (120/80)</button>
+          <button class="toggle-chip ${state.s3Activity === 'walk' ? 'active' : ''}" onclick="state.s3Activity='walk'; playClick(); renderOverlay(); renderLearnCard();">🚶 Marche (125/82)</button>
+          <button class="toggle-chip ${state.s3Activity === 'run' ? 'active' : ''}" onclick="state.s3Activity='run'; playClick(); renderOverlay(); renderLearnCard();">🏃 Course (145/90)</button>
+        </div>
+      `;
+    } else if (s === 5) {
+      extraControls = `
+        <div class="key-box" style="background:#f5f3ff; border-color:#8b5cf6; color:#4c1d95; margin-bottom:0;">
+          Rigidité artérielle ➔ Résistance à l'écoulement du sang ➔ Augmentation de la pression
+        </div>
+      `;
+    } else if (s === 8) {
+      extraControls = `
+        <button class="toggle-chip active" style="width:100%; margin-top:6px;" onclick="state.s9WordCount=1; state.s9WordTimer=0; playClick(); renderOverlay(); applySvgZoom();">
+          ↺ Rejouer l'apparition progressive de la définition
+        </button>
+      `;
+    } else if (s === 11) {
+      extraControls = `
+        <button class="toggle-chip active" style="width:100%; margin-top:6px;" onclick="switchTab('notes');">
+          📝 Ouvrir la trace écrite SVT complète
+        </button>
+      `;
+    }
+
+    document.getElementById("learn-card").innerHTML = `
+      <span class="badge-phase">${sc.phase} • Scène ${s + 1} / 12</span>
+      <h2 class="card-h2">${sc.heading}</h2>
+      <div class="key-box">${sc.keyIdea}</div>
+      ${extraControls}
+    `;
+  }
+
+  // =========================================================================
+  // 9. ONGLET 2 : QUESTIONS (SYNCHRONISÉ SUR LA SCÈNE OUVERTE)
+  // =========================================================================
+  function answerSceneQuiz(optIdx) {
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    state.quizAnswers[s] = optIdx;
+    if (optIdx === sc.correct) {
+      state.quizCorrect[s] = true;
+      playSuccess();
+    } else {
+      playError();
+    }
+    renderSceneStrip();
+    renderQuizCard();
+  }
+
+  function renderQuizCard() {
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    const picked = state.quizAnswers[s];
+    const solved = Boolean(state.quizCorrect[s]);
+    const totalSolved = Object.keys(state.quizCorrect).length;
+
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
+        <span class="badge-phase" style="margin:0;">Question • Scène ${s + 1}/12</span>
+        <span style="font-size:0.78rem; font-weight:900; color:#16a34a;">✅ Validées : ${totalSolved} / 12</span>
+      </div>
+      <div style="font-size:0.8rem; font-weight:800; color:#475569; margin-bottom:8px;">${sc.title}</div>
+      <div class="question-prompt">❓ ${sc.question}</div>
+      ${sc.options.map((opt, idx) => {
+        let cls = "opt-btn";
+        let icon = "○";
+        if (picked === idx) {
+          if (idx === sc.correct) { cls += " ok"; icon = "✅"; }
+          else { cls += " ko"; icon = "❌"; }
+        } else if (solved && idx === sc.correct) {
+          cls += " ok"; icon = "✅";
+        }
+        return `<button class="${cls}" onclick="answerSceneQuiz(${idx})">${icon} ${opt}</button>`;
+      }).join("")}
+      ${picked !== undefined ? `
+        <div class="fb-box ${picked === sc.correct ? 'fb-ok' : 'fb-ko'}">
+          ${picked === sc.correct ? "✅ " + sc.feedbackOk : "⚠️ " + sc.feedbackKo}
+        </div>
+      ` : ""}
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px;">
+        <button class="toggle-chip" onclick="prevScene()" ${s === 0 ? 'disabled style="opacity:0.45;"' : ''}>⬅ Précédente</button>
+        <button class="toggle-chip active" onclick="switchTab('learn')">👁️ Voir scène</button>
+        <button class="toggle-chip" onclick="nextScene()" ${s === SCENES.length - 1 ? 'disabled style="opacity:0.45;"' : ''}>Suivante ➔</button>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 10. ONGLET 3 : JEUX (6 MISSIONS D'ÉVALUATION FORMATIVE PRÉSERVÉES)
+  // =========================================================================
+  const GAME_CHALLENGES = [
+    {
+      badge: "Mission 1 • Valeur dynamique",
+      question: "La tension artérielle d'un individu est-elle une valeur fixe toute la journée ?",
+      options: [
+        "Non, elle varie naturellement selon l'activité, l'âge, le sexe et les besoins de l'organisme",
+        "Oui, elle reste toujours bloquée à 120/80 mmHg quelle que soit la situation",
+        "Oui, elle ne change que si l'on change de bras",
+        "Non, elle diminue pendant une course rapide"
+      ],
+      correctIndex: 0,
+      feedback: "La tension artérielle est une grandeur physiologique dynamique qui s'adapte aux besoins de l'organisme."
+    },
+    {
+      badge: "Mission 2 • Activité physique",
+      question: "Lorsqu'un élève passe du repos (120/80 mmHg) à la course intense (145/90 mmHg), pourquoi sa tension augmente-t-elle ?",
+      options: [
+        "Les besoins musculaires en O₂ augmentent, donc le cœur bat plus vite et plus fort",
+        "Les artères deviennent immédiatement rigides comme chez une personne âgée",
+        "Le sang s'arrête de circuler dans les membres inférieurs",
+        "La fréquence cardiaque diminue fortement pendant la course"
+      ],
+      correctIndex: 0,
+      feedback: "Activité musculaire accrue ➔ Besoins en O₂ ↑ ➔ Cœur bat plus vite et plus fort ➔ Pression du sang ↑."
+    },
+    {
+      badge: "Mission 3 • Effet de l'âge",
+      question: "Pourquoi la tension artérielle a-t-elle tendance à augmenter avec l'âge (ex. 100/65 chez l'enfant, 135/85 mmHg chez la personne âgée) ?",
+      options: [
+        "La paroi des artères devient moins souple et plus rigide, ce qui augmente la résistance à l'écoulement du sang",
+        "Les enfants n'ont pas encore de ventricule gauche dans le cœur",
+        "Le sang devient beaucoup moins dense avec l'âge",
+        "Les personnes âgées courent en permanence"
+      ],
+      correctIndex: 0,
+      feedback: "La rigidité artérielle liée à l'âge augmente la résistance vasculaire et élève la pression artérielle."
+    },
+    {
+      badge: "Mission 4 • Influence du sexe",
+      question: "Que montre l'analyse des données de tension artérielle entre un groupe d'hommes et un groupe de femmes ?",
+      options: [
+        "De légères différences moyennes existent, mais les valeurs individuelles varient fortement et se chevauchent",
+        "Les femmes ont toujours exactement la même valeur de tension",
+        "Le sexe n'a jamais aucune influence physiologique",
+        "Les hommes ont une tension nulle au repos"
+      ],
+      correctIndex: 0,
+      feedback: "Il faut éviter toute simplification : le sexe influence légèrement les moyennes, mais la variabilité individuelle reste importante."
+    },
+    {
+      badge: "Mission 5 • Lecture d'un graphique",
+      question: "Sur un graphique comparatif, un sujet au repos affiche 120/80 mmHg puis 125/82 mmHg en marche rapide. Que signifient 125 et 82 ?",
+      options: [
+        "125 mmHg est la tension maximale (systolique) et 82 mmHg est la tension minimale (diastolique)",
+        "125 est le nombre de globules rouges et 82 le nombre de battements",
+        "125 mmHg est la tension minimale et 82 mmHg la tension maximale",
+        "Ces deux valeurs mesurent la température corporelle"
+      ],
+      correctIndex: 0,
+      feedback: "La première valeur indique toujours la tension maximale (contraction) et la seconde la tension minimale (relâchement)."
+    },
+    {
+      badge: "Mission 6 • Synthèse scientifique",
+      question: "Quels sont les trois facteurs principaux étudiés dans cette animation qui font varier la tension artérielle ?",
+      options: [
+        "L'activité physique, l'âge et le sexe",
+        "La taille, la pointure et la couleur des cheveux",
+        "La vitesse du vent, l'altitude et la pluie",
+        "Uniquement l'heure du repas"
+      ],
+      correctIndex: 0,
+      feedback: "Activité physique, âge et sexe sont les trois grands facteurs physiologiques responsables des variations étudiées."
+    }
+  ];
+
+  const game = { idx: 0, score: 0, streak: 0, answered: false, picked: null, finished: false };
+
+  function answerGame(idx) {
+    if (game.answered || game.finished) return;
+    const q = GAME_CHALLENGES[game.idx];
+    game.answered = true;
+    game.picked = idx;
+    if (idx === q.correctIndex) {
+      game.streak++;
+      game.score += 100 + (game.streak > 1 ? (game.streak - 1) * 25 : 0);
+      playSuccess();
+    } else {
+      game.streak = 0;
+      playError();
+    }
+    renderGameCard();
+  }
+
+  function nextGameStep() {
+    playClick();
+    if (game.idx < GAME_CHALLENGES.length - 1) {
+      game.idx++;
+      game.answered = false;
+      game.picked = null;
+    } else {
+      game.finished = true;
+    }
+    renderGameCard();
+  }
+
+  function restartGame() {
+    playClick();
+    game.idx = 0; game.score = 0; game.streak = 0; game.answered = false; game.picked = null; game.finished = false;
+    renderGameCard();
+  }
+
+  function renderGameCard() {
+    const card = document.getElementById("game-card");
+    const hud = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #e2e8f0;">
+        <span style="font-size:0.8rem; font-weight:900; color:#0f293a;">🎯 Mission ${Math.min(game.idx + 1, 6)} / 6</span>
+        <div style="display:flex; gap:6px;">
+          <span style="background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">⭐ ${game.score} pts</span>
+          <span style="background:#dcfce7; color:#14532d; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">🔥 Série ${game.streak}</span>
+        </div>
+      </div>
+    `;
+
+    if (game.finished) {
+      const ratio = game.score / (GAME_CHALLENGES.length * 100);
+      let rank = "📘 Apprenti chercheur SVT";
+      if (ratio >= 0.9) rank = "🏆 Expert en physiologie cardiovasculaire !";
+      else if (ratio >= 0.65) rank = "🎖️ Analyste scientifique confirmé !";
+
+      card.innerHTML = `
+        ${hud}
+        <div style="text-align:center; padding:12px 4px;">
+          <h3 style="font-size:1.1rem; font-weight:900; color:#0f293a; margin-bottom:6px;">${rank}</h3>
+          <p style="font-size:0.88rem; color:#334155; font-weight:700; margin-bottom:14px;">Score final : <strong>${game.score} points</strong></p>
+          <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%;" onclick="restartGame()">🔁 Rejouer le défi</button>
+        </div>
+      `;
+      return;
+    }
+
+    const q = GAME_CHALLENGES[game.idx];
+    const isOk = game.answered && game.picked === q.correctIndex;
+
+    card.innerHTML = `
+      ${hud}
+      <span class="badge-phase">${q.badge}</span>
+      <h3 style="font-size:0.95rem; font-weight:900; color:#0f172a; margin-bottom:10px; line-height:1.4;">${q.question}</h3>
+      ${q.options.map((opt, idx) => {
+        let cls = "opt-btn";
+        if (game.answered) {
+          if (idx === q.correctIndex) cls += " ok";
+          else if (idx === game.picked) cls += " ko";
+        }
+        return `<button class="${cls}" ${game.answered ? "disabled" : ""} onclick="answerGame(${idx})"><strong>${["A","B","C","D"][idx]}.</strong> ${opt}</button>`;
+      }).join("")}
+      ${game.answered ? `
+        <div class="fb-box ${isOk ? 'fb-ok' : 'fb-ko'}">
+          ${isOk ? "✅ Bonne réponse ! " : "❌ À retenir : "} ${q.feedback}
+        </div>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%; margin-top:10px;" onclick="nextGameStep()">
+          ${game.idx < GAME_CHALLENGES.length - 1 ? "Mission suivante ➔" : "Voir mon résultat 🏆"}
+        </button>
+      ` : ""}
+    `;
+  }
+
+  // =========================================================================
+  // 11. NAVIGATION INTER-SCÈNES & ONGLETS MOBILES
+  // =========================================================================
+  function renderSceneStrip() {
+    const strip = document.getElementById("scene-strip");
+    strip.innerHTML = SCENES.map((sc, idx) => `
+      <button class="scene-pill ${idx === state.currentScene ? 'active' : ''} ${state.quizCorrect[idx] ? 'done' : ''}" onclick="goToScene(${idx})">
+        ${sc.tabLabel} ${state.quizCorrect[idx] ? '✓' : ''}
+      </button>
+    `).join("");
+    const activePill = strip.children[state.currentScene];
+    if (activePill) activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }
+
+  function goToScene(idx, keepAuto = false) {
+    if (!keepAuto) playClick();
+    state.currentScene = Math.max(0, Math.min(SCENES.length - 1, idx));
+    state.sceneElapsed = 0;
+
+    const s = state.currentScene;
+
+    if (heartGroup) heartGroup.visible = (s === 1 || s === 2);
+    if (arteryCompareGroup) arteryCompareGroup.visible = (s === 5);
+
+    document.getElementById("camera-controls").style.display = "flex";
+    state.svgZoom = 1.0;
+    applySvgZoom();
+
+    document.getElementById("stage-title").textContent = SCENES[s].title;
+    document.getElementById("btn-prev").disabled = (s === 0);
+    document.getElementById("btn-next").disabled = (s === SCENES.length - 1);
+    document.getElementById("progress-fill").style.width = `${(((s + 1) / SCENES.length) * 100).toFixed(0)}%`;
+
+    if (s === 1 || s === 2) {
+      state.targetCamYaw = 0.18;
+      state.targetCamPitch = 0.12;
+      state.targetCamDist = 5.4;
+    } else if (s === 5) {
+      state.targetCamYaw = 0.08;
+      state.targetCamPitch = 0.06;
+      state.targetCamDist = 5.6;
+    } else if (s === 8) {
+      state.s9WordCount = 25;
+      state.s9WordTimer = 0;
+    }
+
+    renderSceneStrip();
+    renderOverlay();
+    applySvgZoom();
+    renderLearnCard();
+    renderQuizCard();
+  }
+
+  function prevScene() { goToScene(state.currentScene - 1); }
+  function nextScene() { goToScene(state.currentScene + 1); }
+
+  function toggleAutoPlay() {
+    playClick();
+    state.autoPlay = !state.autoPlay;
+    const btn = document.getElementById("btn-auto");
+    btn.textContent = state.autoPlay ? "⏸ Pause" : "▶ Auto";
+    btn.classList.toggle("active", state.autoPlay);
+    if (state.autoPlay && state.currentScene === SCENES.length - 1) goToScene(0, true);
+  }
+
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    const header = document.querySelector(".app-header");
+    const strip = document.getElementById("scene-strip");
+    const prog = document.querySelector(".progress-bar");
+    if (header) header.style.display = isNotes ? "none" : "flex";
+    if (strip) strip.style.display = isNotes ? "none" : "flex";
+    if (prog) prog.style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    const legend = document.querySelector(".legend-bar");
+    if (legend) legend.style.display = showStage ? "flex" : "none";
+    window.scrollTo({ top: 0, behavior: "instant" });
+    if (showStage) setTimeout(handleResize, 50);
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText
+      .replace("📋 Copier le cours", "")
+      .replace("🖨️ Enregistrer PDF", "")
+      .trim();
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      playSuccess();
+      showToast("Trace écrite copiée !");
+    } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  window.onload = function () {
+    init3DScene();
+    renderGameCard();
+    goToScene(0, true);
+    requestAnimationFrame(animateLoop);
+  };
+</script>
+</body>
+</html>
