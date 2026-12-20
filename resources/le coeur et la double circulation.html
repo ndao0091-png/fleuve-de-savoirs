@@ -1,0 +1,3353 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Le Cœur et la Double Circulation Sanguine — Application Mobile SVT</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --panel: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #1a435c;
+    --primary-light: #e6f0f6;
+    --oxy-red: #dc2626;
+    --deoxy-blue: #1e3a8a;
+    --accent-teal: #0f766e;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --bottom-nav-h: 68px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    max-width: 100vw;
+    min-height: 100%;
+    font-size: 16px;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: calc(var(--bottom-nav-h) + 12px);
+  }
+
+  /* EN-TÊTE MOBILE COMPACT */
+  header {
+    background: linear-gradient(90deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #fff;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+
+  .header-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  header h1 {
+    font-size: 1.02rem;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+
+  .header-controls {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  button {
+    cursor: pointer;
+    border: none;
+    border-radius: 10px;
+    min-height: 48px;
+    padding: 10px 14px;
+    font-size: 1rem;
+    font-weight: 700;
+    transition: transform 0.15s ease, background 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    touch-action: manipulation;
+  }
+
+  button:active {
+    transform: scale(0.98);
+  }
+
+  .btn-hdr {
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    min-height: 36px;
+    padding: 5px 10px;
+    font-size: 0.82rem;
+    flex: 1;
+  }
+
+  .btn-hdr.playing {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  .btn-fullscreen-mobile {
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+    border: 1.5px solid rgba(255, 255, 255, 0.45);
+    min-height: 38px;
+    padding: 6px 10px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    border-radius: 9px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .btn-fullscreen-mobile.active-fs {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  /* Mode plein écran de secours (notamment pour Safari iPhone) */
+  body.pseudo-fullscreen header {
+    padding: 8px 12px;
+  }
+  body.pseudo-fullscreen .stage-wrapper {
+    height: 62vh;
+    max-height: none;
+  }
+
+  /* BARRE DE PROGRESSION SCÈNE PAR SCÈNE (✅ / 🟡 / ⬜) */
+  .scene-stepper-wrap {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 6px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .stepper-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: var(--primary);
+  }
+
+  .scene-progress-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
+
+  .scene-step-pill {
+    min-height: 34px;
+    padding: 3px 3px;
+    border-radius: 7px;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: var(--text);
+    font-size: 0.74rem;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.1;
+    text-align: center;
+  }
+
+  .scene-step-pill.current {
+    background: #fef9c3;
+    border-color: #eab308;
+    color: #713f12;
+    box-shadow: 0 2px 6px rgba(234, 179, 8, 0.25);
+  }
+
+  .scene-step-pill.done {
+    background: #dcfce7;
+    border-color: #22c55e;
+    color: #14532d;
+  }
+
+  /* CONTENEUR PRINCIPAL EMPILÉ VERTICALEMENT (MOBILE FIRST) */
+  main {
+    width: 100%;
+    max-width: 100%;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* VUES DES 4 ONGLETS DE LA BARRE INFÉRIEURE */
+  .module-view {
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .module-view.active-view {
+    display: flex;
+  }
+
+  /* CARTE SCÈNE 3D / SCHÉMA (TOUJOURS IMMÉDIATEMENT VISIBLE EN HAUT) */
+  .canvas-card {
+    background: var(--panel);
+    border-radius: 14px;
+    border: 1.5px solid var(--border);
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.06);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    width: 100%;
+  }
+
+  .banner-top {
+    padding: 10px 12px;
+    font-weight: 800;
+    font-size: 0.95rem;
+    border-bottom: 1.5px solid #e2e8f0;
+    color: var(--primary);
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .color-legend-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+
+  .legend-dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+
+  .stage-wrapper {
+    position: relative;
+    width: 100%;
+    height: 50vh;
+    min-height: 310px;
+    max-height: 440px;
+    background: radial-gradient(circle at 50% 45%, #ffffff 0%, #eef2f7 100%);
+    overflow: hidden;
+  }
+
+  .stage-wrapper.tall-overlay {
+    height: auto;
+    min-height: 340px;
+    max-height: none;
+  }
+
+  #webgl-container {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+
+  #overlay-2d {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  #overlay-2d.interactive-overlay {
+    position: relative;
+    pointer-events: auto;
+    background: #f8fafc;
+    padding: 12px;
+    height: auto;
+  }
+
+  .camera-hint {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid #cbd5e1;
+    color: #1e293b;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    z-index: 6;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .cycle-hud {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: rgba(15, 41, 58, 0.94);
+    color: #ffffff;
+    border: 2px solid #38bdf8;
+    border-radius: 10px;
+    padding: 6px 10px;
+    z-index: 6;
+    text-align: center;
+  }
+
+  .cycle-hud .cycle-num {
+    font-size: 1rem;
+    font-weight: 900;
+    color: #38bdf8;
+  }
+
+  .cycle-hud .cycle-phase {
+    font-size: 0.88rem;
+    font-weight: 700;
+  }
+
+  /* ÉTIQUETTES FLOTTANTES 3D ADAPTÉES SMARTPHONE */
+  .label-3d {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: rgba(255, 255, 255, 0.95);
+    border: 1.5px solid #0f293a;
+    color: #0f172a;
+    padding: 3px 7px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    max-width: 145px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.15;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+    pointer-events: none;
+  }
+
+  .label-3d.highlighted {
+    background: #fef3c7;
+    border: 2px solid #d97706;
+    color: #78350f;
+    z-index: 15;
+  }
+
+  .label-3d.red-tag {
+    border-color: #dc2626;
+    color: #991b1b;
+  }
+
+  .label-3d.blue-tag {
+    border-color: #1d4ed8;
+    color: #1e3a8a;
+  }
+
+  /* CARTES CONTENU PÉDAGOGIQUE */
+  .card-box {
+    background: var(--panel);
+    border-radius: 14px;
+    border: 1.5px solid var(--border);
+    padding: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .badge-step {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .info-pill {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #1e293b;
+  }
+
+  .observation-box {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #1e293b;
+    line-height: 1.5;
+  }
+
+  .problem-box {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-top: 1px solid #fde68a;
+    border-right: 1px solid #fde68a;
+    border-bottom: 1px solid #fde68a;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 1rem;
+    font-weight: 800;
+    color: #78350f;
+    line-height: 1.45;
+  }
+
+  .legend-highlight-box {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    border-top: 1px solid #bae6fd;
+    border-right: 1px solid #bae6fd;
+    border-bottom: 1px solid #bae6fd;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #0c4a6e;
+    line-height: 1.45;
+  }
+
+  .action-btn {
+    width: 100%;
+    min-height: 52px;
+    text-align: left;
+    justify-content: flex-start;
+    background: #f1f5f9;
+    border: 1.5px solid #94a3b8;
+    padding: 12px 14px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #0f172a;
+    border-radius: 10px;
+    line-height: 1.4;
+  }
+
+  .action-btn.center-btn {
+    text-align: center;
+    justify-content: center;
+  }
+
+  .action-btn.active-state {
+    background: #e0f2fe;
+    border-color: #0284c7;
+    color: #0c4a6e;
+  }
+
+  .action-btn.validated {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+  }
+
+  .action-btn.wrong-state {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+  }
+
+  .warning-box {
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.45;
+    background: #fef2f2;
+    color: #991b1b;
+    border: 1.5px solid #ef4444;
+  }
+
+  .conclusion-box {
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.5;
+    background: #f0fdf4;
+    color: #14532d;
+    border: 1.5px solid #22c55e;
+  }
+
+  .anatomy-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  @media (min-width: 520px) {
+    .anatomy-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .anat-btn {
+    min-height: 48px;
+    padding: 10px 12px;
+    font-size: 0.96rem;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    color: #0f172a;
+    text-align: left;
+    justify-content: flex-start;
+  }
+
+  .anat-btn.selected {
+    background: #fef3c7;
+    border-color: #d97706;
+    color: #78350f;
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+    min-height: 50px;
+    padding: 10px 16px;
+    font-size: 1rem;
+  }
+
+  .scene-nav-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .scene-nav-row button {
+    min-height: 38px;
+    padding: 6px 10px;
+    font-size: 0.85rem;
+  }
+
+  /* MODULE EXERCICES-JEUX */
+  .game-hud-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 12px;
+  }
+
+  .game-stats-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .game-stat-pill {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: #0f293a;
+  }
+
+  .game-stat-pill.score-highlight {
+    background: #fef3c7;
+    border-color: #f59e0b;
+    color: #78350f;
+  }
+
+  .game-stat-pill.streak-highlight {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+  }
+
+  .game-options-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .game-option-btn {
+    background: #f8fafc;
+    border: 2px solid #cbd5e1;
+    color: #0f172a;
+    border-radius: 12px;
+    padding: 12px 14px;
+    text-align: left;
+    justify-content: flex-start;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.4;
+    min-height: 54px;
+    width: 100%;
+  }
+
+  .game-option-btn.correct-pick {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+  }
+
+  .game-option-btn.wrong-pick {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+  }
+
+  /* MODULE TRACE ÉCRITE (CE QUE L'ÉLÈVE DOIT RETENIR — MISE EN PAGE CLAIRE ET AÉRÉE) */
+  .trace-lesson-sheet {
+    background: #ffffff;
+    border: none;
+    border-radius: 14px;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    color: #0f172a;
+    line-height: 1.55;
+  }
+
+  .trace-lesson-title {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    font-size: 1.08rem;
+    font-weight: 900;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 14px 12px;
+    border-radius: 12px;
+    box-shadow: 0 3px 10px rgba(15, 41, 58, 0.16);
+  }
+
+  .trace-cards-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .trace-card {
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-left: 5px solid var(--primary);
+    border-radius: 12px;
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  }
+
+  .trace-card.card-org {
+    background: #f0f9ff;
+    border-color: #bae6fd;
+    border-left-color: #0284c7;
+  }
+
+  .trace-card.card-cycle {
+    background: #fffbeb;
+    border-color: #fde68a;
+    border-left-color: #d97706;
+  }
+
+  .trace-card.card-pulm {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    border-left-color: #1d4ed8;
+  }
+
+  .trace-card.card-syst {
+    background: #fef2f2;
+    border-color: #fecaca;
+    border-left-color: #dc2626;
+  }
+
+  .trace-card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1.02rem;
+    font-weight: 900;
+    color: #0f172a;
+  }
+
+  .trace-card-icon {
+    font-size: 1.2rem;
+    line-height: 1;
+  }
+
+  .trace-card-body {
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: #1e293b;
+    line-height: 1.5;
+  }
+
+  .trace-flow-pill {
+    display: block;
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    border-radius: 8px;
+    padding: 7px 10px;
+    margin: 4px 0;
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: #0f293a;
+    text-align: center;
+  }
+
+  /* BARRE DE NAVIGATION FIXE EN BAS DE L'ÉCRAN */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: var(--bottom-nav-h);
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    z-index: 999;
+    box-shadow: 0 -3px 12px rgba(15, 23, 42, 0.12);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .bottom-nav-btn {
+    min-height: 56px;
+    height: 100%;
+    border-radius: 0;
+    background: transparent;
+    color: #334155;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px 2px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    line-height: 1.15;
+    text-align: center;
+    border-top: 3px solid transparent;
+  }
+
+  .bottom-nav-btn .nav-icon {
+    font-size: 1.15rem;
+  }
+
+  .bottom-nav-btn.active {
+    background: var(--primary-light);
+    color: var(--primary);
+    border-top-color: var(--primary);
+  }
+
+  @media print {
+    header, .scene-stepper-wrap, .bottom-nav, .no-print {
+      display: none !important;
+    }
+    body {
+      padding-bottom: 0;
+      background: #fff;
+    }
+    #view-trace {
+      display: flex !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- EN-TÊTE -->
+<header>
+  <div class="header-top-row">
+    <h1>ANATOMIE DU CŒUR & DOUBLE CIRCULATION SANGUINE — STUDIO 3D SVT</h1>
+    <button class="btn-fullscreen-mobile" id="btn-fullscreen" onclick="toggleMobileFullscreen()">⛶ Plein écran</button>
+  </div>
+</header>
+
+<!-- BARRE DE NAVIGATION ENTRE LES SCÈNES -->
+<div class="scene-stepper-wrap">
+  <div class="stepper-header">
+    <span id="stepper-status-text">Scène 1 / 8</span>
+  </div>
+  <div class="scene-nav-row">
+    <button class="action-btn center-btn" id="top-btn-prev" onclick="prevScene()">⬅ Retour</button>
+    <button class="btn-primary" id="top-btn-next" onclick="nextScene()">Suivant ➔</button>
+  </div>
+</div>
+
+<!-- ESPACE PRINCIPAL MOBILE FIRST -->
+<main>
+
+  <!-- =========================================================
+       MODULE 1 : 🟢 APPRENDRE (ANIMATION / SCHÉMA + OBSERVATION)
+       ========================================================= -->
+  <section id="view-apprendre" class="module-view active-view">
+    <div class="canvas-card">
+      <div class="banner-top">
+        <span id="banner-title">SCÈNE 1 : INTRODUCTION — L'APPAREIL CARDIOVASCULAIRE</span>
+        <div class="color-legend-bar">
+          <span><i class="legend-dot" style="background:#dc2626;"></i>Sang riche en O₂</span>
+          <span><i class="legend-dot" style="background:#1e3a8a;"></i>Sang pauvre en O₂ (riche en CO₂)</span>
+        </div>
+      </div>
+      <div class="stage-wrapper" id="stage-wrapper">
+        <div id="webgl-container"></div>
+        <div id="overlay-2d"></div>
+        <div class="cycle-hud" id="cycle-hud" style="display:none;">
+          <div class="cycle-num" id="hud-cycle-num">Cycle 1</div>
+          <div class="cycle-phase" id="hud-cycle-phase">Diastole générale</div>
+        </div>
+        <div class="camera-hint" id="camera-hint">👆 Glisser avec le doigt : Pivoter en 3D • Pincer : Zoomer</div>
+      </div>
+    </div>
+
+    <div class="card-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+        <span class="badge-step" id="step-phase-badge">PROBLÉMATIQUE</span>
+        <strong id="step-short-title" style="font-size:1rem; color:var(--primary);">Le moteur de la circulation</strong>
+      </div>
+      <div class="pill-row" id="step-pills"></div>
+      <div id="learn-scene-content"></div>
+
+      <div class="scene-nav-row">
+        <button class="action-btn center-btn" onclick="prevScene()">⬅ Retour</button>
+        <button class="btn-primary" onclick="nextScene()">Suivant ➔</button>
+      </div>
+      <button class="action-btn center-btn active-state" onclick="switchModule('questions')">
+        🔵 Passer aux questions de cette scène
+      </button>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       MODULE 2 : 🔵 QUESTIONS INTERACTIVES (DE LA SCÈNE OUVERTE)
+       ========================================================= -->
+  <section id="view-questions" class="module-view">
+    <div class="card-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <h2 style="font-size:1.1rem; color:var(--primary);">🔵 Questions interactives</h2>
+        <span class="badge-step" id="quiz-scene-badge">Scène 1 / 8</span>
+      </div>
+      <div id="scene-questions-container"></div>
+      <div class="scene-nav-row" style="margin-top:6px;">
+        <button class="action-btn center-btn" onclick="switchModule('apprendre')">🟢 Revoir l'animation</button>
+        <button class="btn-primary" onclick="nextScene()">Scène suiv. ➔</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       MODULE 3 : 🟠 EXERCICES-JEUX (ASSOCIÉS AUX NOTIONS ÉTUDIÉES)
+       ========================================================= -->
+  <section id="view-exercices" class="module-view">
+    <div id="formative-game-container"></div>
+  </section>
+
+  <!-- =========================================================
+       MODULE 4 : 🔴 TRACE ÉCRITE (CE QUE L'ÉLÈVE DOIT RETENIR UNIQUEMENT)
+       ========================================================= -->
+  <section id="view-trace" class="module-view">
+    <div class="card-box">
+      <div class="trace-lesson-sheet" id="trace-dynamic-list"></div>
+
+      <div style="display:flex; flex-direction:column; gap:8px; margin-top:6px;" class="no-print">
+        <button class="btn-primary" onclick="downloadLessonFile()">📄 Télécharger la leçon</button>
+        <button class="action-btn center-btn active-state" onclick="exportLessonPDF()">📱 Exporter en PDF</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- BARRE DE NAVIGATION FIXE EN BAS DE L'ÉCRAN -->
+<nav class="bottom-nav" aria-label="Navigation principale">
+  <button class="bottom-nav-btn active" id="nav-apprendre" onclick="switchModule('apprendre')">
+    <span class="nav-icon">🟢</span>
+    <span>APPRENDRE</span>
+  </button>
+  <button class="bottom-nav-btn" id="nav-questions" onclick="switchModule('questions')">
+    <span class="nav-icon">🔵</span>
+    <span>QUESTIONS INTERACTIVES</span>
+  </button>
+  <button class="bottom-nav-btn" id="nav-exercices" onclick="switchModule('exercices')">
+    <span class="nav-icon">🟠</span>
+    <span>EXERCICES-JEUX</span>
+  </button>
+  <button class="bottom-nav-btn" id="nav-trace" onclick="switchModule('trace')">
+    <span class="nav-icon">🔴</span>
+    <span>TRACE ÉCRITE</span>
+  </button>
+</nav>
+
+<script>
+  // =========================================================================
+  // 1. AUDIO WEB API — BATTEMENT CARDIAQUE ("LOUP-TOUP") & SIGNAUX DISCRETS
+  // =========================================================================
+  let soundEnabled = true;
+  let audioCtx = null;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function playHeartbeatSound(isFirstSound = true) {
+    if (!soundEnabled) return;
+    try {
+      ensureAudio();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      const baseFreq = isFirstSound ? 56 : 74;
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(28, now + 0.14);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(isFirstSound ? 0.16 : 0.11, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.17);
+    } catch (e) {}
+  }
+
+  function playClick() {
+    if (!soundEnabled) return;
+    try {
+      ensureAudio();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(480, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.06);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.07);
+    } catch (e) {}
+  }
+
+  function playSuccess() {
+    if (!soundEnabled) return;
+    try {
+      ensureAudio();
+      const now = audioCtx.currentTime;
+      [523.25, 659.25].forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+        gain.gain.setValueAtTime(0.08, now + idx * 0.1);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.16);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.1);
+        osc.stop(now + idx * 0.1 + 0.17);
+      });
+    } catch (e) {}
+  }
+
+  function playError() {
+    if (!soundEnabled) return;
+    try {
+      ensureAudio();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(215, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.19);
+    } catch (e) {}
+  }
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    document.getElementById('btn-sound').textContent = soundEnabled ? "🔊 Son : ON" : "🔇 Son : OFF";
+  }
+
+  // =========================================================================
+  // 2. DÉFINITION DES 8 SCÈNES PÉDAGOGIQUES (CONTENU ORIGINAL INTÉGRAL)
+  // =========================================================================
+  const SCENES = [
+    {
+      id: 0,
+      tabLabel: "1. Intro",
+      durationSec: 18,
+      banner: "SCÈNE 1 : INTRODUCTION — L'APPAREIL CARDIOVASCULAIRE",
+      phase: "PROBLÉMATIQUE",
+      shortTitle: "Le moteur de la circulation",
+      pills: ["Corps en transparence", "Cœur central", "Artères (rouge) • Veines (bleu)"],
+      traceSummary: "Scène 1 — Introduction : Le cœur est une pompe musculaire creuse qui met le sang en mouvement continu dans un système circulatoire clos composé d'artères (sang riche en O₂) et de veines (sang pauvre en O₂)."
+    },
+    {
+      id: 1,
+      tabLabel: "2. Anatomie",
+      durationSec: 24,
+      banner: "SCÈNE 2 : DÉCOUVERTE DE L'ANATOMIE DU CŒUR",
+      phase: "ANATOMIE 3D",
+      shortTitle: "Cavités et valvules cardiaques",
+      pills: ["Rotation 360°", "Coupe anatomique", "4 cavités • 4 valvules"],
+      traceSummary: "Scène 2 — Organisation du cœur : Le cœur est un muscle creux cloisonné (cœur droit et cœur gauche qui ne communiquent jamais directement). Chaque moitié comporte une oreillette et un ventricule séparés par des valvules auriculo-ventriculaires (tricuspide à droite, mitrale à gauche), ainsi que des valvules artérielles (pulmonaire et aortique) imposant un sens unique de circulation."
+    },
+    {
+      id: 2,
+      tabLabel: "3. Cycle",
+      durationSec: 32,
+      banner: "SCÈNE 3 : LE CYCLE CARDIAQUE EN 3 ÉTAPES",
+      phase: "FONCTIONNEMENT",
+      shortTitle: "Diastole & Systoles successives",
+      pills: ["Diastole générale", "Systole auriculaire", "Systole ventriculaire"],
+      traceSummary: "Scène 3 — Le cycle cardiaque : • Diastole générale : le cœur est relâché, le sang entre dans les oreillettes et commence à remplir les ventricules. • Systole auriculaire : les oreillettes se contractent et complètent le remplissage des ventricules. • Systole ventriculaire : les ventricules se contractent puissamment ; les valvules auriculo-ventriculaires se ferment, les valvules artérielles s'ouvrent et le sang est éjecté dans l'artère pulmonaire et l'aorte."
+    },
+    {
+      id: 3,
+      tabLabel: "4. Pulm.",
+      durationSec: 20,
+      banner: "SCÈNE 4 : LA CIRCULATION PULMONAIRE",
+      phase: "PETITE CIRCULATION",
+      shortTitle: "Oxygénation du sang dans les poumons",
+      pills: ["Cœur droit → Poumons → Cœur gauche", "Rejet CO₂ • Captation O₂"],
+      traceSummary: "Scène 4 — Circulation pulmonaire : Cœur droit → Artère pulmonaire → Poumons (rejet de CO₂, captation d'O₂) → Veines pulmonaires → Cœur gauche. La circulation pulmonaire permet l'oxygénation du sang."
+    },
+    {
+      id: 4,
+      tabLabel: "5. Gén.",
+      durationSec: 20,
+      banner: "SCÈNE 5 : LA CIRCULATION GÉNÉRALE (SYSTÉMIQUE)",
+      phase: "GRANDE CIRCULATION",
+      shortTitle: "Approvisionnement des organes",
+      pills: ["Cœur gauche → Organes → Cœur droit", "Apport O₂ et nutriments"],
+      traceSummary: "Scène 5 — Circulation générale : Cœur gauche → Aorte → Artères → Capillaires des organes (apport d'O₂ et de nutriments) → Veines → Veines caves → Cœur droit. La circulation générale apporte aux organes le dioxygène et les nutriments nécessaires à leur fonctionnement."
+    },
+    {
+      id: 5,
+      tabLabel: "6. Double",
+      durationSec: 22,
+      banner: "SCÈNE 6 : LES DEUX CIRCULATIONS SIMULTANÉES",
+      phase: "DOUBLE CIRCULATION",
+      shortTitle: "Écran partagé synchronisé",
+      pills: ["Gauche : Circ. pulmonaire", "Droite : Circ. générale", "Fonctionnement simultané"],
+      traceSummary: "Scène 6 — Double circulation simultanée : Les deux circulations fonctionnent en parallèle à chaque battement : le cœur droit irrigue les poumons et le cœur gauche irrigue les organes."
+    },
+    {
+      id: 6,
+      tabLabel: "7. Synthèse",
+      durationSec: 20,
+      banner: "SCÈNE 7 : SYNTHÈSE ANIMÉE DU TRAJET DU SANG",
+      phase: "SCHÉMA FONCTIONNEL",
+      shortTitle: "Parcours complet étape par étape",
+      pills: ["13 étapes ordonnées", "Flèches lumineuses animées"],
+      traceSummary: "Scène 7 — Trajet continu du sang : Veines caves → Oreillette droite → Ventricule droit → Artère pulmonaire → Poumons (O₂ ↑ / CO₂ ↓) → Veines pulmonaires → Oreillette gauche → Ventricule gauche → Aorte → Artères → Capillaires des organes → Veines → Veines caves."
+    },
+    {
+      id: 7,
+      tabLabel: "8. Bilan",
+      durationSec: 22,
+      banner: "SCÈNE 8 : CONCLUSION & INFOGRAPHIE RÉCAPITULATIVE",
+      phase: "BILAN SVT",
+      shortTitle: "Synthèse du cycle et des circulations",
+      pills: ["6 points essentiels", "Infographie animée"],
+      traceSummary: "Scène 8 — Bilan : ✓ Le cœur fonctionne grâce à une succession de diastoles et de systoles. ✓ La diastole permet le remplissage du cœur. ✓ La systole auriculaire complète le remplissage des ventricules. ✓ La systole ventriculaire propulse le sang. ✓ La circulation pulmonaire oxygène le sang. ✓ La circulation générale distribue l'oxygène et les nutriments dans tout l'organisme."
+    }
+  ];
+
+  const ANATOMY_STRUCTURES = [
+    {
+      id: "ra",
+      name: "Oreillette droite",
+      side: "blue",
+      pos3D: new THREE.Vector3(-0.92, 0.55, 0.35),
+      desc: "Cavité supérieure droite recevant le sang pauvre en dioxygène (bleu) provenant des veines caves supérieure et inférieure."
+    },
+    {
+      id: "la",
+      name: "Oreillette gauche",
+      side: "red",
+      pos3D: new THREE.Vector3(0.92, 0.58, 0.35),
+      desc: "Cavité supérieure gauche recevant le sang riche en dioxygène (rouge vif) en provenance des poumons via les veines pulmonaires."
+    },
+    {
+      id: "rv",
+      name: "Ventricule droit",
+      side: "blue",
+      pos3D: new THREE.Vector3(-0.62, -0.58, 0.45),
+      desc: "Cavité inférieure droite à paroi musculaire modérée qui propulse le sang pauvre en O₂ vers les poumons par l'artère pulmonaire."
+    },
+    {
+      id: "lv",
+      name: "Ventricule gauche",
+      side: "red",
+      pos3D: new THREE.Vector3(0.65, -0.62, 0.45),
+      desc: "Cavité inférieure gauche à paroi musculaire très épaisse (myocarde puissant) propulsant le sang riche en O₂ dans l'aorte."
+    },
+    {
+      id: "tv",
+      name: "Valvule tricuspide",
+      side: "blue",
+      pos3D: new THREE.Vector3(-0.76, 0.02, 0.45),
+      desc: "Valvule auriculo-ventriculaire droite empêchant le reflux du sang du ventricule droit vers l'oreillette droite lors de la systole."
+    },
+    {
+      id: "mv",
+      name: "Valvule mitrale",
+      side: "red",
+      pos3D: new THREE.Vector3(0.76, 0.02, 0.45),
+      desc: "Valvule auriculo-ventriculaire gauche (bicuspide) empêchant le reflux du sang du ventricule gauche vers l'oreillette gauche."
+    },
+    {
+      id: "pv",
+      name: "Valvule pulmonaire",
+      side: "blue",
+      pos3D: new THREE.Vector3(-0.26, 0.52, 0.55),
+      desc: "Valvule artérielle située à l'entrée de l'artère pulmonaire : s'ouvre lors de la systole ventriculaire et se ferme en diastole."
+    },
+    {
+      id: "av",
+      name: "Valvule aortique",
+      side: "red",
+      pos3D: new THREE.Vector3(0.24, 0.56, 0.52),
+      desc: "Valvule artérielle située à la base de l'aorte : laisse passer le sang oxygéné vers tout l'organisme lors de la systole ventriculaire."
+    }
+  ];
+
+  const FLOW_CHAIN = [
+    { label: "Veines caves", type: "blue" },
+    { label: "Oreillette droite", type: "blue" },
+    { label: "Ventricule droit", type: "blue" },
+    { label: "Artère pulmonaire", type: "blue" },
+    { label: "Poumons (O₂ ↑ / CO₂ ↓)", type: "exchange" },
+    { label: "Veines pulmonaires", type: "red" },
+    { label: "Oreillette gauche", type: "red" },
+    { label: "Ventricule gauche", type: "red" },
+    { label: "Aorte", type: "red" },
+    { label: "Artères", type: "red" },
+    { label: "Capillaires des organes", type: "exchange" },
+    { label: "Veines", type: "blue" },
+    { label: "Veines caves", type: "blue" }
+  ];
+
+  // =========================================================================
+  // 3. ÉTAT GLOBAL DE L'APPLICATION (CONSERVE RÉPONSES & SCÈNES CONSULTÉES)
+  // =========================================================================
+  const state = {
+    activeModule: "apprendre",
+    currentScene: 0,
+    visitedScenes: new Set([0]),
+    autoPlay: false,
+    speed: 1.0,
+    sceneElapsed: 0,
+    camYaw: 0,
+    camPitch: 0.08,
+    camDist: 7.4,
+    targetCamYaw: 0,
+    targetCamPitch: 0.08,
+    targetCamDist: 7.4,
+    isDragging: false,
+    prevMouseX: 0,
+    prevMouseY: 0,
+    // Scène 1
+    s1RevealProgress: 0,
+    s1Choice: null,
+    s1Revealed: false,
+    // Scène 2
+    s2AutoRotate: true,
+    s2CutOpen: true,
+    s2SelectedStruct: "ra",
+    s2Choice: null,
+    s2Revealed: false,
+    // Scène 3
+    s3SubMode: "auto",
+    s3PhaseTime: 0,
+    lastHeartSoundPhase: -1,
+    s3QuizStep: 0,
+    s3StepChoices: [null, null, null],
+    s3StepRevealed: [false, false, false],
+    // Scène 4
+    s4Choice: null,
+    s4Revealed: false,
+    // Scène 5
+    s5Choice: null,
+    s5Revealed: false,
+    // Scène 6
+    s6Choice: null,
+    s6Revealed: false,
+    // Scène 7
+    s7VisibleCount: 1,
+    s7Timer: 0,
+    s7Choice: null,
+    s7Revealed: false,
+    // Scène 8
+    s8Choice: null,
+    s8Revealed: false
+  };
+
+  // =========================================================================
+  // 4. NAVIGATION ENTRE LES 4 MODULES DE LA BARRE INFÉRIEURE
+  // =========================================================================
+  function switchModule(modName) {
+    playClick();
+    state.activeModule = modName;
+
+    document.querySelectorAll(".module-view").forEach(v => v.classList.remove("active-view"));
+    document.getElementById(`view-${modName}`).classList.add("active-view");
+
+    document.querySelectorAll(".bottom-nav-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById(`nav-${modName}`).classList.add("active");
+
+    if (modName === "apprendre") {
+      setTimeout(onWindowResize, 30);
+    } else if (modName === "questions") {
+      renderQuestionsModule();
+    } else if (modName === "exercices") {
+      renderFormativeGame();
+    } else if (modName === "trace") {
+      renderTraceModule();
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function renderStepperBar() {
+    const s = state.currentScene;
+    document.getElementById("stepper-status-text").textContent = `Scène ${s + 1} / ${SCENES.length}`;
+    const prevBtn = document.getElementById("top-btn-prev");
+    const nextBtn = document.getElementById("top-btn-next");
+    if (prevBtn) prevBtn.disabled = (s === 0);
+    if (nextBtn) nextBtn.disabled = (s === SCENES.length - 1);
+  }
+
+  // =========================================================================
+  // 5. INITIALISATION DE LA SCÈNE 3D THREE.JS (INTÉGRALE)
+  // =========================================================================
+  let scene3D, camera3D, renderer3D;
+  let rootGroup, bodyGroup, heartGroup, pulmonaryGroup, systemicGroup, splitGroup;
+  let heartParts = {};
+  let bloodParticles = [];
+  let flowArrows3D = [];
+
+  function initThreeJS() {
+    const container = document.getElementById("webgl-container");
+    const width = container.clientWidth || 360;
+    const height = container.clientHeight || 320;
+
+    scene3D = new THREE.Scene();
+
+    camera3D = new THREE.PerspectiveCamera(44, width / height, 0.1, 100);
+    camera3D.position.set(0, 0.4, state.camDist);
+
+    renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer3D.setSize(width, height);
+    renderer3D.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer3D.physicallyCorrectLights = true;
+    container.appendChild(renderer3D.domElement);
+
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.35);
+    scene3D.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.8);
+    keyLight.position.set(5, 8, 7);
+    scene3D.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xbae6fd, 0.9);
+    rimLight.position.set(-6, 4, -5);
+    scene3D.add(rimLight);
+
+    const bottomLight = new THREE.DirectionalLight(0xfecaca, 0.6);
+    bottomLight.position.set(0, -6, 4);
+    scene3D.add(bottomLight);
+
+    rootGroup = new THREE.Group();
+    scene3D.add(rootGroup);
+
+    buildBodySilhouetteGroup();
+    buildHeartModelGroup();
+    buildPulmonaryCircuitGroup();
+    buildSystemicCircuitGroup();
+    buildSplitScreenGroup();
+    buildBloodParticlesSystem();
+
+    setupCameraControls(container);
+    window.addEventListener("resize", onWindowResize);
+  }
+
+  function buildBodySilhouetteGroup() {
+    bodyGroup = new THREE.Group();
+    rootGroup.add(bodyGroup);
+
+    const bodyMat = new THREE.MeshPhysicalMaterial({
+      color: 0x94a3b8,
+      transparent: true,
+      opacity: 0.16,
+      roughness: 0.25,
+      metalness: 0.05,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+
+    const wireMat = new THREE.MeshBasicMaterial({
+      color: 0x64748b,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.07
+    });
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.56, 24, 24), bodyMat);
+    head.scale.set(0.88, 1.12, 0.92);
+    head.position.set(0, 2.35, 0);
+    bodyGroup.add(head);
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.45, 20), bodyMat);
+    neck.position.set(0, 1.68, 0);
+    bodyGroup.add(neck);
+
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.96, 0.76, 2.35, 28, 12), bodyMat);
+    torso.scale.set(1.08, 1, 0.62);
+    torso.position.set(0, 0.35, 0);
+    bodyGroup.add(torso);
+
+    const torsoWire = new THREE.Mesh(new THREE.CylinderGeometry(0.96, 0.76, 2.35, 16, 8), wireMat);
+    torsoWire.scale.set(1.08, 1, 0.62);
+    torsoWire.position.set(0, 0.35, 0);
+    bodyGroup.add(torsoWire);
+
+    [-1, 1].forEach(side => {
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 1.9, 16), bodyMat);
+      arm.position.set(side * 1.18, 0.42, 0);
+      arm.rotation.z = side * -0.14;
+      bodyGroup.add(arm);
+
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.18, 2.1, 16), bodyMat);
+      leg.position.set(side * 0.42, -1.85, 0);
+      bodyGroup.add(leg);
+    });
+
+    const artMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.3, emissive: 0x7f1d1d, emissiveIntensity: 0.25 });
+    const veinMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.3, emissive: 0x172554, emissiveIntensity: 0.25 });
+
+    const vesselPaths = [
+      { pts: [[0.08, 0.85, 0.08], [0.12, 1.55, 0.06], [0.06, 2.25, 0.06]], r: 0.045, mat: artMat, type: "red" },
+      { pts: [[0.08, 0.85, 0.08], [-0.12, 1.55, 0.06], [-0.08, 2.25, 0.06]], r: 0.04, mat: artMat, type: "red" },
+      { pts: [[0.14, 0.88, 0.05], [0.95, 1.15, 0.04], [1.28, -0.35, 0.04]], r: 0.04, mat: artMat, type: "red" },
+      { pts: [[-0.08, 0.88, 0.05], [-0.95, 1.15, 0.04], [-1.28, -0.35, 0.04]], r: 0.04, mat: artMat, type: "red" },
+      { pts: [[0.08, 0.72, -0.05], [0.08, -0.75, -0.05], [0.38, -2.65, 0.04]], r: 0.055, mat: artMat, type: "red" },
+      { pts: [[0.08, -0.75, -0.05], [-0.38, -2.65, 0.04]], r: 0.05, mat: artMat, type: "red" },
+      { pts: [[-0.16, 2.25, 0.1], [-0.18, 1.55, 0.1], [-0.22, 0.85, 0.1]], r: 0.048, mat: veinMat, type: "blue" },
+      { pts: [[0.16, 2.25, 0.1], [0.15, 1.55, 0.1], [-0.22, 0.85, 0.1]], r: 0.042, mat: veinMat, type: "blue" },
+      { pts: [[1.34, -0.35, 0.08], [0.98, 1.08, 0.08], [-0.22, 0.85, 0.1]], r: 0.042, mat: veinMat, type: "blue" },
+      { pts: [[-1.34, -0.35, 0.08], [-0.98, 1.08, 0.08], [-0.22, 0.85, 0.1]], r: 0.042, mat: veinMat, type: "blue" },
+      { pts: [[0.46, -2.65, 0.08], [-0.16, -0.75, 0.06], [-0.22, 0.45, 0.08]], r: 0.058, mat: veinMat, type: "blue" },
+      { pts: [[-0.46, -2.65, 0.08], [-0.16, -0.75, 0.06]], r: 0.052, mat: veinMat, type: "blue" }
+    ];
+
+    bodyGroup.userData.vessels = [];
+    vesselPaths.forEach(vp => {
+      const curve = new THREE.CatmullRomCurve3(vp.pts.map(p => new THREE.Vector3(p[0], p[1], p[2])));
+      const geom = new THREE.TubeGeometry(curve, 32, vp.r, 12, false);
+      const mesh = new THREE.Mesh(geom, vp.mat);
+      bodyGroup.add(mesh);
+      bodyGroup.userData.vessels.push({ mesh, curve, type: vp.type });
+      addDirectionalConesAlongCurve(bodyGroup, curve, vp.type === "red" ? 0xff4d4d : 0x3b82f6, 3);
+    });
+  }
+
+  function addDirectionalConesAlongCurve(parent, curve, colorHex, count = 3) {
+    const coneGeom = new THREE.ConeGeometry(0.065, 0.16, 12);
+    const coneMat = new THREE.MeshBasicMaterial({ color: colorHex });
+    for (let i = 0; i < count; i++) {
+      const cone = new THREE.Mesh(coneGeom, coneMat);
+      parent.add(cone);
+      flowArrows3D.push({
+        mesh: cone,
+        curve,
+        offset: i / count,
+        speed: 0.35,
+        parentGroup: parent
+      });
+    }
+  }
+
+  function buildHeartModelGroup() {
+    heartGroup = new THREE.Group();
+    rootGroup.add(heartGroup);
+
+    const myoRightMat = new THREE.MeshPhysicalMaterial({
+      color: 0x3b6cb7,
+      roughness: 0.38,
+      metalness: 0.05,
+      clearcoat: 0.35,
+      transparent: true,
+      opacity: 0.92
+    });
+
+    const myoLeftMat = new THREE.MeshPhysicalMaterial({
+      color: 0xc83232,
+      roughness: 0.36,
+      metalness: 0.05,
+      clearcoat: 0.35,
+      transparent: true,
+      opacity: 0.92
+    });
+
+    const septumMat = new THREE.MeshPhysicalMaterial({
+      color: 0x9f3a4b,
+      roughness: 0.45,
+      clearcoat: 0.25
+    });
+
+    const blueVesselMat = new THREE.MeshPhysicalMaterial({
+      color: 0x1e3a8a,
+      roughness: 0.3,
+      clearcoat: 0.4,
+      emissive: 0x1e3a8a,
+      emissiveIntensity: 0.15
+    });
+
+    const redVesselMat = new THREE.MeshPhysicalMaterial({
+      color: 0xdc2626,
+      roughness: 0.3,
+      clearcoat: 0.4,
+      emissive: 0x991b1b,
+      emissiveIntensity: 0.18
+    });
+
+    const valveMat = new THREE.MeshPhysicalMaterial({
+      color: 0xfef3c7,
+      roughness: 0.25,
+      metalness: 0.1,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.12,
+      side: THREE.DoubleSide
+    });
+
+    const raMesh = new THREE.Mesh(new THREE.SphereGeometry(0.56, 28, 24), myoRightMat.clone());
+    raMesh.position.set(-0.68, 0.56, 0.05);
+    raMesh.scale.set(0.95, 1.05, 0.88);
+    heartGroup.add(raMesh);
+    heartParts.ra = raMesh;
+
+    const laMesh = new THREE.Mesh(new THREE.SphereGeometry(0.54, 28, 24), myoLeftMat.clone());
+    laMesh.position.set(0.68, 0.58, 0.02);
+    laMesh.scale.set(0.95, 1.02, 0.88);
+    heartGroup.add(laMesh);
+    heartParts.la = laMesh;
+
+    const rvMesh = new THREE.Mesh(new THREE.SphereGeometry(0.76, 32, 28), myoRightMat.clone());
+    rvMesh.position.set(-0.46, -0.52, 0.12);
+    rvMesh.scale.set(0.92, 1.32, 0.86);
+    rvMesh.rotation.z = 0.22;
+    heartGroup.add(rvMesh);
+    heartParts.rv = rvMesh;
+
+    const lvMesh = new THREE.Mesh(new THREE.SphereGeometry(0.84, 32, 28), myoLeftMat.clone());
+    lvMesh.position.set(0.45, -0.58, 0.08);
+    lvMesh.scale.set(0.96, 1.42, 0.9);
+    lvMesh.rotation.z = 0.25;
+    heartGroup.add(lvMesh);
+    heartParts.lv = lvMesh;
+
+    const septumMesh = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.05, 1.15), septumMat);
+    septumMesh.position.set(0, -0.08, 0.06);
+    septumMesh.rotation.z = 0.18;
+    heartGroup.add(septumMesh);
+    heartParts.septum = septumMesh;
+
+    const frontWallGroup = new THREE.Group();
+    const frontShield = new THREE.Mesh(
+      new THREE.SphereGeometry(1.32, 32, 24, 0, Math.PI, 0, Math.PI),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xb8333a,
+        roughness: 0.4,
+        clearcoat: 0.35,
+        transparent: true,
+        opacity: 0.96
+      })
+    );
+    frontShield.scale.set(1.02, 1.12, 0.68);
+    frontShield.position.set(0.02, -0.15, 0.32);
+    frontWallGroup.add(frontShield);
+    heartGroup.add(frontWallGroup);
+    heartParts.frontWall = frontWallGroup;
+
+    heartParts.tv = createValveAssembly(-0.56, 0.06, 0.22, valveMat.clone());
+    heartGroup.add(heartParts.tv.group);
+
+    heartParts.mv = createValveAssembly(0.56, 0.06, 0.22, valveMat.clone());
+    heartGroup.add(heartParts.mv.group);
+
+    heartParts.pv = createValveAssembly(-0.22, 0.56, 0.34, valveMat.clone());
+    heartGroup.add(heartParts.pv.group);
+
+    heartParts.av = createValveAssembly(0.22, 0.62, 0.24, valveMat.clone());
+    heartGroup.add(heartParts.av.group);
+
+    const vcsCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.78, 1.85, -0.05),
+      new THREE.Vector3(-0.74, 1.25, 0.0),
+      new THREE.Vector3(-0.68, 0.85, 0.04)
+    ]);
+    heartGroup.add(new THREE.Mesh(new THREE.TubeGeometry(vcsCurve, 20, 0.2, 16, false), blueVesselMat));
+    addDirectionalConesAlongCurve(heartGroup, vcsCurve, 0x60a5fa, 2);
+
+    const vciCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.74, -1.85, -0.08),
+      new THREE.Vector3(-0.72, -0.6, -0.15),
+      new THREE.Vector3(-0.68, 0.32, -0.05)
+    ]);
+    heartGroup.add(new THREE.Mesh(new THREE.TubeGeometry(vciCurve, 20, 0.21, 16, false), blueVesselMat));
+    addDirectionalConesAlongCurve(heartGroup, vciCurve, 0x60a5fa, 2);
+
+    const paCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.26, 0.15, 0.32),
+      new THREE.Vector3(-0.22, 0.85, 0.34),
+      new THREE.Vector3(-0.1, 1.32, 0.22),
+      new THREE.Vector3(-1.15, 1.42, 0.1)
+    ]);
+    heartGroup.add(new THREE.Mesh(new THREE.TubeGeometry(paCurve, 24, 0.19, 16, false), blueVesselMat));
+    addDirectionalConesAlongCurve(heartGroup, paCurve, 0x60a5fa, 3);
+
+    const paRightBranch = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.1, 1.32, 0.22),
+      new THREE.Vector3(0.55, 1.36, 0.12),
+      new THREE.Vector3(1.18, 1.38, 0.05)
+    ]);
+    heartGroup.add(new THREE.Mesh(new THREE.TubeGeometry(paRightBranch, 18, 0.15, 14, false), blueVesselMat));
+    addDirectionalConesAlongCurve(heartGroup, paRightBranch, 0x60a5fa, 2);
+
+    const aortaCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.22, 0.18, 0.22),
+      new THREE.Vector3(0.22, 1.05, 0.22),
+      new THREE.Vector3(0.05, 1.68, 0.08),
+      new THREE.Vector3(-0.35, 1.62, -0.15),
+      new THREE.Vector3(-0.38, 0.6, -0.35),
+      new THREE.Vector3(-0.32, -1.75, -0.32)
+    ]);
+    heartGroup.add(new THREE.Mesh(new THREE.TubeGeometry(aortaCurve, 36, 0.22, 18, false), redVesselMat));
+    addDirectionalConesAlongCurve(heartGroup, aortaCurve, 0xff6b6b, 4);
+
+    [-0.12, 0.06, 0.22].forEach(xOff => {
+      const branch = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(xOff, 1.64, 0.04),
+        new THREE.Vector3(xOff * 1.4, 2.15, 0.02)
+      ]);
+      heartGroup.add(new THREE.Mesh(new THREE.TubeGeometry(branch, 10, 0.065, 12, false), redVesselMat));
+    });
+
+    [0.72, 0.46].forEach(yPos => {
+      const pvCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(1.55, yPos + 0.08, -0.05),
+        new THREE.Vector3(1.12, yPos, 0.0),
+        new THREE.Vector3(0.82, yPos, 0.02)
+      ]);
+      heartGroup.add(new THREE.Mesh(new THREE.TubeGeometry(pvCurve, 16, 0.11, 12, false), redVesselMat));
+      addDirectionalConesAlongCurve(heartGroup, pvCurve, 0xff6b6b, 2);
+    });
+
+    heartGroup.userData.curves = {
+      rightInflow: new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.74, 1.55, 0.02),
+        new THREE.Vector3(-0.66, 0.65, 0.14),
+        new THREE.Vector3(-0.56, 0.06, 0.22),
+        new THREE.Vector3(-0.46, -0.65, 0.22)
+      ]),
+      rightOutflow: new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.46, -0.65, 0.22),
+        new THREE.Vector3(-0.26, 0.15, 0.32),
+        new THREE.Vector3(-0.18, 1.05, 0.3),
+        new THREE.Vector3(-1.05, 1.4, 0.12)
+      ]),
+      leftInflow: new THREE.CatmullRomCurve3([
+        new THREE.Vector3(1.45, 0.65, 0.0),
+        new THREE.Vector3(0.68, 0.58, 0.14),
+        new THREE.Vector3(0.56, 0.06, 0.22),
+        new THREE.Vector3(0.45, -0.68, 0.22)
+      ]),
+      leftOutflow: new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.45, -0.68, 0.22),
+        new THREE.Vector3(0.22, 0.2, 0.24),
+        new THREE.Vector3(0.15, 1.35, 0.16),
+        new THREE.Vector3(-0.35, 1.6, -0.15),
+        new THREE.Vector3(-0.34, -1.4, -0.3)
+      ])
+    };
+  }
+
+  function createValveAssembly(x, y, z, mat) {
+    const group = new THREE.Group();
+    group.position.set(x, y, z);
+
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.032, 10, 24), mat);
+    ring.rotation.x = Math.PI / 2;
+    group.add(ring);
+
+    const flapLeft = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.025, 0.22), mat);
+    flapLeft.position.set(-0.09, 0, 0);
+    group.add(flapLeft);
+
+    const flapRight = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.025, 0.22), mat);
+    flapRight.position.set(0.09, 0, 0);
+    group.add(flapRight);
+
+    return { group, flapLeft, flapRight, mat };
+  }
+
+  function buildPulmonaryCircuitGroup() {
+    pulmonaryGroup = new THREE.Group();
+    rootGroup.add(pulmonaryGroup);
+
+    const lungMat = new THREE.MeshPhysicalMaterial({
+      color: 0xfda4af,
+      transparent: true,
+      opacity: 0.38,
+      roughness: 0.4,
+      clearcoat: 0.2,
+      depthWrite: false
+    });
+
+    const leftLung = new THREE.Mesh(new THREE.SphereGeometry(1.15, 28, 24), lungMat);
+    leftLung.scale.set(0.85, 1.45, 0.75);
+    leftLung.position.set(-2.25, 0.35, 0);
+    pulmonaryGroup.add(leftLung);
+
+    const rightLung = new THREE.Mesh(new THREE.SphereGeometry(1.15, 28, 24), lungMat);
+    rightLung.scale.set(0.85, 1.45, 0.75);
+    rightLung.position.set(2.25, 0.35, 0);
+    pulmonaryGroup.add(rightLung);
+
+    const coreRight = new THREE.Mesh(
+      new THREE.BoxGeometry(0.65, 1.25, 0.65),
+      new THREE.MeshPhysicalMaterial({ color: 0x1e3a8a, roughness: 0.35 })
+    );
+    coreRight.position.set(-0.34, -0.35, 0);
+    pulmonaryGroup.add(coreRight);
+
+    const coreLeft = new THREE.Mesh(
+      new THREE.BoxGeometry(0.65, 1.25, 0.65),
+      new THREE.MeshPhysicalMaterial({ color: 0xdc2626, roughness: 0.35 })
+    );
+    coreLeft.position.set(0.34, -0.35, 0);
+    pulmonaryGroup.add(coreLeft);
+
+    const blueMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.3 });
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.3 });
+
+    const paLeft = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.34, 0.25, 0.1),
+      new THREE.Vector3(-0.34, 1.25, 0.1),
+      new THREE.Vector3(-1.4, 1.35, 0.05),
+      new THREE.Vector3(-2.25, 0.85, 0.05)
+    ]);
+    pulmonaryGroup.add(new THREE.Mesh(new THREE.TubeGeometry(paLeft, 28, 0.12, 14, false), blueMat));
+    addDirectionalConesAlongCurve(pulmonaryGroup, paLeft, 0x60a5fa, 3);
+
+    const paRight = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.34, 1.15, 0.1),
+      new THREE.Vector3(1.1, 1.35, 0.05),
+      new THREE.Vector3(2.25, 0.85, 0.05)
+    ]);
+    pulmonaryGroup.add(new THREE.Mesh(new THREE.TubeGeometry(paRight, 28, 0.11, 14, false), blueMat));
+    addDirectionalConesAlongCurve(pulmonaryGroup, paRight, 0x60a5fa, 3);
+
+    const pvLeft = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-2.25, -0.15, 0.1),
+      new THREE.Vector3(-1.35, -0.45, 0.12),
+      new THREE.Vector3(0.34, -0.05, 0.15)
+    ]);
+    pulmonaryGroup.add(new THREE.Mesh(new THREE.TubeGeometry(pvLeft, 28, 0.11, 14, false), redMat));
+    addDirectionalConesAlongCurve(pulmonaryGroup, pvLeft, 0xff6b6b, 3);
+
+    const pvRight = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(2.25, -0.15, 0.1),
+      new THREE.Vector3(1.35, -0.35, 0.12),
+      new THREE.Vector3(0.34, -0.05, 0.15)
+    ]);
+    pulmonaryGroup.add(new THREE.Mesh(new THREE.TubeGeometry(pvRight, 28, 0.11, 14, false), redMat));
+    addDirectionalConesAlongCurve(pulmonaryGroup, pvRight, 0xff6b6b, 3);
+
+    const alveolusMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffedd5,
+      roughness: 0.3,
+      transparent: true,
+      opacity: 0.85
+    });
+    [-2.25, 2.25].forEach(lx => {
+      for (let i = 0; i < 7; i++) {
+        const ang = (i / 7) * Math.PI * 2;
+        const alv = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), alveolusMat);
+        alv.position.set(lx + Math.cos(ang) * 0.25, 0.35 + Math.sin(ang) * 0.32, 0.15);
+        pulmonaryGroup.add(alv);
+      }
+    });
+
+    pulmonaryGroup.userData.loopLeft = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.34, -0.35, 0.15),
+      new THREE.Vector3(-0.34, 1.25, 0.15),
+      new THREE.Vector3(-2.25, 0.85, 0.15),
+      new THREE.Vector3(-2.25, -0.15, 0.15),
+      new THREE.Vector3(0.34, -0.25, 0.15)
+    ]);
+
+    pulmonaryGroup.userData.loopRight = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.34, -0.35, 0.15),
+      new THREE.Vector3(-0.34, 1.2, 0.15),
+      new THREE.Vector3(2.25, 0.85, 0.15),
+      new THREE.Vector3(2.25, -0.15, 0.15),
+      new THREE.Vector3(0.34, -0.25, 0.15)
+    ]);
+  }
+
+  function buildSystemicCircuitGroup() {
+    systemicGroup = new THREE.Group();
+    rootGroup.add(systemicGroup);
+
+    const coreRight = new THREE.Mesh(
+      new THREE.BoxGeometry(0.62, 1.15, 0.62),
+      new THREE.MeshPhysicalMaterial({ color: 0x1e3a8a, roughness: 0.35 })
+    );
+    coreRight.position.set(-0.32, 0.45, 0);
+    systemicGroup.add(coreRight);
+
+    const coreLeft = new THREE.Mesh(
+      new THREE.BoxGeometry(0.62, 1.15, 0.62),
+      new THREE.MeshPhysicalMaterial({ color: 0xdc2626, roughness: 0.35 })
+    );
+    coreLeft.position.set(0.32, 0.45, 0);
+    systemicGroup.add(coreLeft);
+
+    const organMat = new THREE.MeshPhysicalMaterial({
+      color: 0xfed7aa,
+      transparent: true,
+      opacity: 0.55,
+      roughness: 0.4
+    });
+    const organBlock = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.85, 0.8), organMat);
+    organBlock.position.set(0, -1.65, 0);
+    systemicGroup.add(organBlock);
+
+    for (let i = -3; i <= 3; i++) {
+      const x = i * 0.42;
+      const capLeft = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.035, 0.035, 0.42, 10),
+        new THREE.MeshBasicMaterial({ color: 0xdc2626 })
+      );
+      capLeft.rotation.z = Math.PI / 2;
+      capLeft.position.set(x - 0.15, -1.65, 0.25);
+      systemicGroup.add(capLeft);
+
+      const capRight = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.035, 0.035, 0.42, 10),
+        new THREE.MeshBasicMaterial({ color: 0x1e3a8a })
+      );
+      capRight.rotation.z = Math.PI / 2;
+      capRight.position.set(x + 0.15, -1.65, 0.25);
+      systemicGroup.add(capRight);
+    }
+
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.3 });
+    const blueMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.3 });
+
+    const artSystemic = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.32, 0.95, 0.08),
+      new THREE.Vector3(0.32, 1.65, 0.08),
+      new THREE.Vector3(1.85, 1.55, 0.05),
+      new THREE.Vector3(2.05, -0.35, 0.05),
+      new THREE.Vector3(1.45, -1.65, 0.05)
+    ]);
+    systemicGroup.add(new THREE.Mesh(new THREE.TubeGeometry(artSystemic, 32, 0.13, 14, false), redMat));
+    addDirectionalConesAlongCurve(systemicGroup, artSystemic, 0xff6b6b, 4);
+
+    const veinSystemic = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-1.45, -1.65, 0.05),
+      new THREE.Vector3(-2.05, -0.35, 0.05),
+      new THREE.Vector3(-1.85, 1.45, 0.05),
+      new THREE.Vector3(-0.32, 1.45, 0.08),
+      new THREE.Vector3(-0.32, 0.95, 0.08)
+    ]);
+    systemicGroup.add(new THREE.Mesh(new THREE.TubeGeometry(veinSystemic, 32, 0.13, 14, false), blueMat));
+    addDirectionalConesAlongCurve(systemicGroup, veinSystemic, 0x60a5fa, 4);
+
+    systemicGroup.userData.fullLoop = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.32, 0.55, 0.15),
+      new THREE.Vector3(0.32, 1.65, 0.15),
+      new THREE.Vector3(2.05, 0.2, 0.15),
+      new THREE.Vector3(1.45, -1.65, 0.15),
+      new THREE.Vector3(0, -1.65, 0.15),
+      new THREE.Vector3(-1.45, -1.65, 0.15),
+      new THREE.Vector3(-2.05, 0.2, 0.15),
+      new THREE.Vector3(-0.32, 1.45, 0.15),
+      new THREE.Vector3(-0.32, 0.55, 0.15)
+    ]);
+  }
+
+  function buildSplitScreenGroup() {
+    splitGroup = new THREE.Group();
+    rootGroup.add(splitGroup);
+
+    const divider = new THREE.Mesh(
+      new THREE.BoxGeometry(0.05, 4.4, 0.2),
+      new THREE.MeshBasicMaterial({ color: 0x94a3b8 })
+    );
+    splitGroup.add(divider);
+
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.3 });
+    const blueMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.3 });
+
+    const leftOffset = -1.9;
+    const pHeartR = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.85, 0.45), blueMat);
+    pHeartR.position.set(leftOffset - 0.24, -0.75, 0);
+    splitGroup.add(pHeartR);
+
+    const pHeartL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.85, 0.45), redMat);
+    pHeartL.position.set(leftOffset + 0.24, -0.75, 0);
+    splitGroup.add(pHeartL);
+
+    const pLung = new THREE.Mesh(
+      new THREE.SphereGeometry(0.75, 22, 18),
+      new THREE.MeshPhysicalMaterial({ color: 0xfda4af, transparent: true, opacity: 0.5 })
+    );
+    pLung.scale.set(1.35, 0.72, 0.7);
+    pLung.position.set(leftOffset, 1.15, 0);
+    splitGroup.add(pLung);
+
+    const pArtCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(leftOffset - 0.24, -0.3, 0.1),
+      new THREE.Vector3(leftOffset - 0.95, 0.45, 0.1),
+      new THREE.Vector3(leftOffset - 0.35, 1.15, 0.1)
+    ]);
+    splitGroup.add(new THREE.Mesh(new THREE.TubeGeometry(pArtCurve, 20, 0.09, 12, false), blueMat));
+    addDirectionalConesAlongCurve(splitGroup, pArtCurve, 0x60a5fa, 2);
+
+    const pVeinCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(leftOffset + 0.35, 1.15, 0.1),
+      new THREE.Vector3(leftOffset + 0.95, 0.45, 0.1),
+      new THREE.Vector3(leftOffset + 0.24, -0.3, 0.1)
+    ]);
+    splitGroup.add(new THREE.Mesh(new THREE.TubeGeometry(pVeinCurve, 20, 0.09, 12, false), redMat));
+    addDirectionalConesAlongCurve(splitGroup, pVeinCurve, 0xff6b6b, 2);
+
+    splitGroup.userData.pulmLoop = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(leftOffset - 0.24, -0.6, 0.16),
+      new THREE.Vector3(leftOffset - 0.95, 0.45, 0.16),
+      new THREE.Vector3(leftOffset, 1.15, 0.16),
+      new THREE.Vector3(leftOffset + 0.95, 0.45, 0.16),
+      new THREE.Vector3(leftOffset + 0.24, -0.6, 0.16)
+    ]);
+
+    const rightOffset = 1.9;
+    const sHeartR = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.85, 0.45), blueMat);
+    sHeartR.position.set(rightOffset - 0.24, 0.85, 0);
+    splitGroup.add(sHeartR);
+
+    const sHeartL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.85, 0.45), redMat);
+    sHeartL.position.set(rightOffset + 0.24, 0.85, 0);
+    splitGroup.add(sHeartL);
+
+    const sOrgans = new THREE.Mesh(
+      new THREE.BoxGeometry(1.75, 0.65, 0.6),
+      new THREE.MeshPhysicalMaterial({ color: 0xfed7aa, transparent: true, opacity: 0.65 })
+    );
+    sOrgans.position.set(rightOffset, -1.15, 0);
+    splitGroup.add(sOrgans);
+
+    const sArtCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(rightOffset + 0.24, 0.4, 0.1),
+      new THREE.Vector3(rightOffset + 1.05, -0.35, 0.1),
+      new THREE.Vector3(rightOffset + 0.45, -1.15, 0.1)
+    ]);
+    splitGroup.add(new THREE.Mesh(new THREE.TubeGeometry(sArtCurve, 20, 0.09, 12, false), redMat));
+    addDirectionalConesAlongCurve(splitGroup, sArtCurve, 0xff6b6b, 2);
+
+    const sVeinCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(rightOffset - 0.45, -1.15, 0.1),
+      new THREE.Vector3(rightOffset - 1.05, -0.35, 0.1),
+      new THREE.Vector3(rightOffset - 0.24, 0.4, 0.1)
+    ]);
+    splitGroup.add(new THREE.Mesh(new THREE.TubeGeometry(sVeinCurve, 20, 0.09, 12, false), blueMat));
+    addDirectionalConesAlongCurve(splitGroup, sVeinCurve, 0x60a5fa, 2);
+
+    splitGroup.userData.systLoop = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(rightOffset + 0.24, 0.7, 0.16),
+      new THREE.Vector3(rightOffset + 1.05, -0.35, 0.16),
+      new THREE.Vector3(rightOffset, -1.15, 0.16),
+      new THREE.Vector3(rightOffset - 1.05, -0.35, 0.16),
+      new THREE.Vector3(rightOffset - 0.24, 0.7, 0.16)
+    ]);
+  }
+
+  function buildBloodParticlesSystem() {
+    const sphereGeom = new THREE.SphereGeometry(0.068, 12, 12);
+
+    for (let i = 0; i < 24; i++) {
+      const isRight = i < 12;
+      const isInflow = i % 2 === 0;
+      const mat = new THREE.MeshBasicMaterial({ color: isRight ? 0x2563eb : 0xff2a2a });
+      const mesh = new THREE.Mesh(sphereGeom, mat);
+      heartGroup.add(mesh);
+      bloodParticles.push({
+        mesh,
+        group: heartGroup,
+        mode: "heart",
+        isRight,
+        isInflow,
+        offset: (i % 6) / 6
+      });
+    }
+
+    for (let i = 0; i < 18; i++) {
+      const mat = new THREE.MeshBasicMaterial({ color: 0x1e3a8a });
+      const mesh = new THREE.Mesh(sphereGeom, mat);
+      pulmonaryGroup.add(mesh);
+      bloodParticles.push({
+        mesh,
+        group: pulmonaryGroup,
+        mode: "pulmonary",
+        isLeftLung: i % 2 === 0,
+        offset: i / 18
+      });
+    }
+
+    for (let i = 0; i < 20; i++) {
+      const mat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+      const mesh = new THREE.Mesh(sphereGeom, mat);
+      systemicGroup.add(mesh);
+      bloodParticles.push({
+        mesh,
+        group: systemicGroup,
+        mode: "systemic",
+        offset: i / 20
+      });
+    }
+
+    for (let i = 0; i < 20; i++) {
+      const isPulm = i < 10;
+      const mat = new THREE.MeshBasicMaterial({ color: isPulm ? 0x1e3a8a : 0xdc2626 });
+      const mesh = new THREE.Mesh(sphereGeom, mat);
+      splitGroup.add(mesh);
+      bloodParticles.push({
+        mesh,
+        group: splitGroup,
+        mode: isPulm ? "splitPulm" : "splitSyst",
+        offset: (i % 10) / 10
+      });
+    }
+  }
+
+  // =========================================================================
+  // 6. CONTRÔLES TACTILES & SOURIS 3D (ORBIT & PINCH-TO-ZOOM)
+  // =========================================================================
+  function setupCameraControls(domElem) {
+    let pinchStartDist = 0;
+    let pinchInitialCamDist = state.camDist;
+
+    domElem.addEventListener("pointerdown", e => {
+      state.isDragging = true;
+      state.prevMouseX = e.clientX;
+      state.prevMouseY = e.clientY;
+      if (state.currentScene === 1) state.s2AutoRotate = false;
+    });
+
+    window.addEventListener("pointermove", e => {
+      if (!state.isDragging) return;
+      const dx = e.clientX - state.prevMouseX;
+      const dy = e.clientY - state.prevMouseY;
+      state.prevMouseX = e.clientX;
+      state.prevMouseY = e.clientY;
+
+      state.targetCamYaw -= dx * 0.009;
+      state.targetCamPitch = Math.max(-0.85, Math.min(0.85, state.targetCamPitch + dy * 0.007));
+    });
+
+    window.addEventListener("pointerup", () => {
+      state.isDragging = false;
+    });
+
+    domElem.addEventListener("touchstart", e => {
+      if (e.touches.length === 2) {
+        state.isDragging = false;
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        pinchStartDist = Math.hypot(dx, dy);
+        pinchInitialCamDist = state.targetCamDist;
+      }
+    }, { passive: true });
+
+    domElem.addEventListener("touchmove", e => {
+      if (e.touches.length === 2 && pinchStartDist > 0) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const curDist = Math.hypot(dx, dy);
+        const ratio = pinchStartDist / Math.max(10, curDist);
+        state.targetCamDist = Math.max(3.4, Math.min(11.5, pinchInitialCamDist * ratio));
+      }
+    }, { passive: true });
+
+    domElem.addEventListener("wheel", e => {
+      e.preventDefault();
+      state.targetCamDist = Math.max(3.2, Math.min(11.5, state.targetCamDist + e.deltaY * 0.005));
+    }, { passive: false });
+  }
+
+  function resetCamera() {
+    playClick();
+    state.targetCamYaw = 0;
+    state.targetCamPitch = 0.08;
+    state.targetCamDist = state.currentScene === 1 || state.currentScene === 2 ? 5.6 : 7.8;
+  }
+
+  function onWindowResize() {
+    const container = document.getElementById("webgl-container");
+    if (!container || !renderer3D || !camera3D) return;
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    if (w > 0 && h > 0) {
+      camera3D.aspect = w / h;
+      camera3D.updateProjectionMatrix();
+      renderer3D.setSize(w, h);
+    }
+  }
+
+  // =========================================================================
+  // 7. BOUCLE DE RENDU TEMPS RÉEL
+  // =========================================================================
+  let lastTime = 0;
+  let globalTime = 0;
+
+  function animateLoop(ts) {
+    if (!lastTime) lastTime = ts;
+    const rawDt = Math.min(0.08, (ts - lastTime) / 1000);
+    lastTime = ts;
+    const dt = rawDt * state.speed;
+    globalTime += dt;
+
+    state.camYaw += (state.targetCamYaw - state.camYaw) * 0.1;
+    state.camPitch += (state.targetCamPitch - state.camPitch) * 0.1;
+    state.camDist += (state.targetCamDist - state.camDist) * 0.1;
+
+    camera3D.position.x = Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+    camera3D.position.y = Math.sin(state.camPitch) * state.camDist + 0.2;
+    camera3D.position.z = Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+    camera3D.lookAt(0, 0.1, 0);
+
+    const s = state.currentScene;
+
+    if (state.autoPlay) {
+      state.sceneElapsed += dt;
+      if (state.sceneElapsed >= SCENES[s].durationSec) {
+        if (s < SCENES.length - 1) {
+          goToScene(s + 1, true);
+        } else {
+          state.autoPlay = false;
+          const btnAuto = document.getElementById("btn-autoplay"); if (btnAuto) { btnAuto.textContent = "▶ Documentaire auto"; btnAuto.classList.remove("playing"); }
+        }
+      }
+    }
+
+    const cycleDuration = 3.6;
+    state.s3PhaseTime += dt;
+    const cycleIndex = Math.floor(state.s3PhaseTime / cycleDuration) + 1;
+    const normPhase = (state.s3PhaseTime % cycleDuration) / cycleDuration;
+
+    let activeCardiacPhase = "diastole";
+    if (s === 2 && state.s3SubMode !== "auto") {
+      activeCardiacPhase = state.s3SubMode;
+    } else {
+      if (normPhase < 0.45) activeCardiacPhase = "diastole";
+      else if (normPhase < 0.68) activeCardiacPhase = "atrial";
+      else activeCardiacPhase = "ventricular";
+    }
+
+    if ((s === 0 || s === 1 || s === 2) && state.activeModule === "apprendre") {
+      const soundStage = activeCardiacPhase === "ventricular" ? 1 : (activeCardiacPhase === "diastole" ? 0 : 2);
+      if (soundStage !== state.lastHeartSoundPhase) {
+        state.lastHeartSoundPhase = soundStage;
+        if (soundStage === 1) playHeartbeatSound(true);
+        else if (soundStage === 0) playHeartbeatSound(false);
+      }
+    }
+
+    const hud = document.getElementById("cycle-hud");
+    if (s === 2) {
+      hud.style.display = "block";
+      document.getElementById("hud-cycle-num").textContent = `Cycle ${cycleIndex}`;
+      const phaseNames = {
+        diastole: "Étape 1 : Diastole générale",
+        atrial: "Étape 2 : Systole auriculaire",
+        ventricular: "Étape 3 : Systole ventriculaire"
+      };
+      document.getElementById("hud-cycle-phase").textContent = phaseNames[activeCardiacPhase];
+    } else {
+      hud.style.display = "none";
+    }
+
+    let atrialScale = 1.0;
+    let ventScale = 1.0;
+    let avValveAngle = 0.72;
+    let artValveAngle = 0.0;
+
+    if (activeCardiacPhase === "diastole") {
+      const pulse = Math.sin((normPhase / 0.45) * Math.PI);
+      atrialScale = 1.0 + 0.07 * pulse;
+      ventScale = 1.0 + 0.08 * pulse;
+      avValveAngle = 0.78;
+      artValveAngle = 0.0;
+    } else if (activeCardiacPhase === "atrial") {
+      const contract = Math.sin(((normPhase - 0.45) / 0.23) * Math.PI);
+      atrialScale = 1.0 - 0.14 * contract;
+      ventScale = 1.06 + 0.06 * contract;
+      avValveAngle = 0.85;
+      artValveAngle = 0.0;
+    } else if (activeCardiacPhase === "ventricular") {
+      const eject = Math.sin(((normPhase - 0.68) / 0.32) * Math.PI);
+      atrialScale = 1.02;
+      ventScale = 1.0 - 0.17 * eject;
+      avValveAngle = 0.0;
+      artValveAngle = 0.82 * Math.max(0.35, eject);
+    }
+
+    if (heartParts.ra && heartParts.la && heartParts.rv && heartParts.lv) {
+      heartParts.ra.scale.set(0.95 * atrialScale, 1.05 * atrialScale, 0.88 * atrialScale);
+      heartParts.la.scale.set(0.95 * atrialScale, 1.02 * atrialScale, 0.88 * atrialScale);
+      heartParts.rv.scale.set(0.92 * ventScale, 1.32 * ventScale, 0.86 * ventScale);
+      heartParts.lv.scale.set(0.96 * ventScale, 1.42 * ventScale, 0.9 * ventScale);
+
+      [heartParts.tv, heartParts.mv].forEach(v => {
+        v.flapLeft.rotation.z = -avValveAngle;
+        v.flapRight.rotation.z = avValveAngle;
+      });
+      [heartParts.pv, heartParts.av].forEach(v => {
+        v.flapLeft.rotation.z = artValveAngle;
+        v.flapRight.rotation.z = -artValveAngle;
+      });
+    }
+
+    if (s === 0) {
+      state.s1RevealProgress = Math.min(1, state.s1RevealProgress + dt * 0.12);
+      heartGroup.scale.setScalar(0.32);
+      heartGroup.position.set(0, 0.85, 0.08);
+      heartGroup.rotation.y = Math.sin(globalTime * 0.4) * 0.15;
+      heartParts.frontWall.visible = true;
+
+      bodyGroup.userData.vessels.forEach((v, idx) => {
+        const threshold = idx / bodyGroup.userData.vessels.length;
+        v.mesh.visible = state.s1RevealProgress >= threshold * 0.75;
+      });
+
+      if (!state.isDragging && state.s1RevealProgress > 0.45) {
+        state.targetCamDist = 8.0 - (state.s1RevealProgress - 0.45) * 4.5;
+      }
+    } else if (s === 1) {
+      heartGroup.scale.setScalar(1.25);
+      heartGroup.position.set(0, -0.1, 0);
+      heartParts.frontWall.visible = !state.s2CutOpen;
+      if (state.s2AutoRotate && !state.isDragging) {
+        heartGroup.rotation.y += dt * 0.38;
+      }
+      updateAnatomyHighlights();
+    } else if (s === 2) {
+      heartGroup.scale.setScalar(1.28);
+      heartGroup.position.set(0, -0.1, 0);
+      heartGroup.rotation.y = Math.sin(globalTime * 0.3) * 0.12;
+      heartParts.frontWall.visible = false;
+      clearAnatomyHighlights();
+    } else if (s === 6 && state.s7Revealed) {
+      state.s7Timer += dt;
+      if (state.s7Timer >= 0.45 && state.s7VisibleCount < FLOW_CHAIN.length) {
+        state.s7Timer = 0;
+        state.s7VisibleCount++;
+        renderOverlay2D();
+      }
+    }
+
+    flowArrows3D.forEach(arr => {
+      if (!arr.parentGroup.visible) return;
+      const t = (arr.offset + globalTime * arr.speed) % 1;
+      const pos = arr.curve.getPointAt(t);
+      const tangent = arr.curve.getTangentAt(t);
+      arr.mesh.position.copy(pos);
+      arr.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tangent.normalize());
+    });
+
+    updateBloodParticles(activeCardiacPhase);
+
+    if (s <= 5 && state.activeModule === "apprendre") {
+      updateProjected3DLabels();
+    }
+
+    if (state.activeModule === "apprendre" && s <= 5) {
+      renderer3D.render(scene3D, camera3D);
+    }
+    requestAnimationFrame(animateLoop);
+  }
+
+  function updateBloodParticles(cardiacPhase) {
+    const c = heartGroup.userData.curves;
+
+    bloodParticles.forEach(p => {
+      if (!p.group.visible) return;
+
+      if (p.mode === "heart") {
+        let t = (p.offset + globalTime * 0.42) % 1;
+        if (state.currentScene === 2) {
+          if (p.isInflow && cardiacPhase === "ventricular") {
+            t = Math.min(0.45, p.offset * 0.45);
+          } else if (!p.isInflow && cardiacPhase !== "ventricular") {
+            t = 0.05 + p.offset * 0.15;
+          }
+        }
+        const curve = p.isRight
+          ? (p.isInflow ? c.rightInflow : c.rightOutflow)
+          : (p.isInflow ? c.leftInflow : c.leftOutflow);
+        p.mesh.position.copy(curve.getPointAt(t));
+      } else if (p.mode === "pulmonary") {
+        const t = (p.offset + globalTime * 0.26) % 1;
+        const curve = p.isLeftLung ? pulmonaryGroup.userData.loopLeft : pulmonaryGroup.userData.loopRight;
+        p.mesh.position.copy(curve.getPointAt(t));
+        const oxyFactor = Math.max(0, Math.min(1, (t - 0.35) / 0.3));
+        p.mesh.material.color.lerpColors(new THREE.Color(0x1e3a8a), new THREE.Color(0xff2a2a), oxyFactor);
+      } else if (p.mode === "systemic") {
+        const t = (p.offset + globalTime * 0.24) % 1;
+        p.mesh.position.copy(systemicGroup.userData.fullLoop.getPointAt(t));
+        const deoxyFactor = Math.max(0, Math.min(1, (t - 0.38) / 0.24));
+        p.mesh.material.color.lerpColors(new THREE.Color(0xff2a2a), new THREE.Color(0x1e3a8a), deoxyFactor);
+      } else if (p.mode === "splitPulm") {
+        const t = (p.offset + globalTime * 0.32) % 1;
+        p.mesh.position.copy(splitGroup.userData.pulmLoop.getPointAt(t));
+        const oxy = Math.max(0, Math.min(1, (t - 0.35) / 0.3));
+        p.mesh.material.color.lerpColors(new THREE.Color(0x1e3a8a), new THREE.Color(0xff2a2a), oxy);
+      } else if (p.mode === "splitSyst") {
+        const t = (p.offset + globalTime * 0.32) % 1;
+        p.mesh.position.copy(splitGroup.userData.systLoop.getPointAt(t));
+        const deoxy = Math.max(0, Math.min(1, (t - 0.35) / 0.3));
+        p.mesh.material.color.lerpColors(new THREE.Color(0xff2a2a), new THREE.Color(0x1e3a8a), deoxy);
+      }
+    });
+  }
+
+  function updateAnatomyHighlights() {
+    clearAnatomyHighlights();
+    const sel = state.s2SelectedStruct;
+    const target = heartParts[sel];
+    if (!target) return;
+
+    if (target.material) {
+      target.material.emissive = new THREE.Color(0xf59e0b);
+      target.material.emissiveIntensity = 0.55 + 0.25 * Math.sin(globalTime * 6);
+    } else if (target.mat) {
+      target.mat.emissive = new THREE.Color(0xf59e0b);
+      target.mat.emissiveIntensity = 0.75 + 0.25 * Math.sin(globalTime * 6);
+    }
+  }
+
+  function clearAnatomyHighlights() {
+    ["ra", "la", "rv", "lv"].forEach(k => {
+      if (heartParts[k] && heartParts[k].material) {
+        heartParts[k].material.emissiveIntensity = 0;
+      }
+    });
+    ["tv", "mv", "pv", "av"].forEach(k => {
+      if (heartParts[k] && heartParts[k].mat) {
+        heartParts[k].mat.emissiveIntensity = 0.12;
+      }
+    });
+  }
+
+  function projectToScreen(vec3, group) {
+    const worldVec = vec3.clone();
+    if (group) group.localToWorld(worldVec);
+    worldVec.project(camera3D);
+    const container = document.getElementById("webgl-container");
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    const rawX = (worldVec.x * 0.5 + 0.5) * w;
+    const rawY = (-worldVec.y * 0.5 + 0.5) * h;
+    return {
+      x: Math.max(68, Math.min(w - 68, rawX)),
+      y: Math.max(24, Math.min(h - 36, rawY)),
+      visible: worldVec.z < 1
+    };
+  }
+
+  function updateProjected3DLabels() {
+    const overlay = document.getElementById("overlay-2d");
+    if (!overlay || overlay.classList.contains("interactive-overlay")) return;
+    const s = state.currentScene;
+
+    if (s === 0) {
+      const pHeart = projectToScreen(new THREE.Vector3(0, 0.9, 0.2), rootGroup);
+      const pArt = projectToScreen(new THREE.Vector3(0.95, 1.15, 0.05), bodyGroup);
+      const pVein = projectToScreen(new THREE.Vector3(-0.98, 1.08, 0.08), bodyGroup);
+      overlay.innerHTML = `
+        <div class="label-3d highlighted" style="left:${pHeart.x}px; top:${Math.max(24, pHeart.y - 28)}px;">❤️ Cœur</div>
+        <div class="label-3d red-tag" style="left:${pArt.x}px; top:${pArt.y}px;">Artères (O₂ ↑)</div>
+        <div class="label-3d blue-tag" style="left:${pVein.x}px; top:${pVein.y}px;">Veines (O₂ ↓)</div>
+      `;
+    } else if (s === 1) {
+      overlay.innerHTML = ANATOMY_STRUCTURES.map(st => {
+        const pt = projectToScreen(st.pos3D, heartGroup);
+        if (!pt.visible) return "";
+        const isSel = st.id === state.s2SelectedStruct;
+        const colorCls = st.side === "red" ? "red-tag" : "blue-tag";
+        return `<div class="label-3d ${colorCls} ${isSel ? 'highlighted' : ''}" style="left:${pt.x}px; top:${pt.y}px;">${st.name}</div>`;
+      }).join("");
+    } else if (s === 2) {
+      const pRa = projectToScreen(new THREE.Vector3(-0.85, 0.65, 0.2), heartGroup);
+      const pLa = projectToScreen(new THREE.Vector3(0.85, 0.65, 0.2), heartGroup);
+      const pRv = projectToScreen(new THREE.Vector3(-0.65, -0.65, 0.2), heartGroup);
+      const pLv = projectToScreen(new THREE.Vector3(0.65, -0.65, 0.2), heartGroup);
+      overlay.innerHTML = `
+        <div class="label-3d blue-tag" style="left:${pRa.x}px; top:${pRa.y}px;">Oreillette droite</div>
+        <div class="label-3d red-tag" style="left:${pLa.x}px; top:${pLa.y}px;">Oreillette gauche</div>
+        <div class="label-3d blue-tag" style="left:${pRv.x}px; top:${pRv.y}px;">Ventricule droit</div>
+        <div class="label-3d red-tag" style="left:${pLv.x}px; top:${pLv.y}px;">Ventricule gauche</div>
+      `;
+    } else if (s === 3) {
+      const pLungL = projectToScreen(new THREE.Vector3(-2.25, 0.45, 0.2), pulmonaryGroup);
+      const pLungR = projectToScreen(new THREE.Vector3(2.25, 0.45, 0.2), pulmonaryGroup);
+      const pHeartR = projectToScreen(new THREE.Vector3(-0.55, -0.55, 0.2), pulmonaryGroup);
+      const pHeartL = projectToScreen(new THREE.Vector3(0.55, -0.55, 0.2), pulmonaryGroup);
+      overlay.innerHTML = `
+        <div class="label-3d" style="left:${pLungL.x}px; top:${Math.max(28, pLungL.y - 34)}px; border-color:#0f766e;">🫁 Poumon droit<br><span style="color:#1e3a8a;">CO₂ ↑</span> • <span style="color:#dc2626;">O₂ ↓</span></div>
+        <div class="label-3d" style="left:${pLungR.x}px; top:${Math.max(28, pLungR.y - 34)}px; border-color:#0f766e;">🫁 Poumon gauche<br><span style="color:#1e3a8a;">CO₂ ↑</span> • <span style="color:#dc2626;">O₂ ↓</span></div>
+        <div class="label-3d blue-tag" style="left:${pHeartR.x}px; top:${pHeartR.y}px;">Cœur droit → Artère pulm.</div>
+        <div class="label-3d red-tag" style="left:${pHeartL.x}px; top:${pHeartL.y}px;">Veines pulm. → Cœur gauche</div>
+      `;
+    } else if (s === 4) {
+      const pHeartL = projectToScreen(new THREE.Vector3(0.55, 0.65, 0.2), systemicGroup);
+      const pHeartR = projectToScreen(new THREE.Vector3(-0.55, 0.65, 0.2), systemicGroup);
+      const pOrg = projectToScreen(new THREE.Vector3(0, -1.65, 0.35), systemicGroup);
+      overlay.innerHTML = `
+        <div class="label-3d red-tag" style="left:${pHeartL.x}px; top:${pHeartL.y}px;">Cœur gauche → Aorte → Artères</div>
+        <div class="label-3d blue-tag" style="left:${pHeartR.x}px; top:${pHeartR.y}px;">Veines → Veines caves → Cœur droit</div>
+        <div class="label-3d highlighted" style="left:${pOrg.x}px; top:${pOrg.y}px;">Capillaires : Apport O₂ & nutriments</div>
+      `;
+    } else if (s === 5) {
+      const pLeftTitle = projectToScreen(new THREE.Vector3(-1.9, 1.95, 0), splitGroup);
+      const pRightTitle = projectToScreen(new THREE.Vector3(1.9, 1.95, 0), splitGroup);
+      const pPulm = projectToScreen(new THREE.Vector3(-1.9, -1.5, 0), splitGroup);
+      const pSyst = projectToScreen(new THREE.Vector3(1.9, -1.85, 0), splitGroup);
+      overlay.innerHTML = `
+        <div class="label-3d blue-tag" style="left:${pLeftTitle.x}px; top:${pLeftTitle.y}px;">CIRC. PULMONAIRE</div>
+        <div class="label-3d red-tag" style="left:${pRightTitle.x}px; top:${pRightTitle.y}px;">CIRC. GÉNÉRALE</div>
+        <div class="label-3d" style="left:${pPulm.x}px; top:${pPulm.y}px;">Cœur droit → Poumons → Cœur gauche</div>
+        <div class="label-3d" style="left:${pSyst.x}px; top:${pSyst.y}px;">Cœur gauche → Organes → Cœur droit</div>
+      `;
+    }
+  }
+
+  // =========================================================================
+  // 8. RENDU DES SCÈNES 7 & 8 (SCHÉMA FONCTIONNEL & INFOGRAPHIE)
+  // =========================================================================
+  function renderOverlay2D() {
+    const overlay = document.getElementById("overlay-2d");
+    const wrapper = document.getElementById("stage-wrapper");
+    const webgl = document.getElementById("webgl-container");
+    const s = state.currentScene;
+
+    if (s === 6) {
+      webgl.style.display = "none";
+      wrapper.classList.add("tall-overlay");
+      overlay.classList.add("interactive-overlay");
+      overlay.innerHTML = `
+        <div style="width:100%; display:flex; flex-direction:column; align-items:center; gap:6px;">
+          <div style="font-size:0.95rem; font-weight:900; color:#0f293a; text-align:center;">
+            TRAJET CONTINU DU SANG DANS L'ORGANISME (ÉTAPE ${state.s7VisibleCount} / ${FLOW_CHAIN.length})
+          </div>
+          ${FLOW_CHAIN.slice(0, state.s7VisibleCount).map((step, idx) => {
+            const bg = step.type === "blue" ? "#dbeafe" : (step.type === "red" ? "#fee2e2" : "#dcfce7");
+            const border = step.type === "blue" ? "#1d4ed8" : (step.type === "red" ? "#dc2626" : "#15803d");
+            const color = step.type === "blue" ? "#1e3a8a" : (step.type === "red" ? "#991b1b" : "#14532d");
+            return `
+              <div style="width:100%; background:${bg}; border:2px solid ${border}; color:${color}; border-radius:10px; padding:8px 12px; text-align:center; font-weight:800; font-size:0.95rem;">
+                ${step.label}
+              </div>
+              ${idx < state.s7VisibleCount - 1 ? `<div style="font-size:1.1rem; font-weight:900; color:${border}; line-height:1;">⬇</div>` : ""}
+            `;
+          }).join("")}
+        </div>
+      `;
+    } else if (s === 7) {
+      webgl.style.display = "none";
+      wrapper.classList.add("tall-overlay");
+      overlay.classList.add("interactive-overlay");
+      overlay.innerHTML = `
+        <div style="width:100%; display:flex; flex-direction:column; gap:10px;">
+          <div style="background:#0f293a; color:#fff; padding:10px; border-radius:10px; text-align:center; font-weight:900; font-size:0.95rem;">
+            INFOGRAPHIE RÉCAPITULATIVE — CYCLE CARDIAQUE & DOUBLE CIRCULATION
+          </div>
+          <svg viewBox="0 0 680 330" style="width:100%; max-width:100%; height:auto; background:#ffffff; border-radius:12px; border:1.5px solid #cbd5e1;">
+            <defs>
+              <marker id="infBlue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+              </marker>
+              <marker id="infRed" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+              </marker>
+            </defs>
+
+            <rect x="230" y="14" width="220" height="58" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.5"/>
+            <text x="340" y="38" text-anchor="middle" font-size="13" font-weight="900" fill="#14532d">POUMONS (Alvéoles)</text>
+            <text x="340" y="57" text-anchor="middle" font-size="11" font-weight="800" fill="#166534">Rejet CO₂ ↑ • Captation O₂ ↓</text>
+
+            <rect x="175" y="118" width="150" height="92" rx="12" fill="#dbeafe" stroke="#1e3a8a" stroke-width="2.5"/>
+            <text x="250" y="144" text-anchor="middle" font-size="13" font-weight="900" fill="#1e3a8a">CŒUR DROIT</text>
+            <text x="250" y="165" text-anchor="middle" font-size="11" font-weight="800" fill="#1e40af">Oreillette droite</text>
+            <text x="250" y="182" text-anchor="middle" font-size="11" font-weight="800" fill="#1e40af">↓ Valvule tricuspide</text>
+            <text x="250" y="199" text-anchor="middle" font-size="11" font-weight="800" fill="#1e40af">Ventricule droit</text>
+
+            <rect x="355" y="118" width="150" height="92" rx="12" fill="#fee2e2" stroke="#dc2626" stroke-width="2.5"/>
+            <text x="430" y="144" text-anchor="middle" font-size="13" font-weight="900" fill="#991b1b">CŒUR GAUCHE</text>
+            <text x="430" y="165" text-anchor="middle" font-size="11" font-weight="800" fill="#b91c1c">Oreillette gauche</text>
+            <text x="430" y="182" text-anchor="middle" font-size="11" font-weight="800" fill="#b91c1c">↓ Valvule mitrale</text>
+            <text x="430" y="199" text-anchor="middle" font-size="11" font-weight="800" fill="#b91c1c">Ventricule gauche</text>
+
+            <rect x="210" y="256" width="260" height="60" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="2.5"/>
+            <text x="340" y="281" text-anchor="middle" font-size="13" font-weight="900" fill="#78350f">ORGANES (Capillaires)</text>
+            <text x="340" y="300" text-anchor="middle" font-size="11" font-weight="800" fill="#92400e">Apport d'O₂ et de nutriments • Rejet CO₂</text>
+
+            <path d="M230,118 L230,44 L224,44" fill="none" stroke="#1d4ed8" stroke-width="3.5" marker-end="url(#infBlue)"/>
+            <text x="115" y="84" text-anchor="middle" font-size="11.5" font-weight="900" fill="#1e3a8a">Artère pulmonaire</text>
+            <text x="115" y="100" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e40af">(Circulation pulmonaire)</text>
+
+            <path d="M450,44 L455,44 L455,112" fill="none" stroke="#dc2626" stroke-width="3.5" marker-end="url(#infRed)"/>
+            <text x="565" y="84" text-anchor="middle" font-size="11.5" font-weight="900" fill="#991b1b">Veines pulmonaires</text>
+            <text x="565" y="100" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b91c1c">(Sang oxygéné)</text>
+
+            <path d="M455,210 L455,286 L475,286" fill="none" stroke="#dc2626" stroke-width="3.5" marker-end="url(#infRed)"/>
+            <text x="565" y="242" text-anchor="middle" font-size="11.5" font-weight="900" fill="#991b1b">Aorte & Artères</text>
+            <text x="565" y="258" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b91c1c">(Circulation générale)</text>
+
+            <path d="M210,286 L195,286 L195,216" fill="none" stroke="#1d4ed8" stroke-width="3.5" marker-end="url(#infBlue)"/>
+            <text x="105" y="242" text-anchor="middle" font-size="11.5" font-weight="900" fill="#1e3a8a">Veines & Veines caves</text>
+            <text x="105" y="258" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e40af">(Retour sang pauvre en O₂)</text>
+          </svg>
+        </div>
+      `;
+    } else {
+      webgl.style.display = "block";
+      wrapper.classList.remove("tall-overlay");
+      overlay.classList.remove("interactive-overlay");
+      overlay.innerHTML = "";
+    }
+  }
+
+  // =========================================================================
+  // 9. MODULE 🟢 APPRENDRE : CONTENU D'OBSERVATION & INTERACTIONS DE LA SCÈNE
+  // =========================================================================
+  function renderLearnModule() {
+    const s = state.currentScene;
+    const meta = SCENES[s];
+
+    document.getElementById("banner-title").textContent = meta.banner;
+    document.getElementById("step-phase-badge").textContent = meta.phase;
+    document.getElementById("step-short-title").textContent = meta.shortTitle;
+    document.getElementById("step-pills").innerHTML = meta.pills.map(p => `<span class="info-pill">${p}</span>`).join("");
+
+    const box = document.getElementById("learn-scene-content");
+
+    if (s === 0) {
+      box.innerHTML = `
+        <div class="observation-box">
+          Observe le corps humain en transparence : le <strong>cœur</strong> est relié aux <strong>artères</strong> (rouge vif) et aux <strong>veines</strong> (bleu foncé).
+        </div>
+        <button class="action-btn center-btn" onclick="state.s1RevealProgress=0; state.targetCamDist=8.0; playClick();">
+          ↺ Rejouer l'apparition progressive et le zoom
+        </button>
+      `;
+    } else if (s === 1) {
+      const currentAnat = ANATOMY_STRUCTURES.find(item => item.id === state.s2SelectedStruct) || ANATOMY_STRUCTURES[0];
+      box.innerHTML = `
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button class="action-btn center-btn ${state.s2CutOpen ? 'active-state' : ''}" onclick="state.s2CutOpen=!state.s2CutOpen; playClick(); renderLearnModule();">
+            ${state.s2CutOpen ? "🔪 Coupe : OUVERTE" : "❤️ Vue : FERMÉE"}
+          </button>
+          <button class="action-btn center-btn ${state.s2AutoRotate ? 'active-state' : ''}" onclick="state.s2AutoRotate=!state.s2AutoRotate; playClick(); renderLearnModule();">
+            ${state.s2AutoRotate ? "🔄 Rotation 360°" : "⏸ Rotation"}
+          </button>
+        </div>
+        <div class="anatomy-grid" style="margin-top:8px;">
+          ${ANATOMY_STRUCTURES.map(st => `
+            <button class="anat-btn ${st.id === state.s2SelectedStruct ? 'selected' : ''}" onclick="state.s2SelectedStruct='${st.id}'; playClick(); renderLearnModule();">
+              ${st.side === 'red' ? '🔴' : '🔵'} ${st.name}
+            </button>
+          `).join("")}
+        </div>
+        <div class="legend-highlight-box" style="margin-top:8px;">
+          <strong>${currentAnat.name} :</strong> ${currentAnat.desc}
+        </div>
+      `;
+    } else if (s === 2) {
+      const stepIdx = state.s3QuizStep;
+      box.innerHTML = `
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button class="anat-btn ${stepIdx === 0 ? 'selected' : ''}" onclick="setCycleStepInvestigation(0)">
+            ${state.s3StepRevealed[0] ? '✅' : '1️⃣'} Étape 1 : Diastole générale
+          </button>
+          <button class="anat-btn ${stepIdx === 1 ? 'selected' : ''}" onclick="setCycleStepInvestigation(1)">
+            ${state.s3StepRevealed[1] ? '✅' : '2️⃣'} Étape 2 : Systole auriculaire
+          </button>
+          <button class="anat-btn ${stepIdx === 2 ? 'selected' : ''}" onclick="setCycleStepInvestigation(2)">
+            ${state.s3StepRevealed[2] ? '✅' : '3️⃣'} Étape 3 : Systole ventriculaire
+          </button>
+          <button class="action-btn center-btn ${state.s3SubMode === 'auto' ? 'active-state' : ''}" onclick="state.s3SubMode='auto'; playClick(); renderLearnModule();">
+            🔄 Mode continu : Cycles 1, 2, 3...
+          </button>
+        </div>
+      `;
+    } else if (s === 3) {
+      box.innerHTML = `
+        <div class="observation-box">
+          Observe le trajet isolé : <strong>Cœur droit → Artère pulmonaire → Poumons → Veines pulmonaires → Cœur gauche</strong>.<br>
+          Le sang bleu devient progressivement rouge vif dans les poumons.
+        </div>
+      `;
+    } else if (s === 4) {
+      box.innerHTML = `
+        <div class="observation-box">
+          Observe le trajet : <strong>Cœur gauche → Aorte → Artères → Capillaires des organes → Veines → Veines caves → Cœur droit</strong>.
+        </div>
+      `;
+    } else if (s === 5) {
+      box.innerHTML = `
+        <div class="observation-box">
+          Observe l'écran partagé : à gauche la <strong>circulation pulmonaire</strong> et à droite la <strong>circulation générale</strong> fonctionnent simultanément.
+        </div>
+      `;
+    } else if (s === 6) {
+      box.innerHTML = `
+        <div class="observation-box">
+          Observe le trajet complet du sang étape par étape dans l'organisme (13 étapes ordonnées).
+        </div>
+        ${state.s7Revealed ? `
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+            <button class="action-btn center-btn" onclick="state.s7VisibleCount=1; state.s7Timer=0; playClick(); renderOverlay2D();">↺ Rejouer</button>
+            <button class="action-btn center-btn active-state" onclick="state.s7VisibleCount=FLOW_CHAIN.length; playClick(); renderOverlay2D();">⚡ Tout afficher</button>
+          </div>
+        ` : `
+          <button class="action-btn center-btn active-state" style="margin-top:8px;" onclick="switchModule('questions')">
+            🔵 Répondre à la question de synthèse pour débloquer l'animation
+          </button>
+        `}
+      `;
+    } else if (s === 7) {
+      box.innerHTML = `
+        <div class="observation-box">
+          Observe l'infographie récapitulative du cycle cardiaque et de la double circulation.
+        </div>
+      `;
+    }
+  }
+
+  // =========================================================================
+  // 10. MODULE 🔵 QUESTIONS INTERACTIVES (UNIQUEMENT CELLES DE LA SCÈNE OUVERTE)
+  // =========================================================================
+  function answerSceneQuiz(sceneNum, choiceIdx, isCorrect) {
+    if (sceneNum === 1) {
+      state.s1Choice = choiceIdx;
+      if (isCorrect) state.s1Revealed = true;
+    } else if (sceneNum === 2) {
+      state.s2Choice = choiceIdx;
+      if (isCorrect) state.s2Revealed = true;
+    } else if (sceneNum === 4) {
+      state.s4Choice = choiceIdx;
+      if (isCorrect) state.s4Revealed = true;
+    } else if (sceneNum === 5) {
+      state.s5Choice = choiceIdx;
+      if (isCorrect) state.s5Revealed = true;
+    } else if (sceneNum === 6) {
+      state.s6Choice = choiceIdx;
+      if (isCorrect) state.s6Revealed = true;
+    } else if (sceneNum === 7) {
+      state.s7Choice = choiceIdx;
+      if (isCorrect) {
+        state.s7Revealed = true;
+        state.s7Timer = 0;
+        renderLearnModule();
+        renderOverlay2D();
+      }
+    } else if (sceneNum === 8) {
+      state.s8Choice = choiceIdx;
+      if (isCorrect) state.s8Revealed = true;
+    }
+
+    if (isCorrect) playSuccess();
+    else playError();
+    renderQuestionsModule();
+  }
+
+  function answerCycleStepQuiz(stepIdx, choiceIdx, isCorrect) {
+    state.s3StepChoices[stepIdx] = choiceIdx;
+    if (isCorrect) {
+      state.s3StepRevealed[stepIdx] = true;
+      playSuccess();
+    } else {
+      playError();
+    }
+    renderQuestionsModule();
+  }
+
+  function setCycleStepInvestigation(stepIdx) {
+    playClick();
+    state.s3QuizStep = stepIdx;
+    const modes = ["diastole", "atrial", "ventricular"];
+    state.s3SubMode = modes[stepIdx];
+    if (stepIdx === 1) state.targetCamDist = 4.9;
+    renderLearnModule();
+    renderQuestionsModule();
+  }
+
+  function renderQuestionsModule() {
+    const s = state.currentScene;
+    document.getElementById("quiz-scene-badge").textContent = `Scène ${s + 1} / ${SCENES.length}`;
+    const container = document.getElementById("scene-questions-container");
+
+    if (s === 0) {
+      container.innerHTML = `
+        <div class="problem-box">
+          ❓ Question d'observation :<br>
+          « Comment le cœur met-il le sang en mouvement dans tout l'organisme et comment se distinguent les vaisseaux ? »
+        </div>
+        <button class="action-btn ${state.s1Choice === 0 ? 'wrong-state' : ''}" onclick="answerSceneQuiz(1, 0, false)">
+          ${state.s1Choice === 0 ? '❌' : '○'} Le sang stagne dans les vaisseaux et les artères transportent uniquement du sang pauvre en O₂.
+        </button>
+        <button class="action-btn ${state.s1Revealed ? 'validated' : ''}" onclick="answerSceneQuiz(1, 1, true)">
+          ${state.s1Revealed ? '✅' : '○'} Par ses contractions rythmiques, le cœur propulse le sang en sens unique dans un réseau fermé d'artères (O₂ ↑) et de veines (O₂ ↓).
+        </button>
+        ${state.s1Choice === 0 && !state.s1Revealed ? `<div class="warning-box">⚠️ Observe les flèches lumineuses : les artères (en rouge) partent du cœur avec du sang riche en O₂, tandis que les veines (en bleu) y ramènent le sang pauvre en O₂.</div>` : ""}
+        ${state.s1Revealed ? `
+          <div class="conclusion-box">
+            ✅ <strong>Notion révélée :</strong> Le cœur est une pompe musculaire creuse qui met le sang en mouvement continu dans un système circulatoire clos.
+          </div>
+        ` : ""}
+      `;
+    } else if (s === 1) {
+      container.innerHTML = `
+        <div class="problem-box">
+          ❓ Question d'anatomie :<br>
+          « Pourquoi le sang bleu (cœur droit) et le sang rouge (cœur gauche) ne se mélangent-ils jamais dans le cœur ? »
+        </div>
+        <button class="action-btn ${state.s2Choice === 0 ? 'wrong-state' : ''}" onclick="answerSceneQuiz(2, 0, false)">
+          ${state.s2Choice === 0 ? '❌' : '○'} Parce que les valvules tricuspide et mitrale relient directement les deux ventricules.
+        </button>
+        <button class="action-btn ${state.s2Revealed ? 'validated' : ''}" onclick="answerSceneQuiz(2, 1, true)">
+          ${state.s2Revealed ? '✅' : '○'} Parce qu'une cloison étanche (le septum) sépare le cœur droit du cœur gauche, et les valvules imposent un sens unique.
+        </button>
+        ${state.s2Choice === 0 && !state.s2Revealed ? `<div class="warning-box">⚠️ Observe la paroi centrale du cœur en coupe : le cœur droit et le cœur gauche sont totalement séparés par une cloison musculaire.</div>` : ""}
+        ${state.s2Revealed ? `
+          <div class="conclusion-box">
+            ✅ <strong>Notion révélée :</strong> Le cœur est un organe creux cloisonné en deux moitiés indépendantes (4 cavités et 4 valvules anti-reflux).
+          </div>
+        ` : ""}
+      `;
+    } else if (s === 2) {
+      const stepIdx = state.s3QuizStep;
+      const stepConfigs = [
+        {
+          title: "Étape 1 : Diastole générale",
+          question: "« Que se passe-t-il au niveau des cavités et des valvules pendant la diastole générale ? »",
+          wrong: "Les ventricules se contractent violemment et ferment les valvules auriculo-ventriculaires.",
+          correct: "Le cœur est relâché et dilaté : le sang entre dans les oreillettes et commence à remplir les ventricules (valvules AV ouvertes).",
+          warning: "⚠️ Regarde l'animation du cœur en diastole : les parois sont relâchées et les clapets entre oreillettes et ventricules sont grands ouverts.",
+          conclusion: "Diastole générale : Phase de remplissage passif du cœur relâché."
+        },
+        {
+          title: "Étape 2 : Systole auriculaire",
+          question: "« Quel est le rôle précis de la contraction des oreillettes (systole auriculaire) ? »",
+          wrong: "Elle éjecte directement le sang hors du cœur vers l'aorte et l'artère pulmonaire.",
+          correct: "Les oreillettes se contractent et complètent le remplissage des ventricules (OD → VD et OG → VG).",
+          warning: "⚠️ Observe le zoom sur le déplacement du sang : il passe des oreillettes vers les ventricules situés juste en dessous.",
+          conclusion: "Systole auriculaire : Les oreillettes complètent le remplissage des ventricules."
+        },
+        {
+          title: "Étape 3 : Systole ventriculaire",
+          question: "« Comment les ventricules propulsent-ils le sang uniquement vers les artères sans retour en arrière ? »",
+          wrong: "Les valvules auriculo-ventriculaires s'ouvrent pendant que les valvules artérielles se ferment.",
+          correct: "Les ventricules se contractent puissamment : les valvules AV se ferment (bruit « Loup ») et les valvules artérielles s'ouvrent simultanément.",
+          warning: "⚠️ Observe les deux paires de clapets lors de la contraction des ventricules : ceux du milieu se ferment et ceux des artères s'ouvrent.",
+          conclusion: "Systole ventriculaire : Le cœur propulse le sang vers les poumons (artère pulmonaire) et les organes (aorte)."
+        }
+      ];
+      const curCfg = stepConfigs[stepIdx];
+
+      container.innerHTML = `
+        <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
+          <button class="anat-btn ${stepIdx === 0 ? 'selected' : ''}" onclick="setCycleStepInvestigation(0)">
+            ${state.s3StepRevealed[0] ? '✅' : '1️⃣'} Étape 1 : Diastole générale
+          </button>
+          <button class="anat-btn ${stepIdx === 1 ? 'selected' : ''}" onclick="setCycleStepInvestigation(1)">
+            ${state.s3StepRevealed[1] ? '✅' : '2️⃣'} Étape 2 : Systole auriculaire
+          </button>
+          <button class="anat-btn ${stepIdx === 2 ? 'selected' : ''}" onclick="setCycleStepInvestigation(2)">
+            ${state.s3StepRevealed[2] ? '✅' : '3️⃣'} Étape 3 : Systole ventriculaire
+          </button>
+        </div>
+        <div class="problem-box">
+          ❓ ${curCfg.title} :<br>${curCfg.question}
+        </div>
+        <button class="action-btn ${state.s3StepChoices[stepIdx] === 0 ? 'wrong-state' : ''}" onclick="answerCycleStepQuiz(${stepIdx}, 0, false)">
+          ${state.s3StepChoices[stepIdx] === 0 ? '❌' : '○'} ${curCfg.wrong}
+        </button>
+        <button class="action-btn ${state.s3StepRevealed[stepIdx] ? 'validated' : ''}" onclick="answerCycleStepQuiz(${stepIdx}, 1, true)">
+          ${state.s3StepRevealed[stepIdx] ? '✅' : '○'} ${curCfg.correct}
+        </button>
+        ${state.s3StepChoices[stepIdx] === 0 && !state.s3StepRevealed[stepIdx] ? `<div class="warning-box">${curCfg.warning}</div>` : ""}
+        ${state.s3StepRevealed[stepIdx] ? `
+          <div class="conclusion-box">
+            ✅ <strong>${curCfg.conclusion}</strong>
+            ${stepIdx < 2 ? `<button class="btn-primary" style="width:100%; margin-top:8px;" onclick="setCycleStepInvestigation(${stepIdx + 1})">Découvrir l'étape ${stepIdx + 2} ➔</button>` : ""}
+          </div>
+        ` : ""}
+      `;
+    } else if (s === 3) {
+      container.innerHTML = `
+        <div class="problem-box">
+          ❓ Question d'analyse :<br>
+          « Quels échanges gazeux se produisent au niveau des alvéoles pulmonaires et quel est le rôle de cette circulation ? »
+        </div>
+        <button class="action-btn ${state.s4Choice === 0 ? 'wrong-state' : ''}" onclick="answerSceneQuiz(4, 0, false)">
+          ${state.s4Choice === 0 ? '❌' : '○'} Le sang rejette du dioxygène (O₂) et capte du dioxyde de carbone (CO₂) dans les poumons.
+        </button>
+        <button class="action-btn ${state.s4Revealed ? 'validated' : ''}" onclick="answerSceneQuiz(4, 1, true)">
+          ${state.s4Revealed ? '✅' : '○'} Le sang rejette le CO₂ et capte l'O₂ : la circulation pulmonaire permet l'oxygénation du sang.
+        </button>
+        ${state.s4Choice === 0 && !state.s4Revealed ? `<div class="warning-box">⚠️ Regarde les étiquettes des poumons : le sang bleu (pauvre en O₂) devient rouge vif (riche en O₂) en traversant les alvéoles.</div>` : ""}
+        ${state.s4Revealed ? `
+          <div class="conclusion-box">
+            ✅ <strong>Notion révélée :</strong> « La circulation pulmonaire permet l'oxygénation du sang. »
+          </div>
+        ` : ""}
+      `;
+    } else if (s === 4) {
+      container.innerHTML = `
+        <div class="problem-box">
+          ❓ Question d'analyse :<br>
+          « Pourquoi le sang passe-t-il du rouge vif au bleu foncé lorsqu'il traverse les capillaires des organes ? »
+        </div>
+        <button class="action-btn ${state.s5Choice === 0 ? 'wrong-state' : ''}" onclick="answerSceneQuiz(5, 0, false)">
+          ${state.s5Choice === 0 ? '❌' : '○'} Parce que les organes fabriquent du dioxygène et le rejettent dans l'aorte.
+        </button>
+        <button class="action-btn ${state.s5Revealed ? 'validated' : ''}" onclick="answerSceneQuiz(5, 1, true)">
+          ${state.s5Revealed ? '✅' : '○'} Parce que le sang apporte aux organes le dioxygène (O₂) et les nutriments nécessaires à leur fonctionnement.
+        </button>
+        ${state.s5Choice === 0 && !state.s5Revealed ? `<div class="warning-box">⚠️ Observe les capillaires en bas de la scène 3D : les cellules des organes consomment l'O₂ et les nutriments apportés par le sang rouge.</div>` : ""}
+        ${state.s5Revealed ? `
+          <div class="conclusion-box">
+            ✅ <strong>Notion révélée :</strong> « La circulation générale apporte aux organes le dioxygène et les nutriments nécessaires à leur fonctionnement. »
+          </div>
+        ` : ""}
+      `;
+    } else if (s === 5) {
+      container.innerHTML = `
+        <div class="problem-box">
+          ❓ Question de mise en relation :<br>
+          « Quelle partie du cœur alimente les poumons et quelle partie alimente l'ensemble des organes ? »
+        </div>
+        <button class="action-btn ${state.s6Choice === 0 ? 'wrong-state' : ''}" onclick="answerSceneQuiz(6, 0, false)">
+          ${state.s6Choice === 0 ? '❌' : '○'} Le cœur gauche alimente les poumons et le cœur droit alimente les organes.
+        </button>
+        <button class="action-btn ${state.s6Revealed ? 'validated' : ''}" onclick="answerSceneQuiz(6, 1, true)">
+          ${state.s6Revealed ? '✅' : '○'} Le cœur droit alimente les poumons (circuit bleu → rouge) et le cœur gauche alimente les organes (circuit rouge → bleu).
+        </button>
+        ${state.s6Choice === 0 && !state.s6Revealed ? `<div class="warning-box">⚠️ Compare les deux moitiés de l'écran : le ventricule droit propulse le sang pauvre en O₂ vers les poumons, tandis que le ventricule gauche propulse le sang oxygéné vers les organes.</div>` : ""}
+        ${state.s6Revealed ? `
+          <div class="conclusion-box">
+            ✅ <strong>Notion révélée :</strong> Les deux circulations fonctionnent en parallèle à chaque battement : le cœur droit irrigue les poumons et le cœur gauche irrigue les organes.
+          </div>
+        ` : ""}
+      `;
+    } else if (s === 6) {
+      container.innerHTML = `
+        <div class="problem-box">
+          ❓ Question de synthèse :<br>
+          « Dans quel ordre le sang circule-t-il après avoir quitté les veines caves jusqu'à son retour aux veines caves ? »
+        </div>
+        <button class="action-btn ${state.s7Choice === 0 ? 'wrong-state' : ''}" onclick="answerSceneQuiz(7, 0, false)">
+          ${state.s7Choice === 0 ? '❌' : '○'} Veines caves → Cœur gauche → Poumons → Cœur droit → Organes → Veines caves.
+        </button>
+        <button class="action-btn ${state.s7Revealed ? 'validated' : ''}" onclick="answerSceneQuiz(7, 1, true)">
+          ${state.s7Revealed ? '✅' : '○'} Veines caves → Cœur droit → Poumons → Cœur gauche → Aorte → Organes → Veines caves.
+        </button>
+        ${state.s7Choice === 0 && !state.s7Revealed ? `<div class="warning-box">⚠️ Attention : le sang des veines caves est pauvre en O₂ ; il arrive d'abord dans le cœur droit pour aller s'oxygéner dans les poumons.</div>` : ""}
+        ${state.s7Revealed ? `
+          <div class="conclusion-box">
+            ✅ <strong>Schéma fonctionnel débloqué :</strong> Le trajet complet en 13 étapes s'anime dans l'onglet APPRENDRE !
+            <button class="btn-primary" style="width:100%; margin-top:8px;" onclick="switchModule('apprendre')">🟢 Voir le schéma animé en 13 étapes</button>
+          </div>
+        ` : ""}
+      `;
+    } else if (s === 7) {
+      container.innerHTML = `
+        <div class="problem-box">
+          ❓ Question bilan :<br>
+          « Pourquoi parle-t-on de "double circulation" chez l'être humain ? »
+        </div>
+        <button class="action-btn ${state.s8Choice === 0 ? 'wrong-state' : ''}" onclick="answerSceneQuiz(8, 0, false)">
+          ${state.s8Choice === 0 ? '❌' : '○'} Parce que le sang ne passe qu'une seule fois par le cœur et se mélange dans un ventricule unique.
+        </button>
+        <button class="action-btn ${state.s8Revealed ? 'validated' : ''}" onclick="answerSceneQuiz(8, 1, true)">
+          ${state.s8Revealed ? '✅' : '○'} Parce que le sang effectue deux circuits distincts (pulmonaire et général) en passant deux fois par le cœur cloisonné.
+        </button>
+        ${state.s8Choice === 0 && !state.s8Revealed ? `<div class="warning-box">⚠️ Observe l'infographie : le sang passe par le cœur droit (vers les poumons) puis revient par le cœur gauche (vers les organes).</div>` : ""}
+        ${state.s8Revealed ? `
+          <div class="conclusion-box">
+            ✓ Le cœur fonctionne grâce à une succession de diastoles et de systoles.<br>
+            ✓ La diastole permet le remplissage du cœur.<br>
+            ✓ La systole auriculaire complète le remplissage des ventricules.<br>
+            ✓ La systole ventriculaire propulse le sang.<br>
+            ✓ La circulation pulmonaire oxygène le sang.<br>
+            ✓ La circulation générale distribue l'oxygène et les nutriments dans tout l'organisme.
+            <button class="btn-primary" style="width:100%; margin-top:8px;" onclick="switchModule('trace')">🔴 Consulter la trace écrite</button>
+          </div>
+        ` : ""}
+      `;
+    }
+  }
+
+  // =========================================================================
+  // 11. MODULE 🟠 EXERCICES-JEUX (FILTRÉ SELON LES SCÈNES DÉJÀ ÉTUDIÉES)
+  // =========================================================================
+  const FORMATIVE_QUESTIONS = [
+    {
+      minScene: 1,
+      category: "Anatomie du cœur",
+      question: "Quelle cavité cardiaque reçoit le sang riche en dioxygène (rouge vif) en provenance des veines pulmonaires ?",
+      options: [
+        "L'oreillette droite",
+        "L'oreillette gauche",
+        "Le ventricule droit",
+        "L'artère pulmonaire"
+      ],
+      correctIndex: 1,
+      explanation: "L'oreillette gauche reçoit le sang oxygéné rapporté des poumons par les quatre veines pulmonaires, puis le transmet au ventricule gauche."
+    },
+    {
+      minScene: 2,
+      category: "Valvules cardiaques",
+      question: "Lors de la systole ventriculaire, quel est l'état des valvules auriculo-ventriculaires et des valvules artérielles ?",
+      options: [
+        "Valvules AV ouvertes • Valvules artérielles fermées",
+        "Toutes les valvules sont fermées",
+        "Valvules AV fermées • Valvules artérielles ouvertes",
+        "Valvules AV ouvertes • Valvules artérielles ouvertes"
+      ],
+      correctIndex: 2,
+      explanation: "La contraction des ventricules ferme les valvules tricuspide et mitrale (évitant le reflux vers les oreillettes) et ouvre les valvules pulmonaire et aortique."
+    },
+    {
+      minScene: 2,
+      category: "Cycle cardiaque",
+      question: "Au cours de quelle phase du cycle cardiaque les oreillettes se contractent-elles pour compléter le remplissage des ventricules ?",
+      options: [
+        "La diastole générale",
+        "La systole auriculaire",
+        "La systole ventriculaire",
+        "La phase de repos absolu"
+      ],
+      correctIndex: 1,
+      explanation: "La systole auriculaire suit le remplissage passif de la diastole générale et achève de remplir les ventricules avant leur contraction."
+    },
+    {
+      minScene: 3,
+      category: "Circulation pulmonaire",
+      question: "Quel est le trajet exact du sang dans la circulation pulmonaire ?",
+      options: [
+        "Cœur gauche → Aorte → Poumons → Veines caves → Cœur droit",
+        "Cœur droit → Artère pulmonaire → Poumons → Veines pulmonaires → Cœur gauche",
+        "Cœur droit → Veines pulmonaires → Poumons → Artère pulmonaire → Cœur gauche",
+        "Cœur gauche → Poumons → Aorte → Cœur droit"
+      ],
+      correctIndex: 1,
+      explanation: "Le ventricule droit envoie le sang pauvre en O₂ vers les poumons par l'artère pulmonaire ; après rejet de CO₂ et captation d'O₂, le sang rouge revient à l'oreillette gauche par les veines pulmonaires."
+    },
+    {
+      minScene: 4,
+      category: "Circulation générale",
+      question: "Que se produit-il au niveau des capillaires des organes lors de la circulation générale ?",
+      options: [
+        "Le sang capte du dioxyde de carbone et rejette de l'oxygène et des nutriments",
+        "Le sang apporte du dioxygène (O₂) et des nutriments aux organes et devient pauvre en O₂",
+        "Le sang ne subit aucun échange gazeux ni nutritif",
+        "Le sang passe directement de l'aorte aux veines pulmonaires"
+      ],
+      correctIndex: 1,
+      explanation: "Dans les capillaires systémiques, le sang cède O₂ et nutriments aux cellules des organes et se charge en CO₂ : il passe du rouge vif au bleu foncé."
+    },
+    {
+      minScene: 5,
+      category: "Double circulation",
+      question: "Pourquoi le sang riche en dioxygène et le sang pauvre en dioxygène ne se mélangent-ils pas chez l'Homme ?",
+      options: [
+        "Parce que le sang circule à des vitesses différentes dans les deux poumons",
+        "Grâce à la cloison cardiaque (septum) qui sépare le cœur droit et le cœur gauche",
+        "Parce que les veines contiennent des valves empêchant l'oxygène de passer",
+        "Parce que le cœur ne bat que d'un seul côté à la fois"
+      ],
+      correctIndex: 1,
+      explanation: "Le cœur est divisé en deux moitiés étanches : le cœur droit assure la propulsion vers les poumons et le cœur gauche assure la propulsion vers l'organisme."
+    }
+  ];
+
+  const gameState = {
+    questionIndex: 0,
+    score: 0,
+    streak: 0,
+    answered: false,
+    selectedOption: null,
+    finished: false
+  };
+
+  function getUnlockedQuestions() {
+    const maxVisited = Math.max(...Array.from(state.visitedScenes));
+    return FORMATIVE_QUESTIONS.filter(q => q.minScene <= maxVisited);
+  }
+
+  function restartFormativeGame() {
+    playClick();
+    gameState.questionIndex = 0;
+    gameState.score = 0;
+    gameState.streak = 0;
+    gameState.answered = false;
+    gameState.selectedOption = null;
+    gameState.finished = false;
+    renderFormativeGame();
+  }
+
+  function pickGameAnswer(optIdx) {
+    const pool = getUnlockedQuestions();
+    if (gameState.answered || gameState.finished || pool.length === 0) return;
+    const q = pool[gameState.questionIndex];
+    gameState.answered = true;
+    gameState.selectedOption = optIdx;
+
+    if (optIdx === q.correctIndex) {
+      gameState.streak += 1;
+      const bonus = gameState.streak > 1 ? (gameState.streak - 1) * 25 : 0;
+      gameState.score += 100 + bonus;
+      playSuccess();
+    } else {
+      gameState.streak = 0;
+      playError();
+    }
+    renderFormativeGame();
+  }
+
+  function nextGameQuestion() {
+    playClick();
+    const pool = getUnlockedQuestions();
+    if (gameState.questionIndex < pool.length - 1) {
+      gameState.questionIndex += 1;
+      gameState.answered = false;
+      gameState.selectedOption = null;
+    } else {
+      gameState.finished = true;
+    }
+    renderFormativeGame();
+  }
+
+  function renderFormativeGame() {
+    const container = document.getElementById("formative-game-container");
+    const pool = getUnlockedQuestions();
+
+    if (pool.length === 0) {
+      container.innerHTML = `
+        <div class="card-box">
+          <h2 style="font-size:1.1rem; color:var(--primary);">🟠 Exercices-Jeux SVT</h2>
+          <div class="observation-box">
+            Tu es actuellement à la <strong>Scène 1 (Introduction)</strong>. Consulte d'abord la <strong>Scène 2 (Anatomie 3D)</strong> dans l'onglet 🟢 APPRENDRE pour débloquer les premiers défis associés aux notions étudiées !
+          </div>
+          <button class="btn-primary" onclick="goToScene(1); switchModule('apprendre');">🟢 Aller à la Scène 2</button>
+        </div>
+      `;
+      return;
+    }
+
+    if (gameState.questionIndex >= pool.length) {
+      gameState.questionIndex = 0;
+      gameState.answered = false;
+      gameState.selectedOption = null;
+    }
+
+    const hudHtml = `
+      <div class="game-hud-bar">
+        <strong style="color:#0f293a; font-size:1rem;">🎯 DÉFI SVT : CŒUR & DOUBLE CIRCULATION</strong>
+        <div class="game-stats-row">
+          <span class="game-stat-pill">Question ${Math.min(gameState.questionIndex + 1, pool.length)} / ${pool.length} débloquées</span>
+          <span class="game-stat-pill score-highlight">⭐ Score : ${gameState.score} pts</span>
+          <span class="game-stat-pill streak-highlight">🔥 Série : ${gameState.streak}</span>
+        </div>
+      </div>
+    `;
+
+    if (gameState.finished) {
+      const ratio = gameState.score / (pool.length * 100);
+      let rankTitle = "Apprenti physiologiste";
+      if (ratio >= 0.9) rankTitle = "Expert en physiologie cardiovasculaire";
+      else if (ratio >= 0.65) rankTitle = "Explorateur confirmé de la circulation";
+
+      container.innerHTML = `
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          ${hudHtml}
+          <div class="card-box" style="text-align:center;">
+            <span class="badge-step">🏆 Série d'exercices terminée</span>
+            <h3 style="font-size:1.2rem; color:#0f293a;">${rankTitle}</h3>
+            <p style="color:#475569; font-weight:700;">
+              Score obtenu : <strong>${gameState.score} points</strong> (${pool.length} questions sur ${FORMATIVE_QUESTIONS.length} disponibles selon ta progression).
+            </p>
+            <button class="btn-primary" onclick="restartFormativeGame()">🔁 Rejouer une manche</button>
+            <button class="action-btn center-btn" onclick="switchModule('apprendre')">🟢 Continuer les scènes pour débloquer plus de défis</button>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    const q = pool[gameState.questionIndex];
+    const isCorrect = gameState.answered && gameState.selectedOption === q.correctIndex;
+
+    container.innerHTML = `
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        ${hudHtml}
+        <div class="card-box">
+          <div><span class="badge-step">${q.category}</span></div>
+          <div style="font-size:1.05rem; font-weight:900; color:#0f293a; line-height:1.45;">${q.question}</div>
+          <div class="game-options-grid">
+            ${q.options.map((opt, idx) => {
+              let cls = "game-option-btn";
+              if (gameState.answered) {
+                if (idx === q.correctIndex) cls += " correct-pick";
+                else if (idx === gameState.selectedOption) cls += " wrong-pick";
+              }
+              const prefix = ["A", "B", "C", "D"][idx];
+              return `
+                <button class="${cls}" ${gameState.answered ? "disabled" : ""} onclick="pickGameAnswer(${idx})">
+                  <strong>${prefix}.</strong> <span>${opt}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+
+          ${gameState.answered ? `
+            <div class="${isCorrect ? 'conclusion-box' : 'warning-box'}">
+              ${isCorrect ? "✅ Bonne réponse ! " : "❌ Réponse à corriger. "}
+              <span>${q.explanation}</span>
+            </div>
+            <button class="btn-primary" onclick="nextGameQuestion()">
+              ${gameState.questionIndex < pool.length - 1 ? "Question suivante ➔" : "Voir mon bilan de jeu 🏆"}
+            </button>
+          ` : ""}
+        </div>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 12. MODULE 🔴 TRACE ÉCRITE (ESSENTIEL COURT À RETENIR)
+  // =========================================================================
+  function renderTraceModule() {
+    const list = document.getElementById("trace-dynamic-list");
+    if (!list) return;
+    list.innerHTML = `
+      <div class="trace-lesson-title">📌 À RETENIR — LE CŒUR ET LA DOUBLE CIRCULATION</div>
+
+      <div class="trace-cards-stack">
+        <div class="trace-card card-org">
+          <div class="trace-card-header">
+            <span class="trace-card-icon">❤️</span>
+            <span>1. Organisation du cœur</span>
+          </div>
+          <div class="trace-card-body">
+            Muscle creux cloisonné en deux moitiés indépendantes (<strong>cœur droit</strong> et <strong>cœur gauche</strong>), chacune formée d'une <strong>oreillette</strong> et d'un <strong>ventricule</strong>. Des <strong>valvules</strong> imposent un sens unique au sang.
+          </div>
+        </div>
+
+        <div class="trace-card card-cycle">
+          <div class="trace-card-header">
+            <span class="trace-card-icon">⏱️</span>
+            <span>2. Le cycle cardiaque (3 temps)</span>
+          </div>
+          <div class="trace-card-body">
+            • <strong>Diastole générale :</strong> relâchement et remplissage du cœur.<br>
+            • <strong>Systole auriculaire :</strong> contraction des oreillettes remplissant les ventricules.<br>
+            • <strong>Systole ventriculaire :</strong> contraction des ventricules éjectant le sang dans les artères.
+          </div>
+        </div>
+
+        <div class="trace-card card-pulm">
+          <div class="trace-card-header">
+            <span class="trace-card-icon">🫁</span>
+            <span>3. Circulation pulmonaire</span>
+          </div>
+          <div class="trace-card-body">
+            <span class="trace-flow-pill">Cœur droit → Artère pulmonaire → Poumons → Veines pulmonaires → Cœur gauche</span>
+            Elle assure l'<strong>oxygénation du sang</strong> (rejet de CO₂, captation d'O₂).
+          </div>
+        </div>
+
+        <div class="trace-card card-syst">
+          <div class="trace-card-header">
+            <span class="trace-card-icon">🩸</span>
+            <span>4. Circulation générale</span>
+          </div>
+          <div class="trace-card-body">
+            <span class="trace-flow-pill">Cœur gauche → Aorte → Artères → Organes → Veines → Veines caves → Cœur droit</span>
+            Elle apporte aux organes le <strong>dioxygène (O₂) et les nutriments</strong>.
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function buildLessonPlainText() {
+    return [
+      "TRACE ÉCRITE SVT — LE CŒUR ET LA DOUBLE CIRCULATION SANGUINE",
+      "============================================================",
+      "",
+      "- Organisation : Le cœur est un muscle creux cloisonné en deux moitiés indépendantes (cœur droit et cœur gauche), chacune formée d'une oreillette et d'un ventricule. Des valvules imposent un sens unique de circulation au sang.",
+      "- Cycle cardiaque : Il comprend la diastole générale (relâchement et remplissage du cœur), la systole auriculaire (contraction des oreillettes complétant le remplissage des ventricules) et la systole ventriculaire (contraction des ventricules éjectant le sang dans les artères).",
+      "- Circulation pulmonaire : Cœur droit -> Artère pulmonaire -> Poumons -> Veines pulmonaires -> Cœur gauche. Elle permet l'oxygénation du sang (rejet de CO₂, captation d'O₂).",
+      "- Circulation générale : Cœur gauche -> Aorte -> Artères -> Organes -> Veines -> Veines caves -> Cœur droit. Elle apporte aux organes le dioxygène (O₂) et les nutriments."
+    ].join("\n");
+  }
+
+  function downloadLessonFile() {
+    playClick();
+    const content = buildLessonPlainText();
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "Trace_Ecrite_Coeur_Double_Circulation_SVT.txt";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function exportLessonPDF() {
+    playClick();
+    window.print();
+  }
+
+  function downloadHtmlApp() {
+    playClick();
+    const docHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+    const blob = new Blob([docHtml], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "Coeur_Double_Circulation_SVT_Mobile.html";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  // =========================================================================
+  // 13. NAVIGATION ENTRE LES 8 SCÈNES
+  // =========================================================================
+  function goToScene(idx, keepAutoPlay = false) {
+    if (!keepAutoPlay) playClick();
+    state.currentScene = Math.max(0, Math.min(SCENES.length - 1, idx));
+    state.visitedScenes.add(state.currentScene);
+    state.sceneElapsed = 0;
+    const s = state.currentScene;
+
+    bodyGroup.visible = (s === 0);
+    heartGroup.visible = (s === 0 || s === 1 || s === 2);
+    pulmonaryGroup.visible = (s === 3);
+    systemicGroup.visible = (s === 4);
+    splitGroup.visible = (s === 5);
+
+    const hint = document.getElementById("camera-hint");
+    hint.style.display = (s <= 5) ? "block" : "none";
+
+    if (s === 0) {
+      state.s1RevealProgress = 0;
+      state.targetCamYaw = 0;
+      state.targetCamPitch = 0.05;
+      state.targetCamDist = 8.0;
+    } else if (s === 1) {
+      state.s2AutoRotate = true;
+      state.s2CutOpen = true;
+      state.targetCamYaw = 0;
+      state.targetCamPitch = 0.08;
+      state.targetCamDist = 5.5;
+    } else if (s === 2) {
+      state.s3SubMode = "auto";
+      state.s3PhaseTime = 0;
+      state.targetCamYaw = 0;
+      state.targetCamPitch = 0.06;
+      state.targetCamDist = 5.5;
+    } else if (s === 3 || s === 4 || s === 5) {
+      state.targetCamYaw = 0;
+      state.targetCamPitch = 0.05;
+      state.targetCamDist = 7.4;
+    } else if (s === 6) {
+      if (!state.s7Revealed) {
+        state.s7VisibleCount = 1;
+        state.s7Timer = 0;
+      }
+    }
+
+    renderStepperBar();
+    renderLearnModule();
+    renderQuestionsModule();
+    renderOverlay2D();
+    renderTraceModule();
+  }
+
+  function nextScene() {
+    goToScene(state.currentScene + 1);
+  }
+
+  function prevScene() {
+    goToScene(state.currentScene - 1);
+  }
+
+  function toggleAutoPlay() {
+    playClick();
+    state.autoPlay = !state.autoPlay;
+    const btn = document.getElementById("btn-autoplay");
+    if (state.autoPlay) {
+      btn.textContent = "⏸ Pause";
+      btn.classList.add("playing");
+      if (state.activeModule !== "apprendre") {
+        switchModule("apprendre");
+      }
+      if (state.currentScene === SCENES.length - 1) {
+        goToScene(0, true);
+      }
+    } else {
+      btn.textContent = "▶ Documentaire auto";
+      btn.classList.remove("playing");
+    }
+  }
+
+  function cycleSpeed() {
+    playClick();
+    const speeds = [1.0, 1.5, 0.7];
+    const nextIdx = (speeds.indexOf(state.speed) + 1) % speeds.length;
+    state.speed = speeds[nextIdx];
+    document.getElementById("btn-speed").textContent = `⏱ ${state.speed.toFixed(1)}×`;
+  }
+
+  function updateFullscreenButtonUI(isFs) {
+    const btn = document.getElementById("btn-fullscreen");
+    if (!btn) return;
+    if (isFs) {
+      btn.textContent = "✕ Quitter";
+      btn.classList.add("active-fs");
+    } else {
+      btn.textContent = "⛶ Plein écran";
+      btn.classList.remove("active-fs");
+    }
+    setTimeout(onWindowResize, 80);
+  }
+
+  async function toggleMobileFullscreen() {
+    playClick();
+    const docEl = document.documentElement;
+    const isNativeFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const isPseudoFs = document.body.classList.contains("pseudo-fullscreen");
+
+    if (!isNativeFs && !isPseudoFs) {
+      try {
+        if (docEl.requestFullscreen) {
+          await docEl.requestFullscreen();
+        } else if (docEl.webkitRequestFullscreen) {
+          await docEl.webkitRequestFullscreen();
+        } else {
+          document.body.classList.add("pseudo-fullscreen");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        updateFullscreenButtonUI(true);
+      } catch (err) {
+        document.body.classList.add("pseudo-fullscreen");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        updateFullscreenButtonUI(true);
+      }
+    } else {
+      try {
+        if (document.exitFullscreen && document.fullscreenElement) {
+          await document.exitFullscreen();
+        } else if (document.webkitExitFullscreen && document.webkitFullscreenElement) {
+          await document.webkitExitFullscreen();
+        }
+      } catch (err) {}
+      document.body.classList.remove("pseudo-fullscreen");
+      updateFullscreenButtonUI(false);
+    }
+  }
+
+  document.addEventListener("fullscreenchange", () => {
+    const isFs = !!document.fullscreenElement;
+    if (!isFs) document.body.classList.remove("pseudo-fullscreen");
+    updateFullscreenButtonUI(isFs);
+  });
+
+  document.addEventListener("webkitfullscreenchange", () => {
+    const isFs = !!document.webkitFullscreenElement;
+    if (!isFs) document.body.classList.remove("pseudo-fullscreen");
+    updateFullscreenButtonUI(isFs);
+  });
+
+  window.onload = function () {
+    initThreeJS();
+    goToScene(0, true);
+    requestAnimationFrame(animateLoop);
+  };
+</script>
+</body>
+</html>
