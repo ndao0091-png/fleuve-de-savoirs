@@ -1,0 +1,3207 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>La Mobilité des Plaques Lithosphériques : Écartement &amp; Rapprochement — Studio 3D SVT</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #eef2f6;
+      --bg-card: #ffffff;
+      --primary: #0f293a;
+      --primary-dark: #020617;
+      --primary-soft: #e0f2fe;
+      --green: #15803d;
+      --green-soft: #dcfce7;
+      --text-main: #0f172a;
+      --text-muted: #334155;
+      --border: #cbd5e1;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      font-size: 16px;
+      line-height: 1.5;
+      overflow-x: hidden;
+      max-width: 100vw;
+    }
+
+    body {
+      padding-bottom: 84px;
+    }
+
+    /* EN-TÊTE COMPACT MOBILE */
+    header.app-header {
+      background: linear-gradient(135deg, #020617 0%, #0f293a 52%, #1e3a8a 100%);
+      color: #ffffff;
+      padding: 10px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+    }
+
+    .app-title {
+      font-size: 0.94rem;
+      font-weight: 900;
+      line-height: 1.25;
+      letter-spacing: 0.01em;
+    }
+
+    .app-sub {
+      font-size: 0.76rem;
+      color: #bae6fd;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .hdr-btns {
+      display: flex;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .btn-mini {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1.5px solid rgba(255, 255, 255, 0.38);
+      color: #ffffff;
+      border-radius: 10px;
+      min-width: 48px;
+      min-height: 48px;
+      padding: 8px 11px;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-mini:active {
+      transform: scale(0.97);
+    }
+
+    /* RUBAN DES 11 SÉQUENCES */
+    .steps-bar {
+      background: #ffffff;
+      border-bottom: 1.5px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      max-width: 100vw;
+    }
+
+    .steps-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .step-tab {
+      flex-shrink: 0;
+      min-height: 48px;
+      padding: 8px 13px;
+      border-radius: 22px;
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      color: var(--text-muted);
+      font-size: 0.86rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .step-tab.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .step-tab.done {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: #86efac;
+    }
+
+    /* CONTENEUR PRINCIPAL PORTRAIT */
+    .container {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 10px 12px;
+      overflow-x: hidden;
+    }
+
+    .view-screen {
+      display: none;
+    }
+
+    .view-screen.active {
+      display: block;
+    }
+
+    .card-box {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      margin-bottom: 12px;
+      overflow-x: hidden;
+    }
+
+    .stage-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1.5px solid #f1f5f9;
+    }
+
+    .stage-title {
+      font-size: 0.98rem;
+      font-weight: 900;
+      color: var(--primary);
+      line-height: 1.3;
+    }
+
+    .nav-arrows {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .nav-arrow {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      min-width: 48px;
+      min-height: 48px;
+      padding: 8px 12px;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-arrow:disabled {
+      background: #cbd5e1;
+      color: #64748b;
+    }
+
+    /* LÉGENDE SCIENTIFIQUE OFFICIELLE */
+    .nutrient-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px 11px;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 9px 12px;
+      border-radius: 10px 10px 0 0;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+
+    .nutrient-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .nutrient-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* SCÈNE 3D & OVERLAYS */
+    .stage-wrapper {
+      position: relative;
+      width: 100%;
+      min-height: 360px;
+      height: 56vh;
+      max-height: 470px;
+      background: radial-gradient(circle at 50% 45%, #0f172a 0%, #020617 100%);
+      border-radius: 0 0 12px 12px;
+      border: 1.5px solid #1e293b;
+      overflow: hidden;
+    }
+
+    #webgl-canvas-host {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    #webgl-canvas-host:active {
+      cursor: grabbing;
+    }
+
+    #webgl-canvas-host canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    #overlay-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    #overlay-layer.interactive {
+      pointer-events: auto;
+      background: rgba(248, 250, 252, 0.98);
+      overflow-y: auto;
+      padding: 12px;
+    }
+
+    .floating-scene-title {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 12;
+      background: rgba(2, 6, 23, 0.92);
+      color: #ffffff;
+      border: 1.5px solid rgba(56, 189, 248, 0.85);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      max-width: 54%;
+      line-height: 1.25;
+      pointer-events: none;
+    }
+
+    .live-gauge-hud {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 13;
+      background: rgba(2, 6, 23, 0.92);
+      color: #ffffff;
+      border: 1.5px solid #38bdf8;
+      border-radius: 10px;
+      padding: 7px 10px;
+      max-width: 44%;
+      pointer-events: none;
+      line-height: 1.25;
+    }
+
+    .tag-3d {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px solid #38bdf8;
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 0.75rem;
+      font-weight: 900;
+      max-width: 48vw;
+      white-space: normal;
+      text-align: center;
+      line-height: 1.22;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+
+    .tag-3d.blue { border-color: #38bdf8; color: #bae6fd; background: rgba(12, 74, 110, 0.92); }
+    .tag-3d.red { border-color: #ef4444; color: #fecaca; background: rgba(69, 10, 10, 0.92); }
+    .tag-3d.orange { border-color: #f97316; color: #ffedd5; background: rgba(67, 20, 7, 0.92); }
+    .tag-3d.yellow { border-color: #facc15; color: #fef08a; background: rgba(66, 32, 6, 0.92); }
+    .tag-3d.green { border-color: #22c55e; color: #bbf7d0; background: rgba(20, 83, 45, 0.92); }
+
+    .camera-badge {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 14;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px solid #475569;
+      color: #f8fafc;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .zoom-controls {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .zoom-btn {
+      background: #0284c7;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      min-width: 48px;
+      min-height: 48px;
+      font-size: 1.2rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .scene-action-bar {
+      background: #f0f9ff;
+      border: 1.5px solid #7dd3fc;
+      border-radius: 11px;
+      padding: 11px 12px;
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .phase-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .phase-badge {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 900;
+    }
+
+    .short-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .pills-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .info-pill {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #1e293b;
+    }
+
+    .key-statement-box {
+      background: #f0fdf4;
+      border-left: 5px solid #22c55e;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #14532d;
+      line-height: 1.52;
+      margin-bottom: 10px;
+    }
+
+    .question-box {
+      background: #fffbeb;
+      border-left: 5px solid #f59e0b;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 1rem;
+      font-weight: 900;
+      color: #78350f;
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+
+    .option-btn {
+      width: 100%;
+      min-height: 50px;
+      text-align: left;
+      background: #f8fafc;
+      border: 2px solid #94a3b8;
+      color: #0f172a;
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      margin-bottom: 8px;
+      line-height: 1.45;
+    }
+
+    .option-btn.ok {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #14532d;
+    }
+
+    .option-btn.ko {
+      background: #fee2e2;
+      border-color: #dc2626;
+      color: #7f1d1d;
+    }
+
+    .feedback-ok {
+      background: #f0fdf4;
+      border: 2px solid #22c55e;
+      color: #14532d;
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1.5;
+      margin-top: 8px;
+    }
+
+    .feedback-ko {
+      background: #fef2f2;
+      border: 2px solid #ef4444;
+      color: #991b1b;
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1.5;
+      margin-top: 8px;
+    }
+
+    .btn-action {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 11px;
+      min-height: 50px;
+      padding: 11px 15px;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--primary);
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      min-height: 48px;
+      padding: 9px 13px;
+      font-size: 0.95rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      min-height: 44px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 0.82rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .chip-btn.selected-dark {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+
+    .chip-btn.selected-sky {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #0369a1;
+    }
+
+    .chip-btn.selected-red {
+      background: #dc2626;
+      color: #ffffff;
+      border-color: #b91c1c;
+    }
+
+    .chip-btn.selected-green {
+      background: #16a34a;
+      color: #ffffff;
+      border-color: #15803d;
+    }
+
+    .nav-footer-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1.5px solid #e2e8f0;
+    }
+
+    .synth-card {
+      border-radius: 11px;
+      border: 2px solid #cbd5e1;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .synth-card.dim {
+      background: #f1f5f9;
+      border-color: #e2e8f0;
+      color: #94a3b8;
+      opacity: 0.55;
+    }
+
+    .fiche-card {
+      border-radius: 13px;
+      padding: 14px 15px;
+      margin-bottom: 12px;
+      border: 2px solid;
+      background: #ffffff;
+    }
+
+    .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+    .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+    .fiche-red { border-color: #dc2626; background: #fef2f2; }
+
+    .fiche-title {
+      font-size: 1.05rem;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+
+    .fiche-green .fiche-title { color: #14532d; }
+    .fiche-blue .fiche-title { color: #0369a1; }
+    .fiche-red .fiche-title { color: #7f1d1d; }
+
+    .fiche-body {
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1.55;
+      color: #0f172a;
+    }
+
+    .fiche-body ul {
+      padding-left: 20px;
+      margin-top: 6px;
+    }
+
+    .fiche-body li + li {
+      margin-top: 6px;
+    }
+
+    /* BARRE FIXE INFÉRIEURE À 4 ONGLETS */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: #ffffff;
+      border-top: 2px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 5px 4px;
+      box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.12);
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-radius: 10px;
+      min-height: 54px;
+      padding: 6px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      color: #334155;
+      font-size: 0.72rem;
+      font-weight: 900;
+      line-height: 1.15;
+      text-align: center;
+    }
+
+    .tab-btn .ico {
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+
+    .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+    .tab-btn[data-tab="quiz"].active { background: #dbeafe; color: #1e3a8a; }
+    .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+    .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+    .toast {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      background: #0f172a;
+      color: #ffffff;
+      border: 2px solid #38bdf8;
+      border-radius: 10px;
+      padding: 9px 15px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      display: none;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    @media print {
+      header.app-header,
+      .steps-bar,
+      .bottom-nav,
+      .notes-actions {
+        display: none !important;
+      }
+      body {
+        padding-bottom: 0;
+        background: #ffffff;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- En-tête mobile compact -->
+  <header class="app-header" id="appHeader">
+    <div>
+      <div class="app-title">🌍 MOBILITÉ DES PLAQUES — 3D SVT</div>
+      <div class="app-sub">Écartement &amp; Rapprochement • Studio 3D SVT</div>
+    </div>
+    <div class="hdr-btns">
+      <button type="button" class="btn-mini" id="btnFullscreen" title="Plein écran">⛶</button>
+      <button type="button" class="btn-mini" id="btnReset" title="Réinitialiser">↺</button>
+    </div>
+  </header>
+
+  <!-- Ruban horizontal des 11 séquences -->
+  <nav class="steps-bar" id="stepsBar" aria-label="Séquences de l'animation 3D">
+    <button type="button" class="step-tab active" data-step="0">1. Problème</button>
+    <button type="button" class="step-tab" data-step="1">2. Zones mondiales</button>
+    <button type="button" class="step-tab" data-step="2">3. Convection 3D</button>
+    <button type="button" class="step-tab" data-step="3">4. Dorsale</button>
+    <button type="button" class="step-tab" data-step="4">5. Naissance océan</button>
+    <button type="button" class="step-tab" data-step="5">6. Subduction</button>
+    <button type="button" class="step-tab" data-step="6">7. Fermeture océan</button>
+    <button type="button" class="step-tab" data-step="7">8. Collision</button>
+    <button type="button" class="step-tab" data-step="8">9. Maquette</button>
+    <button type="button" class="step-tab" data-step="9">10. Synthèse</button>
+    <button type="button" class="step-tab" data-step="10">11. Carte mentale</button>
+  </nav>
+
+  <main class="container">
+
+    <!-- ONGLET 1 : APPRENDRE -->
+    <section class="view-screen active" id="view-learn">
+      <div class="card-box">
+        <div class="stage-top-bar">
+          <span class="stage-title" id="banner-title">SÉQUENCE 1 : SITUATION PROBLÈME — LES CONTINENTS &amp; OCÉANS SE DÉPLACENT-ILS ?</span>
+          <div class="nav-arrows">
+            <button type="button" class="nav-arrow" id="btnNavPrev" aria-label="Séquence précédente">⬅</button>
+            <button type="button" class="nav-arrow" id="btnNavNext" aria-label="Séquence suivante">➔</button>
+          </div>
+        </div>
+
+        <!-- Code couleur officiel -->
+        <div class="nutrient-legend" aria-label="Code couleur scientifique">
+          <span class="nutrient-item"><i class="nutrient-dot" style="background:#38bdf8;"></i>Plaques lithosphériques</span>
+          <span class="nutrient-item"><i class="nutrient-dot" style="background:#ef4444;"></i>Zones actives</span>
+          <span class="nutrient-item"><i class="nutrient-dot" style="background:#f97316;"></i>Volcanisme</span>
+          <span class="nutrient-item"><i class="nutrient-dot" style="background:#facc15;"></i>Séismes</span>
+          <span class="nutrient-item"><i class="nutrient-dot" style="background:#22c55e;"></i>Infos pédagogiques</span>
+        </div>
+
+        <!-- Scène 3D WebGL & Overlays -->
+        <div id="stage-wrapper" class="stage-wrapper">
+          <div id="webgl-canvas-host"></div>
+          <div id="overlay-layer"></div>
+          <div id="floating-scene-title" class="floating-scene-title">SÉQUENCE 1 : SITUATION PROBLÈME</div>
+          <div id="camera-badge" class="camera-badge">
+            <span>🖱️ Pivoter la scène 3D • Zoom</span>
+            <div class="zoom-controls">
+              <button type="button" class="zoom-btn" title="Zoomer (+)" onclick="zoomCamera(-0.8)">+</button>
+              <button type="button" class="zoom-btn" title="Dézoomer (−)" onclick="zoomCamera(0.8)">−</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Commandes contextuelles de la séquence courante -->
+        <div id="scene-action-bar" class="scene-action-bar"></div>
+      </div>
+
+      <!-- Bloc explicatif scientifique de la séquence (sans question) -->
+      <div class="card-box" id="learn-pedagogy-card">
+        <div class="phase-row">
+          <span id="phase-badge" class="phase-badge">OBSERVATION &amp; QUESTIONNEMENT</span>
+          <span id="short-title" class="short-title">Globe terrestre 3D • Limites des plaques • Dérive accélérée sur des millions d'années</span>
+        </div>
+        <div id="scene-pills" class="pills-wrap"></div>
+        <div id="panel-content"></div>
+
+        <div class="nav-footer-row">
+          <button type="button" class="btn-outline" onclick="prevScene()">⬅ Précédent</button>
+          <button type="button" class="btn-action" onclick="nextScene()">Séquence suivante ➔</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ONGLET 2 : QUESTIONS INTERACTIVES -->
+    <section class="view-screen" id="view-quiz">
+      <div class="card-box">
+        <div class="stage-top-bar">
+          <span class="stage-title" id="quiz-active-scene-header">Questions Interactives — Séquence 1</span>
+          <button type="button" class="btn-outline" onclick="switchTab('learn')">⬅ Apprendre</button>
+        </div>
+
+        <div id="interactive-quiz-container"></div>
+
+        <button type="button" class="btn-action" style="margin-top:12px;" onclick="switchTab('learn')">
+          ⬅ Retour à APPRENDRE
+        </button>
+      </div>
+    </section>
+
+    <!-- ONGLET 3 : EXERCICES-JEUX -->
+    <section class="view-screen" id="view-game">
+      <div class="card-box">
+        <div class="stage-top-bar">
+          <span class="stage-title">🎯 DÉFI SVT : MOBILITÉ DES PLAQUES</span>
+          <button type="button" class="btn-outline" onclick="switchTab('learn')">⬅ Apprendre</button>
+        </div>
+        <div id="game-evaluation-container"></div>
+      </div>
+
+      <div class="card-box">
+        <div class="stage-top-bar">
+          <span class="stage-title">Accès rapide aux 11 séquences 3D</span>
+        </div>
+        <div id="sequence-launchers-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </section>
+
+    <!-- ONGLET 4 : TRACE ÉCRITE -->
+    <section class="view-screen" id="view-notes" data-copy-source="summary-text">
+      <div id="summary-text">
+        <div class="fiche-card fiche-green">
+          <div class="fiche-title">📝 Trace écrite SVT : La mobilité des plaques lithosphériques</div>
+          <div class="fiche-body">
+            <p><strong>Idée clé :</strong> Les plaques lithosphériques sont en mouvement permanent (quelques centimètres par an) sur l'asthénosphère, entraînées par les courants de convection du manteau.</p>
+          </div>
+        </div>
+
+        <div class="fiche-card fiche-blue">
+          <div class="fiche-title">1. Les zones d'écartement (divergence)</div>
+          <div class="fiche-body">
+            <ul>
+              <li><strong>Au niveau des dorsales océaniques :</strong> les plaques s'écartent. Un <strong>rift</strong> central et des <strong>failles</strong> apparaissent, provoquant des <strong>séismes</strong> et des <strong>éruptions volcaniques</strong> sous-marines. Le magma refroidi forme une <strong>nouvelle croûte océanique</strong>, élargissant l'océan.</li>
+              <li><strong>Naissance d'un océan :</strong> lorsqu'un continent se fracture (ex. vallée du Rift africain), l'effondrement du rift permet l'infiltration des eaux, créant une mer puis un <strong>nouvel océan</strong>.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="fiche-card fiche-red">
+          <div class="fiche-title">2. Les zones de rapprochement (convergence)</div>
+          <div class="fiche-body">
+            <ul>
+              <li><strong>La subduction :</strong> une plaque océanique dense plonge sous une autre plaque au niveau d'une <strong>fosse océanique</strong> (séismes profonds, fusion partielle et volcanisme explosif). La <strong>croûte océanique disparaît</strong> dans le manteau, ce qui peut entraîner la <strong>fermeture d'un océan</strong>.</li>
+              <li><strong>La collision continentale :</strong> après la fermeture de l'océan, deux continents entrent en <strong>collision</strong> (ex. Himalaya). Les roches sont comprimées et plissées, la croûte s'épaissit et forme une <strong>chaîne de montagnes</strong>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="notes-actions" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+        <button type="button" class="btn-outline" onclick="copySummary()">📋 Copier la trace écrite</button>
+        <button type="button" class="btn-action" onclick="window.print()">🖨️ PDF</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BARRE FIXE INFÉRIEURE À 4 ONGLETS -->
+  <nav class="bottom-nav" aria-label="Navigation principale">
+    <button type="button" class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>APPRENDRE</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>QUESTIONS INTERACTIVES</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>EXERCICES-JEUX</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>TRACE ÉCRITE</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURATION DES 11 SÉQUENCES DOCUMENTAIRES (DURÉE TOTALE : 420 s = 7 MIN)
+    // =========================================================================
+    const SCENES = [
+      {
+        id: 0,
+        tabLabel: "1. Problème",
+        durationSec: 36,
+        banner: "SÉQUENCE 1 : SITUATION PROBLÈME — LES CONTINENTS & OCÉANS SE DÉPLACENT-ILS ?",
+        floatingTitle: "SÉQUENCE 1 : SITUATION PROBLÈME",
+        phase: "OBSERVATION & QUESTIONNEMENT",
+        shortTitle: "Globe terrestre 3D • Limites des plaques • Dérive accélérée sur des millions d'années",
+        pills: ["Globe 3D", "Limites des plaques", "Mouvement permanent"]
+      },
+      {
+        id: 1,
+        tabLabel: "2. Zones mondiales",
+        durationSec: 40,
+        banner: "SÉQUENCE 2 : LOCALISATION DES ZONES D'ÉCARTEMENT ET DE RAPPROCHEMENT",
+        floatingTitle: "SÉQUENCE 2 : ÉCARTEMENT & RAPPROCHEMENT",
+        phase: "CARTOGRAPHIE MONDIALE 3D",
+        shortTitle: "Dorsales (bleu) vs Zones de rapprochement (rouge) • Flèches directionnelles animées",
+        pills: ["Écartement (bleu)", "Rapprochement (rouge)", "Zooms mondiaux"]
+      },
+      {
+        id: 2,
+        tabLabel: "3. Convection 3D",
+        durationSec: 40,
+        banner: "SÉQUENCE 3 : LA MOBILITÉ DES PLAQUES — COUPE INTERNE DE LA TERRE 3D",
+        floatingTitle: "SÉQUENCE 3 : STRUCTURE INTERNE & CONVECTION 3D",
+        phase: "MOTEUR DE LA MOBILITÉ",
+        shortTitle: "Noyau, Manteau, Asthénosphère & Lithosphère • Courants de convection • Quelques cm/an",
+        pills: ["Coupe interne 3D", "Convection mantellique", "Quelques cm/an"]
+      },
+      {
+        id: 3,
+        tabLabel: "4. Dorsale",
+        durationSec: 42,
+        banner: "SÉQUENCE 4 : ZONE D'ÉCARTEMENT DES PLAQUES — DORSALE OCÉANIQUE",
+        floatingTitle: "SÉQUENCE 4 : DORSALE OCÉANIQUE (COUPE 3D)",
+        phase: "DIVERGENCE OCÉANIQUE",
+        shortTitle: "Rift central • Failles • Remontée de magma • Volcanisme • Séismes • Nouvelle croûte",
+        pills: ["Rift & Failles", "Magma & Volcanisme", "Nouvelle croûte océanique"]
+      },
+      {
+        id: 4,
+        tabLabel: "5. Naissance océan",
+        durationSec: 38,
+        banner: "SÉQUENCE 5 : NAISSANCE D'UN OCÉAN — DU RIFT CONTINENTAL À L'OCÉAN",
+        floatingTitle: "SÉQUENCE 5 : NAISSANCE D'UN OCÉAN (RIFT AFRICAIN)",
+        phase: "OUVERTURE OCÉANIQUE",
+        shortTitle: "Fissures ➔ Rift ➔ Infiltration des eaux ➔ Mer étroite ➔ Nouvel océan",
+        pills: ["Rift africain", "Infiltration d'eau", "Nouvel océan"]
+      },
+      {
+        id: 5,
+        tabLabel: "6. Subduction",
+        durationSec: 42,
+        banner: "SÉQUENCE 6 : ZONE DE RAPPROCHEMENT — LA SUBDUCTION",
+        floatingTitle: "SÉQUENCE 6 : SUBDUCTION OCÉANIQUE (COUPE 3D)",
+        phase: "CONVERGENCE & SUBDUCTION",
+        shortTitle: "Plaque dense plongeante • Fosse océanique • Séismes profonds • Fusion & Volcanisme",
+        pills: ["Fosse océanique", "Séismes profonds", "Disparition croûte"]
+      },
+      {
+        id: 6,
+        tabLabel: "7. Fermeture océan",
+        durationSec: 36,
+        banner: "SÉQUENCE 7 : FERMETURE D'UN OCÉAN SOUS L'EFFET DE LA SUBDUCTION",
+        floatingTitle: "SÉQUENCE 7 : FERMETURE D'UN OCÉAN",
+        phase: "ÉVOLUTION GÉOLOGIQUE",
+        shortTitle: "Rétrécissement progressif de l'océan • Rapprochement des deux marges continentales",
+        pills: ["Océan rétréci", "Subduction active", "Continents proches"]
+      },
+      {
+        id: 7,
+        tabLabel: "8. Collision",
+        durationSec: 40,
+        banner: "SÉQUENCE 8 : COLLISION CONTINENTALE & FORMATION DES CHAÎNES DE MONTAGNES",
+        floatingTitle: "SÉQUENCE 8 : COLLISION CONTINENTALE (HIMALAYA)",
+        phase: "OROGENÈSE & MONTAGNES",
+        shortTitle: "Compression des roches • Plissements • Épaississement crustal • Soulèvement montagneux",
+        pills: ["Compression & Plis", "Épaississement croûte", "Chaîne de montagnes"]
+      },
+      {
+        id: 8,
+        tabLabel: "9. Maquette",
+        durationSec: 36,
+        banner: "SÉQUENCE 9 : MODÉLISATION PÉDAGOGIQUE — MAQUETTE EXPÉRIMENTALE 3D",
+        floatingTitle: "SÉQUENCE 9 : MAQUETTE PÉDAGOGIQUE SCOLAIRE",
+        phase: "EXPÉRIMENTATION SVT",
+        shortTitle: "Mousse, carton, pâte à modeler & éponge • Simulation écartement, subduction & collision",
+        pills: ["Matériaux scolaires", "Rift & Dorsale", "Subduction & Collision"]
+      },
+      {
+        id: 9,
+        tabLabel: "10. Synthèse",
+        durationSec: 36,
+        banner: "SÉQUENCE 10 : SYNTHÈSE GÉNÉRALE — SCHÉMA FONCTIONNEL ANIMÉ",
+        floatingTitle: "SÉQUENCE 10 : SCHÉMA FONCTIONNEL ANIMÉ",
+        phase: "BILAN LOGIQUE",
+        shortTitle: "Mobilité des plaques : Branche Écartement vs Branche Rapprochement",
+        pills: ["2 mécanismes majeurs", "Chaîne causale", "Bilan structuré"]
+      },
+      {
+        id: 10,
+        tabLabel: "11. Carte mentale",
+        durationSec: 34,
+        banner: "CARTE MENTALE FINALE — MOBILITÉ DES PLAQUES LITHOSPHÉRIQUES",
+        floatingTitle: "SÉQUENCE 11 : CARTE MENTALE ANIMÉE",
+        phase: "MÉMORISATION SVT",
+        shortTitle: "Les 8 notions fondamentales reliées autour de « Mobilité des plaques lithosphériques »",
+        pills: ["8 notions clés", "Liens lumineux", "Prêt pour l'évaluation"]
+      }
+    ];
+
+    // =========================================================================
+    // 2. DONNÉES GÉOLOGIQUES RÉELLES (DORSALES BLEUES, SUBDUCTION/COLLISION ROUGES)
+    // =========================================================================
+    const DIVERGENT_PATHS = [
+      [[72, -8], [64, -19], [52, -32], [35, -38], [15, -45], [0, -25], [-15, -14], [-35, -15], [-52, -5]],
+      [[12, 44], [5, 62], [-15, 67], [-26, 70], [-42, 85], [-50, 115], [-54, 148]],
+      [[16, -105], [2, -102], [-15, -112], [-34, -110], [-52, -115]]
+    ];
+
+    const CONVERGENT_PATHS = [
+      [[8, -79], [-2, -81], [-15, -76], [-32, -72], [-48, -75], [-56, -69]],
+      [[54, 162], [44, 148], [36, 141], [26, 132], [18, 145], [14, 125]],
+      [[8, 96], [2, 97], [-6, 105], [-8, 115], [-8, 128]],
+      [[35, 72], [31, 79], [28, 87], [26, 95]]
+    ];
+
+    const ZOOM_TARGETS = {
+      overview: { name: "Vue globale mondiale", lat: 10, lon: 15, dist: 4.5, type: "all" },
+      mid_atlantic: { name: "Dorsale médio-atlantique (Écartement)", lat: 25, lon: -36, dist: 3.1, type: "div" },
+      indian_ridge: { name: "Dorsale de l'océan Indien (Écartement)", lat: -20, lon: 68, dist: 3.1, type: "div" },
+      andes: { name: "Côte ouest Amérique du Sud (Rapprochement)", lat: -18, lon: -74, dist: 3.0, type: "conv" },
+      japan: { name: "Archipel du Japon (Rapprochement)", lat: 36, lon: 140, dist: 2.9, type: "conv" },
+      indonesia: { name: "Indonésie / Fosse de la Sonde (Rapprochement)", lat: -6, lon: 108, dist: 3.0, type: "conv" },
+      himalaya: { name: "Chaîne de l'Himalaya (Collision)", lat: 29, lon: 85, dist: 2.9, type: "conv" }
+    };
+
+    const QUESTIONS = [
+      {
+        title: "1. Situation problème",
+        statement: "« Les continents et les océans ont-ils toujours occupé la même position ? » À l'échelle d'une vie humaine, les plaques semblent immobiles, mais sur des millions d'années elles dérivent lentement : « Les plaques lithosphériques sont en mouvement permanent. »",
+        question: "Pourquoi les plaques lithosphériques paraissent-elles immobiles lors d'une observation directe ?",
+        opts: [
+          "Parce que leur déplacement est très lent (quelques centimètres par an) à l'échelle humaine.",
+          "Parce que les continents sont soudés au noyau de la Terre."
+        ],
+        correct: 0,
+        okMsg: "Exact ! À raison de quelques cm/an, il faut des millions d'années pour voir les continents dériver.",
+        koMsg: "Utilise le bouton d'accélération temporelle pour observer le déplacement sur des millions d'années."
+      },
+      {
+        title: "2. Écartement et rapprochement",
+        statement: "« Les plaques peuvent s'écarter ou se rapprocher. » Les dorsales (médio-atlantique, océan Indien) sont des zones d'écartement (bleu). Les Andes, le Japon, l'Indonésie et l'Himalaya sont des zones de rapprochement (rouge).",
+        question: "Quel type de mouvement caractérise la dorsale médio-atlantique ?",
+        opts: [
+          "Un écartement (divergence) de deux plaques lithosphériques.",
+          "Une collision de deux chaînes de montagnes continentales."
+        ],
+        correct: 0,
+        okMsg: "La dorsale médio-atlantique est une grande limite d'écartement (illuminée en bleu).",
+        koMsg: "Clique sur le bouton « Dorsale Atlantique » sous le globe pour observer les flèches d'écartement."
+      },
+      {
+        title: "3. Mobilité des plaques (Convection)",
+        statement: "« Les plaques lithosphériques flottent et se déplacent lentement sur l'asthénosphère » (quelques centimètres par an), entraînées par les courants de convection du manteau terrestre.",
+        question: "Sur quelle couche souple les plaques lithosphériques rigides se déplacent-elles ?",
+        opts: [
+          "Sur l'asthénosphère, animée par les courants de convection du manteau.",
+          "Directement sur le noyau interne solide."
+        ],
+        correct: 0,
+        okMsg: "Parfait ! La lithosphère rigide se déplace sur l'asthénosphère plus souple.",
+        koMsg: "Observe la coupe interne 3D : la lithosphère repose juste au-dessus de l'asthénosphère."
+      },
+      {
+        title: "4. Dorsale océanique",
+        statement: "« L'écartement des plaques crée de nouveaux fonds océaniques. » Au niveau d'une dorsale : rift central, failles, séismes, remontée de magma, éruptions volcaniques sous-marines et création d'une nouvelle croûte océanique.",
+        question: "Comment se forme la nouvelle croûte océanique au niveau d'une dorsale ?",
+        opts: [
+          "Par la remontée et le refroidissement du magma dans l'axe du rift lors de l'écartement des plaques.",
+          "Par l'écrasement de deux continents l'un contre l'autre."
+        ],
+        correct: 0,
+        okMsg: "Le magma remonte dans le rift et forme un nouveau plancher océanique basaltique.",
+        koMsg: "Fais défiler les 6 étapes de la dorsale océanique en coupe 3D."
+      },
+      {
+        title: "5. Naissance d'un océan",
+        statement: "« Un nouvel océan peut naître lorsque deux plaques s'écartent. » Exemple de la vallée du Rift africain : fissures ➔ rift ➔ infiltration des eaux ➔ ouverture progressive ➔ mer ➔ nouvel océan.",
+        question: "Quelle est la succession logique menant à la naissance d'un nouvel océan ?",
+        opts: [
+          "Fissures continentales ➔ Formation d'un rift ➔ Infiltration des eaux ➔ Mer ➔ Nouvel océan.",
+          "Collision de montagnes ➔ Disparition de toute l'eau ➔ Désert."
+        ],
+        correct: 0,
+        okMsg: "Bravo ! C'est ainsi que s'est ouvert l'océan Atlantique et que s'ouvre le rift est-africain.",
+        koMsg: "Observe les 6 étapes de l'ouverture continentale sur le modèle 3D."
+      },
+      {
+        title: "6. Subduction océanique",
+        statement: "« La croûte océanique disparaît progressivement dans le manteau. » Lors du rapprochement, la plaque océanique plus dense plonge sous l'autre : fosse océanique, séismes profonds, fusion partielle et volcanisme.",
+        question: "Que devient la plaque océanique la plus dense lors d'une subduction ?",
+        opts: [
+          "Elle plonge sous l'autre plaque au niveau d'une fosse et disparaît dans le manteau.",
+          "Elle s'élève dans l'atmosphère au-dessus des nuages."
+        ],
+        correct: 0,
+        okMsg: "Exact ! La subduction entraîne le recyclage de la croûte océanique dans le manteau.",
+        koMsg: "Regarde la flèche bleue plongeante sous la fosse océanique en coupe 3D."
+      },
+      {
+        title: "7. Fermeture d'un océan",
+        statement: "« La subduction peut conduire à la fermeture d'un océan. » Lorsque la croûte océanique disparaît plus vite qu'elle ne se crée, l'océan se rétrécit et les continents se rapprochent.",
+        question: "Pourquoi un océan peut-il se fermer au cours des temps géologiques ?",
+        opts: [
+          "Parce que la subduction fait disparaître progressivement toute sa croûte océanique.",
+          "Parce que l'eau des océans s'évapore définitivement dans l'espace."
+        ],
+        correct: 0,
+        okMsg: "La disparition de la lithosphère océanique par subduction rapproche les continents jusqu'à la fermeture de l'océan.",
+        koMsg: "Déplace le curseur « Ma » sous la scène 3D pour voir l'océan se rétrécir."
+      },
+      {
+        title: "8. Collision continentale",
+        statement: "« La collision des continents provoque la formation des chaînes de montagnes. » Après la fermeture de l'océan (ex. Himalaya), compression des roches, plissements, épaississement de la croûte et soulèvement du relief.",
+        question: "Que se passe-t-il lorsque deux masses continentales entrent en collision ?",
+        opts: [
+          "Les roches sont comprimées et plissées, la croûte s'épaissit et une chaîne de montagnes se soulève.",
+          "Les deux continents s'enfoncent totalement jusqu'au centre du noyau."
+        ],
+        correct: 0,
+        okMsg: "Parfait ! L'Himalaya résulte de la collision entre la plaque Indienne et la plaque Eurasienne.",
+        koMsg: "Actionne le curseur « Relief » pour observer le plissement et l'épaississement crustal."
+      },
+      {
+        title: "9. Modélisation pédagogique",
+        statement: "« Les modèles permettent de représenter et comprendre les mouvements des plaques lithosphériques. » Mousse + carton (lithosphère), éponge (asthénosphère), pâte à modeler (magma / reliefs).",
+        question: "À quoi sert une maquette en mousse, carton et éponge en SVT ?",
+        opts: [
+          "À reproduire lentement et visualiser les mécanismes d'écartement, de subduction et de collision.",
+          "À remplacer l'observation de la Terre réelle sans jamais la comparer au terrain."
+        ],
+        correct: 0,
+        okMsg: "La modélisation analogique aide à comprendre la mécanique des plaques lithosphériques.",
+        koMsg: "Teste les 3 boutons de la maquette (Écartement, Subduction, Collision)."
+      },
+      {
+        title: "10. Synthèse générale",
+        statement: "Branche 1 (Écartement) : Rift ➔ Failles ➔ Séismes ➔ Volcanisme ➔ Nouvelle croûte océanique ➔ Océan. Branche 2 (Rapprochement) : Subduction ➔ Disparition croûte ➔ Fermeture océan ➔ Collision ➔ Montagnes.",
+        question: "Quelle est la différence fondamentale entre une zone d'écartement et une zone de rapprochement ?",
+        opts: [
+          "L'écartement crée de la croûte océanique (océan), tandis que le rapprochement détruit la croûte (subduction) et forme des montagnes (collision).",
+          "Les deux produisent exactement les mêmes reliefs sans mouvement des plaques."
+        ],
+        correct: 0,
+        okMsg: "Excellente synthèse ! Tu relies parfaitement les deux dynamiques des plaques.",
+        koMsg: "Compare les deux colonnes du schéma fonctionnel animé."
+      },
+      {
+        title: "11. Carte mentale finale",
+        statement: "Autour de « Mobilité des plaques lithosphériques » : Écartement, Rapprochement, Dorsale, Rift, Nouvelle croûte océanique, Subduction, Collision, Chaînes de montagnes.",
+        question: "Quel bilan résume le mieux l'ensemble de cette enquête scientifique ?",
+        opts: [
+          "Les plaques lithosphériques mobiles s'écartent au niveau des dorsales (création d'océans) et se rapprochent dans les zones de subduction et de collision (montagnes).",
+          "La surface de la Terre est figée et aucun océan ni aucune montagne ne se forme."
+        ],
+        correct: 0,
+        okMsg: "Félicitations ! Tu maîtrises tout le programme. Lance le Jeu Évaluation pour valider tes acquis !",
+        koMsg: "Parcours les 8 branches de la carte mentale finale."
+      }
+    ];
+
+    // =========================================================================
+    // 3. ÉTAT GLOBAL DE L'APPLICATION
+    // =========================================================================
+    const state = {
+      currentScene: 0,
+      speed: 1.0,
+      webglAvailable: false,
+
+      camYaw: -0.35,
+      camPitch: 0.18,
+      camDist: 4.5,
+      targetCamYaw: -0.35,
+      targetCamPitch: 0.18,
+      targetCamDist: 4.5,
+      isDragging: false,
+      prevX: 0,
+      prevY: 0,
+      pinchStartDist: 0,
+
+      s1Moving: true,
+      s1CurSpeed: 0.22,
+      s2ZoomKey: "overview",
+      s3SpeedMult: 1,
+      s3CurSpeed: 1,
+      s3DriftPhase: 0,
+      s4Step: 6,
+      s4CurSpread: 0.76,
+      s4CurFloorScale: 1.59,
+      s5Stage: 6,
+      s5CurSpread: 0.96,
+      s5CurWaterScale: 0.96,
+      s5CurWaterY: 0.54,
+      s5CurFloorScale: 2.01,
+      s6Step: 6,
+      s6CurPlunge: 1.0,
+      s7Closure: 65,
+      s7CurClosure: 65,
+      s7Playing: false,
+      s8Compression: 75,
+      s8CurCompression: 75,
+      s8Playing: false,
+      s9Mode: "div",
+      s9DivW: 1,
+      s9SubW: 0,
+      s9ColW: 0,
+      s10Step: 12,
+      s11Step: 8,
+
+      quizSceneIdx: 0,
+      quizAnsweredMap: {},
+      quizCorrectCount: 0
+    };
+
+    function initQuizCycle() {
+      state.quizSceneIdx = state.currentScene;
+      state.quizAnsweredMap = {};
+      state.quizCorrectCount = 0;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => { el.style.display = "none"; }, 2300);
+    }
+
+    // =========================================================================
+    // 4. MOTEUR 3D THREE.JS — GLOBE + COUPE INTERNE + DORSALE/RIFT + SUBDUCTION/COLLISION + MAQUETTE
+    // =========================================================================
+    let scene3D = null, camera3D = null, renderer3D = null;
+
+    let globeGroup = null, earthMesh = null, atmosphereMesh = null;
+    let divLinesGroup = null, convLinesGroup = null, driftArrowsGroup = null, zoomPinMesh = null;
+
+    let earthCutGroup = null, leftCutPlate = null, rightCutPlate = null, convectionParticles = [];
+
+    let ridgeGroup = null, ridgeLeftPlate = null, ridgeRightPlate = null, ridgeOceanWater = null;
+    let ridgeOceanicParts = [], ridgeContinentalParts = [], ridgeCentralFloor = null;
+    let ridgeMagmaChamber = null, ridgeMagmaPlume = null, ridgeLavaParticles = [], ridgeQuakeStars = [], ridgeFaultLines = [];
+
+    let convGroup = null, subductingSlab = null, overridingPlate = null, convOceanWater = null;
+    let closureRightMargin = null, convMagmaPlume = null, convVolcanoCone = null, convLavaDots = [], convQuakeDots = [];
+    let collisionLeftBlock = null, collisionRightBlock = null, mountainRangeGroup = null;
+
+    let modelGroup = null, modelLeft = null, modelRight = null, modelClayMagma = null, modelMountainClay = null;
+
+    function latLonToVec3(latDeg, lonDeg, radius = 1.62) {
+      const phi = (90 - latDeg) * (Math.PI / 180);
+      const theta = (lonDeg + 180) * (Math.PI / 180);
+      const x = -(radius * Math.sin(phi) * Math.cos(theta));
+      const z = radius * Math.sin(phi) * Math.sin(theta);
+      const y = radius * Math.cos(phi);
+      return new THREE.Vector3(x, y, z);
+    }
+
+    function createGeoExtrudeMesh(points2D, depth = 2.6, material, bevel = 0.02) {
+      const cleaned = [];
+      points2D.forEach(([x, y]) => {
+        const prev = cleaned[cleaned.length - 1];
+        if (!prev || Math.hypot(x - prev[0], y - prev[1]) > 0.001) {
+          cleaned.push([x, y]);
+        }
+      });
+      if (cleaned.length > 2) {
+        const first = cleaned[0];
+        const last = cleaned[cleaned.length - 1];
+        if (Math.hypot(first[0] - last[0], first[1] - last[1]) <= 0.001) {
+          cleaned.pop();
+        }
+      }
+
+      const shape = new THREE.Shape();
+      cleaned.forEach(([x, y], idx) => {
+        if (idx === 0) shape.moveTo(x, y);
+        else shape.lineTo(x, y);
+      });
+      shape.closePath();
+
+      const safeBevel = Math.min(bevel, depth * 0.15);
+      const geom = new THREE.ExtrudeGeometry(shape, {
+        depth: Math.max(0.05, depth - safeBevel * 2),
+        bevelEnabled: safeBevel > 0,
+        bevelThickness: safeBevel,
+        bevelSize: safeBevel * 0.85,
+        bevelSegments: 2,
+        curveSegments: 16
+      });
+      geom.translate(0, 0, -depth / 2 + safeBevel);
+      geom.computeVertexNormals();
+      return new THREE.Mesh(geom, material);
+    }
+
+    function createLayeredBandMesh(topPts, bottomPts, depth, material, bevel = 0.016) {
+      const poly = [...topPts, ...bottomPts.slice().reverse()];
+      return createGeoExtrudeMesh(poly, depth, material, bevel);
+    }
+
+    function createEarthTextures() {
+      const w = 2048, h = 1024;
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+
+      const bumpCanvas = document.createElement("canvas");
+      bumpCanvas.width = w;
+      bumpCanvas.height = h;
+      const bCtx = bumpCanvas.getContext("2d");
+
+      bCtx.fillStyle = "#181818";
+      bCtx.fillRect(0, 0, w, h);
+
+      const oceanGrad = ctx.createLinearGradient(0, 0, 0, h);
+      oceanGrad.addColorStop(0, "#172554");
+      oceanGrad.addColorStop(0.22, "#0c4a6e");
+      oceanGrad.addColorStop(0.5, "#0369a1");
+      oceanGrad.addColorStop(0.78, "#0c4a6e");
+      oceanGrad.addColorStop(1, "#172554");
+      ctx.fillStyle = oceanGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = "rgba(125, 211, 252, 0.34)";
+      ctx.lineWidth = 6;
+      DIVERGENT_PATHS.forEach(path => {
+        ctx.beginPath();
+        path.forEach(([lat, lon], idx) => {
+          const px = ((lon + 180) / 360) * w;
+          const py = ((90 - lat) / 180) * h;
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      });
+
+      const continents = [
+        [
+          [71, -156], [70, -140], [69, -125], [71, -110], [68, -95], [63, -92], [55, -88], [52, -80],
+          [56, -77], [62, -77], [60, -64], [52, -56], [47, -53], [44, -64], [41, -70], [38, -75],
+          [32, -80], [25, -80], [25, -82], [30, -84], [29, -90], [28, -96], [22, -97], [19, -91],
+          [21, -87], [18, -88], [15, -83], [9, -79], [8, -82], [14, -92], [19, -104], [23, -106],
+          [31, -114], [23, -110], [28, -115], [34, -119], [40, -124], [48, -125], [55, -133],
+          [60, -141], [60, -151], [55, -162], [60, -166], [66, -168]
+        ],
+        [[83, -34], [81, -18], [76, -19], [70, -22], [65, -38], [60, -44], [64, -51], [70, -54], [76, -68], [80, -62]],
+        [
+          [12, -72], [10, -62], [6, -52], [0, -49], [-5, -35], [-10, -36], [-15, -39],
+          [-23, -42], [-28, -48], [-34, -53], [-38, -57], [-42, -63], [-48, -66], [-54, -68],
+          [-55, -71], [-48, -75], [-40, -74], [-30, -71], [-18, -71], [-14, -76], [-5, -81],
+          [1, -80], [7, -77]
+        ],
+        [
+          [36, -6], [37, 10], [33, 12], [31, 20], [31, 32], [28, 34], [20, 38], [12, 44],
+          [11, 51], [2, 45], [-5, 39], [-11, 40], [-18, 37], [-25, 33], [-31, 30], [-34, 24],
+          [-34, 18], [-28, 16], [-18, 12], [-8, 13], [-1, 9], [4, 9], [6, 3], [5, -4],
+          [4, -8], [8, -13], [14, -17], [16, -16], [21, -17], [28, -13], [33, -8]
+        ],
+        [[-12, 49], [-16, 50], [-25, 47], [-25, 44], [-18, 44], [-13, 48]],
+        [
+          [36, -9], [43, -9], [43, -2], [47, -4], [49, -2], [51, 2], [54, 8], [57, 10],
+          [54, 14], [55, 20], [60, 22], [65, 25], [60, 18], [56, 13], [59, 10], [62, 5],
+          [68, 15], [71, 26], [69, 32], [66, 40], [68, 55], [55, 58], [46, 48], [43, 40],
+          [45, 34], [46, 30], [42, 28], [41, 26], [38, 24], [37, 22], [40, 20], [45, 14],
+          [44, 12], [41, 17], [38, 16], [41, 13], [44, 9], [43, 4], [41, 1], [37, -2]
+        ],
+        [[50, -5], [51, 1], [54, 0], [58, -3], [58, -5], [55, -5], [52, -5]],
+        [[64, -22], [66, -23], [66, -14], [64, -14]],
+        [
+          [41, 29], [42, 41], [38, 48], [46, 51], [55, 59], [68, 56], [71, 72], [75, 102],
+          [72, 135], [69, 165], [66, 178], [60, 165], [52, 157], [58, 160], [59, 142], [53, 140],
+          [45, 136], [42, 130], [35, 129], [35, 126], [40, 124], [39, 118], [35, 120], [31, 122],
+          [25, 119], [22, 114], [21, 108], [16, 108], [10, 106], [13, 101], [8, 99], [2, 103],
+          [7, 98], [16, 97], [22, 91], [21, 87], [15, 80], [8, 77], [15, 74], [22, 69],
+          [25, 66], [25, 57], [29, 48], [24, 54], [22, 59], [16, 53], [13, 44], [21, 39],
+          [29, 35], [32, 35], [36, 36], [36, 28], [39, 26]
+        ],
+        [[31, 131], [34, 131], [35, 136], [36, 140], [41, 141], [41, 140], [36, 137], [34, 135]],
+        [[42, 140], [45, 142], [44, 145], [42, 143]],
+        [[5, 95], [1, 103], [-5, 105], [-4, 102], [1, 98]],
+        [[-6, 106], [-7, 114], [-8, 114], [-7, 106]],
+        [[6, 116], [2, 118], [-3, 116], [-3, 111], [2, 109]],
+        [[1, 120], [1, 124], [-4, 122], [-5, 119]],
+        [[-1, 132], [-4, 141], [-9, 148], [-10, 150], [-6, 147], [-3, 141], [-1, 135]],
+        [
+          [-12, 131], [-14, 136], [-17, 140], [-11, 142], [-19, 147], [-27, 153], [-37, 150],
+          [-38, 145], [-35, 138], [-32, 133], [-32, 126], [-35, 118], [-34, 115], [-26, 113],
+          [-21, 115], [-17, 122], [-14, 126]
+        ],
+        [[-35, 174], [-38, 178], [-41, 175], [-39, 174]],
+        [[-41, 173], [-44, 172], [-46, 168], [-45, 167], [-42, 171]],
+        [
+          [-70, -178], [-74, -140], [-73, -100], [-65, -60], [-72, -55], [-70, -15],
+          [-69, 25], [-67, 65], [-66, 105], [-68, 145], [-72, 170], [-77, 178],
+          [-89.5, 178], [-89.5, -178]
+        ]
+      ];
+
+      continents.forEach(poly => {
+        ctx.beginPath();
+        poly.forEach(([lat, lon], i) => {
+          const px = ((lon + 180) / 360) * w;
+          const py = ((90 - lat) / 180) * h;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.closePath();
+
+        const landGrad = ctx.createLinearGradient(0, 0, 0, h);
+        landGrad.addColorStop(0, "#f1f5f9");
+        landGrad.addColorStop(0.16, "#cbd5e1");
+        landGrad.addColorStop(0.28, "#3f6212");
+        landGrad.addColorStop(0.42, "#ca8a04");
+        landGrad.addColorStop(0.52, "#15803d");
+        landGrad.addColorStop(0.68, "#a16207");
+        landGrad.addColorStop(0.84, "#4d7c0f");
+        landGrad.addColorStop(1, "#f8fafc");
+        ctx.fillStyle = landGrad;
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(125, 211, 252, 0.55)";
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        bCtx.beginPath();
+        poly.forEach(([lat, lon], i) => {
+          const px = ((lon + 180) / 360) * w;
+          const py = ((90 - lat) / 180) * h;
+          if (i === 0) bCtx.moveTo(px, py);
+          else bCtx.lineTo(px, py);
+        });
+        bCtx.closePath();
+        bCtx.fillStyle = "#808080";
+        bCtx.fill();
+      });
+
+      const mountains = [
+        { lat: 30, lon: 85, rx: 95, ry: 28, rot: 0.18 },
+        { lat: -18, lon: -69, rx: 22, ry: 120, rot: 0.12 },
+        { lat: 47, lon: -116, rx: 32, ry: 85, rot: -0.22 },
+        { lat: 46, lon: 10, rx: 28, ry: 12, rot: 0.1 }
+      ];
+      mountains.forEach(m => {
+        const px = ((m.lon + 180) / 360) * w;
+        const py = ((90 - m.lat) / 180) * h;
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(m.rot);
+        ctx.fillStyle = "rgba(248, 250, 252, 0.72)";
+        ctx.beginPath();
+        ctx.ellipse(0, 0, m.rx, m.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        bCtx.save();
+        bCtx.translate(px, py);
+        bCtx.rotate(m.rot);
+        bCtx.fillStyle = "#ffffff";
+        bCtx.beginPath();
+        bCtx.ellipse(0, 0, m.rx * 0.85, m.ry * 0.85, 0, 0, Math.PI * 2);
+        bCtx.fill();
+        bCtx.restore();
+      });
+
+      const mapTex = new THREE.CanvasTexture(canvas);
+      mapTex.anisotropy = 8;
+      const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+      bumpTex.anisotropy = 4;
+      return { mapTex, bumpTex };
+    }
+
+    function init3DScene() {
+      const host = document.getElementById("webgl-canvas-host");
+      if (!host || typeof THREE === "undefined") {
+        state.webglAvailable = false;
+        return;
+      }
+
+      const w = host.clientWidth || 360;
+      const h = host.clientHeight || 380;
+
+      try {
+        scene3D = new THREE.Scene();
+        camera3D = new THREE.PerspectiveCamera(42, w / h, 0.1, 140);
+        camera3D.position.set(0, 0.25, state.camDist);
+
+        renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "default" });
+        renderer3D.setSize(w, h);
+        renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        host.appendChild(renderer3D.domElement);
+
+        const ambientLight = new THREE.AmbientLight(0x94a3b8, 0.9);
+        scene3D.add(ambientLight);
+
+        const sunLight = new THREE.DirectionalLight(0xffffff, 1.35);
+        sunLight.position.set(6, 5, 7);
+        scene3D.add(sunLight);
+
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.55);
+        rimLight.position.set(-6, -3, -5);
+        scene3D.add(rimLight);
+
+        buildStarfield3D();
+        buildGlobe3D();
+        buildEarthInternalCut3D();
+        buildRidgeAndRift3D();
+        buildSubductionAndCollision3D();
+        buildSchoolModel3D();
+
+        setupPointerControls(host);
+
+        if (typeof ResizeObserver !== "undefined") {
+          const ro = new ResizeObserver(() => handleResize());
+          ro.observe(host);
+          const stage = document.getElementById("stage-wrapper");
+          if (stage) ro.observe(stage);
+        }
+        window.addEventListener("resize", handleResize);
+        setTimeout(handleResize, 50);
+        setTimeout(handleResize, 250);
+
+        state.webglAvailable = true;
+      } catch (err) {
+        state.webglAvailable = false;
+      }
+    }
+
+    function buildStarfield3D() {
+      const starGeom = new THREE.BufferGeometry();
+      const count = 900;
+      const pos = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        const r = 24 + Math.random() * 20;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        pos[i * 3 + 1] = r * Math.cos(phi);
+        pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+      }
+      starGeom.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      scene3D.add(new THREE.Points(
+        starGeom,
+        new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.09, transparent: true, opacity: 0.85 })
+      ));
+    }
+
+    function buildGlobe3D() {
+      globeGroup = new THREE.Group();
+      scene3D.add(globeGroup);
+
+      const { mapTex, bumpTex } = createEarthTextures();
+      earthMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(1.6, 72, 56),
+        new THREE.MeshPhongMaterial({
+          map: mapTex,
+          bumpMap: bumpTex,
+          bumpScale: 0.032,
+          shininess: 32,
+          specular: new THREE.Color(0x1e3a8a)
+        })
+      );
+      globeGroup.add(earthMesh);
+
+      atmosphereMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(1.66, 48, 40),
+        new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0.12,
+          side: THREE.BackSide
+        })
+      );
+      globeGroup.add(atmosphereMesh);
+
+      divLinesGroup = new THREE.Group();
+      globeGroup.add(divLinesGroup);
+      DIVERGENT_PATHS.forEach(path => {
+        const pts = path.map(([lat, lon]) => latLonToVec3(lat, lon, 1.628));
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const tube = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 56, 0.015, 8, false),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+        );
+        divLinesGroup.add(tube);
+      });
+
+      convLinesGroup = new THREE.Group();
+      globeGroup.add(convLinesGroup);
+      CONVERGENT_PATHS.forEach(path => {
+        const pts = path.map(([lat, lon]) => latLonToVec3(lat, lon, 1.628));
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const tube = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 56, 0.016, 8, false),
+          new THREE.MeshBasicMaterial({ color: 0xef4444 })
+        );
+        convLinesGroup.add(tube);
+      });
+
+      driftArrowsGroup = new THREE.Group();
+      globeGroup.add(driftArrowsGroup);
+      const arrowPairs = [
+        { lat: 25, lon: -36, dir: "div", color: 0x38bdf8 },
+        { lat: -20, lon: 68, dir: "div", color: 0x38bdf8 },
+        { lat: -18, lon: -74, dir: "conv", color: 0xef4444 },
+        { lat: 36, lon: 140, dir: "conv", color: 0xef4444 },
+        { lat: -6, lon: 108, dir: "conv", color: 0xef4444 },
+        { lat: 29, lon: 85, dir: "conv", color: 0xef4444 }
+      ];
+      arrowPairs.forEach(item => {
+        const basePos = latLonToVec3(item.lat, item.lon, 1.68);
+        const normal = basePos.clone().normalize();
+        const tangent = new THREE.Vector3(0, 1, 0).cross(normal).normalize();
+
+        [-1, 1].forEach(side => {
+          const cone = new THREE.Mesh(
+            new THREE.ConeGeometry(0.045, 0.13, 12),
+            new THREE.MeshBasicMaterial({ color: item.color })
+          );
+          const offset = tangent.clone().multiplyScalar(side * 0.14);
+          cone.position.copy(basePos).add(offset);
+          const pointDir = item.dir === "div" ? tangent.clone().multiplyScalar(side) : tangent.clone().multiplyScalar(-side);
+          cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), pointDir);
+          driftArrowsGroup.add(cone);
+        });
+      });
+
+      zoomPinMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.09, 20, 20),
+        new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.9 })
+      );
+      zoomPinMesh.visible = false;
+      globeGroup.add(zoomPinMesh);
+    }
+
+    function buildEarthInternalCut3D() {
+      earthCutGroup = new THREE.Group();
+      earthCutGroup.visible = false;
+      scene3D.add(earthCutGroup);
+
+      const depth = 2.62;
+      const centerY = -4.25;
+
+      function arcPoints(rTop, rBot, aStartDeg, aEndDeg, steps = 28) {
+        const top = [], bot = [];
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const a = (90 - (aStartDeg + (aEndDeg - aStartDeg) * t)) * (Math.PI / 180);
+          top.push([Math.cos(a) * rTop, centerY + Math.sin(a) * rTop]);
+          bot.push([Math.cos(a) * rBot, centerY + Math.sin(a) * rBot]);
+        }
+        return { top, bot };
+      }
+
+      const innerArc = arcPoints(2.65, 1.85, -34, 34, 32);
+      earthCutGroup.add(createLayeredBandMesh(
+        innerArc.top, innerArc.bot, depth * 0.98,
+        new THREE.MeshPhongMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 0.72 }), 0.02
+      ));
+
+      const outerArc = arcPoints(3.35, 2.63, -35, 35, 34);
+      earthCutGroup.add(createLayeredBandMesh(
+        outerArc.top, outerArc.bot, depth * 0.99,
+        new THREE.MeshPhongMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.45 }), 0.02
+      ));
+
+      const mantleArc = arcPoints(4.42, 3.33, -36, 36, 38);
+      earthCutGroup.add(createLayeredBandMesh(
+        mantleArc.top, mantleArc.bot, depth,
+        new THREE.MeshPhongMaterial({ color: 0x9a3412, emissive: 0x7c2d12, emissiveIntensity: 0.35 }), 0.02
+      ));
+
+      const asthenoArc = arcPoints(4.94, 4.40, -36, 36, 40);
+      earthCutGroup.add(createLayeredBandMesh(
+        asthenoArc.top, asthenoArc.bot, depth * 1.005,
+        new THREE.MeshPhongMaterial({ color: 0xea580c, emissive: 0xdc2626, emissiveIntensity: 0.48 }), 0.02
+      ));
+
+      function makeCurvedLithoPlate(side) {
+        const grp = new THREE.Group();
+        const a0 = side === "left" ? -33 : 0.6;
+        const a1 = side === "left" ? -0.6 : 33;
+        const steps = 32;
+
+        const mTop = [], mBot = [], crustTop = [], crustBot = [];
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const deg = a0 + (a1 - a0) * t;
+          const rad = (90 - deg) * (Math.PI / 180);
+          const contFactor = side === "left"
+            ? Math.max(0, Math.min(1, (0.48 - t) / 0.14))
+            : Math.max(0, Math.min(1, (t - 0.52) / 0.14));
+
+          const rBase = 4.94;
+          const rMoho = 5.20 - contFactor * 0.14;
+          const relief = contFactor * (0.14 + 0.045 * Math.sin(deg * 0.65) + 0.025 * Math.cos(deg * 1.3));
+          const rSurf = 5.28 + relief;
+
+          mBot.push([Math.cos(rad) * rBase, centerY + Math.sin(rad) * rBase]);
+          mTop.push([Math.cos(rad) * rMoho, centerY + Math.sin(rad) * rMoho]);
+          crustBot.push([Math.cos(rad) * (rMoho - 0.005), centerY + Math.sin(rad) * (rMoho - 0.005)]);
+          crustTop.push([Math.cos(rad) * rSurf, centerY + Math.sin(rad) * rSurf]);
+        }
+
+        grp.add(createLayeredBandMesh(
+          mTop, mBot, depth,
+          new THREE.MeshPhongMaterial({
+            color: side === "left" ? 0x38bdf8 : 0x0ea5e9,
+            emissive: 0x0284c7,
+            emissiveIntensity: 0.24
+          }), 0.015
+        ));
+
+        grp.add(createLayeredBandMesh(
+          crustTop, crustBot, depth * 1.004,
+          new THREE.MeshPhongMaterial({
+            color: side === "left" ? 0x22c55e : 0x16a34a,
+            shininess: 22
+          }), 0.015
+        ));
+
+        const ocA0 = side === "left" ? -17 : 0.7;
+        const ocA1 = side === "left" ? -0.7 : 17;
+        const ocArc = arcPoints(5.35, 5.26, ocA0, ocA1, 18);
+        grp.add(createLayeredBandMesh(
+          ocArc.top, ocArc.bot, depth * 0.99,
+          new THREE.MeshPhongMaterial({ color: 0x0284c7, transparent: true, opacity: 0.58 }), 0.01
+        ));
+
+        return grp;
+      }
+
+      leftCutPlate = makeCurvedLithoPlate("left");
+      earthCutGroup.add(leftCutPlate);
+
+      rightCutPlate = makeCurvedLithoPlate("right");
+      earthCutGroup.add(rightCutPlate);
+
+      const arrowGeom = new THREE.ConeGeometry(0.085, 0.21, 12);
+      const arrowMatHot = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      const arrowMatCool = new THREE.MeshBasicMaterial({ color: 0xfdba74 });
+      for (let side of [-1, 1]) {
+        for (let i = 0; i < 16; i++) {
+          const isWarmHalf = i < 8;
+          const m = new THREE.Mesh(arrowGeom, isWarmHalf ? arrowMatHot : arrowMatCool);
+          earthCutGroup.add(m);
+          convectionParticles.push({ mesh: m, side, phase: i / 16 });
+        }
+      }
+    }
+
+    function buildRidgeAndRift3D() {
+      ridgeGroup = new THREE.Group();
+      ridgeGroup.visible = false;
+      ridgeOceanicParts = [];
+      ridgeContinentalParts = [];
+      ridgeFaultLines = [];
+      ridgeQuakeStars = [];
+      ridgeLavaParticles = [];
+      scene3D.add(ridgeGroup);
+
+      const depth = 2.64;
+
+      const astheno = createGeoExtrudeMesh([
+        [-3.5, -1.42], [3.5, -1.42],
+        [3.5, -0.32], [1.4, -0.22], [0.55, 0.06],
+        [-0.55, 0.06], [-1.4, -0.22], [-3.5, -0.32]
+      ], depth * 1.02, new THREE.MeshPhongMaterial({ color: 0x991b1b, emissive: 0x7f1d1d, emissiveIntensity: 0.42 }), 0.02);
+      ridgeGroup.add(astheno);
+
+      ridgeMagmaChamber = createGeoExtrudeMesh([
+        [-0.78, -0.78], [0.78, -0.78],
+        [0.44, -0.15], [0.18, 0.16], [-0.18, 0.16], [-0.44, -0.15]
+      ], depth * 0.96, new THREE.MeshPhongMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.85 }), 0.02);
+      ridgeGroup.add(ridgeMagmaChamber);
+
+      ridgeMagmaPlume = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.24, 0.65, 16),
+        new THREE.MeshBasicMaterial({ color: 0xf97316 })
+      );
+      ridgeMagmaPlume.position.set(0, 0.16, 0);
+      ridgeGroup.add(ridgeMagmaPlume);
+
+      ridgeCentralFloor = createGeoExtrudeMesh([
+        [-0.45, -0.02], [0.45, -0.02],
+        [0.34, 0.14], [0.12, 0.18], [0.0, 0.13], [-0.12, 0.18], [-0.34, 0.14]
+      ], depth * 0.99, new THREE.MeshPhongMaterial({ color: 0x1e293b, emissive: 0x0f172a, emissiveIntensity: 0.2 }), 0.012);
+      ridgeGroup.add(ridgeCentralFloor);
+
+      function makeRealisticDivergentHalf(side) {
+        const grp = new THREE.Group();
+        const s = side === "left" ? -1 : 1;
+        const p = (x, y) => [s * x, y];
+
+        const lithoMantle = createGeoExtrudeMesh([
+          p(0.16, 0.08),
+          p(0.32, 0.22),
+          p(0.54, 0.30),
+          p(0.85, 0.26),
+          p(1.45, 0.14),
+          p(2.85, 0.06),
+          p(2.85, -0.46),
+          p(1.55, -0.34),
+          p(0.75, -0.14),
+          p(0.28, -0.02)
+        ], depth, new THREE.MeshPhongMaterial({
+          color: side === "left" ? 0x38bdf8 : 0x0ea5e9,
+          emissive: 0x0284c7,
+          emissiveIntensity: 0.22
+        }), 0.018);
+        grp.add(lithoMantle);
+
+        const oceanCrust = createGeoExtrudeMesh([
+          p(0.16, 0.08),
+          p(0.26, 0.22),
+          p(0.36, 0.20),
+          p(0.46, 0.36),
+          p(0.62, 0.34),
+          p(0.95, 0.27),
+          p(1.55, 0.18),
+          p(1.55, 0.05),
+          p(0.85, 0.14),
+          p(0.32, 0.18)
+        ], depth * 1.004, new THREE.MeshPhongMaterial({
+          color: 0x1e293b,
+          shininess: 35
+        }), 0.014);
+        grp.add(oceanCrust);
+        ridgeOceanicParts.push(oceanCrust);
+
+        const contCrust = createGeoExtrudeMesh([
+          p(1.38, 0.15),
+          p(1.68, 0.36),
+          p(1.92, 0.44),
+          p(2.25, 0.49),
+          p(2.55, 0.56),
+          p(2.85, 0.52),
+          p(2.85, 0.02),
+          p(1.95, 0.06),
+          p(1.55, 0.12)
+        ], depth * 1.006, new THREE.MeshPhongMaterial({
+          color: side === "left" ? 0x22c55e : 0x16a34a,
+          shininess: 20
+        }), 0.016);
+        grp.add(contCrust);
+        ridgeContinentalParts.push(contCrust);
+
+        [
+          { x: 0.22, y: 0.14, rot: -s * 0.42 },
+          { x: 0.42, y: 0.26, rot: -s * 0.45 }
+        ].forEach(f => {
+          const faultMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.036, 0.34, depth * 1.02),
+            new THREE.MeshBasicMaterial({ color: 0xef4444 })
+          );
+          faultMesh.position.set(s * f.x, f.y, 0);
+          faultMesh.rotation.z = f.rot;
+          grp.add(faultMesh);
+          ridgeFaultLines.push(faultMesh);
+        });
+
+        return grp;
+      }
+
+      ridgeLeftPlate = makeRealisticDivergentHalf("left");
+      ridgeGroup.add(ridgeLeftPlate);
+
+      ridgeRightPlate = makeRealisticDivergentHalf("right");
+      ridgeGroup.add(ridgeRightPlate);
+
+      ridgeOceanWater = new THREE.Mesh(
+        new THREE.BoxGeometry(6.4, 0.46, depth * 0.98),
+        new THREE.MeshPhongMaterial({ color: 0x0284c7, transparent: true, opacity: 0.46, shininess: 95 })
+      );
+      ridgeOceanWater.position.set(0, 0.54, 0);
+      ridgeGroup.add(ridgeOceanWater);
+
+      const quakeGeom = new THREE.OctahedronGeometry(0.085, 0);
+      const quakeMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+      [[-0.32, 0.22, 1.35], [0.32, 0.22, 1.35], [-0.48, 0.30, 1.35], [0.48, 0.30, 1.35]].forEach(([qx, qy, qz]) => {
+        const qm = new THREE.Mesh(quakeGeom, quakeMat);
+        qm.position.set(qx, qy, qz);
+        ridgeGroup.add(qm);
+        ridgeQuakeStars.push(qm);
+      });
+
+      const lavaGeom = new THREE.SphereGeometry(0.06, 10, 10);
+      const lavaMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+      for (let i = 0; i < 16; i++) {
+        const lm = new THREE.Mesh(lavaGeom, lavaMat);
+        ridgeGroup.add(lm);
+        ridgeLavaParticles.push({ mesh: lm, phase: i / 16, xJitter: ((i % 5) - 2) * 0.06, zJitter: ((i % 4) - 1.5) * 0.45 });
+      }
+    }
+
+    function buildSubductionAndCollision3D() {
+      convGroup = new THREE.Group();
+      convGroup.visible = false;
+      convLavaDots = [];
+      convQuakeDots = [];
+      scene3D.add(convGroup);
+
+      const depth = 2.64;
+
+      const mantle = createGeoExtrudeMesh([
+        [-3.5, -1.55], [3.5, -1.55],
+        [3.5, -0.15], [-3.5, -0.15]
+      ], depth * 1.02, new THREE.MeshPhongMaterial({ color: 0x7c2d12, emissive: 0x451a03, emissiveIntensity: 0.35 }), 0.02);
+      convGroup.add(mantle);
+
+      subductingSlab = new THREE.Group();
+
+      const slabTop = [
+        [-3.35, 0.24], [-2.2, 0.24], [-1.1, 0.22],
+        [-0.45, 0.16],
+        [-0.08, -0.02],
+        [0.32, -0.28], [0.85, -0.62], [1.45, -1.00], [2.05, -1.36]
+      ];
+      const slabBot = [
+        [-3.35, -0.14], [-2.2, -0.14], [-1.1, -0.16],
+        [-0.55, -0.22], [-0.24, -0.38],
+        [0.14, -0.62], [0.66, -0.96], [1.25, -1.34], [1.80, -1.50]
+      ];
+      const crustBot = [
+        [-3.35, 0.11], [-2.2, 0.11], [-1.1, 0.09],
+        [-0.48, 0.03], [-0.13, -0.15],
+        [0.26, -0.41], [0.79, -0.75], [1.39, -1.13], [1.98, -1.42]
+      ];
+
+      subductingSlab.add(createLayeredBandMesh(
+        crustBot, slabBot, depth,
+        new THREE.MeshPhongMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.25 }), 0.016
+      ));
+
+      subductingSlab.add(createLayeredBandMesh(
+        slabTop, crustBot, depth * 1.003,
+        new THREE.MeshPhongMaterial({ color: 0x1e293b, shininess: 35 }), 0.012
+      ));
+
+      closureRightMargin = createGeoExtrudeMesh([
+        [-3.35, 0.56], [-2.75, 0.54], [-2.42, 0.44], [-2.12, 0.24],
+        [-2.12, 0.10], [-3.35, 0.06]
+      ], depth * 1.005, new THREE.MeshPhongMaterial({ color: 0x16a34a }), 0.015);
+      closureRightMargin.visible = false;
+      subductingSlab.add(closureRightMargin);
+
+      convGroup.add(subductingSlab);
+
+      overridingPlate = new THREE.Group();
+
+      overridingPlate.add(createGeoExtrudeMesh([
+        [0.02, -0.02], [0.42, 0.14], [1.05, 0.16], [3.35, 0.16],
+        [3.35, -0.26], [0.95, -0.24], [0.35, -0.14]
+      ], depth, new THREE.MeshPhongMaterial({ color: 0x0ea5e9, emissive: 0x0369a1, emissiveIntensity: 0.22 }), 0.016));
+
+      overridingPlate.add(createGeoExtrudeMesh([
+        [0.18, 0.12], [0.58, 0.34], [1.02, 0.44], [1.45, 0.56],
+        [1.85, 0.54], [2.45, 0.48], [3.35, 0.46],
+        [3.35, 0.08], [1.45, 0.04], [0.55, 0.12]
+      ], depth * 1.004, new THREE.MeshPhongMaterial({ color: 0x22c55e, shininess: 22 }), 0.016));
+
+      overridingPlate.add(createGeoExtrudeMesh([
+        [-0.08, -0.02], [0.22, 0.16], [0.45, 0.28], [0.34, 0.08]
+      ], depth * 0.99, new THREE.MeshPhongMaterial({ color: 0xd97706 }), 0.014));
+
+      convVolcanoCone = new THREE.Mesh(
+        new THREE.ConeGeometry(0.42, 0.64, 14),
+        new THREE.MeshPhongMaterial({ color: 0xf97316, emissive: 0x9a3412, emissiveIntensity: 0.35, flatShading: true })
+      );
+      convVolcanoCone.position.set(1.42, 0.84, 0);
+      overridingPlate.add(convVolcanoCone);
+
+      convMagmaPlume = createGeoExtrudeMesh([
+        [1.12, -0.78], [1.48, -0.95], [1.52, 0.65], [1.32, 0.65], [1.26, -0.25]
+      ], 0.42, new THREE.MeshBasicMaterial({ color: 0xf97316 }), 0.02);
+      overridingPlate.add(convMagmaPlume);
+
+      convGroup.add(overridingPlate);
+
+      convOceanWater = createGeoExtrudeMesh([
+        [-3.35, 0.44], [0.45, 0.44],
+        [0.35, 0.22], [-0.08, -0.02], [-0.45, 0.16], [-3.35, 0.24]
+      ], depth * 0.98, new THREE.MeshPhongMaterial({ color: 0x0284c7, transparent: true, opacity: 0.52 }), 0.01);
+      convGroup.add(convOceanWater);
+
+      const qGeom = new THREE.OctahedronGeometry(0.085, 0);
+      const qMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+      [[-0.04, -0.04, 1.35], [0.42, -0.34, 1.35], [0.92, -0.66, 1.35], [1.45, -1.00, 1.35]].forEach(([qx, qy, qz]) => {
+        const m = new THREE.Mesh(qGeom, qMat);
+        m.position.set(qx, qy, qz);
+        convGroup.add(m);
+        convQuakeDots.push(m);
+      });
+
+      const lGeom = new THREE.SphereGeometry(0.06, 10, 10);
+      const lMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+      for (let i = 0; i < 12; i++) {
+        const m = new THREE.Mesh(lGeom, lMat);
+        overridingPlate.add(m);
+        convLavaDots.push({ mesh: m, phase: i / 12, xOff: ((i % 4) - 1.5) * 0.06 });
+      }
+
+      collisionLeftBlock = new THREE.Group();
+      collisionLeftBlock.visible = false;
+
+      collisionLeftBlock.add(createGeoExtrudeMesh([
+        [-2.85, 0.12], [-0.85, 0.08], [-0.15, -0.18], [0.15, -0.42],
+        [0.05, -0.82], [-0.45, -0.52], [-1.15, -0.32], [-2.85, -0.28]
+      ], depth, new THREE.MeshPhongMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.25 }), 0.018));
+
+      collisionLeftBlock.add(createGeoExtrudeMesh([
+        [-2.85, 0.50], [-1.75, 0.52], [-1.25, 0.62], [-0.95, 0.54],
+        [-0.65, 0.72], [-0.35, 0.64], [-0.08, 0.82],
+        [0.12, -0.38], [-0.35, -0.22], [-0.95, 0.06], [-2.85, 0.12]
+      ], depth * 1.005, new THREE.MeshPhongMaterial({ color: 0x22c55e, shininess: 22 }), 0.018));
+
+      const thrustLeft = new THREE.Mesh(
+        new THREE.BoxGeometry(0.04, 0.95, depth * 1.02),
+        new THREE.MeshBasicMaterial({ color: 0xef4444 })
+      );
+      thrustLeft.position.set(-0.38, 0.24, 0);
+      thrustLeft.rotation.z = -0.45;
+      collisionLeftBlock.add(thrustLeft);
+      convGroup.add(collisionLeftBlock);
+
+      collisionRightBlock = new THREE.Group();
+      collisionRightBlock.visible = false;
+
+      collisionRightBlock.add(createGeoExtrudeMesh([
+        [2.85, 0.12], [0.85, 0.08], [0.15, -0.16], [-0.05, -0.35],
+        [0.05, -0.68], [0.55, -0.46], [1.25, -0.30], [2.85, -0.28]
+      ], depth, new THREE.MeshPhongMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.25 }), 0.018));
+
+      collisionRightBlock.add(createGeoExtrudeMesh([
+        [2.85, 0.50], [1.75, 0.54], [1.25, 0.65], [0.92, 0.56],
+        [0.62, 0.75], [0.32, 0.68], [0.04, 0.88],
+        [-0.10, -0.32], [0.38, -0.18], [0.95, 0.06], [2.85, 0.12]
+      ], depth * 1.005, new THREE.MeshPhongMaterial({ color: 0x16a34a, shininess: 22 }), 0.018));
+
+      const thrustRight = new THREE.Mesh(
+        new THREE.BoxGeometry(0.045, 1.05, depth * 1.02),
+        new THREE.MeshBasicMaterial({ color: 0xef4444 })
+      );
+      thrustRight.position.set(0.24, 0.28, 0);
+      thrustRight.rotation.z = 0.42;
+      collisionRightBlock.add(thrustRight);
+      convGroup.add(collisionRightBlock);
+
+      mountainRangeGroup = new THREE.Group();
+      mountainRangeGroup.visible = false;
+      const peaks = [
+        { x: -0.52, z: -0.65, h: 0.78, r: 0.48, c: 0x64748b },
+        { x: 0.0, z: 0.0, h: 1.15, r: 0.62, c: 0xf8fafc },
+        { x: 0.48, z: 0.55, h: 0.88, r: 0.52, c: 0x94a3b8 },
+        { x: -0.24, z: 0.68, h: 0.74, r: 0.44, c: 0xe2e8f0 },
+        { x: 0.34, z: -0.65, h: 0.80, r: 0.46, c: 0xf1f5f9 }
+      ];
+      peaks.forEach(p => {
+        const cone = new THREE.Mesh(
+          new THREE.ConeGeometry(p.r, p.h, 7),
+          new THREE.MeshPhongMaterial({ color: p.c, flatShading: true })
+        );
+        cone.position.set(p.x, 0.68 + p.h * 0.42, p.z);
+        mountainRangeGroup.add(cone);
+      });
+      convGroup.add(mountainRangeGroup);
+    }
+
+    function buildSchoolModel3D() {
+      modelGroup = new THREE.Group();
+      modelGroup.visible = false;
+      scene3D.add(modelGroup);
+
+      const tableBoard = new THREE.Mesh(
+        new THREE.BoxGeometry(6.6, 0.18, 3.2),
+        new THREE.MeshPhongMaterial({ color: 0xd97706 })
+      );
+      tableBoard.position.set(0, -0.75, 0);
+      modelGroup.add(tableBoard);
+
+      const spongeLayer = new THREE.Mesh(
+        new THREE.BoxGeometry(6.0, 0.55, 2.6),
+        new THREE.MeshPhongMaterial({ color: 0xfacc15, roughness: 0.9 })
+      );
+      spongeLayer.position.set(0, -0.38, 0);
+      modelGroup.add(spongeLayer);
+
+      modelLeft = new THREE.Group();
+      const foamL = new THREE.Mesh(
+        new THREE.BoxGeometry(2.4, 0.38, 2.5),
+        new THREE.MeshPhongMaterial({ color: 0x38bdf8 })
+      );
+      const cardL = new THREE.Mesh(
+        new THREE.BoxGeometry(2.4, 0.08, 2.5),
+        new THREE.MeshPhongMaterial({ color: 0x92400e })
+      );
+      cardL.position.y = 0.23;
+      modelLeft.add(foamL, cardL);
+      modelLeft.position.set(-1.35, 0.1, 0);
+      modelGroup.add(modelLeft);
+
+      modelRight = new THREE.Group();
+      const foamR = new THREE.Mesh(
+        new THREE.BoxGeometry(2.4, 0.38, 2.5),
+        new THREE.MeshPhongMaterial({ color: 0x0284c7 })
+      );
+      const cardR = new THREE.Mesh(
+        new THREE.BoxGeometry(2.4, 0.08, 2.5),
+        new THREE.MeshPhongMaterial({ color: 0x92400e })
+      );
+      cardR.position.y = 0.23;
+      modelRight.add(foamR, cardR);
+      modelRight.position.set(1.35, 0.1, 0);
+      modelGroup.add(modelRight);
+
+      modelClayMagma = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.28, 0.45, 0.55, 16),
+        new THREE.MeshPhongMaterial({ color: 0xf97316 })
+      );
+      modelClayMagma.position.set(0, 0.05, 0);
+      modelGroup.add(modelClayMagma);
+
+      modelMountainClay = new THREE.Mesh(
+        new THREE.ConeGeometry(0.72, 0.85, 9),
+        new THREE.MeshPhongMaterial({ color: 0x22c55e, flatShading: true })
+      );
+      modelMountainClay.position.set(0, 0.52, 0);
+      modelMountainClay.visible = false;
+      modelGroup.add(modelMountainClay);
+    }
+
+    function applyScene3DVisibility() {
+      const s = state.currentScene;
+      if (!globeGroup) return;
+
+      globeGroup.visible = (s === 0 || s === 1);
+      earthCutGroup.visible = (s === 2);
+      ridgeGroup.visible = (s === 3 || s === 4);
+      convGroup.visible = (s === 5 || s === 6 || s === 7);
+      modelGroup.visible = (s === 8);
+
+      if (globeGroup.visible) {
+        divLinesGroup.visible = true;
+        convLinesGroup.visible = true;
+        driftArrowsGroup.visible = (s === 1);
+        zoomPinMesh.visible = (s === 1 && state.s2ZoomKey !== "overview");
+
+        if (s === 1) {
+          const zTarget = ZOOM_TARGETS[state.s2ZoomKey] || ZOOM_TARGETS.overview;
+          let targetYaw = -(zTarget.lon + 90) * (Math.PI / 180);
+          while (targetYaw - state.camYaw > Math.PI) targetYaw -= Math.PI * 2;
+          while (targetYaw - state.camYaw < -Math.PI) targetYaw += Math.PI * 2;
+          state.targetCamYaw = targetYaw;
+          state.targetCamPitch = Math.max(-0.85, Math.min(0.85, zTarget.lat * (Math.PI / 180) * 0.75));
+          state.targetCamDist = zTarget.dist;
+          if (zoomPinMesh.visible) {
+            zoomPinMesh.position.copy(latLonToVec3(zTarget.lat, zTarget.lon, 1.66));
+            zoomPinMesh.material.color.setHex(zTarget.type === "div" ? 0x38bdf8 : 0xef4444);
+          }
+        }
+      }
+
+      if (ridgeGroup.visible) {
+        const isBirth = (s === 4);
+        if (ridgeCentralFloor) {
+          ridgeCentralFloor.visible = !isBirth || state.s5Stage >= 3;
+        }
+        ridgeOceanicParts.forEach(m => { m.visible = !isBirth || state.s5Stage >= 4; });
+        ridgeContinentalParts.forEach(m => { m.visible = isBirth || state.s4Step >= 5; });
+        ridgeOceanWater.visible = !isBirth || (state.s5Stage >= 3);
+        ridgeFaultLines.forEach(f => { f.visible = (s === 3 && state.s4Step >= 2) || (s === 4 && state.s5Stage >= 1); });
+        ridgeQuakeStars.forEach(q => { q.visible = (s === 3 && state.s4Step >= 6) || (s === 4 && state.s5Stage >= 2); });
+      }
+
+      if (convGroup.visible) {
+        const isCollision = (s === 7);
+        const isClosure = (s === 6);
+
+        subductingSlab.visible = !isCollision;
+        overridingPlate.visible = !isCollision;
+        if (closureRightMargin) closureRightMargin.visible = isClosure;
+        convOceanWater.visible = !isCollision && !(isClosure && state.s7CurClosure >= 97);
+        convQuakeDots.forEach(q => { q.visible = !isCollision; });
+
+        collisionLeftBlock.visible = isCollision;
+        collisionRightBlock.visible = isCollision;
+        mountainRangeGroup.visible = isCollision;
+      }
+
+      if (modelGroup.visible) {
+        modelMountainClay.visible = true;
+        modelClayMagma.visible = true;
+      }
+    }
+
+    function handleResize() {
+      const host = document.getElementById("webgl-canvas-host");
+      if (!host || !renderer3D || !camera3D) return;
+      const w = host.clientWidth || 360;
+      const h = host.clientHeight || 380;
+      if (w <= 0 || h <= 0) return;
+      camera3D.aspect = w / h;
+      camera3D.updateProjectionMatrix();
+      renderer3D.setSize(w, h);
+    }
+
+    function setupPointerControls(host) {
+      if (!host) return;
+
+      host.addEventListener("pointerdown", e => {
+        state.isDragging = true;
+        state.prevX = e.clientX;
+        state.prevY = e.clientY;
+      });
+
+      window.addEventListener("pointermove", e => {
+        if (!state.isDragging) return;
+        const dx = e.clientX - state.prevX;
+        const dy = e.clientY - state.prevY;
+        state.prevX = e.clientX;
+        state.prevY = e.clientY;
+        state.targetCamYaw -= dx * 0.008;
+        state.targetCamPitch = Math.max(-1.15, Math.min(1.15, state.targetCamPitch + dy * 0.008));
+      });
+
+      window.addEventListener("pointerup", () => {
+        state.isDragging = false;
+      });
+
+      host.addEventListener("touchstart", e => {
+        if (e.touches.length === 2) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          state.pinchStartDist = Math.hypot(dx, dy);
+        }
+      }, { passive: true });
+
+      host.addEventListener("touchmove", e => {
+        if (e.touches.length === 2 && state.pinchStartDist > 0) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          const ratio = state.pinchStartDist / Math.max(20, dist);
+          state.targetCamDist = Math.max(2.3, Math.min(9.5, state.targetCamDist * (0.94 + ratio * 0.06)));
+          state.pinchStartDist = dist;
+        }
+      }, { passive: true });
+
+      host.addEventListener("wheel", e => {
+        e.preventDefault();
+        zoomCamera(e.deltaY * 0.0025);
+      }, { passive: false });
+    }
+
+    function zoomCamera(delta) {
+      state.targetCamDist = Math.max(2.3, Math.min(9.5, state.targetCamDist + delta));
+    }
+
+    // =========================================================================
+    // 5. BOUCLE D'ANIMATION TEMPS RÉEL (60 FPS)
+    // =========================================================================
+    let lastTs = 0;
+    let simTime = 0;
+
+    function animateLoop(ts) {
+      if (!lastTs) lastTs = ts;
+      const rawDt = Math.min(0.08, (ts - lastTs) / 1000);
+      lastTs = ts;
+      const dt = rawDt * state.speed;
+      simTime += dt;
+
+      const s = state.currentScene;
+
+      if (state.webglAvailable && renderer3D && camera3D && scene3D) {
+        const smooth = 1 - Math.exp(-rawDt * 5.2);
+
+        const targetS1Speed = (s === 0 && state.s1Moving) ? 0.22 : (s === 0 ? 0.0 : 0.12);
+        state.s1CurSpeed += (targetS1Speed - state.s1CurSpeed) * smooth;
+
+        if (!state.isDragging && globeGroup && globeGroup.visible && (s === 0 || state.s2ZoomKey === "overview")) {
+          state.targetCamYaw += dt * state.s1CurSpeed;
+        }
+
+        const camLerp = s === 1 ? (1 - Math.exp(-rawDt * 4.2)) : 0.08;
+        state.camYaw += (state.targetCamYaw - state.camYaw) * camLerp;
+        state.camPitch += (state.targetCamPitch - state.camPitch) * camLerp;
+        state.camDist += (state.targetCamDist - state.camDist) * camLerp;
+
+        camera3D.position.x = Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+        camera3D.position.y = Math.sin(state.camPitch) * state.camDist + 0.12;
+        camera3D.position.z = Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+        camera3D.lookAt(0, 0, 0);
+
+        if (driftArrowsGroup && driftArrowsGroup.visible) {
+          const pulse = 1 + 0.22 * Math.sin(simTime * 4.5);
+          driftArrowsGroup.children.forEach(c => c.scale.setScalar(pulse));
+        }
+        if (zoomPinMesh && zoomPinMesh.visible) {
+          zoomPinMesh.scale.setScalar(1 + 0.3 * Math.sin(simTime * 5));
+        }
+
+        if (earthCutGroup && earthCutGroup.visible) {
+          state.s3CurSpeed += (state.s3SpeedMult - state.s3CurSpeed) * smooth;
+          const spd = state.s3CurSpeed;
+          state.s3DriftPhase += dt * 0.8 * spd;
+          const evalConvPos = (side, ph) => {
+            const ang = ph * Math.PI * 2;
+            const deg = side * (16 - Math.cos(ang) * 12);
+            const radius = 3.92 + Math.sin(ang) * 0.62;
+            const rad = (90 - deg) * (Math.PI / 180);
+            return new THREE.Vector3(
+              Math.cos(rad) * radius,
+              -4.25 + Math.sin(rad) * radius,
+              1.35
+            );
+          };
+
+          convectionParticles.forEach(p => {
+            p.phase = (p.phase + dt * 0.25 * spd) % 1;
+            const pos = evalConvPos(p.side, p.phase);
+            const nextPos = evalConvPos(p.side, (p.phase + 0.015) % 1);
+            p.mesh.position.copy(pos);
+
+            const tangent = nextPos.sub(pos);
+            if (tangent.lengthSq() > 1e-8) {
+              tangent.normalize();
+              p.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tangent);
+            }
+          });
+          const driftAngle = (0.5 + 0.5 * Math.sin(state.s3DriftPhase)) * 0.055;
+          leftCutPlate.rotation.z = driftAngle;
+          rightCutPlate.rotation.z = -driftAngle;
+        }
+
+        if (ridgeGroup && ridgeGroup.visible) {
+          if (s === 3) {
+            const targetSpread = 0.14 + (state.s4Step / 6) * 0.62;
+            state.s4CurSpread += (targetSpread - state.s4CurSpread) * smooth;
+            ridgeLeftPlate.position.x = -state.s4CurSpread;
+            ridgeRightPlate.position.x = state.s4CurSpread;
+
+            const targetFloor = Math.max(0.35, state.s4CurSpread * 2.1);
+            state.s4CurFloorScale += (targetFloor - state.s4CurFloorScale) * smooth;
+            if (ridgeCentralFloor) ridgeCentralFloor.scale.x = state.s4CurFloorScale;
+
+            state.s5CurWaterScale += (1.0 - state.s5CurWaterScale) * smooth;
+            state.s5CurWaterY += (0.54 - state.s5CurWaterY) * smooth;
+            ridgeOceanWater.scale.set(state.s5CurWaterScale, 1, 1);
+            ridgeOceanWater.position.y = state.s5CurWaterY;
+          } else if (s === 4) {
+            const targetSpread = 0.04 + (state.s5Stage / 6) * 0.92;
+            state.s5CurSpread += (targetSpread - state.s5CurSpread) * smooth;
+            ridgeLeftPlate.position.x = -state.s5CurSpread;
+            ridgeRightPlate.position.x = state.s5CurSpread;
+
+            const targetFloor = Math.max(0.35, state.s5CurSpread * 2.1);
+            state.s5CurFloorScale += (targetFloor - state.s5CurFloorScale) * smooth;
+            if (ridgeCentralFloor) ridgeCentralFloor.scale.x = state.s5CurFloorScale;
+
+            const targetWScale = state.s5Stage >= 3 ? Math.max(0.14, (state.s5Stage - 2) * 0.24) : 0.04;
+            const targetWY = state.s5Stage >= 3 ? (0.36 + ((state.s5Stage - 2) / 4) * 0.18) : 0.28;
+            state.s5CurWaterScale += (targetWScale - state.s5CurWaterScale) * smooth;
+            state.s5CurWaterY += (targetWY - state.s5CurWaterY) * smooth;
+            ridgeOceanWater.scale.set(state.s5CurWaterScale, Math.min(1, 0.45 + state.s5CurWaterScale * 0.6), 1);
+            ridgeOceanWater.position.y = state.s5CurWaterY;
+          }
+
+          ridgeLavaParticles.forEach(lp => {
+            lp.phase = (lp.phase + dt * 0.65) % 1;
+            lp.mesh.position.set(lp.xJitter, 0.02 + lp.phase * 0.68, lp.zJitter);
+            lp.mesh.visible = (s === 3 && state.s4Step >= 4) || (s === 4 && state.s5Stage >= 2);
+          });
+          ridgeQuakeStars.forEach((q, idx) => {
+            if (q.visible) q.scale.setScalar(0.85 + 0.45 * Math.sin(simTime * 6 + idx));
+          });
+        }
+
+        if (convGroup && convGroup.visible) {
+          if (s === 5) {
+            const targetPlunge = state.s6Step / 6;
+            state.s6CurPlunge += (targetPlunge - state.s6CurPlunge) * smooth;
+            const pOff = (state.s6CurPlunge - 0.5) * 0.36;
+            subductingSlab.position.set(pOff, -pOff * 0.58, 0);
+            convOceanWater.scale.x += (1.0 - convOceanWater.scale.x) * smooth;
+            convOceanWater.position.x += (0.0 - convOceanWater.position.x) * smooth;
+          } else if (s === 6) {
+            if (state.s7Playing) {
+              state.s7Closure = Math.min(100, state.s7Closure + dt * 16);
+              const pct = Math.round(state.s7Closure);
+              const hudVal = document.getElementById("s7-hud-val");
+              const slider = document.getElementById("s7-slider");
+              if (hudVal) hudVal.textContent = `Fermeture : ${pct} %`;
+              if (slider) slider.value = String(pct);
+              if (state.s7Closure >= 100) {
+                state.s7Playing = false;
+                renderOverlay();
+              }
+            }
+            state.s7CurClosure += (state.s7Closure - state.s7CurClosure) * smooth;
+            const cNorm = state.s7CurClosure / 100;
+            const ratio = 1 - cNorm * 0.85;
+            convOceanWater.visible = state.s7CurClosure < 97;
+            convOceanWater.scale.x = Math.max(0.08, ratio);
+            convOceanWater.position.x = cNorm * 0.35;
+            subductingSlab.position.set(cNorm * 1.85, -cNorm * 0.14, 0);
+          } else if (s === 7) {
+            if (state.s8Playing) {
+              state.s8Compression = Math.min(100, state.s8Compression + dt * 16);
+              const pct = Math.round(state.s8Compression);
+              const hudVal = document.getElementById("s8-hud-val");
+              const slider = document.getElementById("s8-slider");
+              if (hudVal) hudVal.textContent = `Compression : ${pct} %`;
+              if (slider) slider.value = String(pct);
+              if (state.s8Compression >= 100) {
+                state.s8Playing = false;
+                renderOverlay();
+              }
+            }
+            state.s8CurCompression += (state.s8Compression - state.s8CurCompression) * smooth;
+            const comp = state.s8CurCompression / 100;
+            collisionLeftBlock.position.x = -0.48 + comp * 0.44;
+            collisionRightBlock.position.x = 0.48 - comp * 0.44;
+            collisionLeftBlock.scale.y = 0.92 + comp * 0.24;
+            collisionRightBlock.scale.y = 0.92 + comp * 0.24;
+            mountainRangeGroup.scale.set(0.75 + comp * 0.32, 0.25 + comp * 1.05, 1);
+          }
+
+          convLavaDots.forEach(ld => {
+            ld.phase = (ld.phase + dt * 0.6) % 1;
+            ld.mesh.position.set(1.42 + ld.xOff, 1.12 + ld.phase * 0.65, 0);
+            ld.mesh.visible = (s === 5 && state.s6Step >= 6) || (s === 6);
+          });
+          convQuakeDots.forEach((q, idx) => {
+            if (q.visible) q.scale.setScalar(0.85 + 0.45 * Math.sin(simTime * 5.5 + idx));
+          });
+        }
+
+        if (modelGroup && modelGroup.visible) {
+          const wDivTarget = state.s9Mode === "div" ? 1 : 0;
+          const wSubTarget = state.s9Mode === "sub" ? 1 : 0;
+          const wColTarget = state.s9Mode === "col" ? 1 : 0;
+
+          state.s9DivW += (wDivTarget - state.s9DivW) * smooth;
+          state.s9SubW += (wSubTarget - state.s9SubW) * smooth;
+          state.s9ColW += (wColTarget - state.s9ColW) * smooth;
+
+          const wave = 0.5 + 0.5 * Math.sin(simTime * 1.4);
+
+          const lxDiv = -1.25 - wave * 0.45, rxDiv = 1.25 + wave * 0.45, lyDiv = 0.1, ryDiv = 0.1;
+          const lxSub = -1.35 + wave * 0.42, rxSub = 1.22, lySub = 0.05 - wave * 0.25, rySub = 0.18;
+          const lxCol = -1.45 + wave * 0.36, rxCol = 1.45 - wave * 0.36, lyCol = 0.1, ryCol = 0.1;
+
+          modelLeft.position.x = lxDiv * state.s9DivW + lxSub * state.s9SubW + lxCol * state.s9ColW;
+          modelRight.position.x = rxDiv * state.s9DivW + rxSub * state.s9SubW + rxCol * state.s9ColW;
+          modelLeft.position.y = lyDiv * state.s9DivW + lySub * state.s9SubW + lyCol * state.s9ColW;
+          modelRight.position.y = ryDiv * state.s9DivW + rySub * state.s9SubW + ryCol * state.s9ColW;
+          modelRight.rotation.z = 0;
+
+          const magmaScale = Math.max(0.001, state.s9DivW);
+          modelClayMagma.visible = magmaScale > 0.02;
+          modelClayMagma.scale.set(magmaScale, magmaScale, magmaScale);
+
+          const mountScale = Math.max(0.001, state.s9ColW * (0.65 + wave * 0.55));
+          modelMountainClay.visible = mountScale > 0.02;
+          modelMountainClay.scale.set(mountScale, mountScale, mountScale);
+        }
+
+        renderer3D.render(scene3D, camera3D);
+      }
+
+      requestAnimationFrame(animateLoop);
+    }
+
+    // =========================================================================
+    // 6. SUPERPOSITIONS & COMMANDES INTERACTIVES PAR SÉQUENCE (11 SÉQUENCES)
+    // =========================================================================
+    function renderOverlay() {
+      const overlay = document.getElementById("overlay-layer");
+      const actionBar = document.getElementById("scene-action-bar");
+      if (!overlay || !actionBar) return;
+
+      const s = state.currentScene;
+      document.getElementById("floating-scene-title").textContent = SCENES[s].floatingTitle;
+
+      if (state.webglAvailable && s <= 8) {
+        overlay.className = "";
+
+        if (s === 0) {
+          overlay.innerHTML = `
+            <div class="live-gauge-hud" style="border-color:#38bdf8;">
+              <div style="font-size:0.68rem; font-weight:900; color:#7dd3fc;">ÉCHELLE DES TEMPS GÉOLOGIQUES</div>
+              <div style="font-size:0.8rem; font-weight:900;">${state.s1Moving ? "⏩ Animation accélérée (Ma)" : "⏸ Échelle humaine (immobile)"}</div>
+              <div style="font-size:0.7rem; font-weight:800; color:#86efac;">« Comment se déplacent-elles ? »</div>
+            </div>
+            <div class="tag-3d blue" style="left:25%; top:26%;">🌐 Limites des plaques lithosphériques</div>
+            <div class="tag-3d green" style="left:74%; top:72%;">🌍 Dérive lente des continents</div>
+          `;
+          actionBar.innerHTML = `
+            <div style="font-size:0.86rem; font-weight:900; color:#0f172a;">« Les plaques lithosphériques sont en mouvement permanent. Comment se déplacent-elles ? »</div>
+            <button type="button" class="btn-action" onclick="state.s1Moving = !state.s1Moving; renderOverlay();">
+              ${state.s1Moving ? "⏸ Vue à l'échelle humaine" : "⏩ Accélérer sur des millions d'années"}
+            </button>
+          `;
+          return;
+        }
+
+        if (s === 1) {
+          const zInfo = ZOOM_TARGETS[state.s2ZoomKey] || ZOOM_TARGETS.overview;
+          overlay.innerHTML = `
+            <div class="live-gauge-hud" style="border-color:${zInfo.type === 'conv' ? '#ef4444' : '#38bdf8'};">
+              <div style="font-size:0.68rem; font-weight:900; color:#7dd3fc;">LÉGENDE DYNAMIQUE</div>
+              <div style="font-size:0.74rem; font-weight:900; color:#7dd3fc;">🔵 Bleu : Zones d'écartement</div>
+              <div style="font-size:0.74rem; font-weight:900; color:#fca5a5;">🔴 Rouge : Zones de rapprochement</div>
+              <div style="font-size:0.68rem; font-weight:800; color:#86efac;">Focus : ${zInfo.name}</div>
+            </div>
+            <div class="tag-3d blue" style="left:24%; top:24%;">⬅ ➡ Dorsales (Écartement)</div>
+            <div class="tag-3d red" style="left:75%; top:72%;">➡ ⬅ Fosse &amp; Chaînes (Rapprochement)</div>
+          `;
+          actionBar.innerHTML = `
+            <div style="display:flex; flex-wrap:wrap; gap:5px;">
+              <button type="button" class="chip-btn ${state.s2ZoomKey === 'overview' ? 'selected-dark' : ''}" onclick="state.s2ZoomKey='overview'; applyScene3DVisibility(); renderOverlay();">🌍 Monde</button>
+              <button type="button" class="chip-btn ${state.s2ZoomKey === 'mid_atlantic' ? 'selected-sky' : ''}" onclick="state.s2ZoomKey='mid_atlantic'; applyScene3DVisibility(); renderOverlay();">🔵 Dorsale Atlantique</button>
+              <button type="button" class="chip-btn ${state.s2ZoomKey === 'indian_ridge' ? 'selected-sky' : ''}" onclick="state.s2ZoomKey='indian_ridge'; applyScene3DVisibility(); renderOverlay();">🔵 Dorsale Indienne</button>
+              <button type="button" class="chip-btn ${state.s2ZoomKey === 'andes' ? 'selected-red' : ''}" onclick="state.s2ZoomKey='andes'; applyScene3DVisibility(); renderOverlay();">🔴 Andes</button>
+              <button type="button" class="chip-btn ${state.s2ZoomKey === 'japan' ? 'selected-red' : ''}" onclick="state.s2ZoomKey='japan'; applyScene3DVisibility(); renderOverlay();">🔴 Japon</button>
+              <button type="button" class="chip-btn ${state.s2ZoomKey === 'indonesia' ? 'selected-red' : ''}" onclick="state.s2ZoomKey='indonesia'; applyScene3DVisibility(); renderOverlay();">🔴 Indonésie</button>
+              <button type="button" class="chip-btn ${state.s2ZoomKey === 'himalaya' ? 'selected-red' : ''}" onclick="state.s2ZoomKey='himalaya'; applyScene3DVisibility(); renderOverlay();">🔴 Himalaya</button>
+            </div>
+          `;
+          return;
+        }
+
+        if (s === 2) {
+          overlay.innerHTML = `
+            <div class="live-gauge-hud" style="border-color:#22c55e;">
+              <div style="font-size:0.68rem; font-weight:900; color:#86efac;">COMPTEUR DE VITESSE</div>
+              <div style="font-size:0.82rem; font-weight:900;">Quelques cm / an</div>
+              <div style="font-size:0.68rem; font-weight:800; color:#fde047;">${state.s3SpeedMult > 1 ? "⏩ Accélération : millions d'années" : "⏱ Convection mantellique lente"}</div>
+            </div>
+            <div class="tag-3d blue" style="left:25%; top:24%;">🧱 Lithosphère rigide • 🔥 Asthénosphère</div>
+            <div class="tag-3d yellow" style="left:74%; top:72%;">🔄 Convection (Manteau) • ☀️ Noyau</div>
+          `;
+          actionBar.innerHTML = `
+            <div style="font-size:0.86rem; font-weight:900; color:#0f172a;">« Les plaques lithosphériques flottent et se déplacent lentement sur l'asthénosphère. »</div>
+            <button type="button" class="btn-action" onclick="state.s3SpeedMult = state.s3SpeedMult === 1 ? 4 : 1; renderOverlay();">
+              ${state.s3SpeedMult === 1 ? "⏩ Accélérer sur plusieurs millions d'années" : "⏱ Vitesse normale (quelques cm/an)"}
+            </button>
+          `;
+          return;
+        }
+
+        if (s === 3) {
+          const st = state.s4Step;
+          overlay.innerHTML = `
+            <div class="live-gauge-hud" style="border-color:#38bdf8;">
+              <div style="font-size:0.68rem; font-weight:900; color:#7dd3fc;">DORSALE OCÉANIQUE</div>
+              <div style="font-size:0.8rem; font-weight:900;">Étape ${st}/6 révélée</div>
+              <div style="font-size:0.68rem; font-weight:800; color:#86efac;">Nouvelle croûte océanique</div>
+            </div>
+            ${st >= 1 ? '<div class="tag-3d blue" style="left:50%; top:22%;">1. Rift central &amp; 2. Failles</div>' : ''}
+            ${st >= 3 ? '<div class="tag-3d orange" style="left:50%; top:75%;">3-4. Magma &amp; Volcanisme • 5. Croûte • 6. Séismes</div>' : ''}
+          `;
+          actionBar.innerHTML = `
+            <div style="font-size:0.86rem; font-weight:900; color:#0c4a6e;">« L'écartement des plaques crée de nouveaux fonds océaniques. »</div>
+            <button type="button" class="btn-action" onclick="state.s4Step = state.s4Step < 6 ? state.s4Step + 1 : 1; applyScene3DVisibility(); renderOverlay();">
+              ${st < 6 ? "➔ Phénomène suivant (" + st + "/6)" : "↺ Rejouer la séquence"}
+            </button>
+          `;
+          return;
+        }
+
+        if (s === 4) {
+          const stages = [
+            "1. Apparition de fissures dans le continent",
+            "2. Formation du rift continental (ex. Rift africain)",
+            "3. Infiltration des eaux marines",
+            "4. Ouverture progressive du fossé",
+            "5. Apparition d'une mer étroite (type mer Rouge)",
+            "6. Formation d'un nouvel océan"
+          ];
+          const st = state.s5Stage;
+          overlay.innerHTML = `
+            <div class="live-gauge-hud" style="border-color:#22c55e;">
+              <div style="font-size:0.68rem; font-weight:900; color:#86efac;">RIFT CONTINENTAL ➔ OCÉAN</div>
+              <div style="font-size:0.74rem; font-weight:900;">${stages[st - 1]}</div>
+            </div>
+            <div class="tag-3d green" style="left:50%; top:24%;">🌍 ${stages[st - 1]}</div>
+          `;
+          actionBar.innerHTML = `
+            <div style="font-size:0.86rem; font-weight:900; color:#14532d;">« Un nouvel océan peut naître lorsque deux plaques s'écartent. »</div>
+            <button type="button" class="btn-action" onclick="state.s5Stage = state.s5Stage < 6 ? state.s5Stage + 1 : 1; applyScene3DVisibility(); renderOverlay();">
+              ${st < 6 ? "➔ Étape suivante (" + st + "/6)" : "↺ Rejouer la naissance de l'océan"}
+            </button>
+          `;
+          return;
+        }
+
+        if (s === 5) {
+          const st = state.s6Step;
+          overlay.innerHTML = `
+            <div class="live-gauge-hud" style="border-color:#ef4444;">
+              <div style="font-size:0.68rem; font-weight:900; color:#fca5a5;">SUBDUCTION OCÉANIQUE</div>
+              <div style="font-size:0.8rem; font-weight:900;">Phénomène ${st}/6</div>
+              <div style="font-size:0.68rem; font-weight:800; color:#7dd3fc;">La croûte océanique disparaît</div>
+            </div>
+            ${st >= 2 ? '<div class="tag-3d blue" style="left:28%; top:24%;">1-2. Rapprochement &amp; Subduction</div>' : ''}
+            ${st >= 4 ? '<div class="tag-3d red" style="left:72%; top:72%;">3. Fosse • 4. Séismes • 5-6. Fusion &amp; Volcans</div>' : ''}
+          `;
+          actionBar.innerHTML = `
+            <div style="font-size:0.86rem; font-weight:900; color:#7f1d1d;">« La croûte océanique disparaît progressivement dans le manteau. »</div>
+            <button type="button" class="btn-action" onclick="state.s6Step = state.s6Step < 6 ? state.s6Step + 1 : 1; applyScene3DVisibility(); renderOverlay();">
+              ${st < 6 ? "➔ Phénomène suivant (" + st + "/6)" : "↺ Rejouer la subduction"}
+            </button>
+          `;
+          return;
+        }
+
+        if (s === 6) {
+          const pct7 = Math.round(state.s7Closure);
+          overlay.innerHTML = `
+            <div class="live-gauge-hud" style="border-color:#ef4444;">
+              <div style="font-size:0.68rem; font-weight:900; color:#fca5a5;">ÉVOLUTION DE L'OCÉAN</div>
+              <div id="s7-hud-val" style="font-size:0.82rem; font-weight:900;">Fermeture : ${pct7} %</div>
+              <div style="font-size:0.68rem; font-weight:800; color:#fde047;">Subduction continue</div>
+            </div>
+            <div class="tag-3d blue" style="left:28%; top:24%;">🌊 Océan qui se rétrécit</div>
+            <div class="tag-3d red" style="left:72%; top:24%;">⬅ Rapprochement des continents</div>
+          `;
+          actionBar.innerHTML = `
+            <div style="font-size:0.86rem; font-weight:900; color:#0f172a;">« La subduction peut conduire à la fermeture d'un océan. »</div>
+            <div style="display:flex; flex-wrap:wrap; gap:5px; align-items:center;">
+              <button type="button" class="chip-btn selected-red" onclick="if(!state.s7Playing && state.s7Closure>=100){state.s7Closure=0;} state.s7Playing=!state.s7Playing; renderOverlay();">
+                ${state.s7Playing ? "⏸ Pause" : "▶ Animer"}
+              </button>
+              <button type="button" class="chip-btn ${pct7 === 0 ? 'selected-dark' : ''}" onclick="state.s7Playing=false; state.s7Closure=0; applyScene3DVisibility(); renderOverlay();">0 %</button>
+              <button type="button" class="chip-btn ${pct7 === 50 ? 'selected-dark' : ''}" onclick="state.s7Playing=false; state.s7Closure=50; applyScene3DVisibility(); renderOverlay();">50 %</button>
+              <button type="button" class="chip-btn ${pct7 === 100 ? 'selected-dark' : ''}" onclick="state.s7Playing=false; state.s7Closure=100; applyScene3DVisibility(); renderOverlay();">100 %</button>
+              <button type="button" class="chip-btn" onclick="state.s7Playing=false; state.s7Closure=0; applyScene3DVisibility(); renderOverlay();">↺</button>
+            </div>
+            <label style="font-size:0.84rem; font-weight:900; color:#0f172a; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+              <span>Ma : ${pct7} %</span>
+              <input id="s7-slider" type="range" min="0" max="100" value="${pct7}" oninput="state.s7Playing=false; state.s7Closure=Number(this.value); applyScene3DVisibility(); renderOverlay();" />
+            </label>
+          `;
+          return;
+        }
+
+        if (s === 7) {
+          const pct8 = Math.round(state.s8Compression);
+          overlay.innerHTML = `
+            <div class="live-gauge-hud" style="border-color:#22c55e;">
+              <div style="font-size:0.68rem; font-weight:900; color:#86efac;">CHAÎNE DE L'HIMALAYA</div>
+              <div id="s8-hud-val" style="font-size:0.82rem; font-weight:900;">Compression : ${pct8} %</div>
+              <div style="font-size:0.68rem; font-weight:800; color:#fde047;">Épaississement crustal</div>
+            </div>
+            <div class="tag-3d red" style="left:26%; top:24%;">➡ Collision ⬅</div>
+            <div class="tag-3d green" style="left:72%; top:24%;">🏔️ Montagnes (Plis &amp; Soulèvement)</div>
+          `;
+          actionBar.innerHTML = `
+            <div style="font-size:0.86rem; font-weight:900; color:#14532d;">« La collision des continents provoque la formation des chaînes de montagnes. »</div>
+            <div style="display:flex; flex-wrap:wrap; gap:5px; align-items:center;">
+              <button type="button" class="chip-btn selected-green" onclick="if(!state.s8Playing && state.s8Compression>=100){state.s8Compression=0;} state.s8Playing=!state.s8Playing; renderOverlay();">
+                ${state.s8Playing ? "⏸ Pause" : "▶ Animer"}
+              </button>
+              <button type="button" class="chip-btn ${pct8 === 0 ? 'selected-dark' : ''}" onclick="state.s8Playing=false; state.s8Compression=0; applyScene3DVisibility(); renderOverlay();">0 %</button>
+              <button type="button" class="chip-btn ${pct8 === 50 ? 'selected-dark' : ''}" onclick="state.s8Playing=false; state.s8Compression=50; applyScene3DVisibility(); renderOverlay();">50 %</button>
+              <button type="button" class="chip-btn ${pct8 === 100 ? 'selected-dark' : ''}" onclick="state.s8Playing=false; state.s8Compression=100; applyScene3DVisibility(); renderOverlay();">100 %</button>
+              <button type="button" class="chip-btn" onclick="state.s8Playing=false; state.s8Compression=0; applyScene3DVisibility(); renderOverlay();">↺</button>
+            </div>
+            <label style="font-size:0.84rem; font-weight:900; color:#0f172a; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+              <span>Relief : ${pct8} %</span>
+              <input id="s8-slider" type="range" min="0" max="100" value="${pct8}" oninput="state.s8Playing=false; state.s8Compression=Number(this.value); applyScene3DVisibility(); renderOverlay();" />
+            </label>
+          `;
+          return;
+        }
+
+        if (s === 8) {
+          const modes = {
+            div: { label: "Écartement (Rift & Dorsale)", detail: "Mousse + carton s'écartent • Pâte à modeler orange remonte" },
+            sub: { label: "Subduction (Plongée d'une plaque)", detail: "La plaque en mousse plonge sous l'autre sur l'éponge ductile" },
+            col: { label: "Collision (Chaîne de montagnes)", detail: "Affrontement des blocs • Soulèvement de la pâte à modeler verte" }
+          };
+          const curM = modes[state.s9Mode] || modes.div;
+          overlay.innerHTML = `
+            <div class="live-gauge-hud" style="border-color:#22c55e;">
+              <div style="font-size:0.68rem; font-weight:900; color:#86efac;">MAQUETTE ANALOGIQUE SVT</div>
+              <div style="font-size:0.78rem; font-weight:900;">${curM.label}</div>
+              <div style="font-size:0.68rem; font-weight:800; color:#fde047;">${curM.detail}</div>
+            </div>
+            <div class="tag-3d blue" style="left:25%; top:24%;">🧱 Mousse + Carton • 🎨 Pâte à modeler</div>
+            <div class="tag-3d yellow" style="left:74%; top:72%;">🧽 Éponge = Asthénosphère</div>
+          `;
+          actionBar.innerHTML = `
+            <div style="font-size:0.86rem; font-weight:900; color:#0f172a;">« Les modèles permettent de représenter et comprendre les mouvements des plaques. »</div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <button type="button" class="chip-btn ${state.s9Mode === 'div' ? 'selected-sky' : ''}" onclick="state.s9Mode='div'; applyScene3DVisibility(); renderOverlay();">⬅ ➡ Écartement</button>
+              <button type="button" class="chip-btn ${state.s9Mode === 'sub' ? 'selected-red' : ''}" onclick="state.s9Mode='sub'; applyScene3DVisibility(); renderOverlay();">↘ Subduction</button>
+              <button type="button" class="chip-btn ${state.s9Mode === 'col' ? 'selected-green' : ''}" onclick="state.s9Mode='col'; applyScene3DVisibility(); renderOverlay();">🏔️ Collision</button>
+            </div>
+          `;
+          return;
+        }
+      }
+
+      // Séquences 10 & 11 : Schéma fonctionnel animé & Carte mentale finale
+      overlay.className = "interactive";
+
+      if (s === 9) {
+        const st = state.s10Step;
+        const divItems = ["Rift", "Failles", "Séismes", "Volcanisme", "Nouvelle croûte océanique", "Formation d'un océan"];
+        const convItems = ["Subduction", "Disparition de la croûte océanique", "Fermeture d'un océan", "Collision", "Formation des chaînes de montagnes"];
+
+        overlay.innerHTML = `
+          <div style="background:#0f172a; color:#ffffff; border:3px solid #38bdf8; border-radius:13px; padding:9px 12px; font-weight:900; text-align:center; margin-bottom:10px;">
+            🌍 MOBILITÉ DES PLAQUES LITHOSPHÉRIQUES
+          </div>
+          <div style="font-size:0.8rem; font-weight:900; color:#0369a1; margin-bottom:5px;">BRANCHE 1 : ÉCARTEMENT (DIVERGENCE)</div>
+          ${divItems.map((label, idx) => {
+            const active = st >= (idx + 1);
+            return `
+              <div class="synth-card ${active ? '' : 'dim'}" style="${active ? 'background:#f0f9ff; border-color:#0284c7; color:#0c4a6e;' : ''}">
+                → ${label}
+              </div>
+            `;
+          }).join("")}
+          <div style="font-size:0.8rem; font-weight:900; color:#b91c1c; margin:8px 0 5px;">BRANCHE 2 : RAPPROCHEMENT (CONVERGENCE)</div>
+          ${convItems.map((label, idx) => {
+            const active = st >= (idx + 7);
+            return `
+              <div class="synth-card ${active ? '' : 'dim'}" style="${active ? 'background:#fef2f2; border-color:#ef4444; color:#7f1d1d;' : ''}">
+                → ${label}
+              </div>
+            `;
+          }).join("")}
+        `;
+        actionBar.innerHTML = `
+          <button type="button" class="btn-action" onclick="state.s10Step = state.s10Step < 12 ? state.s10Step + 1 : 1; renderOverlay();">
+            ${st < 12 ? "➔ Illuminer l'étape suivante (" + st + "/12)" : "↺ Rejouer le schéma"}
+          </button>
+        `;
+      } else if (s === 10) {
+        const b = state.s11Step;
+        const branches = [
+          { title: "1. Écartement", style: "background:#f0f9ff; border-color:#0284c7; color:#0c4a6e;", desc: "Deux plaques s'éloignent l'une de l'autre (divergence)." },
+          { title: "2. Rapprochement", style: "background:#fef2f2; border-color:#ef4444; color:#7f1d1d;", desc: "Deux plaques convergent l'une vers l'autre." },
+          { title: "3. Dorsale", style: "background:#f0f9ff; border-color:#38bdf8; color:#0c4a6e;", desc: "Relief volcanique sous-marin où naît le plancher océanique." },
+          { title: "4. Rift", style: "background:#fffbeb; border-color:#f59e0b; color:#78350f;", desc: "Fossé d'effondrement bordé de failles au centre d'une dorsale ou d'un continent." },
+          { title: "5. Nouvelle croûte océanique", style: "background:#fff7ed; border-color:#f97316; color:#7c2d12;", desc: "Formée par refroidissement du magma au niveau des dorsales." },
+          { title: "6. Subduction", style: "background:#fef2f2; border-color:#ef4444; color:#7f1d1d;", desc: "Enfoncement d'une plaque océanique dense dans le manteau (fosse, séismes, volcans)." },
+          { title: "7. Collision", style: "background:#fff1f2; border-color:#e11d48; color:#881337;", desc: "Affrontement de deux plaques continentales après la fermeture d'un océan." },
+          { title: "8. Chaînes de montagnes", style: "background:#f0fdf4; border-color:#22c55e; color:#14532d;", desc: "Reliefs formés par compression, plissements et épaississement de la croûte." }
+        ];
+
+        overlay.innerHTML = `
+          <div style="background:#0f172a; color:#ffffff; border:3px solid #38bdf8; border-radius:13px; padding:9px 12px; font-weight:900; text-align:center; margin-bottom:10px;">
+            🌍 MOBILITÉ DES PLAQUES LITHOSPHÉRIQUES
+          </div>
+          ${branches.map((item, idx) => `
+            <div class="synth-card ${b >= (idx + 1) ? '' : 'dim'}" style="${b >= (idx + 1) ? item.style : ''}">
+              <div style="font-weight:900;">${item.title}</div>
+              <div style="font-size:0.82rem; font-weight:700;">${item.desc}</div>
+            </div>
+          `).join("")}
+        `;
+        actionBar.innerHTML = `
+          <button type="button" class="btn-action" onclick="state.s11Step = state.s11Step < 8 ? state.s11Step + 1 : 1; renderOverlay();">
+            ${b < 8 ? "➔ Illuminer la notion suivante (" + b + "/8)" : "↺ Reconstruire la carte mentale"}
+          </button>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 7. RENDU DU BLOC EXPLICATIF SUR APPRENDRE (SANS QUESTION)
+    // =========================================================================
+    function renderLearnPedagogy() {
+      const s = state.currentScene;
+      const meta = SCENES[s];
+      const qData = QUESTIONS[s];
+
+      document.getElementById("banner-title").textContent = meta.banner;
+      document.getElementById("phase-badge").textContent = meta.phase;
+      document.getElementById("short-title").textContent = meta.shortTitle;
+      document.getElementById("scene-pills").innerHTML = meta.pills
+        .map(p => `<span class="info-pill">${p}</span>`)
+        .join("");
+
+      document.getElementById("panel-content").innerHTML = `
+        <div class="key-statement-box">${qData.statement}</div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. ONGLET QUESTIONS INTERACTIVES (SYNCHRONISÉ AVEC LA SÉQUENCE ACTIVE)
+    // =========================================================================
+    function answerInteractiveQuiz(qIdx, optIdx) {
+      if (state.quizAnsweredMap[qIdx]) return;
+      const q = QUESTIONS[qIdx];
+      const isCorrect = (optIdx === q.correct);
+      state.quizAnsweredMap[qIdx] = { picked: optIdx, isCorrect };
+      if (isCorrect) state.quizCorrectCount += 1;
+      renderInteractiveQuizTab();
+    }
+
+    function nextInteractiveQuizQuestion() {
+      state.quizSceneIdx = (state.quizSceneIdx + 1) % QUESTIONS.length;
+      renderInteractiveQuizTab();
+    }
+
+    function renderInteractiveQuizTab() {
+      const container = document.getElementById("interactive-quiz-container");
+      const headerEl = document.getElementById("quiz-active-scene-header");
+      if (!container) return;
+
+      const qIdx = Math.max(0, Math.min(QUESTIONS.length - 1, state.quizSceneIdx));
+      const sceneMeta = SCENES[qIdx];
+      if (headerEl && sceneMeta) {
+        headerEl.textContent = `Questions — ${sceneMeta.tabLabel} (${sceneMeta.phase})`;
+      }
+
+      const q = QUESTIONS[qIdx];
+      const ansState = state.quizAnsweredMap[qIdx] || null;
+      const isAnswered = Boolean(ansState);
+      const answeredCount = Object.keys(state.quizAnsweredMap).length;
+
+      container.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; font-size:0.92rem; font-weight:900; color:#0f293a;">
+          <span>Séquence ${qIdx + 1} / ${QUESTIONS.length}</span>
+          <span>Score : ${state.quizCorrectCount} / ${answeredCount > 0 ? answeredCount : QUESTIONS.length}</span>
+        </div>
+
+        <div class="question-box">❓ ${q.question}</div>
+
+        ${q.opts.map((optText, oIdx) => {
+          let cls = "";
+          let icon = "○";
+          if (isAnswered) {
+            if (oIdx === q.correct) {
+              cls = "ok";
+              icon = "✅";
+            } else if (oIdx === ansState.picked) {
+              cls = "ko";
+              icon = "❌";
+            }
+          }
+          return `
+            <button type="button" class="option-btn ${cls}" ${isAnswered ? "disabled" : ""} onclick="answerInteractiveQuiz(${qIdx}, ${oIdx})">
+              ${icon} ${optText}
+            </button>
+          `;
+        }).join("")}
+
+        ${isAnswered ? `
+          <div class="${ansState.isCorrect ? "feedback-ok" : "feedback-ko"}">
+            ${ansState.isCorrect ? "✅ " + q.okMsg : "❌ " + q.koMsg}
+          </div>
+          <button type="button" class="btn-action" style="margin-top:10px;" onclick="nextInteractiveQuizQuestion()">
+            Question de la séquence suivante ➔
+          </button>
+        ` : ""}
+      `;
+    }
+
+    // =========================================================================
+    // 9. ONGLET EXERCICES-JEUX (6 MISSIONS SVT + ACCÈS AUX 11 SÉQUENCES)
+    // =========================================================================
+    const GAME_CHALLENGES = [
+      {
+        badge: "Mission 1 • Moteur de la mobilité",
+        question: "Comment les plaques lithosphériques rigides se déplacent-elles à la surface du globe ?",
+        options: [
+          "Elles flottent et se déplacent lentement (quelques cm/an) sur l'asthénosphère, entraînées par les courants de convection du manteau",
+          "Elles sont poussées uniquement par les marées océaniques",
+          "Elles glissent sur une couche d'eau liquide souterraine",
+          "Elles restent strictement immobiles depuis la formation de la Terre"
+        ],
+        correctIndex: 0,
+        feedback: "Les courants de convection du manteau entraînent le déplacement lent (quelques cm/an) des plaques lithosphériques sur l'asthénosphère."
+      },
+      {
+        badge: "Mission 2 • Dorsales océaniques",
+        question: "Quel phénomène géologique majeur se produit au niveau d'une dorsale océanique ?",
+        options: [
+          "L'écartement des plaques provoque un rift, des failles, du volcanisme, des séismes et la formation d'une nouvelle croûte océanique",
+          "La disparition complète de la croûte océanique dans une fosse",
+          "La collision de deux plaques continentales formant l'Himalaya",
+          "La solidification complète du manteau"
+        ],
+        correctIndex: 0,
+        feedback: "Au niveau d'une dorsale océanique, l'écartement des plaques crée de nouveaux fonds océaniques."
+      },
+      {
+        badge: "Mission 3 • Naissance d'un océan",
+        question: "Quelle évolution géologique illustre la vallée du Rift africain sur plusieurs millions d'années ?",
+        options: [
+          "Fracturation du continent ➔ Formation d'un rift ➔ Infiltration des eaux ➔ Apparition d'une mer puis d'un nouvel océan",
+          "Fermeture d'un ancien océan par subduction",
+          "Érosion totale des montagnes en une plaine désertique",
+          "Rapprochement de deux plaques continentales"
+        ],
+        correctIndex: 0,
+        feedback: "Un nouvel océan peut naître lorsqu'un continent se fracture et que deux plaques s'écartent."
+      },
+      {
+        badge: "Mission 4 • Subduction",
+        question: "Que se passe-t-il dans une zone de subduction (ex. Japon, côte ouest de l'Amérique du Sud) ?",
+        options: [
+          "La plaque océanique plus dense plonge sous l'autre plaque au niveau d'une fosse, générant séismes profonds, volcanisme et disparition de la croûte océanique",
+          "Deux plaques s'écartent en créant une dorsale médio-atlantique",
+          "Aucune activité sismique ni volcanique n'est observée",
+          "Une nouvelle croûte continentale apparaît au fond d'un rift"
+        ],
+        correctIndex: 0,
+        feedback: "Lors de la subduction, la croûte océanique dense plonge et disparaît progressivement dans le manteau."
+      },
+      {
+        badge: "Mission 5 • Fermeture d'un océan",
+        question: "Quelle conséquence à long terme la subduction peut-elle avoir sur un océan ?",
+        options: [
+          "Elle peut rétrécir puis fermer complètement l'océan, rapprochant deux continents",
+          "Elle élargit indéfiniment l'océan jusqu'à recouvrir tous les continents",
+          "Elle transforme l'océan en dorsale volcanique",
+          "Elle arrête définitivement la convection mantellique"
+        ],
+        correctIndex: 0,
+        feedback: "Lorsque la subduction consomme toute la croûte océanique, l'océan se ferme et les continents entrent en contact."
+      },
+      {
+        badge: "Mission 6 • Collision continentale",
+        question: "Comment s'est formée la chaîne de montagnes de l'Himalaya ?",
+        options: [
+          "Par la collision continentale après la fermeture d'un océan, entraînant compression, plissements et épaississement de la croûte",
+          "Par l'écartement rapide de deux plaques océaniques",
+          "Par le creusement d'une fosse océanique profonde",
+          "Par le refroidissement de lave au fond de l'océan Atlantique"
+        ],
+        correctIndex: 0,
+        feedback: "La collision des continents comprime et plisse les roches, provoquant le soulèvement des chaînes de montagnes."
+      }
+    ];
+
+    const gameEval = {
+      idx: 0,
+      score: 0,
+      streak: 0,
+      answered: false,
+      picked: null,
+      finished: false
+    };
+
+    function answerGameMission(optIdx) {
+      if (gameEval.answered || gameEval.finished) return;
+      const current = GAME_CHALLENGES[gameEval.idx];
+      gameEval.answered = true;
+      gameEval.picked = optIdx;
+
+      if (optIdx === current.correctIndex) {
+        gameEval.streak += 1;
+        const comboBonus = gameEval.streak > 1 ? (gameEval.streak - 1) * 25 : 0;
+        gameEval.score += 100 + comboBonus;
+      } else {
+        gameEval.streak = 0;
+      }
+      renderGameTab();
+    }
+
+    function nextGameMission() {
+      if (gameEval.idx < GAME_CHALLENGES.length - 1) {
+        gameEval.idx += 1;
+        gameEval.answered = false;
+        gameEval.picked = null;
+      } else {
+        gameEval.finished = true;
+      }
+      renderGameTab();
+    }
+
+    function restartGameMissions() {
+      gameEval.idx = 0;
+      gameEval.score = 0;
+      gameEval.streak = 0;
+      gameEval.answered = false;
+      gameEval.picked = null;
+      gameEval.finished = false;
+      renderGameTab();
+    }
+
+    function renderGameTab() {
+      const container = document.getElementById("game-evaluation-container");
+      const launchers = document.getElementById("sequence-launchers-list");
+      if (!container || !launchers) return;
+
+      if (gameEval.finished) {
+        const ratio = gameEval.score / (GAME_CHALLENGES.length * 100);
+        let rank = "Explorateur SVT";
+        if (ratio >= 0.9) rank = "Géodynamicien expert des plaques lithosphériques !";
+        else if (ratio >= 0.65) rank = "Analyste géologue confirmé !";
+
+        container.innerHTML = `
+          <div class="feedback-ok" style="text-align:center;">
+            <div style="font-size:1.05rem; font-weight:900; margin-bottom:4px;">🏆 ${rank}</div>
+            <div style="margin-bottom:10px;">Score total : <strong>${gameEval.score} points</strong></div>
+            <button type="button" class="btn-action" onclick="restartGameMissions()">🔁 Rejouer une partie</button>
+          </div>
+        `;
+      } else {
+        const q = GAME_CHALLENGES[gameEval.idx];
+        const isOk = gameEval.answered && gameEval.picked === q.correctIndex;
+        container.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; font-size:0.9rem; font-weight:900; color:#9a3412;">
+            <span>${q.badge}</span>
+            <span>⭐ ${gameEval.score} pts • 🔥 ${gameEval.streak}</span>
+          </div>
+          <div class="question-box">❓ ${q.question}</div>
+          ${q.options.map((opt, idx) => {
+            let cls = "";
+            if (gameEval.answered) {
+              if (idx === q.correctIndex) cls = "ok";
+              else if (idx === gameEval.picked) cls = "ko";
+            }
+            const letter = ["A", "B", "C", "D"][idx];
+            return `
+              <button type="button" class="option-btn ${cls}" ${gameEval.answered ? "disabled" : ""} onclick="answerGameMission(${idx})">
+                <strong>${letter}.</strong> ${opt}
+              </button>
+            `;
+          }).join("")}
+          ${gameEval.answered ? `
+            <div class="${isOk ? "feedback-ok" : "feedback-ko"}">
+              ${isOk ? "✅ Bonne réponse ! " : "❌ À retenir : "} ${q.feedback}
+            </div>
+            <button type="button" class="btn-action" style="margin-top:10px;" onclick="nextGameMission()">
+              ${gameEval.idx < GAME_CHALLENGES.length - 1 ? "Mission suivante ➔" : "Afficher mon bilan 🏆"}
+            </button>
+          ` : ""}
+        `;
+      }
+
+      launchers.innerHTML = SCENES.map((sc, i) => `
+        <button type="button" class="btn-outline" style="justify-content:flex-start; text-align:left;" onclick="switchTab('learn'); goToScene(${i});">
+          ${sc.tabLabel} — ${sc.phase}
+        </button>
+      `).join("");
+    }
+
+    // =========================================================================
+    // 10. NAVIGATION, PLEIN ÉCRAN, RÉINITIALISATION & TRACE ÉCRITE
+    // =========================================================================
+    function goToScene(idx) {
+      state.currentScene = Math.max(0, Math.min(SCENES.length - 1, idx));
+      state.quizSceneIdx = state.currentScene;
+      const s = state.currentScene;
+
+      document.querySelectorAll(".step-tab").forEach(tab => {
+        const tIdx = Number(tab.dataset.step);
+        tab.classList.remove("active");
+        if (tIdx < s) tab.classList.add("done");
+        if (tIdx === s) tab.classList.add("active");
+      });
+
+      document.getElementById("btnNavPrev").disabled = (s === 0);
+      document.getElementById("btnNavNext").disabled = (s === SCENES.length - 1);
+
+      applyScene3DVisibility();
+      document.getElementById("camera-badge").style.display = (state.webglAvailable && s <= 8) ? "flex" : "none";
+
+      if (s === 0) {
+        state.targetCamYaw = -0.35;
+        state.targetCamPitch = 0.18;
+        state.targetCamDist = 4.5;
+      } else if (s === 1) {
+        state.s2ZoomKey = "overview";
+        applyScene3DVisibility();
+      } else if (s >= 2 && s <= 8) {
+        state.targetCamYaw = 0.18;
+        state.targetCamPitch = 0.24;
+        state.targetCamDist = 5.4;
+      }
+
+      renderLearnPedagogy();
+      renderOverlay();
+      renderInteractiveQuizTab();
+      requestAnimationFrame(handleResize);
+    }
+
+    function nextScene() { goToScene(state.currentScene + 1); }
+    function prevScene() { goToScene(state.currentScene - 1); }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+      document.querySelectorAll(".view-screen").forEach(sc => sc.classList.remove("active"));
+      document.getElementById("view-" + tabName).classList.add("active");
+
+      const isNotes = (tabName === "notes");
+      document.getElementById("appHeader").style.display = isNotes ? "none" : "flex";
+      document.getElementById("stepsBar").style.display = isNotes ? "none" : "flex";
+
+      if (tabName === "learn") {
+        requestAnimationFrame(() => {
+          handleResize();
+          renderOverlay();
+        });
+      } else if (tabName === "quiz") {
+        state.quizSceneIdx = state.currentScene;
+        renderInteractiveQuizTab();
+      } else if (tabName === "game") {
+        renderGameTab();
+      }
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    document.querySelectorAll(".step-tab").forEach(t => {
+      t.onclick = () => goToScene(Number(t.dataset.step));
+    });
+    document.getElementById("btnNavPrev").onclick = () => prevScene();
+    document.getElementById("btnNavNext").onclick = () => nextScene();
+
+    document.getElementById("btnReset").onclick = () => {
+      state.s1Moving = true;
+      state.s2ZoomKey = "overview";
+      state.s3SpeedMult = 1;
+      state.s4Step = 6;
+      state.s5Stage = 6;
+      state.s6Step = 6;
+      state.s7Closure = 65;
+      state.s7Playing = false;
+      state.s8Compression = 75;
+      state.s8Playing = false;
+      state.s9Mode = "div";
+      state.s10Step = 12;
+      state.s11Step = 8;
+      state.targetCamYaw = -0.35;
+      state.targetCamPitch = 0.18;
+      state.targetCamDist = 4.5;
+
+      goToScene(0);
+      initQuizCycle();
+      renderInteractiveQuizTab();
+      restartGameMissions();
+      showToast("Animation réinitialisée.");
+    };
+
+    document.getElementById("btnFullscreen").onclick = () => {
+      const el = document.documentElement;
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        const req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (req) {
+          try {
+            const p = req.call(el);
+            if (p && p.catch) p.catch(() => {});
+          } catch (e) {}
+        }
+      } else {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) {
+          try {
+            const p = exit.call(document);
+            if (p && p.catch) p.catch(() => {});
+          } catch (e) {}
+        }
+      }
+      setTimeout(handleResize, 120);
+    };
+
+    function copySummary() {
+      const el = document.getElementById("summary-text");
+      if (!el) return;
+      const ta = document.createElement("textarea");
+      ta.value = el.innerText.trim();
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Trace écrite SVT copiée dans le presse-papiers.");
+      } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    window.onload = function () {
+      initQuizCycle();
+      init3DScene();
+      goToScene(0);
+      renderInteractiveQuizTab();
+      renderGameTab();
+      requestAnimationFrame(animateLoop);
+    };
+  </script>
+</body>
+</html>
