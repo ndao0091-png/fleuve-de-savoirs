@@ -1,0 +1,2218 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Les ressources naturelles et leur gestion durable — M. Ndao</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #eef2f6;
+      --bg-card: #ffffff;
+      --primary: #14532d;
+      --primary-dark: #052e16;
+      --primary-soft: #dcfce7;
+      --teal: #0f766e;
+      --amber: #b45309;
+      --green: #15803d;
+      --green-soft: #dcfce7;
+      --blue: #1d4ed8;
+      --blue-soft: #dbeafe;
+      --red: #b91c1c;
+      --red-soft: #fee2e2;
+      --text-main: #0f172a;
+      --text-muted: #334155;
+      --border: #cbd5e1;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      font-size: 15px;
+      line-height: 1.5;
+      overflow-x: hidden;
+      max-width: 100vw;
+    }
+
+    body { padding-bottom: 84px; }
+
+    /* EN-TÊTE COMPACT MOBILE */
+    header.app-header {
+      background: linear-gradient(135deg, #052e16 0%, #14532d 52%, #0f766e 100%);
+      color: #ffffff;
+      padding: 10px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+    }
+
+    .app-title { font-size: 0.94rem; font-weight: 900; line-height: 1.25; }
+    .app-sub { font-size: 0.76rem; color: #bbf7d0; font-weight: 800; margin-top: 2px; }
+    .hdr-btns { display: flex; gap: 7px; flex-shrink: 0; }
+
+    .btn-mini {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1.5px solid rgba(255, 255, 255, 0.38);
+      color: #ffffff;
+      border-radius: 10px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 6px 10px;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-mini:active { transform: scale(0.96); }
+
+    /* RUBAN DES SÉQUENCES */
+    .steps-bar {
+      background: #ffffff;
+      border-bottom: 1.5px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      max-width: 100vw;
+    }
+    .steps-bar::-webkit-scrollbar { display: none; }
+
+    .step-tab {
+      flex-shrink: 0;
+      min-height: 42px;
+      padding: 6px 12px;
+      border-radius: 22px;
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+    }
+    .step-tab.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+    .step-tab.done { background: var(--green-soft); color: var(--green); border-color: #86efac; }
+
+    /* CONTENEUR PRINCIPAL */
+    .container {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 10px 12px;
+    }
+
+    .view-screen { display: none; }
+    .view-screen.active { display: block; }
+
+    .card-box {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      margin-bottom: 12px;
+      overflow-x: hidden;
+    }
+
+    .stage-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1.5px solid #f1f5f9;
+    }
+
+    .stage-title { font-size: 0.96rem; font-weight: 900; color: var(--primary); line-height: 1.3; }
+    .nav-arrows { display: flex; gap: 6px; flex-shrink: 0; }
+    .nav-arrow {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      min-width: 44px;
+      min-height: 44px;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .nav-arrow:disabled { background: #cbd5e1; color: #64748b; }
+
+    /* LÉGENDE */
+    .nutrient-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 8px 12px;
+      border-radius: 10px 10px 0 0;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+    .nutrient-item { display: inline-flex; align-items: center; gap: 6px; }
+    .nutrient-dot { width: 11px; height: 11px; border-radius: 999px; display: inline-block; flex-shrink: 0; }
+
+    /* SCÈNE 3D & OVERLAYS */
+    .stage-wrapper {
+      position: relative;
+      width: 100%;
+      min-height: 350px;
+      height: 52vh;
+      max-height: 480px;
+      background: radial-gradient(circle at 50% 40%, #0f291e 0%, #050b0f 100%);
+      border-radius: 0 0 12px 12px;
+      border: 1.5px solid #1e293b;
+      overflow: hidden;
+    }
+    #webgl-canvas-host { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; z-index: 1; touch-action: none; }
+    #webgl-canvas-host canvas { display: block; width: 100% !important; height: 100% !important; }
+    #overlay-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+    #overlay-layer.interactive {
+      pointer-events: auto;
+      background: #f8fafc;
+      overflow-y: auto;
+      padding: 12px;
+    }
+
+    .floating-scene-title {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 12;
+      background: rgba(5, 46, 22, 0.9);
+      color: #ffffff;
+      border: 1.5px solid #4ade80;
+      border-radius: 9px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      max-width: 56%;
+      pointer-events: none;
+    }
+
+    .live-gauge-hud {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 13;
+      background: rgba(9, 13, 22, 0.92);
+      color: #ffffff;
+      border: 1.5px solid #4ade80;
+      border-radius: 10px;
+      padding: 6px 10px;
+      max-width: 42%;
+      pointer-events: none;
+      font-size: 0.78rem;
+      line-height: 1.25;
+    }
+
+    .tag-3d {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.9);
+      border: 1.5px solid #22c55e;
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.74rem;
+      font-weight: 900;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .camera-badge {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      right: 8px;
+      z-index: 14;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px solid #475569;
+      color: #f8fafc;
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .zoom-controls { display: flex; gap: 6px; }
+    .zoom-btn {
+      background: #15803d;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      min-width: 40px;
+      min-height: 40px;
+      font-size: 1.1rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .scene-action-bar {
+      background: #f0fdf4;
+      border: 1.5px solid #86efac;
+      border-radius: 11px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .phase-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .phase-badge { background: var(--primary-soft); color: var(--primary-dark); padding: 4px 10px; border-radius: 8px; font-size: 0.8rem; font-weight: 900; }
+    .short-title { font-size: 0.88rem; font-weight: 800; color: var(--text-main); }
+    .pills-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .info-pill { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 999px; padding: 4px 10px; font-size: 0.8rem; font-weight: 800; color: #1e293b; }
+
+    .key-statement-box {
+      background: #f0fdf4;
+      border-left: 5px solid #16a34a;
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #052e16;
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+
+    .question-box {
+      background: #fffbeb;
+      border-left: 5px solid #f59e0b;
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 0.95rem;
+      font-weight: 900;
+      color: #78350f;
+      margin-bottom: 10px;
+    }
+
+    .option-btn {
+      width: 100%;
+      min-height: 46px;
+      text-align: left;
+      background: #f8fafc;
+      border: 2px solid #94a3b8;
+      color: #0f172a;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      margin-bottom: 7px;
+      line-height: 1.4;
+    }
+    .option-btn.ok { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+    .option-btn.ko { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+
+    .feedback-ok { background: #f0fdf4; border: 2px solid #22c55e; color: #14532d; border-radius: 10px; padding: 10px 12px; font-size: 0.9rem; font-weight: 800; margin-top: 8px; }
+    .feedback-ko { background: #fef2f2; border: 2px solid #ef4444; color: #991b1b; border-radius: 10px; padding: 10px 12px; font-size: 0.9rem; font-weight: 800; margin-top: 8px; }
+
+    .btn-action {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      min-height: 44px;
+      padding: 9px 14px;
+      font-size: 0.92rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-outline {
+      background: #ffffff;
+      color: var(--primary);
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      min-height: 42px;
+      padding: 7px 12px;
+      font-size: 0.86rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-chip {
+      background: #f1f5f9;
+      color: #1e293b;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 20px;
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-chip.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+
+    .nav-footer-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1.5px solid #e2e8f0;
+    }
+
+    /* GRID UTILS */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+
+    /* LABO 1 : CARTE DU SÉNÉGAL */
+    .map-layout { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
+    @media (max-width: 720px) { .map-layout { grid-template-columns: 1fr; } }
+    .senegal-map-box {
+      background: linear-gradient(180deg, #dbeafe 0%, #bfdbfe 100%);
+      border: 2px solid #93c5fd;
+      border-radius: 12px;
+      position: relative;
+      overflow: hidden;
+      min-height: 360px;
+    }
+    .senegal-map-box svg { width: 100%; height: 100%; display: block; }
+    .region-poly { stroke: #1e293b; stroke-width: 1.2; cursor: pointer; transition: opacity 0.2s, fill 0.2s; }
+    .region-poly:hover { opacity: 0.85; stroke-width: 2; }
+    .region-poly.selected { stroke: #facc15; stroke-width: 3; }
+
+    /* LABO 2 : SIMULATEUR */
+    .sim-controls label { display: block; font-size: 0.82rem; font-weight: 800; margin-bottom: 4px; color: #0f172a; }
+    .sim-controls input[type="range"] { width: 100%; accent-color: var(--primary); }
+    .stat-card {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .stat-val { font-size: 1.15rem; font-weight: 900; color: var(--primary); }
+    .stat-lbl { font-size: 0.72rem; font-weight: 800; color: #475569; }
+
+    table.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-top: 8px; }
+    table.data-tbl th, table.data-tbl td { border: 1px solid #cbd5e1; padding: 5px 7px; text-align: center; }
+    table.data-tbl th { background: #14532d; color: #fff; }
+    table.data-tbl tr:nth-child(even) { background: #f8fafc; }
+
+    /* CLASSIF CARDS */
+    .classify-item {
+      background: #fff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .classify-item .btns { display: flex; flex-wrap: wrap; gap: 4px; }
+    .classify-item button {
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1.5px solid #94a3b8;
+      background: #f8fafc;
+      cursor: pointer;
+    }
+    .classify-item.ok { border-color: #16a34a; background: #f0fdf4; }
+    .classify-item.ko { border-color: #dc2626; background: #fef2f2; }
+
+    /* FICHES COLORÉES DE TRACE ÉCRITE */
+    .fiche-card { border-radius: 13px; padding: 14px 15px; margin-bottom: 12px; border: 2px solid; background: #ffffff; }
+    .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+    .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+    .fiche-amber { border-color: #d97706; background: #fffbeb; }
+    .fiche-title { font-size: 1.02rem; font-weight: 900; margin-bottom: 6px; }
+    .fiche-blue .fiche-title { color: #0369a1; }
+    .fiche-green .fiche-title { color: #14532d; }
+    .fiche-amber .fiche-title { color: #92400e; }
+    .fiche-body { font-size: 0.94rem; font-weight: 600; line-height: 1.55; color: #0f172a; }
+
+    /* BARRE FIXE INFÉRIEURE À 4 ONGLETS */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: #ffffff;
+      border-top: 2px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 5px 4px;
+      box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.12);
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-radius: 10px;
+      min-height: 54px;
+      padding: 5px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      color: #334155;
+      font-size: 0.7rem;
+      font-weight: 900;
+      text-align: center;
+    }
+    .tab-btn .ico { font-size: 1.1rem; line-height: 1; }
+    .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+    .tab-btn[data-tab="quiz"].active { background: #dbeafe; color: #1e3a8a; }
+    .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+    .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+
+    /* ENCART DE NOTION GÉNÉRÉE DYNAMIQUEMENT APRÈS EXPÉRIENCE */
+    .notion-generated-box {
+      background: linear-gradient(135deg, #ecfdf5 0%, #f0f9ff 100%);
+      border: 2px solid #0f766e;
+      border-left: 6px solid #14532d;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-top: 12px;
+      box-shadow: 0 3px 10px rgba(15, 118, 110, 0.12);
+      animation: fadeInNotion 0.35s ease;
+    }
+    .notion-generated-box.locked {
+      background: #f8fafc;
+      border: 1.5px dashed #94a3b8;
+      border-left: 5px solid #64748b;
+      color: #475569;
+    }
+    .notion-generated-title {
+      font-size: 0.9rem;
+      font-weight: 900;
+      color: #0f766e;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .notion-generated-box.locked .notion-generated-title {
+      color: #475569;
+    }
+    .notion-generated-body {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.5;
+    }
+    @keyframes fadeInNotion {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      background: #0f172a;
+      color: #ffffff;
+      border: 2px solid #4ade80;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      display: none;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    @media print {
+      header.app-header, .steps-bar, .bottom-nav, .notes-actions { display: none !important; }
+      body { padding-bottom: 0; background: #fff; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- En-tête mobile compact -->
+  <header class="app-header" id="appHeader">
+    <div>
+      <div class="app-title">🌍 LES RESSOURCES NATURELLES ET LEUR GESTION DURABLE</div>
+      <div class="app-sub">M. Ndao • BST de Podor • SVT 3D</div>
+    </div>
+    <div class="hdr-btns">
+      <button type="button" class="btn-mini" id="btnFullscreen" title="Plein écran">⛶</button>
+      <button type="button" class="btn-mini" id="btnReset" title="Réinitialiser">↺</button>
+    </div>
+  </header>
+
+  <!-- Ruban horizontal des 8 séquences -->
+  <nav class="steps-bar" id="stepsBar" aria-label="Séquences de l'application">
+    <button type="button" class="step-tab active" data-step="0">1. Environnement</button>
+    <button type="button" class="step-tab" data-step="1">2. Diversité</button>
+    <button type="button" class="step-tab" data-step="2">3. Besoins humains</button>
+    <button type="button" class="step-tab" data-step="3">4. 🗺️ Labo Sénégal</button>
+    <button type="button" class="step-tab" data-step="4">5. ⚙️ Labo Simulateur</button>
+    <button type="button" class="step-tab" data-step="5">6. Enveloppes</button>
+    <button type="button" class="step-tab" data-step="6">7. 4 Modes gestion</button>
+    <button type="button" class="step-tab" data-step="7">8. Dév. durable</button>
+  </nav>
+
+  <main class="container">
+
+    <!-- =================================================================== -->
+    <!-- ONGLET 1 : APPRENDRE                                                -->
+    <!-- =================================================================== -->
+    <section class="view-screen active" id="view-learn">
+      <div class="card-box">
+        <div class="stage-top-bar">
+          <span class="stage-title" id="banner-title">SÉQUENCE 1 : DÉCOUVRIR LES ÉLÉMENTS DE L'ENVIRONNEMENT</span>
+          <div class="nav-arrows">
+            <button type="button" class="nav-arrow" id="btnNavPrev" aria-label="Séquence précédente">⬅</button>
+            <button type="button" class="nav-arrow" id="btnNavNext" aria-label="Séquence suivante">➔</button>
+          </div>
+        </div>
+
+        <div class="nutrient-legend" id="scene-legend">
+          <span class="nutrient-item"><i class="nutrient-dot" style="background:#22c55e;"></i>Végétation / Forêt</span>
+          <span class="nutrient-item"><i class="nutrient-dot" style="background:#38bdf8;"></i>Eau / Hydrosphère</span>
+          <span class="nutrient-item"><i class="nutrient-dot" style="background:#eab308;"></i>Énergie / Soleil</span>
+          <span class="nutrient-item"><i class="nutrient-dot" style="background:#a855f7;"></i>Minerais / Roches</span>
+          <span class="nutrient-item"><i class="nutrient-dot" style="background:#94a3b8;"></i>Ouvrages humains</span>
+        </div>
+
+        <!-- Scène 3D WebGL -->
+        <div id="stage-wrapper" class="stage-wrapper">
+          <div id="webgl-canvas-host"></div>
+          <div id="overlay-layer"></div>
+          <div id="floating-scene-title" class="floating-scene-title">SCÈNE 1 : ENVIRONNEMENT 3D</div>
+          <div id="camera-badge" class="camera-badge">
+            <span>👆 Pivoter • Zoom</span>
+            <div class="zoom-controls">
+              <button type="button" class="zoom-btn" onclick="zoomCamera(-0.8)">+</button>
+              <button type="button" class="zoom-btn" onclick="zoomCamera(0.8)">−</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Atelier interactif contextuel de chaque séquence -->
+        <div id="scene-action-bar" class="scene-action-bar"></div>
+      </div>
+
+      <!-- Bloc explicatif & laboratoire interactif dédié -->
+      <div class="card-box" id="learn-pedagogy-card">
+        <div class="phase-row">
+          <span id="phase-badge" class="phase-badge">OBSERVATION &amp; CLASSIFICATION</span>
+          <span id="short-title" class="short-title">Ressources naturelles vs ressources culturelles</span>
+        </div>
+        <div id="scene-pills" class="pills-wrap"></div>
+        <div id="panel-content"></div>
+        <div id="scene-workspace"></div>
+
+        <div class="nav-footer-row">
+          <button type="button" class="btn-outline" onclick="prevScene()">⬅ Précédent</button>
+          <button type="button" class="btn-action" onclick="nextScene()">Suivant ➔</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ONGLET 2 : QUESTIONS INTERACTIVES (40 Connaissances + 10 Métho)     -->
+    <!-- =================================================================== -->
+    <section class="view-screen" id="view-quiz">
+      <div class="card-box">
+        <div class="stage-top-bar">
+          <span class="stage-title">Questions Interactives — SVT Collège Sénégal</span>
+          <button type="button" class="btn-outline" onclick="switchTab('learn')">⬅ Apprendre</button>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+          <button type="button" class="btn-chip active" id="btnModeKnow" onclick="setQuizMode('know')">📘 Maîtrise des connaissances (40 ex.)</button>
+          <button type="button" class="btn-chip" id="btnModeMetho" onclick="setQuizMode('metho')">🧪 Compétences méthodologiques (10 ex. × 5 q.)</button>
+        </div>
+        <div id="interactive-quiz-container"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ONGLET 3 : EXERCICES-JEUX (6 JEUX INTERACTIFS)                      -->
+    <!-- =================================================================== -->
+    <section class="view-screen" id="view-game">
+      <div class="card-box">
+        <div class="stage-top-bar">
+          <span class="stage-title">Jeux Interactifs (6 Défis SVT)</span>
+          <span style="font-weight:900; color:#b45309;" id="game-global-score">⭐ Score : 0 pts</span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;" id="game-selector-bar"></div>
+        <div id="game-stage-container"></div>
+      </div>
+
+      <div class="card-box">
+        <div class="stage-top-bar"><span class="stage-title">Accès rapide aux 8 séquences</span></div>
+        <div class="grid-2" id="sequence-launchers-list"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ONGLET 4 : TRACE ÉCRITE                                             -->
+    <!-- =================================================================== -->
+    <section class="view-screen" id="view-notes">
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">🌍 1. Définition &amp; Diversité des ressources naturelles</div>
+        <div class="fiche-body">
+          Une <strong>ressource naturelle</strong> est un élément provenant de la nature (eau, sol, air, soleil, vent, végétaux, animaux, poissons, roches, minerais) susceptible d'être utilisé directement ou indirectement par l'Homme pour satisfaire ses besoins.<br>
+          Elle se distingue d'une <strong>ressource culturelle</strong> (bâtiments, routes, ponts, outils, traditions, savoir-faire) créée par les sociétés humaines.
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">📊 2. Classifications &amp; Localisation (Sénégal et enveloppes terrestres)</div>
+        <div class="fiche-body">
+          • <strong>Selon les besoins humains :</strong> alimentaires (poissons, céréales, fruits), de construction (sable, argile, calcaire, granite, basalte), énergétiques (soleil, vent, eau, pétrole, gaz, charbon), industrielles et minières (phosphates, or, zircon, fer). Une même ressource peut avoir plusieurs usages.<br>
+          • <strong>Dans les composantes de la Terre :</strong> <em>Atmosphère</em> (air, vent, rayonnement solaire), <em>Hydrosphère</em> (océan, fleuves Sénégal, Gambie, Casamance, lac de Guiers, nappes), <em>Lithosphère</em> (roches, minerais, pétrole, gaz), et <em>Sol</em> (couche superficielle d'interface entre l'atmosphère, l'hydrosphère, la lithosphère et le vivant).<br>
+          • <strong>Renouvelables / Non renouvelables :</strong> une ressource est <em>renouvelable</em> si sa vitesse de renouvellement naturel est suffisante face à l'exploitation humaine (ex. forêt, poissons, soleil, vent). Elle est <em>non renouvelable</em> si elle se forme sur des temps géologiques très longs (ex. pétrole, gaz, phosphates, or, fer). Attention : une ressource renouvelable surexploitée peut s'épuiser !
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">♻️ 3. Gestion durable des ressources naturelles</div>
+        <div class="fiche-body">
+          • <strong>Exploitation rationnelle :</strong> prélever sans dépasser la capacité de renouvellement (pêche réglementée, coupes forestières contrôlées, irrigation raisonnée).<br>
+          • <strong>Protection :</strong> préserver les écosystèmes, les espèces et la qualité de l'eau et des sols.<br>
+          • <strong>Amélioration :</strong> optimiser la fertilité des sols et les pratiques d'exploitation.<br>
+          • <strong>Restauration :</strong> reboisement, lutte contre l'érosion, restauration des mangroves, réhabilitation des sites miniers.<br>
+          • <strong>Développement durable :</strong> mode de développement qui concilie les trois dimensions (<strong>environnement</strong>, <strong>économie</strong> et <strong>société</strong>) afin de répondre aux besoins actuels sans compromettre ceux des générations futures.
+        </div>
+      </div>
+
+      <div class="notes-actions" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+        <button type="button" class="btn-outline" onclick="copyNotesText()">📋 Copier</button>
+        <button type="button" class="btn-action" onclick="window.print()">🖨️ Imprimer / PDF</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Barre fixe inférieure à 4 onglets -->
+  <nav class="bottom-nav" aria-label="Navigation principale">
+    <button type="button" class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span><span>APPRENDRE</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span><span>QUESTIONS</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span><span>JEUX</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span><span>TRACE ÉCRITE</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. DONNÉES PÉDAGOGIQUES DES 8 SÉQUENCES
+    // =========================================================================
+    const SCENES = [
+      {
+        id: 0, tabLabel: "1. Environnement",
+        banner: "SÉQUENCE 1 : DÉCOUVRIR LES ÉLÉMENTS DE L'ENVIRONNEMENT",
+        floatingTitle: "SCÈNE 1 : ENVIRONNEMENT 3D",
+        phase: "DÉFINITION & CLASSIFICATION",
+        shortTitle: "Ressources naturelles vs ressources culturelles",
+        pills: ["Nature", "Société humaine", "Définition SVT"],
+        explanation: "Observe l'environnement 3D (fleuve, forêt, océan, soleil, roches, bâtiments, routes, pont). Classe chaque élément dans la bonne catégorie pour construire la définition d'une ressource naturelle."
+      },
+      {
+        id: 1, tabLabel: "2. Diversité",
+        banner: "SÉQUENCE 2 : DIVERSITÉ DES RESSOURCES NATURELLES",
+        floatingTitle: "SCÈNE 2 : OBSERVATION DOCUMENTAIRE",
+        phase: "DOCUMENTS & ENQUÊTES",
+        shortTitle: "Eau, sols, végétation, animaux, poissons, roches, minerais, air, soleil, vent",
+        pills: ["Enquêtes de terrain", "10 ressources clés", "Diversité naturelle"],
+        explanation: "À partir des fiches documentaires et observations de terrain ci-dessous, identifie la nature et la provenance de chaque ressource naturelle."
+      },
+      {
+        id: 2, tabLabel: "3. Besoins humains",
+        banner: "SÉQUENCE 3 : CLASSIFICATION SELON LES BESOINS DE L'HOMME",
+        floatingTitle: "SCÈNE 3 : USAGES DES RESSOURCES",
+        phase: "ALIMENTATION • CONSTRUCTION • ÉNERGIE • INDUSTRIE",
+        shortTitle: "Une même ressource peut répondre à plusieurs besoins",
+        pills: ["Multi-usages", "Classement", "Raisonnement"],
+        explanation: "Associe chaque ressource au(x) besoin(s) humain(s) auquel elle répond. Certaines ressources ont plusieurs usages scientifiquement justifiés."
+      },
+      {
+        id: 3, tabLabel: "4. 🗺️ Labo Sénégal",
+        banner: "LABORATOIRE 1 : EXPLORATEUR CARTOGRAPHIQUE DES RESSOURCES DU SÉNÉGAL",
+        floatingTitle: "SIG PÉDAGOGIQUE : SÉNÉGAL",
+        phase: "PRIORITÉ 1 — CARTOGRAPHIE INTERACTIVE",
+        shortTitle: "14 régions • 6 couches superposables • Comparaison • 6 défis géographiques",
+        pills: ["6 couches actives", "Données indicatives & vérifiées", "Défis SIG"],
+        explanation: "Active/désactive les couches, clique sur une région pour ouvrir sa fiche géographique, compare deux territoires et relève les défis de localisation. (Sources : données géographiques pédagogiques SVT Sénégal)."
+      },
+      {
+        id: 4, tabLabel: "5. ⚙️ Labo Simulateur",
+        banner: "LABORATOIRE 2 : SIMULATEUR D'EXPLOITATION ET DE RENOUVELLEMENT",
+        floatingTitle: "SIMULATION DYNAMIQUE 3D",
+        phase: "PRIORITÉ 2 — RENOUVELABLE VS NON RENOUVELABLE",
+        shortTitle: "Modèles forêt, poissons, pétrole/minerais & comparaison en temps réel",
+        pills: ["Vitesses réglables", "Graphique réel", "Tableau auto"],
+        explanation: "Manipule le stock initial, la vitesse d'exploitation et la vitesse de renouvellement. Observe l'évolution de la ressource 3D, le graphique dynamique et le tableau de résultats."
+      },
+      {
+        id: 5, tabLabel: "6. Enveloppes",
+        banner: "SÉQUENCE 6 : LOCALISATION DANS LES COMPOSANTES DE L'ENVIRONNEMENT",
+        floatingTitle: "COUPE 3D : 4 COMPOSANTES",
+        phase: "ATMOSPHÈRE • HYDROSPHÈRE • LITHOSPHÈRE • SOL",
+        shortTitle: "Le sol est une couche superficielle d'interface",
+        pills: ["Coupe verticale 3D", "Classification", "Interfaces"],
+        explanation: "Explore la coupe verticale 3D des enveloppes terrestres et classe les ressources dans l'atmosphère, l'hydrosphère, la lithosphère ou le sol."
+      },
+      {
+        id: 6, tabLabel: "7. 4 Modes gestion",
+        banner: "SÉQUENCE 7 : EXPLOITATION RATIONNELLE, PROTECTION, AMÉLIORATION & RESTAURATION",
+        floatingTitle: "DOCUMENTS & GESTION",
+        phase: "EXPLOITATION DOCUMENTAIRE",
+        shortTitle: "Études de cas avant / après intervention",
+        pills: ["Déforestation", "Surpêche", "Mangroves", "Reboisement"],
+        explanation: "Compare les situations initiales, dégradées et restaurées à travers des documents concrets puis classe chaque action dans le bon mode de gestion."
+      },
+      {
+        id: 7, tabLabel: "8. Dév. durable",
+        banner: "SÉQUENCE 8 : DÉVELOPPEMENT DURABLE — GESTION D'UN TERRITOIRE VIRTUEL",
+        floatingTitle: "TERRITOIRE DURABLE 3D",
+        phase: "ÉQUILIBRE ENVIRONNEMENT • ÉCONOMIE • SOCIÉTÉ",
+        shortTitle: "Prends des décisions et observe l'impact sur les 3 piliers",
+        pills: ["Environnement", "Économie", "Société", "Générations futures"],
+        explanation: "Tu es responsable d'un territoire virtuel. Tes décisions influencent simultanément l'environnement, l'économie et le bien-être social."
+      }
+    ];
+
+    // =========================================================================
+    // 2. DONNÉES LABO 1 : CARTE DU SÉNÉGAL (14 RÉGIONS + 6 COUCHES)
+    // =========================================================================
+    const SENEGAL_LAYERS = [
+      { id: "agri", label: "Agricole", color: "#16a34a", icon: "🌾" },
+      { id: "halieu", label: "Halieutique", color: "#0284c7", icon: "🐟" },
+      { id: "mines", label: "Minière", color: "#a855f7", icon: "⛏️" },
+      { id: "hydri", label: "Hydrique", color: "#06b6d4", icon: "💧" },
+      { id: "forest", label: "Forestière", color: "#15803d", icon: "🌳" },
+      { id: "energ", label: "Énergétique", color: "#eab308", icon: "⚡" }
+    ];
+
+    // Coordonnées polygonales schématiques fidèles (viewBox 0 0 560 400)
+    const SENEGAL_REGIONS = [
+      {
+        id: "saint-louis", name: "Saint-Louis", cx: 215, cy: 78, fill: "#dcfce7",
+        path: "M 135,55 L 220,38 L 305,65 L 315,105 L 210,120 L 130,112 Z",
+        layers: ["agri", "halieu", "hydri", "energ"],
+        resources: [
+          "Riz irrigué & canne à sucre (Vallée du fleuve Sénégal — production)",
+          "Pêche maritime (façade atlantique) et continentale (fleuve)",
+          "Fleuve Sénégal & Lac de Guiers (eau douce)",
+          "Énergie solaire (centrales solaires de la région — exploitation)"
+        ],
+        activities: "Agriculture irriguée, pêche, élevage, tourisme, énergie solaire.",
+        note: "Zone de confluence hydrographique majeure du nord du Sénégal (vérifié / indicatif)."
+      },
+      {
+        id: "louga", name: "Louga", cx: 165, cy: 145, fill: "#fef9c3",
+        path: "M 130,112 L 210,120 L 235,175 L 145,180 L 105,155 Z",
+        layers: ["agri", "halieu", "hydri"],
+        resources: ["Arachide, mil, niébé (bassin arachidier nord)", "Lac de Guiers (bordure est)", "Pêche côtière (Potou, Lompoul)"],
+        activities: "Élevage pastoral, agriculture pluviale et maraîchage (zone des Niayes).",
+        note: "Transition entre la zone sylvo-pastorale et le littoral des Niayes."
+      },
+      {
+        id: "matam", name: "Matam", cx: 360, cy: 130, fill: "#f3e8ff",
+        path: "M 305,65 L 405,115 L 430,185 L 330,195 L 315,105 Z",
+        layers: ["agri", "mines", "hydri"],
+        resources: ["Phosphates (gisements de Matam — présence/exploitation)", "Fleuve Sénégal (eau douce)", "Agriculture de décrue (sorgho, maïs, riz)"],
+        activities: "Agriculture de décrue, élevage, exploitation minière (phosphates).",
+        note: "Région semi-aride bordée au nord-est par le fleuve Sénégal."
+      },
+      {
+        id: "thies", name: "Thiès", cx: 98, cy: 192, fill: "#ede9fe",
+        path: "M 105,155 L 145,180 L 138,225 L 78,220 L 72,188 Z",
+        layers: ["agri", "halieu", "mines", "energ"],
+        resources: [
+          "Phosphates (Taïba / Lam-Lam — exploitation)",
+          "Zircon (sables minéralisés de la Grande Côte / Diogo — exploitation)",
+          "Calcaire (cimenteries — transformation)",
+          "Pêche maritime (Kayar, Mbour — production)",
+          "Énergie éolienne (parc de Taïba Ndiaye) & solaire (Malicounda)"
+        ],
+        activities: "Industrie minière, pêche artisanale, maraîchage des Niayes, tourisme.",
+        note: "Carrefour minier, agricole, halieutique et énergétique majeur."
+      },
+      {
+        id: "dakar", name: "Dakar", cx: 58, cy: 204, fill: "#dbeafe",
+        path: "M 42,200 L 72,188 L 78,220 L 52,216 Z",
+        layers: ["halieu", "mines", "energ"],
+        resources: [
+          "Pêche maritime et port autonome (commercialisation & transformation)",
+          "Basalte / carrières (présence locale — presqu'île du Cap-Vert)",
+          "Énergie : transformation et distribution nationale"
+        ],
+        activities: "Pêche, industrie agroalimentaire, transformation, commerce et services.",
+        note: "Principale zone de transformation et de commercialisation du pays."
+      },
+      {
+        id: "diourbel", name: "Diourbel", cx: 155, cy: 205, fill: "#dcfce7",
+        path: "M 145,180 L 205,182 L 202,222 L 138,225 Z",
+        layers: ["agri"],
+        resources: ["Arachide, mil, niébé (cœur du bassin arachidier)"],
+        activities: "Agriculture pluviale, élevage, artisanat, commerce.",
+        note: "Zone de production arachidière historique."
+      },
+      {
+        id: "fatick", name: "Fatick", cx: 122, cy: 245, fill: "#cffafe",
+        path: "M 78,220 L 138,225 L 165,260 L 118,280 L 82,255 Z",
+        layers: ["agri", "halieu", "hydri", "forest", "energ"],
+        resources: [
+          "Pêche & ressources halieutiques (Delta du Saloum)",
+          "Mangroves & aires protégées (zone forestière côtière)",
+          "Sel marin (marais salants)",
+          "Arachide, mil, riz"
+        ],
+        activities: "Pêche, ostréiculture, écotourisme, agriculture, extraction de sel.",
+        note: "Écosystème estuarien riche (Delta du Saloum)."
+      },
+      {
+        id: "kaolack", name: "Kaolack", cx: 185, cy: 242, fill: "#dcfce7",
+        path: "M 138,225 L 202,222 L 218,262 L 165,260 Z",
+        layers: ["agri", "hydri"],
+        resources: ["Arachide, mil, maïs (bassin arachidier)", "Salines (Kaolack — production)"],
+        activities: "Commerce agricole, transformation de l'arachide, saliculture.",
+        note: "Centre commercial majeur du bassin arachidier."
+      },
+      {
+        id: "kaffrine", name: "Kaffrine", cx: 245, cy: 238, fill: "#dcfce7",
+        path: "M 202,222 L 290,210 L 295,258 L 218,262 Z",
+        layers: ["agri", "forest"],
+        resources: ["Arachide, mil, sorgho, maïs", "Forêts classées et savanes boisées"],
+        activities: "Agriculture pluviale et élevage.",
+        note: "Transition entre bassin arachidier et Sénégal oriental."
+      },
+      {
+        id: "tambacounda", name: "Tambacounda", cx: 365, cy: 255, fill: "#fef3c7",
+        path: "M 290,210 L 330,195 L 430,185 L 470,255 L 415,315 L 295,258 Z",
+        layers: ["agri", "forest", "hydri", "mines"],
+        resources: ["Coton, maïs, arachide", "Forêts et Parc national du Niokolo-Koba", "Fleuve Gambie (eau douce)", "Indices miniers (or, marbre — zone indicative)"],
+        activities: "Agriculture cotonnière, élevage, foresterie, conservation de la biodiversité.",
+        note: "Plus vaste région du Sénégal, forte richesse forestière et faunique."
+      },
+      {
+        id: "kedougou", name: "Kédougou", cx: 435, cy: 332, fill: "#f3e8ff",
+        path: "M 415,315 L 470,255 L 510,330 L 455,375 L 385,355 Z",
+        layers: ["mines", "hydri", "forest", "agri"],
+        resources: [
+          "Or (Sabodala-Massawa — exploitation industrielle et artisanale)",
+          "Fer (Falémé — gisement géologique documenté)",
+          "Fleuve Gambie et Falémé (hydrologie)",
+          "Forêts et savanes soudano-guinéennes"
+        ],
+        activities: "Exploitation minière, tourisme écologique, agriculture vivrière.",
+        note: "Région de socle géologique ancien (Birimien), riche en minerais métalliques."
+      },
+      {
+        id: "ziguinchor", name: "Ziguinchor", cx: 112, cy: 342, fill: "#bbf7d0",
+        path: "M 78,318 L 155,320 L 155,372 L 75,368 Z",
+        layers: ["agri", "halieu", "hydri", "forest"],
+        resources: ["Riz, fruits (mangues, agrumes), noix de cajou", "Fleuve Casamance & océan (pêche)", "Forêts denses & mangroves"],
+        activities: "Riziculture, pêche, arboriculture fruitière, tourisme.",
+        note: "Climat plus humide au sud favorisant forêts denses et riziculture."
+      },
+      {
+        id: "sedhiou", name: "Sédhiou", cx: 192, cy: 340, fill: "#bbf7d0",
+        path: "M 155,320 L 235,320 L 235,372 L 155,372 Z",
+        layers: ["agri", "forest", "hydri"],
+        resources: ["Riz, arachide, fruits, maïs", "Fleuve Casamance", "Forêts galeries"],
+        activities: "Agriculture vivrière et fruitière, pêche continentale.",
+        note: "Moyenne Casamance agricole et forestière."
+      },
+      {
+        id: "kolda", name: "Kolda", cx: 295, cy: 335, fill: "#dcfce7",
+        path: "M 235,320 L 385,355 L 385,372 L 235,372 Z",
+        layers: ["agri", "forest", "hydri"],
+        resources: ["Coton, riz, maïs, fruits", "Forêts et savanes arborées", "Cours d'eau (Casamance, Kayanga)"],
+        activities: "Agriculture, élevage, apiculture, foresterie.",
+        note: "Haute Casamance au potentiel agrosylvopastoral élevé."
+      }
+    ];
+
+    const MAP_MARKERS = [
+      { id: "m1", layer: "hydri", x: 240, y: 60, label: "Fleuve Sénégal", icon: "💧", type: "vérifié" },
+      { id: "m2", layer: "hydri", x: 185, y: 95, label: "Lac de Guiers", icon: "💧", type: "vérifié" },
+      { id: "m3", layer: "hydri", x: 350, y: 290, label: "Fleuve Gambie", icon: "💧", type: "vérifié" },
+      { id: "m4", layer: "hydri", x: 165, y: 345, label: "Fleuve Casamance", icon: "💧", type: "vérifié" },
+      { id: "m5", layer: "mines", x: 112, y: 185, label: "Phosphates (Taïba)", icon: "⛏️", type: "exploitation" },
+      { id: "m6", layer: "mines", x: 375, y: 125, label: "Phosphates (Matam)", icon: "⛏️", type: "gisement" },
+      { id: "m7", layer: "mines", x: 96, y: 166, label: "Zircon (Diogo)", icon: "⛏️", type: "exploitation" },
+      { id: "m8", layer: "mines", x: 455, y: 318, label: "Or (Sabodala)", icon: "⛏️", type: "exploitation" },
+      { id: "m9", layer: "mines", x: 482, y: 342, label: "Fer (Falémé)", icon: "⛏️", type: "gisement" },
+      { id: "m10", layer: "energ", x: 92, y: 196, label: "Éolien (Taïba Ndiaye)", icon: "💨", type: "exploitation" },
+      { id: "m11", layer: "energ", x: 138, y: 165, label: "Solaire (Mékhé/Santhiou)", icon: "☀️", type: "exploitation" },
+      { id: "m12", layer: "energ", x: 42, y: 255, label: "Pétrole/Gaz offshore (Sangomar/GTA — indicatif)", icon: "🛢️", type: "indicatif" },
+      { id: "m13", layer: "halieu", x: 55, y: 175, label: "Grande Côte / Kayar", icon: "🐟", type: "production" },
+      { id: "m14", layer: "halieu", x: 95, y: 258, label: "Delta du Saloum", icon: "🐟", type: "production" },
+      { id: "m15", layer: "halieu", x: 75, y: 342, label: "Côte Casamance", icon: "🐟", type: "production" },
+      { id: "m16", layer: "agri", x: 178, y: 195, label: "Bassin arachidier", icon: "🌾", type: "production" },
+      { id: "m17", layer: "agri", x: 205, y: 78, label: "Riz (Vallée)", icon: "🌾", type: "production" },
+      { id: "m18", layer: "agri", x: 310, y: 332, label: "Coton (Kolda/Tamba)", icon: "🌾", type: "production" },
+      { id: "m19", layer: "forest", x: 395, y: 268, label: "Niokolo-Koba", icon: "🌳", type: "protégé" },
+      { id: "m20", layer: "forest", x: 112, y: 358, label: "Mangroves Casamance", icon: "🌳", type: "protégé" }
+    ];
+
+    const MAP_CHALLENGES = [
+      { id: 1, title: "Défi 1 : Localiser l'or et le fer", targetRegion: "kedougou", prompt: "Clique sur la région connue pour ses gisements d'or (Sabodala) et de fer (Falémé)." },
+      { id: 2, title: "Défi 2 : Localiser les phosphates de Taïba & le zircon", targetRegion: "thies", prompt: "Clique sur la région qui abrite les phosphates de Taïba, le zircon et le parc éolien." },
+      { id: 3, title: "Défi 3 : Riz irrigué & fleuve Sénégal", targetRegion: "saint-louis", prompt: "Clique sur la région du nord connue pour la riziculture irriguée le long du fleuve Sénégal." },
+      { id: 4, title: "Défi 4 : Mangroves & riziculture du Sud", targetRegion: "ziguinchor", prompt: "Clique sur la région côtière de Basse-Casamance riche en mangroves et vergers." },
+      { id: 5, title: "Défi 5 : Delta du Saloum & sel marin", targetRegion: "fatick", prompt: "Clique sur la région abritant le Delta du Saloum (pêche, mangroves, marais salants)." },
+      { id: 6, title: "Défi 6 : Parc national du Niokolo-Koba", targetRegion: "tambacounda", prompt: "Clique sur la plus vaste région du pays abritant le parc du Niokolo-Koba et le coton." }
+    ];
+
+    // =========================================================================
+    // 3. DONNÉES LABO 2 : SIMULATEUR D'EXPLOITATION & RENOUVELLEMENT
+    // =========================================================================
+    const SIM_PRESETS = {
+      forest: {
+        name: "Forêt (arbres)", unit: "arbres", renewable: true,
+        stock: 1000, exploit: 40, renew: 55, duration: 20, cap: 1500,
+        note: "Modèle pédagogique simplifié : une forêt se régénère si le rythme des coupes reste inférieur ou égal à sa régénération."
+      },
+      fish: {
+        name: "Poissons (halieutique)", unit: "tonnes", renewable: true,
+        stock: 800, exploit: 95, renew: 60, duration: 20, cap: 1200,
+        note: "Croissance logistique simplifiée : la reproduction dépend de la taille de la population restante et des conditions du milieu."
+      },
+      oil: {
+        name: "Pétrole / Minerais (fossile)", unit: "unités", renewable: false,
+        stock: 1000, exploit: 65, renew: 0, duration: 20, cap: 1000,
+        note: "Ressource non renouvelable à l'échelle humaine : le renouvellement naturel est négligeable durant la simulation."
+      }
+    };
+
+    // =========================================================================
+    // 4. ÉTAT GLOBAL DE L'APPLICATION
+    // =========================================================================
+    const state = {
+      currentScene: 0,
+      webglAvailable: false,
+      camYaw: 0.35, camPitch: 0.32, camDist: 7.2,
+      targetCamYaw: 0.35, targetCamPitch: 0.32, targetCamDist: 7.2,
+      isDragging: false, prevX: 0, prevY: 0, pinchStartDist: 0,
+
+      // Scène 2 : Documents consultés
+      s2Visited: {},
+      // Scène 4 : Régions / couches / défis explorés
+      mapVisitedRegions: new Set(["thies"]),
+      // Scène 5 : Essais de simulation réalisés
+      simTouched: false,
+      // Scène 8 : Décisions prises
+      ddDecisionsCount: 0,
+      // Scène 1 : Classification
+      s1Answers: {},
+      // Scène 3 : Besoins
+      s3Answers: {},
+      // Scène 6 : Enveloppes
+      s6Answers: {},
+      // Scène 7 : 4 modes de gestion
+      s7Answers: {},
+      // Scène 8 : Développement durable
+      ddBudget: { env: 60, eco: 50, soc: 50 },
+
+      // Labo 1 : Carte du Sénégal
+      activeLayers: new Set(["agri", "halieu", "mines", "hydri", "forest", "energ"]),
+      selectedRegionId: "thies",
+      compareRegionId: "kedougou",
+      mapChallengeIdx: 0,
+      mapChallengeMsg: "",
+      mapScore: 0,
+
+      // Labo 2 : Simulateur
+      simType: "forest",
+      simStock: 1000,
+      simExploit: 40,
+      simRenew: 55,
+      simDuration: 20,
+      simResults: [],
+      simSavedTry: null,
+
+      // Quiz
+      quizMode: "know",
+      knowIdx: 0,
+      knowScore: 0,
+      knowAnswered: {},
+      methoIdx: 0,
+      methoSubIdx: 0,
+      methoScore: 0,
+      methoAnswered: {},
+
+      // Jeux
+      gameIdx: 0,
+      gameScore: 0
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = "none"; }, 2200);
+    }
+
+    // =========================================================================
+    // 5. MOTEUR 3D THREE.JS (SCÈNES 1, 5, 6, 8)
+    // =========================================================================
+    let scene3D, camera3D, renderer3D;
+    let envGroup, sim3DGroup, layers3DGroup, dd3DGroup;
+    let simTrees = [], simFish = [], simOreMesh = null, cloudMeshes = [];
+
+    function init3DScene() {
+      const host = document.getElementById("webgl-canvas-host");
+      if (!host || typeof THREE === "undefined") { state.webglAvailable = false; return; }
+      const w = host.clientWidth || 360, h = host.clientHeight || 360;
+      try {
+        scene3D = new THREE.Scene();
+        camera3D = new THREE.PerspectiveCamera(42, w / h, 0.1, 120);
+        renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer3D.setSize(w, h);
+        renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        host.appendChild(renderer3D.domElement);
+
+        scene3D.add(new THREE.AmbientLight(0xf8fafc, 0.85));
+        const sun = new THREE.DirectionalLight(0xfff7ed, 1.25);
+        sun.position.set(6, 9, 6);
+        scene3D.add(sun);
+        const rim = new THREE.DirectionalLight(0x38bdf8, 0.5);
+        rim.position.set(-6, 3, -5);
+        scene3D.add(rim);
+
+        buildEnv3D();
+        buildSim3D();
+        buildEnvelopes3D();
+        buildSustainable3D();
+        setupPointerControls(host);
+
+        if (typeof ResizeObserver !== "undefined") {
+          new ResizeObserver(handleResize).observe(host);
+        }
+        window.addEventListener("resize", handleResize);
+        state.webglAvailable = true;
+      } catch (e) {
+        state.webglAvailable = false;
+      }
+    }
+
+    function buildEnv3D() {
+      envGroup = new THREE.Group();
+      scene3D.add(envGroup);
+
+      // Sol
+      const ground = new THREE.Mesh(
+        new THREE.BoxGeometry(8, 0.6, 6),
+        new THREE.MeshPhongMaterial({ color: 0x166534, shininess: 10 })
+      );
+      ground.position.y = -0.5;
+      envGroup.add(ground);
+
+      // Océan / fleuve
+      const river = new THREE.Mesh(
+        new THREE.BoxGeometry(2.2, 0.62, 6.02),
+        new THREE.MeshPhongMaterial({ color: 0x0284c7, transparent: true, opacity: 0.88, shininess: 70 })
+      );
+      river.position.set(-1.4, -0.48, 0);
+      envGroup.add(river);
+
+      // Soleil
+      const sunMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.55, 20, 20),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+      );
+      sunMesh.position.set(2.8, 2.7, -2.0);
+      envGroup.add(sunMesh);
+
+      // Forêt
+      const trunkMat = new THREE.MeshPhongMaterial({ color: 0x78350f });
+      const leafMat = new THREE.MeshPhongMaterial({ color: 0x15803d });
+      [[-3.0, -1.5], [-2.8, 0.4], [-3.2, 1.5], [1.2, -1.6], [2.4, -1.2], [2.9, 0.6], [1.8, 1.5]].forEach(([x, z], i) => {
+        const g = new THREE.Group();
+        const t = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.7, 8), trunkMat);
+        t.position.y = 0.15;
+        const c = new THREE.Mesh(new THREE.ConeGeometry(0.42 + (i % 2) * 0.08, 1.0, 8), leafMat);
+        c.position.y = 0.85;
+        g.add(t, c);
+        g.position.set(x, 0, z);
+        envGroup.add(g);
+      });
+
+      // Roches
+      const rockMat = new THREE.MeshPhongMaterial({ color: 0x64748b, flatShading: true });
+      const rock1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.48, 0), rockMat);
+      rock1.position.set(0.3, 0.05, -1.9);
+      envGroup.add(rock1);
+
+      // Pont (ouvrage humain)
+      const bridge = new THREE.Mesh(
+        new THREE.BoxGeometry(2.6, 0.18, 0.7),
+        new THREE.MeshPhongMaterial({ color: 0x94a3b8 })
+      );
+      bridge.position.set(-1.4, 0.12, 0.2);
+      envGroup.add(bridge);
+
+      // Bâtiments (culturel)
+      const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.2, 0.75), new THREE.MeshPhongMaterial({ color: 0xe2e8f0 }));
+      b1.position.set(0.6, 0.4, 1.1);
+      const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.85, 0.6), new THREE.MeshPhongMaterial({ color: 0xfde68a }));
+      b2.position.set(1.5, 0.22, 0.8);
+      envGroup.add(b1, b2);
+
+      // Nuages
+      for (let i = 0; i < 3; i++) {
+        const cl = new THREE.Mesh(
+          new THREE.SphereGeometry(0.38, 12, 10),
+          new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.75 })
+        );
+        cl.scale.set(1.8, 0.7, 1.0);
+        cl.position.set(-2.5 + i * 2.3, 2.35 + (i % 2) * 0.25, -1.2);
+        envGroup.add(cl);
+        cloudMeshes.push(cl);
+      }
+    }
+
+    function buildSim3D() {
+      sim3DGroup = new THREE.Group();
+      sim3DGroup.visible = false;
+      scene3D.add(sim3DGroup);
+
+      const base = new THREE.Mesh(
+        new THREE.BoxGeometry(7.2, 0.5, 5.2),
+        new THREE.MeshPhongMaterial({ color: 0x1e293b })
+      );
+      base.position.y = -0.6;
+      sim3DGroup.add(base);
+
+      // 36 arbres pour le mode forêt
+      simTrees = [];
+      const tMat = new THREE.MeshPhongMaterial({ color: 0x78350f });
+      const lMat = new THREE.MeshPhongMaterial({ color: 0x22c55e });
+      for (let r = 0; r < 6; r++) {
+        for (let c = 0; c < 6; c++) {
+          const g = new THREE.Group();
+          const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.5, 7), tMat);
+          tr.position.y = -0.1;
+          const co = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.8, 7), lMat);
+          co.position.y = 0.45;
+          g.add(tr, co);
+          g.position.set((c - 2.5) * 1.05, 0, (r - 2.5) * 0.78);
+          sim3DGroup.add(g);
+          simTrees.push(g);
+        }
+      }
+
+      // 24 poissons pour le mode halieutique
+      simFish = [];
+      const fMat = new THREE.MeshPhongMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.2 });
+      for (let i = 0; i < 24; i++) {
+        const fish = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.38, 8), fMat);
+        fish.rotation.z = Math.PI / 2;
+        fish.position.set((Math.random() - 0.5) * 5.2, 0.2 + Math.random() * 1.4, (Math.random() - 0.5) * 3.4);
+        fish.userData = { speed: 0.4 + Math.random() * 0.8, phase: Math.random() * Math.PI * 2 };
+        fish.visible = false;
+        sim3DGroup.add(fish);
+        simFish.push(fish);
+      }
+
+      // Gisement minéral / pétrole
+      simOreMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(4.2, 1.4, 2.8),
+        new THREE.MeshPhongMaterial({ color: 0x1e1b4b, emissive: 0x4c1d95, emissiveIntensity: 0.3 })
+      );
+      simOreMesh.position.y = 0.35;
+      simOreMesh.visible = false;
+      sim3DGroup.add(simOreMesh);
+    }
+
+    function buildEnvelopes3D() {
+      layers3DGroup = new THREE.Group();
+      layers3DGroup.visible = false;
+      scene3D.add(layers3DGroup);
+
+      const defs = [
+        { y: 1.5, h: 0.85, color: 0x38bdf8, opacity: 0.45 }, // Atmosphère
+        { y: 0.65, h: 0.55, color: 0x0284c7, opacity: 0.72 }, // Hydrosphère
+        { y: 0.05, h: 0.45, color: 0x854d0e, opacity: 0.92 }, // Sol
+        { y: -0.95, h: 1.35, color: 0x475569, opacity: 0.96 }  // Lithosphère
+      ];
+      defs.forEach(d => {
+        const m = new THREE.Mesh(
+          new THREE.BoxGeometry(5.6, d.h, 3.6),
+          new THREE.MeshPhongMaterial({ color: d.color, transparent: d.opacity < 1, opacity: d.opacity })
+        );
+        m.position.y = d.y;
+        layers3DGroup.add(m);
+      });
+    }
+
+    function buildSustainable3D() {
+      dd3DGroup = new THREE.Group();
+      dd3DGroup.visible = false;
+      scene3D.add(dd3DGroup);
+
+      const plat = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.2, 3.4, 0.5, 32),
+        new THREE.MeshPhongMaterial({ color: 0x15803d })
+      );
+      plat.position.y = -0.5;
+      dd3DGroup.add(plat);
+
+      const pillarEnv = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.8, 16), new THREE.MeshPhongMaterial({ color: 0x22c55e }));
+      pillarEnv.position.set(-1.6, 0.6, 0);
+      pillarEnv.name = "pillarEnv";
+
+      const pillarEco = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.5, 16), new THREE.MeshPhongMaterial({ color: 0xeab308 }));
+      pillarEco.position.set(0, 0.45, 0);
+      pillarEco.name = "pillarEco";
+
+      const pillarSoc = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.5, 16), new THREE.MeshPhongMaterial({ color: 0x3b82f6 }));
+      pillarSoc.position.set(1.6, 0.45, 0);
+      pillarSoc.name = "pillarSoc";
+
+      dd3DGroup.add(pillarEnv, pillarEco, pillarSoc);
+    }
+
+    function setupPointerControls(host) {
+      host.addEventListener("pointerdown", e => { state.isDragging = true; state.prevX = e.clientX; state.prevY = e.clientY; });
+      window.addEventListener("pointermove", e => {
+        if (!state.isDragging) return;
+        const dx = e.clientX - state.prevX, dy = e.clientY - state.prevY;
+        state.prevX = e.clientX; state.prevY = e.clientY;
+        state.targetCamYaw -= dx * 0.008;
+        state.targetCamPitch = Math.max(-0.9, Math.min(1.1, state.targetCamPitch + dy * 0.008));
+      });
+      window.addEventListener("pointerup", () => { state.isDragging = false; });
+      host.addEventListener("wheel", e => { e.preventDefault(); zoomCamera(e.deltaY * 0.0025); }, { passive: false });
+    }
+
+    function zoomCamera(d) {
+      state.targetCamDist = Math.max(3.2, Math.min(12.0, state.targetCamDist + d));
+    }
+
+    function handleResize() {
+      const host = document.getElementById("webgl-canvas-host");
+      if (!host || !renderer3D || !camera3D) return;
+      const w = host.clientWidth || 360, h = host.clientHeight || 360;
+      if (w <= 0 || h <= 0) return;
+      camera3D.aspect = w / h;
+      camera3D.updateProjectionMatrix();
+      renderer3D.setSize(w, h);
+    }
+
+    function apply3DVisibility() {
+      if (!envGroup) return;
+      const s = state.currentScene;
+      envGroup.visible = (s === 0);
+      sim3DGroup.visible = (s === 4);
+      layers3DGroup.visible = (s === 5);
+      dd3DGroup.visible = (s === 7);
+
+      if (s === 4) updateSim3DVisuals();
+      if (s === 7) updateDD3DVisuals();
+    }
+
+    function updateSim3DVisuals() {
+      if (!sim3DGroup) return;
+      const ratio = state.simResults.length
+        ? state.simResults[state.simResults.length - 1].stock / Math.max(1, state.simStock)
+        : 1;
+      const clamped = Math.max(0.05, Math.min(1.3, ratio));
+
+      simTrees.forEach((t, i) => {
+        t.visible = (state.simType === "forest") && (i < Math.round(simTrees.length * Math.min(1, clamped)));
+      });
+      simFish.forEach((f, i) => {
+        f.visible = (state.simType === "fish") && (i < Math.round(simFish.length * Math.min(1, clamped)));
+      });
+      simOreMesh.visible = (state.simType === "oil");
+      if (simOreMesh.visible) simOreMesh.scale.set(1, Math.max(0.08, clamped), 1);
+    }
+
+    function updateDD3DVisuals() {
+      if (!dd3DGroup) return;
+      const pe = dd3DGroup.getObjectByName("pillarEnv");
+      const pc = dd3DGroup.getObjectByName("pillarEco");
+      const ps = dd3DGroup.getObjectByName("pillarSoc");
+      if (pe) pe.scale.y = Math.max(0.2, state.ddBudget.env / 50);
+      if (pc) pc.scale.y = Math.max(0.2, state.ddBudget.eco / 50);
+      if (ps) ps.scale.y = Math.max(0.2, state.ddBudget.soc / 50);
+    }
+
+    let lastTs = 0, simTime = 0;
+    function animateLoop(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.08, (ts - lastTs) / 1000);
+      lastTs = ts; simTime += dt;
+
+      if (state.webglAvailable && renderer3D && camera3D && scene3D) {
+        if (!state.isDragging) state.targetCamYaw += dt * 0.08;
+        state.camYaw += (state.targetCamYaw - state.camYaw) * 0.08;
+        state.camPitch += (state.targetCamPitch - state.camPitch) * 0.08;
+        state.camDist += (state.targetCamDist - state.camDist) * 0.08;
+
+        camera3D.position.set(
+          Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist,
+          Math.sin(state.camPitch) * state.camDist + 0.4,
+          Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist
+        );
+        camera3D.lookAt(0, 0.2, 0);
+
+        cloudMeshes.forEach((c, i) => { c.position.x = Math.sin(simTime * 0.25 + i * 2.1) * 2.8; });
+        simFish.forEach(f => {
+          if (f.visible) f.position.x = Math.sin(simTime * f.userData.speed + f.userData.phase) * 2.4;
+        });
+
+        renderer3D.render(scene3D, camera3D);
+      }
+      requestAnimationFrame(animateLoop);
+    }
+
+    // =========================================================================
+    // 6. RENDU DES SCÈNES, LABO 1 (CARTE SÉNÉGAL) & LABO 2 (SIMULATEUR)
+    // =========================================================================
+    function renderSceneOverlayAndWorkspace() {
+      const s = state.currentScene;
+      const meta = SCENES[s];
+      document.getElementById("banner-title").textContent = meta.banner;
+      document.getElementById("floating-scene-title").textContent = meta.floatingTitle;
+      document.getElementById("phase-badge").textContent = meta.phase;
+      document.getElementById("short-title").textContent = meta.shortTitle;
+      document.getElementById("scene-pills").innerHTML = meta.pills.map(p => `<span class="info-pill">${p}</span>`).join("");
+      document.getElementById("panel-content").innerHTML = `<div class="key-statement-box">${meta.explanation}</div>`;
+
+      const overlay = document.getElementById("overlay-layer");
+      const actionBar = document.getElementById("scene-action-bar");
+      const workspace = document.getElementById("scene-workspace");
+      const stageWrapper = document.getElementById("stage-wrapper");
+      const camBadge = document.getElementById("camera-badge");
+
+      const uses3D = (s === 0 || s === 4 || s === 5 || s === 7);
+      stageWrapper.style.display = uses3D ? "block" : "none";
+      camBadge.style.display = (uses3D && state.webglAvailable) ? "flex" : "none";
+      overlay.className = "";
+      overlay.innerHTML = "";
+      actionBar.innerHTML = "";
+      workspace.innerHTML = "";
+
+      if (s === 0) {
+        overlay.innerHTML = `
+          <div class="live-gauge-hud"><strong>EXEMPLES</strong><br>Fleuve • Forêt • Pont • Bâtiments</div>
+          <div class="tag-3d" style="left:25%; top:55%;">Fleuve / Eau</div>
+          <div class="tag-3d" style="left:75%; top:45%;">Bâtiments (culturel)</div>
+        `;
+        const items = [
+          { id: "fleuve", name: "🌊 Fleuve", ans: "nat" },
+          { id: "foret", name: "🌳 Forêt", ans: "nat" },
+          { id: "soleil", name: "☀️ Soleil", ans: "nat" },
+          { id: "roche", name: "🪨 Roches", ans: "nat" },
+          { id: "pont", name: "🌉 Pont", ans: "cult" },
+          { id: "bat", name: "🏢 Bâtiments", ans: "cult" },
+          { id: "route", name: "🛣️ Routes", ans: "cult" },
+          { id: "poisson", name: "🐟 Poissons", ans: "nat" }
+        ];
+        workspace.innerHTML = `
+          <h4 style="margin-bottom:8px; color:#14532d;">Atelier interactif : Naturelle ou Culturelle ?</h4>
+          <div class="grid-4">
+            ${items.map(it => {
+              const pick = state.s1Answers[it.id];
+              const cls = pick ? (pick === it.ans ? "ok" : "ko") : "";
+              return `<div class="classify-item ${cls}">
+                <strong>${it.name}</strong>
+                <div class="btns">
+                  <button onclick="setS1Ans('${it.id}','nat')">Naturelle</button>
+                  <button onclick="setS1Ans('${it.id}','cult')">Culturelle</button>
+                </div>
+                ${pick ? `<small>${pick === it.ans ? "✅ Correct" : "❌ Réessaie"}</small>` : ""}
+              </div>`;
+            }).join("")}
+          </div>`;
+        const s1CorrectCount = items.filter(it => state.s1Answers[it.id] === it.ans).length;
+        const s1AllDone = s1CorrectCount === items.length;
+        const s1Notion = s1AllDone
+          ? `<div class="notion-generated-box">
+              <div class="notion-generated-title">💡 NOTION GÉNÉRÉE (${s1CorrectCount}/${items.length} validés) : Ressource naturelle vs culturelle</div>
+              <div class="notion-generated-body">Une <strong>ressource naturelle</strong> est un élément fourni directement par la nature (fleuve, forêt, soleil, roches, poissons) susceptible d'être utilisé par l'Homme pour satisfaire ses besoins. À l'inverse, une <strong>ressource culturelle</strong> (pont, bâtiments, routes) est une création issue des sociétés humaines.</div>
+            </div>`
+          : `<div class="notion-generated-box locked">
+              <div class="notion-generated-title">🔒 Notion à découvrir (${s1CorrectCount}/${items.length} éléments bien classés)</div>
+              <div class="notion-generated-body">Classe correctement les ${items.length} éléments ci-dessus pour générer automatiquement la définition d'une ressource naturelle.</div>
+            </div>`;
+        workspace.innerHTML += s1Notion;
+        actionBar.innerHTML = `<strong>Objectif :</strong> Distingue les éléments fournis par la nature des créations humaines (${s1CorrectCount}/${items.length}).`;
+      }
+
+      else if (s === 1) {
+        const docs = [
+          { icon: "💧", title: "Eau douce & océans", text: "Indispensable à la vie, à l'agriculture irriguée (fleuve Sénégal, lac de Guiers) et à la pêche." },
+          { icon: "🌱", title: "Sols & végétation", text: "Supportent les cultures vivrières (mil, riz, maïs), les forêts et les pâturages." },
+          { icon: "⛏️", title: "Roches & minerais", text: "Phosphates (Taïba, Matam), or (Kédougou), zircon (Diogo), calcaire, granite, basalte." },
+          { icon: "☀️", title: "Air, soleil & vent", text: "Ressources atmosphériques et énergies renouvelables (solaire et éolienne)." }
+        ];
+        const s2Count = Object.keys(state.s2Visited).length;
+        const s2AllDone = s2Count === docs.length;
+        workspace.innerHTML = `
+          <div class="grid-2">
+            ${docs.map((d, idx) => {
+              const seen = !!state.s2Visited[idx];
+              return `<div class="card-box" style="margin:0; cursor:pointer; background:${seen ? "#f0fdf4" : "#f8fafc"}; border-color:${seen ? "#16a34a" : "#cbd5e1"};" onclick="visitS2Doc(${idx})">
+                <div style="font-size:1.05rem; font-weight:900; color:#14532d;">${d.icon} ${d.title} ${seen ? "✅" : "👆"}</div>
+                <p style="font-size:0.88rem; margin-top:4px;">${seen ? d.text : "Clique sur cette fiche pour relever les observations de terrain."}</p>
+              </div>`;
+            }).join("")}
+          </div>
+          <table class="data-tbl">
+            <thead><tr><th>Catégorie</th><th>Exemples de ressources naturelles</th><th>Origine</th></tr></thead>
+            <tbody>
+              <tr><td>Biologiques (vivant)</td><td>Forêts, céréales, poissons, bétail</td><td>Biosphère</td></tr>
+              <tr><td>Minérales &amp; énergétiques</td><td>Phosphates, or, zircon, pétrole, gaz</td><td>Lithosphère</td></tr>
+              <tr><td>Hydriques &amp; climatiques</td><td>Eau, air, vent, rayonnement solaire</td><td>Hydrosphère / Atmosphère</td></tr>
+            </tbody>
+          </table>
+          ${s2AllDone
+            ? `<div class="notion-generated-box">
+                <div class="notion-generated-title">💡 NOTION GÉNÉRÉE (${s2Count}/${docs.length} fiches exploitées) : Diversité des ressources naturelles</div>
+                <div class="notion-generated-body">Les ressources naturelles sont très <strong>diversifiées</strong> selon leur nature et leur origine : on distingue les ressources <strong>biologiques</strong> (forêts, sols cultivés, animaux, poissons), les ressources <strong>minérales et énergétiques fossiles</strong> (roches, minerais, pétrole, gaz) et les ressources <strong>hydriques et climatiques</strong> (eau, air, vent, soleil).</div>
+              </div>`
+            : `<div class="notion-generated-box locked">
+                <div class="notion-generated-title">🔒 Notion à découvrir (${s2Count}/${docs.length} fiches observées)</div>
+                <div class="notion-generated-body">Clique sur les ${docs.length} fiches documentaires ci-dessus pour générer la notion sur la diversité des ressources naturelles.</div>
+              </div>`}`;
+        actionBar.innerHTML = `<strong>Observation :</strong> Explore les 4 fiches documentaires (${s2Count}/${docs.length}) pour révéler la diversité des ressources.`;
+      }
+
+      else if (s === 2) {
+        const resList = [
+          { id: "poissons", name: "🐟 Poissons", valid: ["alim"] },
+          { id: "sable", name: "🏖️ Sable / Calcaire", valid: ["const"] },
+          { id: "soleil", name: "☀️ Soleil / Vent", valid: ["energ"] },
+          { id: "phosphates", name: "⛏️ Phosphates", valid: ["indus", "alim"] },
+          { id: "petrole", name: "🛢️ Pétrole / Gaz", valid: ["energ", "indus"] },
+          { id: "bois", name: "🪵 Bois / Forêt", valid: ["const", "energ"] }
+        ];
+        const cats = [
+          { k: "alim", l: "Alimentation" },
+          { k: "const", l: "Construction" },
+          { k: "energ", l: "Énergie" },
+          { k: "indus", l: "Industrie/Mines" }
+        ];
+        workspace.innerHTML = `
+          <h4 style="margin-bottom:8px; color:#14532d;">Atelier : À quel besoin humain répond cette ressource ?</h4>
+          <div class="grid-2">
+            ${resList.map(r => {
+              const pick = state.s3Answers[r.id];
+              const ok = pick && r.valid.includes(pick);
+              return `<div class="classify-item ${pick ? (ok ? "ok" : "ko") : ""}">
+                <strong>${r.name}</strong>
+                <div class="btns">
+                  ${cats.map(c => `<button onclick="setS3Ans('${r.id}','${c.k}')">${c.l}</button>`).join("")}
+                </div>
+                ${pick ? `<small>${ok ? "✅ Correct (usage validé !)" : "❌ Choisis un autre usage principal"}</small>` : ""}
+              </div>`;
+            }).join("")}
+          </div>`;
+        const s3CorrectCount = resList.filter(r => state.s3Answers[r.id] && r.valid.includes(state.s3Answers[r.id])).length;
+        const s3AllDone = s3CorrectCount === resList.length;
+        workspace.innerHTML += s3AllDone
+          ? `<div class="notion-generated-box">
+              <div class="notion-generated-title">💡 NOTION GÉNÉRÉE (${s3CorrectCount}/${resList.length} validés) : Classification selon les besoins humains</div>
+              <div class="notion-generated-body">Les ressources naturelles peuvent être classées selon les <strong>besoins de l'Homme</strong> : <em>alimentaires</em> (poissons, céréales), de <em>construction</em> (sable, calcaire, bois), <em>énergétiques</em> (soleil, vent, pétrole, gaz) et <em>industrielles / minières</em> (phosphates, or, zircon). Une même ressource (ex. bois, pétrole, phosphates) peut avoir <strong>plusieurs utilisations</strong>.</div>
+            </div>`
+          : `<div class="notion-generated-box locked">
+              <div class="notion-generated-title">🔒 Notion à découvrir (${s3CorrectCount}/${resList.length} besoins validés)</div>
+              <div class="notion-generated-body">Associe correctement les ${resList.length} ressources ci-dessus à un besoin humain valide pour générer la notion.</div>
+            </div>`;
+        actionBar.innerHTML = `<strong>Remarque :</strong> Une ressource peut répondre à plusieurs besoins (${s3CorrectCount}/${resList.length} validés).`;
+      }
+
+      else if (s === 3) {
+        renderSenegalLab(workspace, actionBar);
+      }
+
+      else if (s === 4) {
+        renderSimulatorLab(workspace, actionBar, overlay);
+      }
+
+      else if (s === 5) {
+        overlay.innerHTML = `
+          <div class="tag-3d" style="left:50%; top:18%;">ATMOSPHÈRE (air, vent, soleil)</div>
+          <div class="tag-3d" style="left:50%; top:40%;">HYDROSPHÈRE (océans, fleuves, lacs)</div>
+          <div class="tag-3d" style="left:50%; top:56%;">SOL (interface vivant/roche)</div>
+          <div class="tag-3d" style="left:50%; top:76%;">LITHOSPHÈRE (roches, minerais, pétrole)</div>
+        `;
+        const envItems = [
+          { id: "air", name: "💨 Air & Vent", ans: "atmo" },
+          { id: "ocean", name: "🌊 Océan & Fleuves", ans: "hydro" },
+          { id: "minerais", name: "⛏️ Minerais (Or, Fer)", ans: "litho" },
+          { id: "humus", name: "🌱 Sol cultivable", ans: "sol" },
+          { id: "nappes", name: "💧 Nappes phréatiques", ans: "hydro" },
+          { id: "petr", name: "🛢️ Pétrole & Gaz", ans: "litho" }
+        ];
+        workspace.innerHTML = `
+          <h4 style="margin-bottom:8px; color:#14532d;">Classe chaque ressource dans sa composante terrestre :</h4>
+          <div class="grid-3">
+            ${envItems.map(it => {
+              const p = state.s6Answers[it.id];
+              return `<div class="classify-item ${p ? (p === it.ans ? "ok" : "ko") : ""}">
+                <strong>${it.name}</strong>
+                <div class="btns">
+                  <button onclick="setS6Ans('${it.id}','atmo')">Atmosphère</button>
+                  <button onclick="setS6Ans('${it.id}','hydro')">Hydrosphère</button>
+                  <button onclick="setS6Ans('${it.id}','sol')">Sol</button>
+                  <button onclick="setS6Ans('${it.id}','litho')">Lithosphère</button>
+                </div>
+                ${p ? `<small>${p === it.ans ? "✅ Exact !" : "❌ Vérifie sur la coupe 3D"}</small>` : ""}
+              </div>`;
+            }).join("")}
+          </div>`;
+        const s6CorrectCount = envItems.filter(it => state.s6Answers[it.id] === it.ans).length;
+        const s6AllDone = s6CorrectCount === envItems.length;
+        workspace.innerHTML += s6AllDone
+          ? `<div class="notion-generated-box">
+              <div class="notion-generated-title">💡 NOTION GÉNÉRÉE (${s6CorrectCount}/${envItems.length} validés) : Localisation dans les composantes de l'environnement</div>
+              <div class="notion-generated-body">Les ressources naturelles se répartissent dans les différentes composantes de la Terre : <strong>l'atmosphère</strong> (air, vent, rayonnement solaire), <strong>l'hydrosphère</strong> (océans, fleuves, nappes), <strong>la lithosphère</strong> (roches, minerais, pétrole, gaz) et <strong>le sol</strong>, qui est une couche superficielle située à l'<strong>interface</strong> de ces enveloppes et du vivant.</div>
+            </div>`
+          : `<div class="notion-generated-box locked">
+              <div class="notion-generated-title">🔒 Notion à découvrir (${s6CorrectCount}/${envItems.length} classées)</div>
+              <div class="notion-generated-body">Place correctement les ${envItems.length} ressources dans leur enveloppe terrestre pour générer la notion correspondante.</div>
+            </div>`;
+        actionBar.innerHTML = `<strong>À retenir :</strong> Le sol est à l'interface des enveloppes terrestres (${s6CorrectCount}/${envItems.length} classées).`;
+      }
+
+      else if (s === 6) {
+        const actions = [
+          { id: "reboiser", name: "🌱 Reboiser une zone déboisée / restaurer des mangroves", ans: "rest" },
+          { id: "quota", name: "🐟 Respecter les quotas et périodes de repos biologique", ans: "rat" },
+          { id: "parc", name: "🛡️ Créer une aire protégée / lutter contre la pollution", ans: "prot" },
+          { id: "compost", name: "🌾 Enrichir les sols par compostage et agroforesterie", ans: "amel" }
+        ];
+        workspace.innerHTML = `
+          <div class="grid-2">
+            ${actions.map(a => {
+              const p = state.s7Answers[a.id];
+              return `<div class="classify-item ${p ? (p === a.ans ? "ok" : "ko") : ""}">
+                <strong>${a.name}</strong>
+                <div class="btns">
+                  <button onclick="setS7Ans('${a.id}','rat')">Exploitation rationnelle</button>
+                  <button onclick="setS7Ans('${a.id}','prot')">Protection</button>
+                  <button onclick="setS7Ans('${a.id}','amel')">Amélioration</button>
+                  <button onclick="setS7Ans('${a.id}','rest')">Restauration</button>
+                </div>
+                ${p ? `<small>${p === a.ans ? "✅ Mode de gestion exact !" : "❌ Revois la définition des 4 modes"}</small>` : ""}
+              </div>`;
+            }).join("")}
+          </div>`;
+        const s7CorrectCount = actions.filter(a => state.s7Answers[a.id] === a.ans).length;
+        const s7AllDone = s7CorrectCount === actions.length;
+        workspace.innerHTML += s7AllDone
+          ? `<div class="notion-generated-box">
+              <div class="notion-generated-title">💡 NOTION GÉNÉRÉE (${s7CorrectCount}/${actions.length} validés) : Les 4 modes de gestion durable</div>
+              <div class="notion-generated-body">Préserver les ressources naturelles repose sur quatre actions complémentaires : <strong>l'exploitation rationnelle</strong> (prélever sans dépasser le renouvellement), <strong>la protection</strong> (aires protégées, lutte contre la pollution), <strong>l'amélioration</strong> (fertilité des sols, pratiques durables) et <strong>la restauration</strong> (reboisement, réhabilitation des sites dégradés).</div>
+            </div>`
+          : `<div class="notion-generated-box locked">
+              <div class="notion-generated-title">🔒 Notion à découvrir (${s7CorrectCount}/${actions.length} actions classées)</div>
+              <div class="notion-generated-body">Classe correctement les ${actions.length} actions ci-dessus pour générer la synthèse sur les 4 modes de gestion.</div>
+            </div>`;
+        actionBar.innerHTML = `<strong>Synthèse :</strong> Combine les 4 modes de gestion (${s7CorrectCount}/${actions.length} validés).`;
+      }
+
+      else if (s === 7) {
+        const b = state.ddBudget;
+        overlay.innerHTML = `
+          <div class="live-gauge-hud">
+            <div>🌳 Env : ${b.env}%</div>
+            <div>💰 Éco : ${b.eco}%</div>
+            <div>👥 Soc : ${b.soc}%</div>
+          </div>
+          <div class="tag-3d" style="left:28%; top:65%;">ENVIRONNEMENT</div>
+          <div class="tag-3d" style="left:50%; top:65%;">ÉCONOMIE</div>
+          <div class="tag-3d" style="left:72%; top:65%;">SOCIÉTÉ</div>
+        `;
+        const balanced = (b.env >= 50 && b.eco >= 50 && b.soc >= 50);
+        workspace.innerHTML = `
+          <div class="grid-3" style="margin-bottom:10px;">
+            <div class="stat-card"><div class="stat-val" style="color:#16a34a;">${b.env}%</div><div class="stat-lbl">ENVIRONNEMENT</div></div>
+            <div class="stat-card"><div class="stat-val" style="color:#ca8a04;">${b.eco}%</div><div class="stat-lbl">ÉCONOMIE</div></div>
+            <div class="stat-card"><div class="stat-val" style="color:#2563eb;">${b.soc}%</div><div class="stat-lbl">SOCIÉTÉ</div></div>
+          </div>
+          <div class="grid-2">
+            <button class="btn-outline" onclick="applyDD(15,-5,10)">🌱 Reboisement &amp; mangroves (+15 Env, -5 Éco, +10 Soc)</button>
+            <button class="btn-outline" onclick="applyDD(-20,25,5)">🪓 Coupe forestière intensive (-20 Env, +25 Éco, +5 Soc)</button>
+            <button class="btn-outline" onclick="applyDD(12,10,12)">☀️ Parc solaire local (+12 Env, +10 Éco, +12 Soc)</button>
+            <button class="btn-outline" onclick="applyDD(-15,20,10)">⛏️ Exploitation minière non réhabilitée (-15 Env, +20 Éco, +10 Soc)</button>
+          </div>
+          <div class="${balanced ? "feedback-ok" : "feedback-ko"}" style="margin-top:10px;">
+            ${balanced
+              ? "✅ Bravo ! Les trois piliers du développement durable sont équilibrés (≥ 50 % chacun)."
+              : "⚠️ Déséquilibre : un pilier passe sous 50 %. Ajuste tes décisions pour concilier environnement, économie et société."}
+          </div>
+          ${state.ddDecisionsCount > 0
+            ? `<div class="notion-generated-box">
+                <div class="notion-generated-title">💡 NOTION GÉNÉRÉE (après ${state.ddDecisionsCount} décision${state.ddDecisionsCount > 1 ? "s" : ""}) : Développement durable</div>
+                <div class="notion-generated-body">${balanced
+                  ? "Tes choix maintiennent l'équilibre : le <strong>développement durable</strong> consiste à concilier la protection de <strong>l'environnement</strong>, le développement <strong>économique</strong> et le progrès <strong>social</strong> afin de répondre aux besoins actuels sans compromettre ceux des générations futures."
+                  : "Un seul pilier favorisé au détriment des autres crée un déséquilibre (dégradation écologique, pauvreté ou crise sociale). Le <strong>développement durable</strong> exige un équilibre simultané entre <strong>environnement</strong>, <strong>économie</strong> et <strong>société</strong>."}</div>
+              </div>`
+            : `<div class="notion-generated-box locked">
+                <div class="notion-generated-title">🔒 Notion à découvrir</div>
+                <div class="notion-generated-body">Prends au moins une décision de gestion ci-dessus pour générer la notion sur le développement durable.</div>
+              </div>`}`;
+        actionBar.innerHTML = `<strong>Défi :</strong> Maintiens simultanément Environnement, Économie et Société au-dessus de 50 %.`;
+      }
+    }
+
+    function visitS2Doc(idx) { state.s2Visited[idx] = true; renderSceneOverlayAndWorkspace(); }
+    function setS1Ans(id, val) { state.s1Answers[id] = val; renderSceneOverlayAndWorkspace(); }
+    function setS3Ans(id, val) { state.s3Answers[id] = val; renderSceneOverlayAndWorkspace(); }
+    function setS6Ans(id, val) { state.s6Answers[id] = val; renderSceneOverlayAndWorkspace(); }
+    function setS7Ans(id, val) { state.s7Answers[id] = val; renderSceneOverlayAndWorkspace(); }
+    function applyDD(de, dc, ds) {
+      state.ddBudget.env = Math.max(0, Math.min(100, state.ddBudget.env + de));
+      state.ddBudget.eco = Math.max(0, Math.min(100, state.ddBudget.eco + dc));
+      state.ddBudget.soc = Math.max(0, Math.min(100, state.ddBudget.soc + ds));
+      state.ddDecisionsCount += 1;
+      updateDD3DVisuals();
+      renderSceneOverlayAndWorkspace();
+    }
+
+    // ---- LABO 1 : RENDU CARTE DU SÉNÉGAL ----
+    function renderSenegalLab(workspace, actionBar) {
+      const reg = SENEGAL_REGIONS.find(r => r.id === state.selectedRegionId) || SENEGAL_REGIONS[0];
+      const cmp = SENEGAL_REGIONS.find(r => r.id === state.compareRegionId) || SENEGAL_REGIONS[1];
+      const ch = MAP_CHALLENGES[state.mapChallengeIdx];
+
+      actionBar.innerHTML = `
+        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+          <strong style="font-size:0.84rem;">Couches actives :</strong>
+          ${SENEGAL_LAYERS.map(l => `
+            <button type="button" class="btn-chip ${state.activeLayers.has(l.id) ? "active" : ""}"
+              onclick="toggleMapLayer('${l.id}')">${l.icon} ${l.label}</button>
+          `).join("")}
+        </div>
+        <div style="font-size:0.82rem; font-weight:800; color:#14532d;">
+          🎯 ${ch.title} : ${ch.prompt} (Score défis : ${state.mapScore} pts)
+          ${state.mapChallengeMsg ? `<span style="margin-left:8px; color:#b45309;">${state.mapChallengeMsg}</span>` : ""}
+        </div>`;
+
+      const markersSvg = MAP_MARKERS
+        .filter(m => state.activeLayers.has(m.layer))
+        .map(m => `<g style="pointer-events:none;">
+          <circle cx="${m.x}" cy="${m.y}" r="8" fill="#ffffff" stroke="#0f172a" stroke-width="1.2" opacity="0.92"></circle>
+          <text x="${m.x}" y="${m.y + 4}" text-anchor="middle" font-size="10">${m.icon}</text>
+        </g>`).join("");
+
+      workspace.innerHTML = `
+        <div class="map-layout">
+          <div class="senegal-map-box">
+            <svg viewBox="0 0 540 400" aria-label="Carte interactive du Sénégal">
+              <text x="16" y="26" font-size="12" font-weight="bold" fill="#1e3a8a">Océan Atlantique</text>
+              ${SENEGAL_REGIONS.map(r => `
+                <path d="${r.path}" fill="${r.fill}" class="region-poly ${r.id === state.selectedRegionId ? "selected" : ""}"
+                  onclick="selectRegion('${r.id}')">
+                  <title>${r.name}</title>
+                </path>
+                <text x="${r.cx}" y="${r.cy}" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#0f172a" style="pointer-events:none;">${r.name}</text>
+              `).join("")}
+              ${markersSvg}
+            </svg>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div class="card-box" style="margin:0; background:#f0fdf4; border-color:#86efac;">
+              <h4 style="color:#14532d;">📍 Région : ${reg.name}</h4>
+              <p style="font-size:0.8rem; margin:4px 0;"><strong>Activités :</strong> ${reg.activities}</p>
+              <ul style="font-size:0.8rem; padding-left:16px; margin-bottom:6px;">
+                ${reg.resources.map(x => `<li>${x}</li>`).join("")}
+              </ul>
+              <small style="color:#475569;">ℹ️ ${reg.note}</small>
+            </div>
+
+            <div class="card-box" style="margin:0; background:#eff6ff; border-color:#93c5fd;">
+              <h4 style="color:#1e3a8a; font-size:0.88rem;">⚖️ Comparer avec :</h4>
+              <select style="width:100%; padding:5px; border-radius:6px; margin:4px 0; font-weight:700;"
+                onchange="state.compareRegionId=this.value; renderSceneOverlayAndWorkspace();">
+                ${SENEGAL_REGIONS.map(r => `<option value="${r.id}" ${r.id === cmp.id ? "selected" : ""}>${r.name}</option>`).join("")}
+              </select>
+              <div style="font-size:0.78rem;">
+                <strong>${reg.name}</strong> (${reg.layers.length} types) vs <strong>${cmp.name}</strong> (${cmp.layers.length} types)
+              </div>
+            </div>
+
+            <button type="button" class="btn-outline" onclick="nextMapChallenge()">➔ Défi cartographique suivant</button>
+          </div>
+        </div>
+        <div class="notion-generated-box">
+          <div class="notion-generated-title">💡 NOTION GÉNÉRÉE — Répartition géographique (${state.mapVisitedRegions.size}/14 régions explorées)</div>
+          <div class="notion-generated-body">Au Sénégal, les ressources naturelles sont <strong>inégalement réparties</strong> selon le climat, l'hydrographie et la géologie. Par exemple, à <strong>${reg.name}</strong>, on trouve principalement : ${reg.resources[0]}. Cette diversité explique la spécialisation économique des territoires.</div>
+        </div>
+        <div style="font-size:0.74rem; color:#475569; margin-top:6px;">
+          Source : carte pédagogique schématique des 14 régions du Sénégal (localisations indicatives et zones vérifiées de production/exploitation).
+        </div>`;
+    }
+
+    function toggleMapLayer(id) {
+      if (state.activeLayers.has(id)) state.activeLayers.delete(id);
+      else state.activeLayers.add(id);
+      renderSceneOverlayAndWorkspace();
+    }
+
+    function selectRegion(id) {
+      state.selectedRegionId = id;
+      state.mapVisitedRegions.add(id);
+      const ch = MAP_CHALLENGES[state.mapChallengeIdx];
+      if (id === ch.targetRegion) {
+        state.mapScore += 100;
+        state.mapChallengeMsg = "✅ Exact ! Région trouvée (+100 pts)";
+      } else {
+        state.mapChallengeMsg = `ℹ️ Tu observes ${SENEGAL_REGIONS.find(r => r.id === id).name}. Essaie encore pour le défi !`;
+      }
+      renderSceneOverlayAndWorkspace();
+    }
+
+    function nextMapChallenge() {
+      state.mapChallengeIdx = (state.mapChallengeIdx + 1) % MAP_CHALLENGES.length;
+      state.mapChallengeMsg = "";
+      renderSceneOverlayAndWorkspace();
+    }
+
+    // ---- LABO 2 : RENDU SIMULATEUR EXPLOITATION & RENOUVELLEMENT ----
+    function runSimulationData() {
+      const p = SIM_PRESETS[state.simType];
+      let stock = state.simStock;
+      const rows = [];
+      for (let t = 0; t <= state.simDuration; t++) {
+        let renewed = 0;
+        if (p.renewable && t > 0) {
+          renewed = Math.round(state.simRenew * (stock > 0 ? Math.max(0.2, 1 - stock / (p.cap * 1.4)) : 0));
+        }
+        const exploited = (t > 0) ? Math.min(stock + renewed, state.simExploit) : 0;
+        if (t > 0) stock = Math.max(0, stock + renewed - exploited);
+        let status = "Stable";
+        if (stock === 0) status = "Épuisée";
+        else if (stock < state.simStock * 0.5) status = "En baisse";
+        else if (stock > state.simStock * 1.05) status = "En hausse";
+        rows.push({ t, stock, exploited, renewed, status });
+      }
+      state.simResults = rows;
+      updateSim3DVisuals();
+    }
+
+    function renderSimulatorLab(workspace, actionBar, overlay) {
+      if (!state.simResults.length) runSimulationData();
+      const p = SIM_PRESETS[state.simType];
+      const last = state.simResults[state.simResults.length - 1];
+      const maxStock = Math.max(state.simStock, ...state.simResults.map(r => r.stock), 100);
+
+      overlay.innerHTML = `
+        <div class="live-gauge-hud">
+          <div><strong>${p.name}</strong></div>
+          <div>Stock final : ${last.stock} ${p.unit}</div>
+          <div>État : ${last.status}</div>
+        </div>
+      `;
+
+      actionBar.innerHTML = `
+        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+          <strong>Ressource :</strong>
+          <button class="btn-chip ${state.simType === "forest" ? "active" : ""}" onclick="setSimPreset('forest')">🌳 Forêt</button>
+          <button class="btn-chip ${state.simType === "fish" ? "active" : ""}" onclick="setSimPreset('fish')">🐟 Poissons</button>
+          <button class="btn-chip ${state.simType === "oil" ? "active" : ""}" onclick="setSimPreset('oil')">🛢️ Pétrole / Minerais</button>
+        </div>`;
+
+      // SVG Line chart
+      const W = 500, H = 160, pad = 28;
+      const pts = state.simResults.map((r, i) => {
+        const x = pad + (i / Math.max(1, state.simResults.length - 1)) * (W - pad * 2);
+        const y = H - pad - (r.stock / maxStock) * (H - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(" ");
+
+      const savedHtml = state.simSavedTry ? `
+        <div style="font-size:0.8rem; background:#eff6ff; padding:6px 10px; border-radius:8px; margin-top:6px;">
+          <strong>Essai comparé (${state.simSavedTry.name}) :</strong> Stock final = ${state.simSavedTry.final} (${state.simSavedTry.status})
+        </div>` : "";
+
+      workspace.innerHTML = `
+        <div class="grid-2 sim-controls">
+          <div class="card-box" style="margin:0; background:#f8fafc;">
+            <label>Stock initial : <strong>${state.simStock} ${p.unit}</strong></label>
+            <input type="range" min="200" max="1500" step="50" value="${state.simStock}" oninput="state.simStock=Number(this.value); runSimulationData(); renderSceneOverlayAndWorkspace();" />
+            <label>Vitesse d'exploitation / période : <strong>${state.simExploit}</strong></label>
+            <input type="range" min="0" max="150" step="5" value="${state.simExploit}" oninput="state.simExploit=Number(this.value); runSimulationData(); renderSceneOverlayAndWorkspace();" />
+            <label>Vitesse de renouvellement naturel : <strong>${p.renewable ? state.simRenew : 0}</strong></label>
+            <input type="range" min="0" max="150" step="5" value="${p.renewable ? state.simRenew : 0}" ${p.renewable ? "" : "disabled"} oninput="state.simRenew=Number(this.value); runSimulationData(); renderSceneOverlayAndWorkspace();" />
+            <label>Durée (périodes) : <strong>${state.simDuration}</strong></label>
+            <input type="range" min="5" max="30" step="1" value="${state.simDuration}" oninput="state.simDuration=Number(this.value); runSimulationData(); renderSceneOverlayAndWorkspace();" />
+            <div style="display:flex; gap:6px; margin-top:8px;">
+              <button class="btn-outline" style="flex:1;" onclick="state.simSavedTry={name:'${p.name}', final:${last.stock}, status:'${last.status}'}; showToast('Essai enregistré pour comparaison !'); renderSceneOverlayAndWorkspace();">💾 Enregistrer essai</button>
+              <button class="btn-action" style="flex:1;" onclick="setSimPreset('${state.simType}')">↺ Réinitialiser</button>
+            </div>
+            ${savedHtml}
+          </div>
+
+          <div class="card-box" style="margin:0; background:#ffffff;">
+            <div style="font-weight:900; font-size:0.88rem; color:#14532d; margin-bottom:4px;">📈 Évolution réelle du stock</div>
+            <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; background:#f8fafc; border-radius:8px; border:1px solid #cbd5e1;">
+              <line x1="${pad}" y1="${H - pad}" x2="${W - pad}" y2="${H - pad}" stroke="#64748b" />
+              <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${H - pad}" stroke="#64748b" />
+              <polyline fill="none" stroke="${p.renewable ? "#16a34a" : "#7c3aed"}" stroke-width="3" points="${pts}" />
+              <text x="${W / 2}" y="${H - 6}" text-anchor="middle" font-size="10" fill="#334155">Périodes (0 à ${state.simDuration})</text>
+              <text x="${pad + 4}" y="${pad - 6}" font-size="10" fill="#334155">Max : ${maxStock}</text>
+            </svg>
+            <div style="font-size:0.8rem; margin-top:6px; color:#334155;">ℹ️ ${p.note}</div>
+          </div>
+        </div>
+
+        <table class="data-tbl">
+          <thead><tr><th>Période</th><th>Stock disponible</th><th>Exploité</th><th>Renouvelé</th><th>État</th></tr></thead>
+          <tbody>
+            ${state.simResults.filter((_, i) => i === 0 || i % Math.max(1, Math.floor(state.simDuration / 5)) === 0 || i === state.simResults.length - 1).map(r => `
+              <tr><td>${r.t}</td><td><strong>${r.stock}</strong></td><td>${r.exploited}</td><td>${r.renewed}</td><td>${r.status}</td></tr>
+            `).join("")}
+          </tbody>
+        </table>
+        <div class="notion-generated-box">
+          <div class="notion-generated-title">💡 NOTION GÉNÉRÉE PAR L'EXPÉRIENCE (${p.name} — État final : ${last.status})</div>
+          <div class="notion-generated-body">${
+            !p.renewable
+              ? `Cette ressource (<strong>${p.name}</strong>) est <strong>non renouvelable à l'échelle humaine</strong> : son taux de renouvellement est pratiquement nul pendant la simulation. Toute exploitation (${state.simExploit} unités/période) diminue irrémédiablement le stock disponible (${state.simStock} ➔ ${last.stock} ${p.unit}).`
+              : (last.stock === 0
+                ? `<strong>Surexploitation critique :</strong> la vitesse d'exploitation (${state.simExploit}) dépasse la capacité de renouvellement (${state.simRenew}). Une ressource pourtant <strong>renouvelable</strong> peut donc <strong>s'épuiser</strong> si elle est surexploitée.`
+                : (last.stock < state.simStock * 0.95
+                  ? `<strong>Exploitation supérieure au renouvellement :</strong> le stock diminue (${state.simStock} ➔ ${last.stock} ${p.unit}). Pour rendre l'exploitation durable, il faut réduire la vitesse d'exploitation sous la vitesse de renouvellement.`
+                  : (last.stock > state.simStock * 1.05
+                    ? `<strong>Exploitation inférieure au renouvellement :</strong> la ressource se maintient et augmente (${state.simStock} ➔ ${last.stock} ${p.unit}). C'est le principe d'une <strong>exploitation rationnelle</strong>.`
+                    : `<strong>Équilibre (V_exploitation ≈ V_renouvellement) :</strong> le stock reste approximativement stable (${state.simStock} ➔ ${last.stock} ${p.unit}) dans les conditions simplifiées du modèle.`)))
+          }</div>
+        </div>`;
+    }
+
+    function setSimPreset(type) {
+      state.simType = type;
+      const p = SIM_PRESETS[type];
+      state.simStock = p.stock;
+      state.simExploit = p.exploit;
+      state.simRenew = p.renew;
+      state.simDuration = p.duration;
+      runSimulationData();
+      renderSceneOverlayAndWorkspace();
+    }
+
+    // =========================================================================
+    // 7. ONGLET QUESTIONS (SYNCHRONISÉ SUR LA SCÈNE ACTIVE + RÉPONSES MÉLANGÉES)
+    // =========================================================================
+    // Chaque question a un tableau options + l'index exact de la bonne réponse (alterné : 0, 1, 2)
+    const SCENE_QUIZ_BANK = [
+      // Scène 0 : Environnement (Naturelle vs Culturelle)
+      [
+        { q: "Qu'est-ce qu'une ressource naturelle ?", opts: ["Un objet fabriqué en usine", "Un élément issu de la nature utile à l'Homme", "Une construction routière en béton"], ok: 1 },
+        { q: "Lequel de ces éléments est une ressource culturelle ?", opts: ["Un pont en béton", "Une forêt naturelle", "Un fleuve"], ok: 0 },
+        { q: "Comment classe-t-on le soleil, l'eau et les roches ?", opts: ["Ressources culturelles", "Déchets industriels", "Ressources naturelles"], ok: 2 }
+      ],
+      // Scène 1 : Diversité des ressources naturelles
+      [
+        { q: "Parmi ces groupes, lequel ne contient que des ressources biologiques ?", opts: ["Phosphates, or, basalte", "Forêts, céréales, poissons", "Air, vent, soleil"], ok: 1 },
+        { q: "À quelle catégorie appartiennent l'air, le vent et le rayonnement solaire ?", opts: ["Ressources hydriques et climatiques", "Ressources minérales", "Ressources fossiles"], ok: 0 },
+        { q: "Quelle est l'origine principale des roches et minerais ?", opts: ["L'atmosphère", "La biosphère", "La lithosphère"], ok: 2 }
+      ],
+      // Scène 2 : Besoins humains
+      [
+        { q: "À quel besoin humain répond principalement le poisson ?", opts: ["Production d'énergie fossile", "Alimentation", "Construction de bâtiments"], ok: 1 },
+        { q: "Le sable, le calcaire et le granite servent surtout à :", opts: ["La construction", "L'alimentation", "La respiration"], ok: 0 },
+        { q: "Peut-on attribuer plusieurs usages à une même ressource (ex. bois, pétrole) ?", opts: ["Non, jamais", "Uniquement pour l'eau", "Oui, si c'est scientifiquement justifié"], ok: 2 }
+      ],
+      // Scène 3 : Labo Carte du Sénégal
+      [
+        { q: "Dans quelle région du Sénégal exploite-t-on les phosphates de Taïba et le zircon de Diogo ?", opts: ["Région de Louga", "Région de Thiès", "Région de Kolda"], ok: 1 },
+        { q: "Quelle région est célèbre pour les gisements d'or de Sabodala et de fer de la Falémé ?", opts: ["Kédougou", "Diourbel", "Dakar"], ok: 0 },
+        { q: "Quel fleuve alimente la riziculture irriguée au nord du Sénégal ?", opts: ["Le fleuve Casamance", "Le fleuve Gambie", "Le fleuve Sénégal"], ok: 2 }
+      ],
+      // Scène 4 : Labo Simulateur (Renouvelable vs Non renouvelable)
+      [
+        { q: "Si la vitesse d'exploitation est supérieure au renouvellement, que fait le stock ?", opts: ["Il augmente indéfiniment", "Il diminue progressivement", "Il reste toujours fixe"], ok: 1 },
+        { q: "Comment évolue le stock d'une ressource si V_exploitation = V_renouvellement ?", opts: ["Il reste approximativement stable", "Il disparaît en 1 période", "Il double chaque année"], ok: 0 },
+        { q: "Le pétrole et les minerais sont considérés comme non renouvelables car :", opts: ["Ils sont toujours liquides", "Ils se forment uniquement en mer", "Leur renouvellement est négligeable à l'échelle humaine"], ok: 2 }
+      ],
+      // Scène 5 : Enveloppes terrestres
+      [
+        { q: "Dans quelle composante de la Terre trouve-t-on l'air et le vent ?", opts: ["La lithosphère", "L'atmosphère", "L'hydrosphère"], ok: 1 },
+        { q: "Les océans, fleuves et nappes phréatiques appartiennent à :", opts: ["L'hydrosphère", "L'atmosphère", "La lithosphère"], ok: 0 },
+        { q: "Qu'est-ce que le sol ?", opts: ["Une enveloppe isolée sans eau", "Une couche uniquement rocheuse", "Une couche d'interface entre atmosphère, hydrosphère, lithosphère et vivant"], ok: 2 }
+      ],
+      // Scène 6 : 4 Modes de gestion
+      [
+        { q: "Le reboisement et la restauration des mangroves relèvent de :", opts: ["La surexploitation", "La restauration", "La dégradation"], ok: 1 },
+        { q: "Respecter des quotas de pêche et des repos biologiques correspond à :", opts: ["L'exploitation rationnelle", "La pollution", "La déforestation"], ok: 0 },
+        { q: "La création d'aires protégées et la lutte contre la pollution relèvent de :", opts: ["L'épuisement", "L'exploitation minière", "La protection"], ok: 2 }
+      ],
+      // Scène 7 : Développement durable
+      [
+        { q: "Quels sont les trois piliers du développement durable ?", opts: ["Pétrole, industrie, routes", "Environnement, économie et société", "Climat, géologie, biologie"], ok: 1 },
+        { q: "Que vise le développement durable pour les générations futures ?", opts: ["Ne pas compromettre leurs possibilités de répondre à leurs besoins", "Épuiser toutes les ressources dès maintenant", "Arrêter toute activité humaine"], ok: 0 },
+        { q: "Si un seul pilier est favorisé au détriment des deux autres, on observe :", opts: ["Une stabilité parfaite", "Une restauration automatique", "Un déséquilibre écologique, économique ou social"], ok: 2 }
+      ]
+    ];
+
+    const METHO_BANK = Array.from({ length: 10 }, (_, i) => ({
+      title: `Exercice méthodologique ${i + 1} : Exploitation de document`,
+      doc: `Document ${i + 1} — Suivi pédagogique d'une ressource ${i % 2 === 0 ? "renouvelable (forêt / poissons)" : "non renouvelable (minerai / pétrole)"} sur 5 périodes : Stock initial = 1000, Exploitation = ${i % 2 === 0 ? "80" : "100"}/période, Renouvellement = ${i % 2 === 0 ? "50" : "0"}/période.`,
+      questions: [
+        { q: "1. Décrire le document : que mesure-t-il ?", opts: ["La température de l'air", "L'évolution du stock d'une ressource au cours du temps"], ok: 1 },
+        { q: "2. Relever une donnée : quel est le stock initial ?", opts: ["1000 unités", "0 unité"], ok: 0 },
+        { q: "3. Comparer exploitation et renouvellement :", opts: ["Le renouvellement est supérieur à l'exploitation", "La vitesse d'exploitation est supérieure au renouvellement"], ok: 1 },
+        { q: "4. Interpréter : comment évolue le stock ?", opts: ["Il diminue progressivement", "Il reste toujours constant"], ok: 0 },
+        { q: "5. Conclure : quelle action recommander ?", opts: ["Augmenter fortement les prélèvements", i % 2 === 0 ? "Réduire l'exploitation (exploitation rationnelle)" : "Économiser la ressource et développer des alternatives renouvelables"], ok: 1 }
+      ]
+    }));
+
+    function setQuizMode(m) {
+      state.quizMode = m;
+      document.getElementById("btnModeKnow").classList.toggle("active", m === "know");
+      document.getElementById("btnModeMetho").classList.toggle("active", m === "metho");
+      renderQuizTab();
+    }
+
+    function renderQuizTab() {
+      const box = document.getElementById("interactive-quiz-container");
+      const s = state.currentScene;
+      const meta = SCENES[s];
+      const sceneQuestions = SCENE_QUIZ_BANK[s] || SCENE_QUIZ_BANK[0];
+
+      // Mettre à jour le libellé du bouton pour montrer la scène synchronisée
+      const btnKnow = document.getElementById("btnModeKnow");
+      if (btnKnow) btnKnow.textContent = `📘 Questions — ${meta.tabLabel} (${sceneQuestions.length} q.)`;
+
+      if (state.quizMode === "know") {
+        if (state.knowIdx >= sceneQuestions.length) state.knowIdx = 0;
+        const qObj = sceneQuestions[state.knowIdx];
+        const ansKey = `${s}-${state.knowIdx}`;
+        const ans = state.knowAnswered[ansKey];
+
+        box.innerHTML = `
+          <div style="background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:6px 10px; margin-bottom:10px; font-size:0.84rem; font-weight:800; color:#14532d;">
+            🔗 Synchronisé avec la scène active de APPRENDRE : <strong>${meta.tabLabel}</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-weight:900; color:#1e3a8a; margin-bottom:8px;">
+            <span>Question ${state.knowIdx + 1} / ${sceneQuestions.length}</span>
+            <span>Score total : ${state.knowScore}</span>
+          </div>
+          <div class="question-box">❓ ${qObj.q}</div>
+          ${qObj.opts.map((optText, idx) => {
+            let cls = "";
+            let ico = "○";
+            if (ans) {
+              if (idx === qObj.ok) { cls = "ok"; ico = "✅"; }
+              else if (idx === ans.picked) { cls = "ko"; ico = "❌"; }
+            }
+            return `<button type="button" class="option-btn ${cls}" ${ans ? "disabled" : ""} onclick="answerKnow(${idx})">${ico} ${optText}</button>`;
+          }).join("")}
+          ${ans ? `<div class="${ans.isCorrect ? "feedback-ok" : "feedback-ko"}">${ans.isCorrect ? "✅ Bonne réponse !" : "❌ Réponse attendue : " + qObj.opts[qObj.ok]}</div>` : ""}
+          <div style="display:flex; gap:8px; margin-top:10px;">
+            <button type="button" class="btn-outline" style="flex:1;" onclick="state.knowIdx=(state.knowIdx-1+${sceneQuestions.length})%${sceneQuestions.length}; renderQuizTab();">⬅ Précédente</button>
+            <button type="button" class="btn-action" style="flex:1;" onclick="state.knowIdx=(state.knowIdx+1)%${sceneQuestions.length}; renderQuizTab();">Suivante ➔</button>
+          </div>`;
+      } else {
+        const ex = METHO_BANK[state.methoIdx];
+        const sub = ex.questions[state.methoSubIdx];
+        const key = `${state.methoIdx}-${state.methoSubIdx}`;
+        const ans = state.methoAnswered[key];
+        box.innerHTML = `
+          <div style="display:flex; justify-content:space-between; font-weight:900; color:#1e3a8a; margin-bottom:8px;">
+            <span>${ex.title} (Q ${state.methoSubIdx + 1}/5)</span>
+            <span>Score : ${state.methoScore}</span>
+          </div>
+          <div class="key-statement-box">${ex.doc}</div>
+          <div class="question-box">❓ ${sub.q}</div>
+          ${sub.opts.map((optText, idx) => {
+            let cls = "";
+            let ico = "○";
+            if (ans) {
+              if (idx === sub.ok) { cls = "ok"; ico = "✅"; }
+              else if (idx === ans.picked) { cls = "ko"; ico = "❌"; }
+            }
+            return `<button type="button" class="option-btn ${cls}" ${ans ? "disabled" : ""} onclick="answerMetho(${idx})">${ico} ${optText}</button>`;
+          }).join("")}
+          ${ans ? `<div class="${ans.isCorrect ? "feedback-ok" : "feedback-ko"}">${ans.isCorrect ? "✅ Démarche exacte !" : "❌ Attendu : " + sub.opts[sub.ok]}</div>` : ""}
+          <div style="display:flex; gap:8px; margin-top:10px;">
+            <button type="button" class="btn-outline" style="flex:1;" onclick="prevMetho()">⬅ Question préc.</button>
+            <button type="button" class="btn-action" style="flex:1;" onclick="nextMetho()">Question suiv. ➔</button>
+          </div>`;
+      }
+    }
+
+    function answerKnow(pickedIdx) {
+      const s = state.currentScene;
+      const sceneQuestions = SCENE_QUIZ_BANK[s] || SCENE_QUIZ_BANK[0];
+      const qObj = sceneQuestions[state.knowIdx];
+      const ansKey = `${s}-${state.knowIdx}`;
+      if (state.knowAnswered[ansKey]) return;
+      const isCorrect = (pickedIdx === qObj.ok);
+      state.knowAnswered[ansKey] = { picked: pickedIdx, isCorrect };
+      if (isCorrect) state.knowScore++;
+      renderQuizTab();
+    }
+    function answerMetho(pickedIdx) {
+      const ex = METHO_BANK[state.methoIdx];
+      const sub = ex.questions[state.methoSubIdx];
+      const k = `${state.methoIdx}-${state.methoSubIdx}`;
+      if (state.methoAnswered[k]) return;
+      const isCorrect = (pickedIdx === sub.ok);
+      state.methoAnswered[k] = { picked: pickedIdx, isCorrect };
+      if (isCorrect) state.methoScore++;
+      renderQuizTab();
+    }
+    function nextMetho() {
+      if (state.methoSubIdx < 4) state.methoSubIdx++;
+      else { state.methoSubIdx = 0; state.methoIdx = (state.methoIdx + 1) % METHO_BANK.length; }
+      renderQuizTab();
+    }
+    function prevMetho() {
+      if (state.methoSubIdx > 0) state.methoSubIdx--;
+      else { state.methoSubIdx = 4; state.methoIdx = (state.methoIdx - 1 + METHO_BANK.length) % METHO_BANK.length; }
+      renderQuizTab();
+    }
+
+    // =========================================================================
+    // 8. ONGLET JEUX (6 JEUX INTERACTIFS)
+    // =========================================================================
+    const GAMES = [
+      { id: 0, title: "1. Naturelle ou culturelle ?", desc: "Va à la Scène 1 pour classer les éléments de l'environnement.", go: 0 },
+      { id: 1, title: "2. À quel besoin ?", desc: "Va à la Scène 3 pour classer selon les besoins humains.", go: 2 },
+      { id: 2, title: "3. Localise sur la carte", desc: "Utilise le véritable Labo Carte du Sénégal pour relever les 6 défis.", go: 3 },
+      { id: 3, title: "4. Enveloppe terrestre", desc: "Classe air, eau, sol et minerais sur la coupe 3D.", go: 5 },
+      { id: 4, title: "5. Renouvelable ou non ?", desc: "Teste le véritable Simulateur d'exploitation & renouvellement.", go: 4 },
+      { id: 5, title: "6. Quel mode de gestion ?", desc: "Associe chaque action à la bonne stratégie de gestion durable.", go: 6 }
+    ];
+
+    function renderGameTab() {
+      document.getElementById("game-global-score").textContent = `⭐ Score : ${state.gameScore + state.mapScore} pts`;
+      document.getElementById("game-selector-bar").innerHTML = GAMES.map(g => `
+        <button class="btn-chip ${state.gameIdx === g.id ? "active" : ""}" onclick="state.gameIdx=${g.id}; renderGameTab();">${g.title}</button>
+      `).join("");
+      const g = GAMES[state.gameIdx];
+      document.getElementById("game-stage-container").innerHTML = `
+        <div class="key-statement-box">
+          <strong>${g.title}</strong><br>${g.desc}
+        </div>
+        <button class="btn-action" onclick="switchTab('learn'); goToScene(${g.go});">🚀 Lancer l'atelier interactif correspondant</button>
+      `;
+      document.getElementById("sequence-launchers-list").innerHTML = SCENES.map((sc, i) => `
+        <button class="btn-outline" style="justify-content:flex-start;" onclick="switchTab('learn'); goToScene(${i});">${sc.tabLabel}</button>
+      `).join("");
+    }
+
+    // =========================================================================
+    // 9. NAVIGATION, PLEIN ÉCRAN, RESET & COPIE TRACE ÉCRITE
+    // =========================================================================
+    function goToScene(idx) {
+      state.currentScene = Math.max(0, Math.min(SCENES.length - 1, idx));
+      state.knowIdx = 0;
+      document.querySelectorAll(".step-tab").forEach(tab => {
+        const i = Number(tab.dataset.step);
+        tab.classList.toggle("active", i === state.currentScene);
+        if (i < state.currentScene) tab.classList.add("done");
+      });
+      document.getElementById("btnNavPrev").disabled = (state.currentScene === 0);
+      document.getElementById("btnNavNext").disabled = (state.currentScene === SCENES.length - 1);
+      apply3DVisibility();
+      renderSceneOverlayAndWorkspace();
+      requestAnimationFrame(handleResize);
+    }
+
+    function nextScene() { goToScene(state.currentScene + 1); }
+    function prevScene() { goToScene(state.currentScene - 1); }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      document.querySelectorAll(".view-screen").forEach(v => v.classList.remove("active"));
+      document.getElementById("view-" + tab).classList.add("active");
+      const isNotes = (tab === "notes");
+      document.getElementById("appHeader").style.display = isNotes ? "none" : "flex";
+      document.getElementById("stepsBar").style.display = isNotes ? "none" : "flex";
+      if (tab === "learn") requestAnimationFrame(handleResize);
+      if (tab === "quiz") renderQuizTab();
+      if (tab === "game") renderGameTab();
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    document.querySelectorAll(".step-tab").forEach(t => { t.onclick = () => goToScene(Number(t.dataset.step)); });
+    document.getElementById("btnNavPrev").onclick = () => prevScene();
+    document.getElementById("btnNavNext").onclick = () => nextScene();
+    document.getElementById("btnReset").onclick = () => {
+      state.s1Answers = {}; state.s2Visited = {}; state.s3Answers = {}; state.s6Answers = {}; state.s7Answers = {};
+      state.ddDecisionsCount = 0; state.mapVisitedRegions = new Set(['thies']);
+      state.ddBudget = { env: 60, eco: 50, soc: 50 };
+      state.mapScore = 0; state.mapChallengeIdx = 0; state.mapChallengeMsg = "";
+      state.knowIdx = 0; state.knowScore = 0; state.knowAnswered = {};
+      state.methoIdx = 0; state.methoSubIdx = 0; state.methoScore = 0; state.methoAnswered = {};
+      setSimPreset("forest");
+      goToScene(0);
+      showToast("Application réinitialisée.");
+    };
+    document.getElementById("btnFullscreen").onclick = () => {
+      if (!document.fullscreenElement) {
+        (document.documentElement.requestFullscreen || (() => {})).call(document.documentElement);
+      } else {
+        (document.exitFullscreen || (() => {})).call(document);
+      }
+      setTimeout(handleResize, 120);
+    };
+
+    function copyNotesText() {
+      const text = Array.from(document.querySelectorAll("#view-notes .fiche-card")).map(c => c.innerText.trim()).join("\n\n");
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); showToast("Trace écrite copiée !"); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    window.onload = function () {
+      init3DScene();
+      runSimulationData();
+      goToScene(0);
+      renderQuizTab();
+      renderGameTab();
+      requestAnimationFrame(animateLoop);
+    };
+  </script>
+</body>
+</html>
