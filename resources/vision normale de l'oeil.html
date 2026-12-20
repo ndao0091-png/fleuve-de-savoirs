@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Vision normale (Œil emmétrope) — SVT Mobile (BST de Podor)</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #1a5f63;
+    --primary-dark: #0f293a;
+    --primary-light: #e6f2f3;
+    --accent: #d97706;
+    --success: #15803d;
+    --danger: #dc2626;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --green: #16a34a;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 78px;
+  }
+
+  .app-header {
+    background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+    color: #ffffff;
+    padding: 12px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.22);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.96rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.72rem;
+    color: #bae6fd;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scene-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(26, 95, 99, 0.25);
+  }
+
+  .scene-pill.done {
+    border-color: var(--green);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: #e2e8f0;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 50%;
+    background: linear-gradient(90deg, #1a5f63, #d97706, #15803d);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .stage-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  }
+
+  .stage-top-bar {
+    background: #f0fdf4;
+    border-bottom: 2px solid #e2e8f0;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stage-title {
+    font-size: 0.78rem;
+    font-weight: 900;
+    color: var(--success);
+    text-transform: uppercase;
+  }
+
+  .stage-nav-btns {
+    display: flex;
+    gap: 5px;
+  }
+
+  .nav-arrow {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .nav-arrow:disabled {
+    background: #cbd5e1;
+    color: #64748b;
+  }
+
+  .stage-viewport {
+    position: relative;
+    width: 100%;
+    height: 295px;
+    background: #ffffff;
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  @media (min-width: 640px) {
+    .stage-viewport {
+      height: 390px;
+    }
+  }
+
+  #svg-zoom-wrapper {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform-origin: top left;
+    transition: transform 0.15s ease;
+    padding: 4px;
+  }
+
+  svg#eye-svg {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    user-select: none;
+  }
+
+  @keyframes photonFlow {
+    to { stroke-dashoffset: -36; }
+  }
+  .ray-flow-anim {
+    stroke-dasharray: 10 8;
+    animation: photonFlow 1.05s linear infinite;
+  }
+  @keyframes sunSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  .sun-rays-spin {
+    transform-origin: 70px 62px;
+    animation: sunSpin 22s linear infinite;
+  }
+
+  .camera-controls {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 15;
+    display: flex;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid #94a3b8;
+    border-radius: 9px;
+    padding: 4px 7px;
+    align-items: center;
+  }
+
+  .zoom-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    width: 28px;
+    height: 28px;
+    font-size: 1rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .stage-caption-bar {
+    background: #f8fafc;
+    color: var(--muted);
+    padding: 8px 12px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .step-indicators {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .step-pill {
+    padding: 4px 9px;
+    border-radius: 20px;
+    font-size: 0.73rem;
+    background: #e2e8f0;
+    color: #475569;
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  .step-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+  }
+
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-norm {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    background: #dcfce7;
+    color: #166534;
+    margin-bottom: 6px;
+  }
+
+  .card-h2 {
+    font-size: 1.02rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .key-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .key-pill {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 0.79rem;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .btn-exp-run {
+    width: 100%;
+    background: var(--primary-light);
+    color: var(--primary);
+    border: 1.5px solid var(--primary);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .view-panel {
+    display: none;
+  }
+
+  .view-panel.active {
+    display: block;
+  }
+
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 10px;
+    line-height: 1.42;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #1e293b;
+    margin-bottom: 8px;
+    cursor: pointer;
+    line-height: 1.35;
+  }
+
+  .opt-btn.ok {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+  }
+
+  .opt-btn.ko {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+  }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 9px 12px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    line-height: 1.4;
+    margin-top: 6px;
+  }
+
+  .fb-ok {
+    background: #f0fdf4;
+    border: 1.5px solid #22c55e;
+    color: #15803d;
+  }
+
+  .fb-ko {
+    background: #fef2f2;
+    border: 1.5px solid #ef4444;
+    color: #dc2626;
+  }
+
+  .toggle-chip {
+    background: #f8fafc;
+    border: 1.5px solid #94a3b8;
+    border-radius: 9px;
+    padding: 8px 6px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .toggle-chip.active {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+  }
+
+  .fiche-card {
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    border: 1.5px solid;
+    background: #ffffff;
+  }
+
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+  .fiche-blue { border-color: #1a5f63; background: #f0f9ff; }
+
+  .fiche-title {
+    font-size: 0.9rem;
+    font-weight: 900;
+    margin-bottom: 6px;
+    color: var(--primary);
+  }
+
+  .fiche-body {
+    font-size: 0.86rem;
+    line-height: 1.52;
+    color: #1e293b;
+  }
+
+  .fiche-body ul {
+    padding-left: 18px;
+    margin-top: 5px;
+  }
+
+  .fiche-body li {
+    margin-bottom: 5px;
+  }
+
+  .export-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-export {
+    border: none;
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .tab-btn .ico {
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+
+  .tab-btn.active {
+    background: var(--primary-light);
+    color: var(--primary);
+    font-weight: 900;
+  }
+
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: var(--primary-dark);
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    display: none;
+  }
+
+  html.is-fullscreen {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body.is-fullscreen {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 84px;
+  }
+
+  body.is-fullscreen .stage-viewport {
+    height: clamp(190px, 40vh, 360px);
+    min-height: 190px;
+  }
+
+  body.is-fullscreen .container {
+    max-width: 760px;
+    padding: 8px 12px 76px 12px;
+  }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .stage-card, .bottom-nav, .export-row {
+      display: none !important;
+    }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div>
+      <div class="app-title">LA VISION NORMALE : L'ŒIL EMMÉTROPE</div>
+      <div class="app-sub">SVT — BST de Podor (M. NDAO)</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <nav id="scene-strip" class="scene-strip">
+    <button class="scene-pill active" data-dist="loin" onclick="selectDistance('loin')">1. Objet éloigné (Cristallin au repos)</button>
+    <button class="scene-pill" data-dist="proche" onclick="selectDistance('proche')">2. Objet proche (Accommodation du cristallin)</button>
+  </nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar" id="schema-banner">
+        <span class="stage-title" id="banner-title">L'IMAGE NETTE SE FORME EXACTEMENT SUR LA RÉTINE</span>
+        <span id="banner-tag" style="font-size:0.76rem; font-weight:800; color:#15803d;">ŒIL NORMAL (EMMÉTROPE)</span>
+      </div>
+
+      <div id="stage-viewport" class="stage-viewport">
+        <div id="svg-zoom-wrapper">
+          <svg id="eye-svg" viewBox="0 0 960 415" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="scleraGrad" cx="45%" cy="50%" r="55%">
+                <stop offset="65%" stop-color="#ffffff"/>
+                <stop offset="88%" stop-color="#f3d8d8"/>
+                <stop offset="100%" stop-color="#dfb5b5"/>
+              </radialGradient>
+              <linearGradient id="cristallinGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#cbd5e1" stop-opacity="0.9"/>
+                <stop offset="50%" stop-color="#f8fafc" stop-opacity="0.98"/>
+                <stop offset="100%" stop-color="#94a3b8" stop-opacity="0.9"/>
+              </linearGradient>
+              <radialGradient id="sunGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#fef08a"/>
+                <stop offset="65%" stop-color="#f59e0b"/>
+                <stop offset="100%" stop-color="#d97706"/>
+              </radialGradient>
+
+              <!-- Silhouette du sujet (droite) -->
+              <g id="person-upright">
+                <circle cx="0" cy="-34" r="6.5"/>
+                <path d="M-8,-25 C-8,-27 8,-27 8,-25 L13,-8 L9,-7 L6,-19 L6,-10 L11,6 L5,6 L5,22 L1,22 L1,6 L-1,6 L-1,22 L-5,22 L-5,6 L-11,6 L-6,-10 L-6,-19 L-9,-7 L-13,-8 Z"/>
+              </g>
+
+              <!-- Silhouette renversée (tête en bas, pieds en haut) -->
+              <g id="person-inverted" transform="scale(1, -1)">
+                <circle cx="0" cy="-34" r="6.5"/>
+                <path d="M-8,-25 C-8,-27 8,-27 8,-25 L13,-8 L9,-7 L6,-19 L6,-10 L11,6 L5,6 L5,22 L1,22 L1,6 L-1,6 L-1,22 L-5,22 L-5,6 L-11,6 L-6,-10 L-6,-19 L-9,-7 L-13,-8 Z"/>
+              </g>
+            </defs>
+
+            <!-- 1. SOURCE LUMINEUSE (SOLEIL / LAMPE) -->
+            <g id="light-source-group">
+              <g class="sun-rays-spin" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round">
+                <line x1="70" y1="32" x2="70" y2="40"/>
+                <line x1="70" y1="84" x2="70" y2="92"/>
+                <line x1="40" y1="62" x2="48" y2="62"/>
+                <line x1="92" y1="62" x2="100" y2="62"/>
+                <line x1="49" y1="41" x2="55" y2="47"/>
+                <line x1="85" y1="77" x2="91" y2="83"/>
+                <line x1="91" y1="41" x2="85" y2="47"/>
+                <line x1="55" y1="77" x2="49" y2="83"/>
+              </g>
+              <circle cx="70" cy="62" r="18" fill="url(#sunGrad)" stroke="#d97706" stroke-width="2"/>
+              <text x="165" y="45" text-anchor="middle" font-size="14" font-weight="800" fill="#b45309">SOURCE LUMINEUSE</text>
+              <text x="165" y="62" text-anchor="middle" font-size="12.5" font-weight="600" fill="#92400e">(Soleil / Lampe)</text>
+            </g>
+
+            <!-- 2. RAYONS INCIDENTS : SOURCE -> OBJET -->
+            <g id="source-rays-group">
+              <line id="src-ray-1" x1="84" y1="76" x2="132" y2="164" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="6,4"/>
+              <line id="src-ray-2" x1="80" y1="80" x2="132" y2="235" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="6,4"/>
+              <line id="src-ray-1-flow" class="ray-flow-anim" x1="84" y1="76" x2="132" y2="164" stroke="#d97706" stroke-width="2.4"/>
+              <line id="src-ray-2-flow" class="ray-flow-anim" x1="80" y1="80" x2="132" y2="235" stroke="#d97706" stroke-width="2.4"/>
+              <!-- Petites flèches sur les rayons incidents -->
+              <polyline id="src-arr-1" points="105,123 113,128 113,118" fill="none" stroke="#d97706" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline id="src-arr-2" points="103,162 111,168 112,158" fill="none" stroke="#d97706" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+
+            <!-- 3. OBJET (SUJET QUI RÉFLÉCHIT LA LUMIÈRE) -->
+            <g id="subject-group" transform="translate(135, 205)">
+              <text id="subject-label" x="0" y="-62" text-anchor="middle" font-size="17" font-weight="800" fill="#1e293b">OBJET ÉLOIGNÉ</text>
+              <use href="#person-upright" fill="#0f172a" transform="scale(1.15)"/>
+              <!-- Halo de réflexion sur l'objet -->
+              <circle id="reflect-glow-top" cx="0" cy="-38" r="5" fill="#fbbf24" opacity="0.85"/>
+              <circle id="reflect-glow-bot" cx="0" cy="24" r="5" fill="#fbbf24" opacity="0.85"/>
+            </g>
+
+            <!-- 4. GLOBE OCULAIRE EMMÉTROPE -->
+            <g id="eyeball-group">
+              <!-- Nerf optique -->
+              <path d="M 795,252 L 885,274 L 875,314 L 782,288 Z" fill="#d98a8c" stroke="#4a151b" stroke-width="3"/>
+              <path d="M 792,268 L 880,292" stroke="#9e474b" stroke-width="2.5"/>
+
+              <!-- Sclérotique & Choroïde -->
+              <path id="eye-outer-wall" d="M 555,132 A 145,142 0 1,1 555,278" fill="url(#scleraGrad)" stroke="#3b0d11" stroke-width="10"/>
+              <!-- Rétine -->
+              <path id="eye-retina-wall" d="M 560,138 A 136,134 0 1,1 560,272" fill="none" stroke="#c86d71" stroke-width="6"/>
+
+              <!-- Cornée -->
+              <path id="cornea-normal" d="M 556,132 C 512,155 512,255 556,278" fill="#fce7e8" fill-opacity="0.65" stroke="#7f2d32" stroke-width="4"/>
+
+              <!-- Corps ciliaires & ligaments suspenseurs -->
+              <path d="M 556,132 L 566,156 M 556,278 L 566,254" stroke="#4a151b" stroke-width="8" stroke-linecap="round"/>
+              <g id="zonule-fibers" stroke="#475569" stroke-width="1.6">
+                <line id="zonule-top-1" x1="564" y1="145" x2="578" y2="161"/>
+                <line id="zonule-top-2" x1="569" y1="150" x2="581" y2="162"/>
+                <line id="zonule-bot-1" x1="564" y1="265" x2="578" y2="249"/>
+                <line id="zonule-bot-2" x1="569" y1="260" x2="581" y2="248"/>
+              </g>
+
+              <!-- CRISTALLIN DYNAMIQUE -->
+              <ellipse id="cristallin" cx="578" cy="205" rx="15" ry="45" fill="url(#cristallinGrad)" stroke="#64748b" stroke-width="1.8"/>
+
+              <!-- Flèches de bombement du cristallin (pour objet proche) -->
+              <g id="arrows-bulge" stroke="#15803d" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                <line x1="572" y1="205" x2="548" y2="205"/>
+                <polyline points="556,199 548,205 556,211"/>
+                <line x1="584" y1="205" x2="608" y2="205"/>
+                <polyline points="600,199 608,205 600,211"/>
+              </g>
+            </g>
+
+            <!-- 5. RAYONS RÉFLÉCHIS PAR L'OBJET -> CRISTALLIN -> RÉTINE -->
+            <g id="reflected-rays-group" stroke="#475569" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <polyline id="ray-top" points="135,168 532,168 578,168 802,205"/>
+              <polyline id="ray-bot" points="135,242 532,242 578,242 802,205"/>
+
+              <polyline id="ray-top-flow" class="ray-flow-anim" points="135,168 532,168 578,168 802,205" stroke="#0284c7" stroke-width="2.1" opacity="0.8"/>
+              <polyline id="ray-bot-flow" class="ray-flow-anim" points="135,242 532,242 578,242 802,205" stroke="#0284c7" stroke-width="2.1" opacity="0.8"/>
+
+              <g id="arrows-reflected">
+                <polyline id="arr-inc-top" points="355,162 366,168 355,174"/>
+                <polyline id="arr-inc-bot" points="355,236 366,242 355,248"/>
+              </g>
+              <g id="arrows-refracted">
+                <polyline id="arr-ref-top" points="685,179 696,186 683,190"/>
+                <polyline id="arr-ref-bot" points="683,220 696,224 685,231"/>
+              </g>
+            </g>
+
+            <!-- 6. IMAGE NETTE ET RENVERSÉE SUR LA RÉTINE -->
+            <g id="formed-image-group">
+              <use id="retina-sharp-img" href="#person-inverted" x="802" y="205" fill="#0f172a" transform="translate(802,205) scale(0.58) translate(-802,-205)"/>
+            </g>
+
+            <!-- ÉTIQUETTE D'ÉTAT DU CRISTALLIN -->
+            <g id="cristallin-callout">
+              <rect x="330" y="324" width="320" height="28" rx="6" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+              <text id="callout-line1" x="490" y="343" text-anchor="middle" font-size="13" font-weight="700" fill="#15803d">
+                Cristallin au repos : focalise exactement sur la rétine
+              </text>
+            </g>
+
+            <!-- LÉGENDES ANATOMIQUES -->
+            <g id="labels-group" font-size="16" font-weight="600" fill="#1e293b">
+              <text x="485" y="58" text-anchor="middle">CORNÉE</text>
+              <line x1="485" y1="64" x2="532" y2="145" stroke="#94a3b8" stroke-width="1.5"/>
+
+              <text x="495" y="395" text-anchor="middle">CRISTALLIN</text>
+              <line x1="495" y1="376" x2="572" y2="235" stroke="#94a3b8" stroke-width="1.5"/>
+
+              <text x="865" y="55" text-anchor="middle">RÉTINE</text>
+              <line x1="855" y1="62" x2="788" y2="138" stroke="#94a3b8" stroke-width="1.5"/>
+
+              <text x="900" y="362" text-anchor="middle">NERF</text>
+              <text x="900" y="381" text-anchor="middle">OPTIQUE</text>
+              <line x1="880" y1="342" x2="845" y2="298" stroke="#94a3b8" stroke-width="1.5"/>
+
+              <g id="label-status-ok">
+                <text x="672" y="128" fill="#15803d" font-size="22" font-weight="800">✓</text>
+                <text x="694" y="126" fill="#1e293b" font-size="15" font-weight="700">IMAGE NETTE</text>
+                <text x="694" y="145" fill="#1e293b" font-size="15" font-weight="700">ET RENVERSÉE</text>
+                <line x1="752" y1="152" x2="796" y2="192" stroke="#94a3b8" stroke-width="1.5"/>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <div class="camera-controls">
+          <span style="font-size:0.7rem; font-weight:800; color:#334155;">Zoom</span>
+          <button class="zoom-btn" onclick="adjustSvgZoom(0.25)" aria-label="Zoomer">+</button>
+          <button class="zoom-btn" onclick="adjustSvgZoom(-0.25)" aria-label="Dézoomer">−</button>
+          <button class="zoom-btn" style="width:auto; padding:0 7px; font-size:0.72rem;" onclick="resetSvgZoom()">↺</button>
+        </div>
+      </div>
+
+      <div class="stage-caption-bar">
+        <div class="step-indicators">
+          <span class="step-pill" data-step="1" onclick="setStep(1)">1. Source → Objet</span>
+          <span class="step-pill" data-step="2" onclick="setStep(2)">2. Réflexion → Cristallin</span>
+          <span class="step-pill" data-step="3" onclick="setStep(3)">3. Réfraction du cristallin</span>
+          <span class="step-pill active" data-step="4" onclick="setStep(4)">4. Image sur la rétine</span>
+        </div>
+        <span style="font-size:0.76rem; color:var(--muted); font-weight:700;" id="step-caption">4/4 : Image nette sur la rétine</span>
+      </div>
+    </section>
+
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+    </section>
+
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <section id="view-notes" class="view-panel">
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">👁️ 1. L'œil normal (emmétrope) et la formation de l'image</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Trajet de la lumière :</strong> une source lumineuse (soleil, lampe) éclaire l'objet, qui réfléchit la lumière vers l'œil.</li>
+            <li><strong>Formation de l'image :</strong> la cornée et le cristallin font converger les rayons lumineux afin qu'une <strong>image nette et renversée</strong> se forme directement sur la <strong>rétine</strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">🔍 2. Objet éloigné et objet proche (accommodation)</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Objet éloigné :</strong> le cristallin est au repos et focalise naturellement l'image nette sur la rétine.</li>
+            <li><strong>Objet proche :</strong> les rayons réfléchis arrivent plus divergents ; le <strong>cristallin se bombe</strong> (phénomène d'<strong>accommodation</strong>) pour augmenter sa convergence et garder l'image nette sur la rétine.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier le cours</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Enregistrer PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>Apprendre</span>
+    </button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>Questions</span>
+    </button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>Jeux</span>
+    </button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  const MODES = {
+    loin: {
+      title: "Objet éloigné",
+      subjectLabel: "OBJET ÉLOIGNÉ",
+      subjectX: 135,
+      pills: ["Source : éclaire l'objet", "Objet : réfléchit la lumière", "Cristallin : au repos", "Rétine : image nette & renversée"],
+      callout: "Cristallin au repos : focalise exactement sur la rétine",
+      lensTarget: { rx: 14.5, ry: 45 },
+      questions: [
+        {
+          q: "1. D'où provient la lumière qui permet de voir un objet non lumineux ?",
+          opts: ["De l'œil lui-même", "D'une source lumineuse, puis elle est réfléchie par l'objet", "Du nerf optique"],
+          ok: 1,
+          exp: "Exact ! La source éclaire l'objet, qui réfléchit les rayons vers l'œil."
+        },
+        {
+          q: "2. Quel organe de l'œil fait converger les rayons lumineux vers la rétine ?",
+          opts: ["Le cristallin (aidé de la cornée)", "Le nerf optique", "La paupière"],
+          ok: 0,
+          exp: "Bravo ! Le cristallin se comporte comme une lentille convergente."
+        },
+        {
+          q: "3. Où se forme l'image dans un œil normal (emmétrope) ?",
+          opts: ["Avant la rétine", "Après la rétine", "Exactement sur la rétine"],
+          ok: 2,
+          exp: "Parfait ! L'œil emmétrope forme une image nette directement sur la rétine."
+        },
+        {
+          q: "4. Comment est l'image formée sur la rétine ?",
+          opts: ["Nette et à l'endroit", "Nette et renversée (tête en bas)", "Floue et agrandie"],
+          ok: 1,
+          exp: "Exact ! L'image rétinienne est réelle, plus petite et renversée."
+        }
+      ]
+    },
+    proche: {
+      title: "Objet proche (Accommodation)",
+      subjectLabel: "OBJET PROCHE",
+      subjectX: 255,
+      pills: ["Objet proche : rayons divergents", "Cristallin : se bombe (accommodation)", "Rétine : image nette & renversée"],
+      callout: "Accommodation : le cristallin se bombe pour garder l'image sur la rétine",
+      lensTarget: { rx: 22.5, ry: 38 },
+      questions: [
+        {
+          q: "1. Comment arrivent les rayons réfléchis par un objet proche sur l'œil ?",
+          opts: ["En faisceau divergent (écarté)", "En faisceau parallèle", "Ils ne traversent pas le cristallin"],
+          ok: 0,
+          exp: "Exact ! Plus l'objet est proche, plus les rayons réfléchis divergent."
+        },
+        {
+          q: "2. Comment réagit le cristallin d'un œil normal lorsqu'on regarde un objet proche ?",
+          opts: ["Il s'aplatit au maximum", "Il se bombe (augmente sa courbure)", "Il reste immobile"],
+          ok: 1,
+          exp: "Bravo ! C'est le phénomène d'accommodation du cristallin."
+        },
+        {
+          q: "3. Quel est le rôle du bombement du cristallin ?",
+          opts: ["Diminuer la convergence", "Augmenter la convergence pour maintenir l'image nette sur la rétine", "Bloquer la lumière"],
+          ok: 1,
+          exp: "Parfait ! En se bombant, le cristallin devient plus convergent et ramène l'image sur la rétine."
+        },
+        {
+          q: "4. Quel organe transmet ensuite l'information visuelle au cerveau ?",
+          opts: ["La cornée", "Le cristallin", "Le nerf optique"],
+          ok: 2,
+          exp: "Exact ! La rétine transforme l'image en message nerveux transmis par le nerf optique."
+        }
+      ]
+    }
+  };
+
+  let currentMode = 'loin';
+  let currentStep = 4;
+  let animFrameId = null;
+  let seqTimers = [];
+
+  let qIndex = 0;
+  let qSolved = { loin: [false, false, false, false], proche: [false, false, false, false] };
+  let qPicked = { loin: [null, null, null, null], proche: [null, null, null, null] };
+
+  let curRx = 14.5;
+  let curRy = 45;
+  let curSubjectX = 135;
+
+  let activeTab = 'learn';
+  let soundEnabled = true;
+  let svgZoom = 1.0;
+  let audioCtx = null;
+
+  function playTone(freq, dur = 0.1, type = "sine", vol = 0.04) {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
+
+  function playClick() { playTone(460, 0.05, "triangle", 0.035); }
+  function playSuccess() {
+    playTone(523.25, 0.11, "triangle", 0.06);
+    setTimeout(() => playTone(659.25, 0.14, "triangle", 0.06), 90);
+  }
+  function playError() { playTone(210, 0.16, "sawtooth", 0.045); }
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    document.getElementById("btn-sound").textContent = soundEnabled ? "🔊" : "🔇";
+  }
+
+  function clearAllTimers() {
+    seqTimers.forEach(t => clearTimeout(t));
+    seqTimers = [];
+    if (animFrameId) {
+      cancelAnimationFrame(animFrameId);
+      animFrameId = null;
+    }
+  }
+
+  function selectDistance(mode) {
+    playClick();
+    clearAllTimers();
+    currentMode = mode;
+    qIndex = 0;
+    document.querySelectorAll('.scene-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.dist === mode);
+    });
+    const m = MODES[currentMode];
+    curSubjectX = m.subjectX;
+    curRx = m.lensTarget.rx;
+    curRy = m.lensTarget.ry;
+    currentStep = 4;
+    document.getElementById('progress-fill').style.width = mode === 'loin' ? '50%' : '100%';
+    renderScene();
+    renderLearnCard();
+    renderQuizCard();
+  }
+
+  function animateCristallinTo(targetRx, targetRy, durationMs) {
+    if (animFrameId) cancelAnimationFrame(animFrameId);
+    const startRx = curRx;
+    const startRy = curRy;
+    const startTime = performance.now();
+
+    function step(now) {
+      const elapsed = now - startTime;
+      const t = Math.min(1, elapsed / durationMs);
+      const ease = 1 - Math.pow(1 - t, 3);
+      curRx = startRx + (targetRx - startRx) * ease;
+      curRy = startRy + (targetRy - startRy) * ease;
+      renderScene();
+      if (t < 1) {
+        animFrameId = requestAnimationFrame(step);
+      } else {
+        animFrameId = null;
+      }
+    }
+    animFrameId = requestAnimationFrame(step);
+  }
+
+  function renderScene() {
+    const m = MODES[currentMode];
+
+    const subjGroup = document.getElementById('subject-group');
+    subjGroup.setAttribute('transform', `translate(${curSubjectX}, 205)`);
+    document.getElementById('subject-label').textContent = m.subjectLabel;
+
+    const targetTopX = curSubjectX - 3;
+    const targetTopY = 164;
+    const targetBotX = curSubjectX - 3;
+    const targetBotY = 235;
+
+    document.getElementById('src-ray-1').setAttribute('x2', targetTopX);
+    document.getElementById('src-ray-1').setAttribute('y2', targetTopY);
+    document.getElementById('src-ray-1-flow').setAttribute('x2', targetTopX);
+    document.getElementById('src-ray-1-flow').setAttribute('y2', targetTopY);
+
+    document.getElementById('src-ray-2').setAttribute('x2', targetBotX);
+    document.getElementById('src-ray-2').setAttribute('y2', targetBotY);
+    document.getElementById('src-ray-2-flow').setAttribute('x2', targetBotX);
+    document.getElementById('src-ray-2-flow').setAttribute('y2', targetBotY);
+
+    const m1x = (84 + targetTopX) / 2;
+    const m1y = (76 + targetTopY) / 2;
+    document.getElementById('src-arr-1').setAttribute('points', `${m1x-6},${m1y-2} ${m1x+4},${m1y+4} ${m1x+3},${m1y-7}`);
+
+    const m2x = (80 + targetBotX) / 2;
+    const m2y = (80 + targetBotY) / 2;
+    document.getElementById('src-arr-2').setAttribute('points', `${m2x-6},${m2y-3} ${m2x+3},${m2y+5} ${m2x+4},${m2y-6}`);
+
+    const cristallin = document.getElementById('cristallin');
+    cristallin.setAttribute('rx', curRx.toFixed(2));
+    cristallin.setAttribute('ry', curRy.toFixed(2));
+
+    const topPoleY = 205 - curRy;
+    const botPoleY = 205 + curRy;
+    document.getElementById('zonule-top-1').setAttribute('y2', (topPoleY + 1).toFixed(1));
+    document.getElementById('zonule-top-2').setAttribute('y2', (topPoleY + 2).toFixed(1));
+    document.getElementById('zonule-bot-1').setAttribute('y2', (botPoleY - 1).toFixed(1));
+    document.getElementById('zonule-bot-2').setAttribute('y2', (botPoleY - 2).toFixed(1));
+
+    let ptsTop, ptsBot;
+    if (currentMode === 'loin') {
+      ptsTop = `${curSubjectX},168 532,168 578,168 802,205`;
+      ptsBot = `${curSubjectX},242 532,242 578,242 802,205`;
+    } else {
+      ptsTop = `${curSubjectX},185 532,165 578,165 802,205`;
+      ptsBot = `${curSubjectX},225 532,245 578,245 802,205`;
+    }
+    document.getElementById('ray-top').setAttribute('points', ptsTop);
+    document.getElementById('ray-bot').setAttribute('points', ptsBot);
+    document.getElementById('ray-top-flow').setAttribute('points', ptsTop);
+    document.getElementById('ray-bot-flow').setAttribute('points', ptsBot);
+
+    const midIncX = Math.round((curSubjectX + 532) / 2);
+    document.getElementById('arr-inc-top').setAttribute('points', `${midIncX-5},162 ${midIncX+6},168 ${midIncX-5},174`);
+    document.getElementById('arr-inc-bot').setAttribute('points', `${midIncX-5},236 ${midIncX+6},242 ${midIncX-5},248`);
+
+    document.getElementById('arrows-bulge').style.display = (currentMode === 'proche' && currentStep === 3) ? 'block' : 'none';
+
+    document.getElementById('callout-line1').textContent = m.callout;
+    document.getElementById('cristallin-callout').style.display = (currentStep >= 3) ? 'block' : 'none';
+
+    applyStepVisibility();
+  }
+
+  function applyStepVisibility() {
+    document.querySelectorAll('.step-pill').forEach(p => {
+      p.classList.toggle('active', parseInt(p.dataset.step) === currentStep);
+    });
+
+    const srcRays = document.getElementById('source-rays-group');
+    const refRays = document.getElementById('reflected-rays-group');
+    const arrRefracted = document.getElementById('arrows-refracted');
+    const retImg = document.getElementById('formed-image-group');
+    const statusOk = document.getElementById('label-status-ok');
+    const caption = document.getElementById('step-caption');
+
+    if (currentStep === 1) {
+      srcRays.style.opacity = '1';
+      refRays.style.opacity = '0.15';
+      arrRefracted.style.display = 'none';
+      retImg.style.display = 'none';
+      statusOk.style.display = 'none';
+      caption.textContent = "1/4 : La source lumineuse éclaire l'objet";
+    } else if (currentStep === 2) {
+      srcRays.style.opacity = '0.85';
+      refRays.style.opacity = '0.65';
+      arrRefracted.style.display = 'none';
+      retImg.style.display = 'none';
+      statusOk.style.display = 'none';
+      caption.textContent = "2/4 : L'objet réfléchit les rayons vers le cristallin";
+    } else if (currentStep === 3) {
+      srcRays.style.opacity = '0.85';
+      refRays.style.opacity = '1';
+      arrRefracted.style.display = 'block';
+      retImg.style.display = 'none';
+      statusOk.style.display = 'none';
+      caption.textContent = currentMode === 'proche'
+        ? "3/4 : Le cristallin se bombe et fait converger les rayons"
+        : "3/4 : Le cristallin fait converger les rayons vers la rétine";
+    } else {
+      srcRays.style.opacity = '0.85';
+      refRays.style.opacity = '1';
+      arrRefracted.style.display = 'block';
+      retImg.style.display = 'block';
+      statusOk.style.display = 'block';
+      caption.textContent = "4/4 : Image nette et renversée sur la rétine";
+    }
+  }
+
+  function setStep(step) {
+    playClick();
+    clearAllTimers();
+    currentStep = step;
+    const m = MODES[currentMode];
+    if (step <= 2) {
+      animateCristallinTo(14.5, 45, 400);
+    } else {
+      animateCristallinTo(m.lensTarget.rx, m.lensTarget.ry, 700);
+    }
+  }
+
+  function playFullSequence() {
+    playClick();
+    clearAllTimers();
+    const m = MODES[currentMode];
+
+    currentStep = 1;
+    curRx = 14.5;
+    curRy = 45;
+    renderScene();
+
+    seqTimers.push(setTimeout(() => {
+      currentStep = 2;
+      renderScene();
+    }, 950));
+
+    seqTimers.push(setTimeout(() => {
+      currentStep = 3;
+      animateCristallinTo(m.lensTarget.rx, m.lensTarget.ry, 900);
+    }, 1950));
+
+    seqTimers.push(setTimeout(() => {
+      currentStep = 4;
+      renderScene();
+    }, 3100));
+  }
+
+  function renderLearnCard() {
+    const m = MODES[currentMode];
+    document.getElementById('learn-card').innerHTML = `
+      <span class="badge-norm">VISION NORMALE</span>
+      <h2 class="card-h2" id="info-title">${m.title}</h2>
+      <div class="key-pills" id="key-pills">
+        ${m.pills.map(p => `<span class="key-pill">${p}</span>`).join('')}
+      </div>
+      <button class="btn-exp-run" onclick="playFullSequence()">▶ Animer le trajet de la lumière</button>
+    `;
+  }
+
+  function selectQuizOption(idx) {
+    const qList = MODES[currentMode].questions;
+    const qData = qList[qIndex];
+    qPicked[currentMode][qIndex] = idx;
+    if (idx === qData.ok) {
+      qSolved[currentMode][qIndex] = true;
+      playSuccess();
+    } else {
+      playError();
+    }
+    renderQuizCard();
+  }
+
+  function nextQuestion() {
+    playClick();
+    const total = MODES[currentMode].questions.length;
+    qIndex = (qIndex + 1) % total;
+    renderQuizCard();
+  }
+
+  function renderQuizCard() {
+    const qList = MODES[currentMode].questions;
+    const qData = qList[qIndex];
+    const score = qSolved[currentMode].filter(Boolean).length;
+    const picked = qPicked[currentMode][qIndex];
+    const solved = Boolean(qSolved[currentMode][qIndex]);
+
+    document.getElementById('quiz-card').innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
+        <span class="badge-norm" style="margin:0;">Questions interactives • ${MODES[currentMode].title}</span>
+        <span style="font-size:0.78rem; font-weight:900; color:#1a5f63;">Score : ${score} / ${qList.length}</span>
+      </div>
+      <div class="q-dots">
+        ${qList.map((_, idx) => `<div class="q-dot ${idx === qIndex ? 'active' : ''} ${qSolved[currentMode][idx] ? 'done' : ''}" onclick="qIndex=${idx}; renderQuizCard();"></div>`).join('')}
+      </div>
+      <div class="question-prompt">${qData.q}</div>
+      ${qData.opts.map((optText, idx) => {
+        let cls = "opt-btn";
+        let icon = "○";
+        if (picked === idx) {
+          if (idx === qData.ok) { cls += " ok"; icon = "✅"; }
+          else { cls += " ko"; icon = "❌"; }
+        } else if (solved && idx === qData.ok) {
+          cls += " ok"; icon = "✅";
+        }
+        return `<button class="${cls}" onclick="selectQuizOption(${idx})">${icon} ${optText}</button>`;
+      }).join('')}
+      ${picked !== undefined ? `
+        <div class="fb-box ${picked === qData.ok ? 'fb-ok' : 'fb-ko'}">
+          ${picked === qData.ok ? "✓ " + qData.exp : "✗ Faux ! Observe le trajet des rayons et réessaie."}
+        </div>
+      ` : ''}
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:10px; padding-top:8px; border-top:1px solid #e2e8f0;">
+        <button class="toggle-chip active" onclick="switchTab('learn')" style="padding:6px 10px;">🟢 Retour à Apprendre</button>
+        <span style="font-size:0.78rem; color:var(--muted); font-weight:700;">Question ${qIndex + 1} / ${qList.length}</span>
+        <button class="nav-arrow" onclick="nextQuestion()">Question suivante ➔</button>
+      </div>
+    `;
+  }
+
+  const GAME_CHALLENGES = [
+    {
+      badge: "Mission 1 • Lumière et objet",
+      question: "D'où provient la lumière qui permet de voir un objet non lumineux ?",
+      options: ["De l'œil lui-même", "D'une source lumineuse, puis elle est réfléchie par l'objet", "Du nerf optique", "De la rétine"],
+      correctIndex: 1,
+      feedback: "La source éclaire l'objet, qui réfléchit les rayons vers l'œil."
+    },
+    {
+      badge: "Mission 2 • Convergence",
+      question: "Quel organe de l'œil fait converger les rayons lumineux vers la rétine ?",
+      options: ["Le cristallin (aidé de la cornée)", "Le nerf optique", "La paupière", "Le canal auditif"],
+      correctIndex: 0,
+      feedback: "Le cristallin se comporte comme une lentille convergente."
+    },
+    {
+      badge: "Mission 3 • Œil emmétrope",
+      question: "Où se forme l'image dans un œil normal (emmétrope) ?",
+      options: ["Avant la rétine", "Après la rétine", "Exactement sur la rétine", "Devant la cornée"],
+      correctIndex: 2,
+      feedback: "L'œil emmétrope forme une image nette directement sur la rétine."
+    },
+    {
+      badge: "Mission 4 • Image rétinienne",
+      question: "Comment est l'image formée sur la rétine ?",
+      options: ["Nette et à l'endroit", "Nette et renversée (tête en bas)", "Floue et agrandie", "Invisible"],
+      correctIndex: 1,
+      feedback: "L'image rétinienne est réelle, plus petite et renversée."
+    },
+    {
+      badge: "Mission 5 • Objet proche",
+      question: "Comment réagit le cristallin d'un œil normal lorsqu'on regarde un objet proche ?",
+      options: ["Il s'aplatit au maximum", "Il se bombe (augmente sa courbure)", "Il reste immobile", "Il se déplace devant la cornée"],
+      correctIndex: 1,
+      feedback: "C'est le phénomène d'accommodation du cristallin."
+    },
+    {
+      badge: "Mission 6 • Rôle de l'accommodation",
+      question: "Quel est le rôle du bombement du cristallin ?",
+      options: ["Diminuer la convergence", "Augmenter la convergence pour maintenir l'image nette sur la rétine", "Bloquer la lumière", "Arrêter le message nerveux"],
+      correctIndex: 1,
+      feedback: "En se bombant, le cristallin devient plus convergent et ramène l'image sur la rétine."
+    }
+  ];
+
+  const game = { idx: 0, score: 0, streak: 0, answered: false, picked: null, finished: false };
+
+  function answerGame(idx) {
+    if (game.answered || game.finished) return;
+    const q = GAME_CHALLENGES[game.idx];
+    game.answered = true;
+    game.picked = idx;
+    if (idx === q.correctIndex) {
+      game.streak++;
+      game.score += 100 + (game.streak > 1 ? (game.streak - 1) * 25 : 0);
+      playSuccess();
+    } else {
+      game.streak = 0;
+      playError();
+    }
+    renderGameCard();
+  }
+
+  function nextGameStep() {
+    playClick();
+    if (game.idx < GAME_CHALLENGES.length - 1) {
+      game.idx++;
+      game.answered = false;
+      game.picked = null;
+    } else {
+      game.finished = true;
+    }
+    renderGameCard();
+  }
+
+  function restartGame() {
+    playClick();
+    game.idx = 0; game.score = 0; game.streak = 0; game.answered = false; game.picked = null; game.finished = false;
+    renderGameCard();
+  }
+
+  function renderGameCard() {
+    const card = document.getElementById("game-card");
+    const hud = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #e2e8f0;">
+        <span style="font-size:0.8rem; font-weight:900; color:#0f293a;">🎯 Mission ${Math.min(game.idx + 1, 6)} / 6</span>
+        <div style="display:flex; gap:6px;">
+          <span style="background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">⭐ ${game.score} pts</span>
+          <span style="background:#dcfce7; color:#14532d; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">🔥 Série ${game.streak}</span>
+        </div>
+      </div>
+    `;
+
+    if (game.finished) {
+      const rank = game.score >= 550 ? "🏆 Expert de la vision normale !" : (game.score >= 350 ? "🎖️ Explorateur confirmé SVT !" : "📘 Apprenti biologiste");
+      card.innerHTML = `
+        ${hud}
+        <div style="text-align:center; padding:12px 4px;">
+          <h3 style="font-size:1.1rem; font-weight:900; color:#0f293a; margin-bottom:6px;">${rank}</h3>
+          <p style="font-size:0.88rem; color:#334155; font-weight:700; margin-bottom:14px;">Score final : <strong>${game.score} points</strong></p>
+          <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%;" onclick="restartGame()">🔁 Rejouer le défi</button>
+        </div>
+      `;
+      return;
+    }
+
+    const q = GAME_CHALLENGES[game.idx];
+    const isOk = game.answered && game.picked === q.correctIndex;
+
+    card.innerHTML = `
+      ${hud}
+      <span class="badge-norm">${q.badge}</span>
+      <h3 style="font-size:0.95rem; font-weight:900; color:#0f172a; margin-bottom:10px; line-height:1.4;">${q.question}</h3>
+      ${q.options.map((opt, idx) => {
+        let cls = "opt-btn";
+        if (game.answered) {
+          if (idx === q.correctIndex) cls += " ok";
+          else if (idx === game.picked) cls += " ko";
+        }
+        return `<button class="${cls}" ${game.answered ? "disabled" : ""} onclick="answerGame(${idx})"><strong>${["A","B","C","D"][idx]}.</strong> ${opt}</button>`;
+      }).join("")}
+      ${game.answered ? `
+        <div class="fb-box ${isOk ? 'fb-ok' : 'fb-ko'}">
+          ${isOk ? "✅ Bonne réponse ! " : "❌ À retenir : "} ${q.feedback}
+        </div>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%; margin-top:10px;" onclick="nextGameStep()">
+          ${game.idx < GAME_CHALLENGES.length - 1 ? "Mission suivante ➔" : "Voir mon résultat 🏆"}
+        </button>
+      ` : ""}
+    `;
+  }
+
+  function applySvgZoom() {
+    const wrapper = document.getElementById("svg-zoom-wrapper");
+    if (!wrapper) return;
+    wrapper.style.transform = `scale(${state.svgZoom.toFixed(2)})`;
+    wrapper.style.width = `${(100 * state.svgZoom).toFixed(0)}%`;
+    wrapper.style.height = `${(100 * state.svgZoom).toFixed(0)}%`;
+  }
+
+  function adjustSvgZoom(delta) {
+    playClick();
+    state.svgZoom = Math.max(1.0, Math.min(2.5, state.svgZoom + delta));
+    applySvgZoom();
+  }
+
+  function resetSvgZoom() {
+    playClick();
+    state.svgZoom = 1.0;
+    applySvgZoom();
+  }
+
+  function switchTab(tabName) {
+    playClick();
+    activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    const header = document.querySelector(".app-header");
+    const strip = document.getElementById("scene-strip");
+    const prog = document.querySelector(".progress-bar");
+    if (header) header.style.display = isNotes ? "none" : "flex";
+    if (strip) strip.style.display = isNotes ? "none" : "flex";
+    if (prog) prog.style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2200);
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText.replace("📋 Copier le cours", "").replace("🖨️ Enregistrer PDF", "").trim();
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      playSuccess();
+      showToast("Trace écrite copiée !");
+    } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  function isFullScreenActive() {
+    return Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.documentElement.classList.contains("is-fullscreen")
+    );
+  }
+
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active);
+    document.body.classList.toggle("is-fullscreen", active);
+    const btn = document.getElementById("btn-fullscreen");
+    if (btn) {
+      btn.textContent = active ? "🗗" : "⛶";
+      btn.classList.toggle("active", active);
+    }
+  }
+
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(root);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.add("is-fullscreen");
+              document.body.classList.add("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.add("is-fullscreen");
+      document.body.classList.add("is-fullscreen");
+      syncFullScreenUI();
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          const p = exit.call(document);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.remove("is-fullscreen");
+              document.body.classList.remove("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+      syncFullScreenUI();
+    }
+  }
+
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+  document.addEventListener("webkitfullscreenchange", syncFullScreenUI);
+
+  selectDistance('loin');
+  renderGameCard();
+  playFullSequence();
+</script>
+</body>
+</html>
