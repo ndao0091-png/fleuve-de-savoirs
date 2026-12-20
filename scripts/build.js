@@ -19,6 +19,7 @@ const lessons = fs.readdirSync(dir)
     slug: raw.slug || '',
     level: raw.level || raw.niveau || '',
     subject: raw.subject || raw.sujet || '',
+    ordre: Number(raw.ordre) || 9999,
     title: raw.title || raw.titre || '',
     intro: raw.intro || '',
     summary: raw.summary || raw.resume || raw['résumé'] || '',
@@ -38,7 +39,9 @@ const lessons = fs.readdirSync(dir)
     video_urls: list(raw.video_urls || raw.liens_videos || raw.liens_videos_youtube),
     published: raw.published !== false
   }));
-
+lessons.sort((a, b) =>
+  (Number(a.ordre) || 9999) - (Number(b.ordre) || 9999)
+);
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, JSON.stringify(lessons, null, 2), 'utf8');
 
