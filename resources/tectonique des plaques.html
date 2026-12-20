@@ -1,0 +1,2654 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>La Tectonique des Plaques : Volcans, Séismes &amp; Plaques Lithosphériques — Studio 3D SVT Mobile</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #eef2f6;
+      --bg-card: #ffffff;
+      --primary: #0f293a;
+      --primary-dark: #020617;
+      --primary-soft: #e0f2fe;
+      --teal: #0f766e;
+      --amber: #b45309;
+      --green: #15803d;
+      --green-soft: #dcfce7;
+      --blue: #1d4ed8;
+      --blue-soft: #dbeafe;
+      --text-main: #0f172a;
+      --text-muted: #334155;
+      --border: #cbd5e1;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      font-size: 16px;
+      line-height: 1.5;
+      overflow-x: hidden;
+      max-width: 100vw;
+    }
+
+    body {
+      padding-bottom: 84px;
+    }
+
+    /* EN-TÊTE COMPACT MOBILE */
+    header.app-header {
+      background: linear-gradient(135deg, #020617 0%, #0f293a 52%, #1e3a8a 100%);
+      color: #ffffff;
+      padding: 10px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+    }
+
+    .app-title {
+      font-size: 0.96rem;
+      font-weight: 900;
+      line-height: 1.25;
+      letter-spacing: 0.01em;
+    }
+
+    .app-sub {
+      font-size: 0.78rem;
+      color: #bae6fd;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .hdr-btns {
+      display: flex;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .btn-mini {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1.5px solid rgba(255, 255, 255, 0.38);
+      color: #ffffff;
+      border-radius: 10px;
+      min-width: 48px;
+      min-height: 48px;
+      padding: 8px 11px;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-mini:active {
+      transform: scale(0.97);
+    }
+
+    /* RUBAN DES 10 SÉQUENCES */
+    .steps-bar {
+      background: #ffffff;
+      border-bottom: 1.5px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      max-width: 100vw;
+    }
+
+    .steps-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .step-tab {
+      flex-shrink: 0;
+      min-height: 48px;
+      padding: 8px 13px;
+      border-radius: 22px;
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .step-tab.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .step-tab.done {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: #86efac;
+    }
+
+    /* CONTENEUR PRINCIPAL PORTRAIT */
+    .container {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 10px 12px;
+      overflow-x: hidden;
+    }
+
+    .view-screen {
+      display: none;
+    }
+
+    .view-screen.active {
+      display: block;
+    }
+
+    .card-box {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      margin-bottom: 12px;
+      overflow-x: hidden;
+    }
+
+    .stage-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1.5px solid #f1f5f9;
+    }
+
+    .stage-title {
+      font-size: 1rem;
+      font-weight: 900;
+      color: var(--primary);
+      line-height: 1.3;
+    }
+
+    .nav-arrows {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .nav-arrow {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      min-width: 48px;
+      min-height: 48px;
+      padding: 8px 12px;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-arrow:disabled {
+      background: #cbd5e1;
+      color: #64748b;
+    }
+
+    /* LÉGENDE GÉOLOGIQUE */
+    .nutrient-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 9px 12px;
+      border-radius: 10px 10px 0 0;
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+
+    .nutrient-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nutrient-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* SCÈNE 3D & OVERLAYS */
+    .stage-wrapper {
+      position: relative;
+      width: 100%;
+      min-height: 360px;
+      height: 58vh;
+      max-height: 480px;
+      background: radial-gradient(circle at 50% 45%, #0f172a 0%, #020617 100%);
+      border-radius: 0 0 12px 12px;
+      border: 1.5px solid #1e293b;
+      overflow: hidden;
+    }
+
+    #webgl-canvas-host {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    #webgl-canvas-host:active {
+      cursor: grabbing;
+    }
+
+    #webgl-canvas-host canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    #overlay-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    #overlay-layer.interactive {
+      pointer-events: auto;
+      background: rgba(248, 250, 252, 0.98);
+      overflow-y: auto;
+      padding: 12px;
+    }
+
+    .floating-scene-title {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 12;
+      background: rgba(2, 6, 23, 0.92);
+      color: #ffffff;
+      border: 1.5px solid rgba(56, 189, 248, 0.85);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      font-weight: 900;
+      max-width: 55%;
+      line-height: 1.25;
+      pointer-events: none;
+    }
+
+    .live-gauge-hud {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 13;
+      background: rgba(2, 6, 23, 0.92);
+      color: #ffffff;
+      border: 1.5px solid #38bdf8;
+      border-radius: 10px;
+      padding: 7px 10px;
+      max-width: 43%;
+      pointer-events: none;
+      line-height: 1.25;
+    }
+
+    .tag-3d {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px solid #38bdf8;
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      max-width: 46vw;
+      white-space: normal;
+      text-align: center;
+      line-height: 1.25;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+
+    .tag-3d.blue { border-color: #38bdf8; color: #bae6fd; background: rgba(12, 74, 110, 0.92); }
+    .tag-3d.red { border-color: #ef4444; color: #fecaca; background: rgba(69, 10, 10, 0.92); }
+    .tag-3d.yellow { border-color: #facc15; color: #fef08a; background: rgba(66, 32, 6, 0.92); }
+    .tag-3d.green { border-color: #22c55e; color: #bbf7d0; background: rgba(20, 83, 45, 0.92); }
+
+    .camera-badge {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 14;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px solid #475569;
+      color: #f8fafc;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .zoom-controls {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .zoom-btn {
+      background: #0284c7;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      min-width: 48px;
+      min-height: 48px;
+      font-size: 1.2rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .scene-action-bar {
+      background: #f0f9ff;
+      border: 1.5px solid #7dd3fc;
+      border-radius: 11px;
+      padding: 11px 12px;
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .phase-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .phase-badge {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 900;
+    }
+
+    .short-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .pills-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .info-pill {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #1e293b;
+    }
+
+    .key-statement-box {
+      background: #f0f9ff;
+      border-left: 5px solid #0284c7;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #0c4a6e;
+      line-height: 1.52;
+      margin-bottom: 10px;
+    }
+
+    .question-box {
+      background: #fffbeb;
+      border-left: 5px solid #f59e0b;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 1rem;
+      font-weight: 900;
+      color: #78350f;
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+
+    .option-btn {
+      width: 100%;
+      min-height: 50px;
+      text-align: left;
+      background: #f8fafc;
+      border: 2px solid #94a3b8;
+      color: #0f172a;
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      margin-bottom: 8px;
+      line-height: 1.45;
+    }
+
+    .option-btn.ok {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #14532d;
+    }
+
+    .option-btn.ko {
+      background: #fee2e2;
+      border-color: #dc2626;
+      color: #7f1d1d;
+    }
+
+    .feedback-ok {
+      background: #f0fdf4;
+      border: 2px solid #22c55e;
+      color: #14532d;
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1.5;
+      margin-top: 8px;
+    }
+
+    .feedback-ko {
+      background: #fef2f2;
+      border: 2px solid #ef4444;
+      color: #991b1b;
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1.5;
+      margin-top: 8px;
+    }
+
+    .btn-action {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 11px;
+      min-height: 50px;
+      padding: 11px 15px;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--primary);
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      min-height: 48px;
+      padding: 9px 13px;
+      font-size: 0.95rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      min-height: 44px;
+      padding: 7px 11px;
+      border-radius: 9px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 0.84rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .chip-btn.selected-red {
+      background: #dc2626;
+      color: #ffffff;
+      border-color: #b91c1c;
+    }
+
+    .chip-btn.selected-sky {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #0369a1;
+    }
+
+    .nav-footer-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1.5px solid #e2e8f0;
+    }
+
+    /* CARTES DE SYNTHÈSE & CARTE MENTALE DANS OVERLAY INTERACTIF */
+    .synth-card {
+      border-radius: 11px;
+      border: 2px solid #cbd5e1;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .synth-card.amber { background: #fffbeb; border-color: #f59e0b; color: #78350f; }
+    .synth-card.red { background: #fef2f2; border-color: #ef4444; color: #7f1d1d; }
+    .synth-card.sky { background: #f0f9ff; border-color: #0284c7; color: #0c4a6e; }
+    .synth-card.green { background: #f0fdf4; border-color: #22c55e; color: #14532d; }
+    .synth-card.dim { background: #f1f5f9; border-color: #e2e8f0; color: #94a3b8; opacity: 0.55; }
+
+    .mind-center {
+      background: #0f172a;
+      color: #ffffff;
+      border: 3px solid #38bdf8;
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 1rem;
+      font-weight: 900;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    /* FICHES COLORÉES DE TRACE ÉCRITE */
+    .fiche-card {
+      border-radius: 13px;
+      padding: 14px 15px;
+      margin-bottom: 12px;
+      border: 2px solid;
+      background: #ffffff;
+    }
+
+    .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+    .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+    .fiche-amber { border-color: #d97706; background: #fffbeb; }
+
+    .fiche-title {
+      font-size: 1.05rem;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+
+    .fiche-blue .fiche-title { color: #0369a1; }
+    .fiche-green .fiche-title { color: #14532d; }
+    .fiche-amber .fiche-title { color: #92400e; }
+
+    .fiche-body {
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1.55;
+      color: #0f172a;
+    }
+
+    .fiche-body ul {
+      padding-left: 20px;
+      margin-top: 6px;
+    }
+
+    .fiche-body li + li {
+      margin-top: 4px;
+    }
+
+    /* BARRE FIXE INFÉRIEURE À 4 ONGLETS */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: #ffffff;
+      border-top: 2px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 5px 4px;
+      box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.12);
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-radius: 10px;
+      min-height: 54px;
+      padding: 6px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      color: #334155;
+      font-size: 0.72rem;
+      font-weight: 900;
+      line-height: 1.15;
+      text-align: center;
+    }
+
+    .tab-btn .ico {
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+
+    .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+    .tab-btn[data-tab="quiz"].active { background: #dbeafe; color: #1e3a8a; }
+    .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+    .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+    .toast {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      background: #0f172a;
+      color: #ffffff;
+      border: 2px solid #38bdf8;
+      border-radius: 10px;
+      padding: 9px 15px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      display: none;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    @media print {
+      header.app-header,
+      .steps-bar,
+      .bottom-nav,
+      .notes-actions {
+        display: none !important;
+      }
+      body {
+        padding-bottom: 0;
+        background: #ffffff;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- En-tête mobile compact -->
+  <header class="app-header" id="appHeader">
+    <div>
+      <div class="app-title">🌍 TECTONIQUE DES PLAQUES — 3D SVT</div>
+      <div class="app-sub">Volcans • Séismes • Plaques lithosphériques</div>
+    </div>
+    <div class="hdr-btns">
+      <button type="button" class="btn-mini" id="btnFullscreen" title="Plein écran">⛶</button>
+      <button type="button" class="btn-mini" id="btnReset" title="Réinitialiser">↺</button>
+    </div>
+  </header>
+
+  <!-- Ruban horizontal des 10 séquences -->
+  <nav class="steps-bar" id="stepsBar" aria-label="Séquences de l'animation 3D">
+    <button type="button" class="step-tab active" data-step="0">1. Problème</button>
+    <button type="button" class="step-tab" data-step="1">2. Volcans</button>
+    <button type="button" class="step-tab" data-step="2">3. Séismes</button>
+    <button type="button" class="step-tab" data-step="3">4. Superposition</button>
+    <button type="button" class="step-tab" data-step="4">5. Frontières</button>
+    <button type="button" class="step-tab" data-step="5">6. Coupe 3D</button>
+    <button type="button" class="step-tab" data-step="6">7. Actif / Stable</button>
+    <button type="button" class="step-tab" data-step="7">8. Les 13 Plaques</button>
+    <button type="button" class="step-tab" data-step="8">9. Synthèse</button>
+    <button type="button" class="step-tab" data-step="9">10. Carte mentale</button>
+  </nav>
+
+  <main class="container">
+
+    <!-- ONGLET 1 : APPRENDRE -->
+    <section class="view-screen active" id="view-learn">
+      <div class="card-box">
+        <div class="stage-top-bar">
+          <span class="stage-title" id="banner-title">SÉQUENCE 1 : SITUATION PROBLÈME — VOLCANS &amp; SÉISMES SUR LE GLOBE</span>
+          <div class="nav-arrows">
+            <button type="button" class="nav-arrow" id="btnNavPrev" aria-label="Séquence précédente">⬅</button>
+            <button type="button" class="nav-arrow" id="btnNavNext" aria-label="Séquence suivante">➔</button>
+          </div>
+        </div>
+
+        <!-- Code couleur géologique officiel -->
+        <div class="nutrient-legend" aria-label="Code couleur géologique">
+          <span class="nutrient-item"><i class="nutrient-dot" style="background:#ef4444;"></i>Volcans</span>
+          <span class="nutrient-item"><i class="nutrient-dot" style="background:#facc15;"></i>Séismes</span>
+          <span class="nutrient-item"><i class="nutrient-dot" style="background:#38bdf8;"></i>Plaques / Frontières</span>
+          <span class="nutrient-item"><i class="nutrient-dot" style="background:#22c55e;"></i>Zones stables</span>
+        </div>
+
+        <!-- Scène 3D WebGL & Overlays -->
+        <div id="stage-wrapper" class="stage-wrapper">
+          <div id="webgl-canvas-host"></div>
+          <div id="overlay-layer"></div>
+          <div id="floating-scene-title" class="floating-scene-title">SÉQUENCE 1 : SITUATION PROBLÈME</div>
+          <div id="camera-badge" class="camera-badge">
+            <span>🖱️ Pivoter le globe • Zoom</span>
+            <div class="zoom-controls">
+              <button type="button" class="zoom-btn" title="Zoomer (+)" onclick="zoomCamera(-0.8)">+</button>
+              <button type="button" class="zoom-btn" title="Dézoomer (−)" onclick="zoomCamera(0.8)">−</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Commandes contextuelles de la séquence courante -->
+        <div id="scene-action-bar" class="scene-action-bar"></div>
+      </div>
+
+      <!-- Bloc explicatif scientifique de la séquence (sans question) -->
+      <div class="card-box" id="learn-pedagogy-card">
+        <div class="phase-row">
+          <span id="phase-badge" class="phase-badge">OBSERVATION INITIALE</span>
+          <span id="short-title" class="short-title">Globe terrestre 3D • Apparition des séismes (jaune) &amp; volcans (rouge)</span>
+        </div>
+        <div id="scene-pills" class="pills-wrap"></div>
+        <div id="panel-content"></div>
+
+        <div class="nav-footer-row">
+          <button type="button" class="btn-outline" onclick="prevScene()">⬅ Précédent</button>
+          <button type="button" class="btn-action" onclick="nextScene()">Séquence suivante ➔</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ONGLET 2 : QUESTIONS INTERACTIVES -->
+    <section class="view-screen" id="view-quiz">
+      <div class="card-box">
+        <div class="stage-top-bar">
+          <span class="stage-title" id="quiz-active-scene-header">Questions Interactives — Séquence 1</span>
+          <button type="button" class="btn-outline" onclick="switchTab('learn')">⬅ Apprendre</button>
+        </div>
+
+        <div id="interactive-quiz-container"></div>
+
+        <button type="button" class="btn-action" style="margin-top:12px;" onclick="switchTab('learn')">
+          ⬅ Retour à APPRENDRE
+        </button>
+      </div>
+    </section>
+
+    <!-- ONGLET 3 : EXERCICES-JEUX -->
+    <section class="view-screen" id="view-game">
+      <div class="card-box">
+        <div class="stage-top-bar">
+          <span class="stage-title">Jeu Évaluation (6 Missions SVT)</span>
+          <button type="button" class="btn-outline" onclick="switchTab('learn')">⬅ Apprendre</button>
+        </div>
+        <div id="game-evaluation-container"></div>
+      </div>
+
+      <div class="card-box">
+        <div class="stage-top-bar">
+          <span class="stage-title">Accès rapide aux 10 séquences 3D</span>
+        </div>
+        <div id="sequence-launchers-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </section>
+
+    <!-- ONGLET 4 : TRACE ÉCRITE -->
+    <section class="view-screen" id="view-notes">
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">🌍 Idée clé &amp; 1. Zones actives et zones stables</div>
+        <div class="fiche-body">
+          <p><strong>Idée clé :</strong> Les volcans et les séismes ne sont pas répartis au hasard : ils dessinent les frontières des plaques lithosphériques.</p>
+          <ul>
+            <li><strong>Zones actives :</strong> ce sont les <strong>frontières des plaques</strong>, où se concentrent les séismes fréquents, les volcans actifs et les déformations du sol.</li>
+            <li><strong>Zones stables :</strong> c'est l'<strong>intérieur des plaques</strong>, vaste région calme avec très peu de séismes et aucun volcan lié aux limites de plaques.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">🧱 2. Définition d'une plaque lithosphérique</div>
+        <div class="fiche-body">
+          Une <strong>plaque lithosphérique</strong> est un vaste bloc rigide de la surface terrestre (lithosphère) qui se déplace lentement (quelques centimètres par an) sur l'<strong>asthénosphère</strong> plus souple.
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">🗺️ 3. Les principales plaques lithosphériques</div>
+        <div class="fiche-body">
+          La surface de la Terre est découpée en <strong>7 plaques majeures</strong> (Pacifique, Nord-Américaine, Sud-Américaine, Africaine, Eurasienne, Indo-Australienne, Antarctique) et plusieurs <strong>plaques secondaires</strong> (Nazca, Arabique, Philippine, Caraïbe, Cocos, Scotia).
+        </div>
+      </div>
+
+      <div class="notes-actions" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+        <button type="button" class="btn-outline" onclick="copyNotesText()">📋 Copier</button>
+        <button type="button" class="btn-action" onclick="window.print()">🖨️ PDF</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BARRE FIXE INFÉRIEURE À 4 ONGLETS -->
+  <nav class="bottom-nav" aria-label="Navigation principale">
+    <button type="button" class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>APPRENDRE</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>QUESTIONS INTERACTIVES</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>EXERCICES-JEUX</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>TRACE ÉCRITE</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURATION DES 10 SÉQUENCES DOCUMENTAIRES
+    // =========================================================================
+    const SCENES = [
+      {
+        id: 0,
+        tabLabel: "1. Problème",
+        banner: "SÉQUENCE 1 : SITUATION PROBLÈME — VOLCANS & SÉISMES SUR LE GLOBE",
+        floatingTitle: "SÉQUENCE 1 : SITUATION PROBLÈME",
+        phase: "OBSERVATION INITIALE",
+        shortTitle: "Globe terrestre 3D • Apparition des séismes (jaune) & volcans (rouge)",
+        pills: ["Globe 3D", "Séismes récents", "Volcans actifs"],
+        statement: "« Pourquoi les volcans et les séismes ne sont-ils pas répartis au hasard sur la Terre ? » Observe les points jaunes (séismes) et rouges (volcans) sur le globe."
+      },
+      {
+        id: 1,
+        tabLabel: "2. Volcans",
+        banner: "SÉQUENCE 2 : RÉPARTITION MONDIALE DES VOLCANS",
+        floatingTitle: "SÉQUENCE 2 : RÉPARTITION DES VOLCANS",
+        phase: "CALQUE VOLCANIQUE",
+        shortTitle: "Ceinture de feu du Pacifique, Japon, Philippines, Indonésie, Andes, Islande, Méditerranée",
+        pills: ["Points rouges", "Ceinture de feu", "Alignements étroits"],
+        statement: "« Les volcans se concentrent dans certaines régions du globe » : ceinture de feu du Pacifique (Japon, Philippines, Indonésie, Andes, côte Ouest de l'Amérique du Nord), Islande et Méditerranée."
+      },
+      {
+        id: 2,
+        tabLabel: "3. Séismes",
+        banner: "SÉQUENCE 3 : RÉPARTITION MONDIALE DES SÉISMES",
+        floatingTitle: "SÉQUENCE 3 : RÉPARTITION DES SÉISMES",
+        phase: "CALQUE SISMIQUE",
+        shortTitle: "Pacifique, Japon, Indonésie, Andes, Himalaya, Méditerranée & dorsales océaniques",
+        pills: ["Points jaunes", "Dorsales océaniques", "Chaînes de montagnes"],
+        statement: "« Les séismes se concentrent également dans certaines régions du globe » : Pacifique, Japon, Indonésie, Andes, Himalaya, Méditerranée et dorsales océaniques."
+      },
+      {
+        id: 3,
+        tabLabel: "4. Superposition",
+        banner: "SÉQUENCE 4 : SUPERPOSITION DES DEUX CALQUES (VOLCANS + SÉISMES)",
+        floatingTitle: "SÉQUENCE 4 : SUPERPOSITION VOLCANS + SÉISMES",
+        phase: "CORRÉLATION SPATIALE",
+        shortTitle: "Coïncidence des alignements volcaniques (rouge) et sismiques (jaune)",
+        pills: ["Double calque", "Lignes d'alignement", "Coïncidence"],
+        statement: "« Les zones de forte activité volcanique correspondent aux zones de forte activité sismique. »"
+      },
+      {
+        id: 4,
+        tabLabel: "5. Frontières",
+        banner: "SÉQUENCE 5 : APPARITION DES PLAQUES LITHOSPHÉRIQUES",
+        floatingTitle: "SÉQUENCE 5 : FRONTIÈRES DES PLAQUES",
+        phase: "CONCEPT DE FRONTIÈRE",
+        shortTitle: "Révélation des contours bleus lumineux superposés aux volcans et séismes",
+        pills: ["Lignes bleues", "Frontières de plaques", "Découpage terrestre"],
+        statement: "« Ces zones correspondent aux frontières des plaques lithosphériques. »"
+      },
+      {
+        id: 5,
+        tabLabel: "6. Coupe 3D",
+        banner: "SÉQUENCE 6 : DÉFINITION DE LA PLAQUE LITHOSPHÉRIQUE (COUPE 3D)",
+        floatingTitle: "SÉQUENCE 6 : COUPE 3D LITHOSPHÈRE / ASTHÉNOSPHÈRE",
+        phase: "STRUCTURE INTERNE 3D",
+        shortTitle: "Bloc rigide (lithosphère) se déplaçant de quelques cm/an sur l'asthénosphère souple",
+        pills: ["Lithosphère rigide", "Asthénosphère souple", "Vitesse : cm/an"],
+        statement: "« Une plaque lithosphérique est un vaste bloc rigide de la surface terrestre qui se déplace lentement sur l'asthénosphère » (à une vitesse de quelques centimètres par an)."
+      },
+      {
+        id: 6,
+        tabLabel: "7. Actif / Stable",
+        banner: "SÉQUENCE 7 : ZONES ACTIVES ET ZONES STABLES",
+        floatingTitle: "SÉQUENCE 7 : ZONES ACTIVES VS ZONES STABLES",
+        phase: "DYNAMIQUE DES PLAQUES",
+        shortTitle: "Frontières en rouge (zones actives) • Intérieur en vert (zones stables)",
+        pills: ["Frontières = Actives", "Intérieur = Stable", "Comparaison"],
+        statement: "« Les frontières des plaques constituent les zones actives. L'intérieur des plaques constitue les zones stables. »"
+      },
+      {
+        id: 7,
+        tabLabel: "8. Les 13 Plaques",
+        banner: "SÉQUENCE 8 : NOMBRE ET NOMS DES 13 PRINCIPALES PLAQUES",
+        floatingTitle: "SÉQUENCE 8 : LES 13 PLAQUES LITHOSPHÉRIQUES",
+        phase: "CARTOGRAPHIE MONDIALE",
+        shortTitle: "7 plaques majeures + 6 plaques secondaires illuminées et localisées",
+        pills: ["7 majeures", "6 secondaires", "Total : 13 principales"],
+        statement: "La surface terrestre est découpée en 7 plaques majeures (Pacifique, Nord-Américaine, Sud-Américaine, Africaine, Eurasienne, Indo-Australienne, Antarctique) et 6 plaques secondaires (Nazca, Arabique, Philippine, Caraïbe, Cocos, Scotia)."
+      },
+      {
+        id: 8,
+        tabLabel: "9. Synthèse",
+        banner: "SÉQUENCE 9 : SYNTHÈSE VISUELLE — CONSTRUCTION DU MODÈLE",
+        floatingTitle: "SÉQUENCE 9 : SYNTHÈSE VISUELLE",
+        phase: "BILAN LOGIQUE",
+        shortTitle: "Séismes + Volcans = Frontières des plaques = Zones actives • Intérieur = Zones stables",
+        pills: ["4 calques superposés", "Équations géologiques", "Modèle complet"],
+        statement: "Séismes + Volcans = Frontières des plaques • Frontières des plaques = Zones actives • Intérieur des plaques = Zones stables."
+      },
+      {
+        id: 9,
+        tabLabel: "10. Carte mentale",
+        banner: "SÉQUENCE 10 : CARTE MENTALE FINALE — TECTONIQUE DES PLAQUES",
+        floatingTitle: "SÉQUENCE 10 : CARTE MENTALE ANIMÉE",
+        phase: "MÉMORISATION SVT",
+        shortTitle: "Construction automatique des 6 branches autour de « Tectonique des plaques »",
+        pills: ["6 notions clés", "Liens lumineux", "Prêt pour l'évaluation"],
+        statement: "Tectonique des plaques : Plaques lithosphériques, Frontières, Zones actives, Zones stables, Séismes et Volcans."
+      }
+    ];
+
+    // =========================================================================
+    // 2. DONNÉES GÉOLOGIQUES RÉELLES (VOLCANS, SÉISMES, FRONTIÈRES & 13 PLAQUES)
+    // =========================================================================
+    const VOLCANO_HOTSPOTS = [
+      { name: "Japon (Mont Fuji)", lat: 35.36, lon: 138.73, region: "japan" },
+      { name: "Japon (Asama / Honshu)", lat: 36.4, lon: 138.52, region: "japan" },
+      { name: "Japon (Sakurajima / Kyushu)", lat: 31.59, lon: 130.65, region: "japan" },
+      { name: "Japon (Aso / Kyushu)", lat: 32.88, lon: 131.1, region: "japan" },
+      { name: "Japon (Usu / Hokkaido)", lat: 42.54, lon: 140.84, region: "japan" },
+      { name: "Îles Kouriles", lat: 46.5, lon: 151.0, region: "ring" },
+      { name: "Kamtchatka (Klioutchevskoï)", lat: 56.06, lon: 160.64, region: "ring" },
+      { name: "Kamtchatka Sud", lat: 52.3, lon: 158.0, region: "ring" },
+      { name: "Aléoutiennes Ouest", lat: 52.1, lon: 176.0, region: "ring" },
+      { name: "Aléoutiennes Centre", lat: 52.8, lon: -172.0, region: "ring" },
+      { name: "Aléoutiennes Est (Pavlof)", lat: 55.4, lon: -161.9, region: "ring" },
+      { name: "Alaska (Katmai / Redoubt)", lat: 58.3, lon: -155.0, region: "ring" },
+      { name: "Philippines (Pinatubo)", lat: 15.14, lon: 120.35, region: "philippines" },
+      { name: "Philippines (Taal)", lat: 14.0, lon: 120.99, region: "philippines" },
+      { name: "Philippines (Mayon)", lat: 13.26, lon: 123.68, region: "philippines" },
+      { name: "Philippines (Apo / Mindanao)", lat: 6.99, lon: 125.27, region: "philippines" },
+      { name: "Îles Mariannes", lat: 18.2, lon: 145.8, region: "ring" },
+      { name: "Sumatra (Sinabung)", lat: 3.17, lon: 98.39, region: "indonesia" },
+      { name: "Sumatra (Kerinci)", lat: -1.69, lon: 101.26, region: "indonesia" },
+      { name: "Détroit de la Sonde (Krakatoa)", lat: -6.1, lon: 105.42, region: "indonesia" },
+      { name: "Java (Merapi)", lat: -7.54, lon: 110.44, region: "indonesia" },
+      { name: "Java Est (Bromo / Semeru)", lat: -8.1, lon: 112.92, region: "indonesia" },
+      { name: "Bali / Lombok (Agung / Rinjani)", lat: -8.4, lon: 116.45, region: "indonesia" },
+      { name: "Florès & Banda", lat: -8.3, lon: 123.2, region: "indonesia" },
+      { name: "Célèbes (Soputan / Lokon)", lat: 1.11, lon: 124.73, region: "indonesia" },
+      { name: "Halmahera (Dukono)", lat: 1.69, lon: 127.88, region: "indonesia" },
+      { name: "Papouasie-Nouvelle-Guinée (Rabaul)", lat: -4.27, lon: 152.2, region: "ring" },
+      { name: "Îles Salomon & Vanuatu", lat: -15.4, lon: 167.8, region: "ring" },
+      { name: "Archipel des Tonga", lat: -20.5, lon: -175.4, region: "ring" },
+      { name: "Nouvelle-Zélande (Ruapehu / White Island)", lat: -38.8, lon: 176.0, region: "ring" },
+      { name: "Chaîne des Cascades (Mount Baker)", lat: 48.78, lon: -121.81, region: "na_west" },
+      { name: "Mont Rainier", lat: 46.85, lon: -121.76, region: "na_west" },
+      { name: "Mont Saint Helens", lat: 46.2, lon: -122.19, region: "na_west" },
+      { name: "Mont Hood & Crater Lake", lat: 45.37, lon: -121.7, region: "na_west" },
+      { name: "Mont Shasta & Lassen Peak", lat: 41.41, lon: -122.19, region: "na_west" },
+      { name: "Mexique (Popocatépetl / Colima)", lat: 19.02, lon: -98.62, region: "ring" },
+      { name: "Guatemala (Fuego / Pacaya)", lat: 14.47, lon: -90.88, region: "ring" },
+      { name: "Nicaragua & Costa Rica (Arenal)", lat: 10.46, lon: -84.7, region: "ring" },
+      { name: "Colombie (Nevado del Ruiz)", lat: 4.89, lon: -75.32, region: "andes" },
+      { name: "Équateur (Cotopaxi / Sangay)", lat: -0.68, lon: -78.44, region: "andes" },
+      { name: "Pérou (Sabancaya / Misti)", lat: -16.29, lon: -71.41, region: "andes" },
+      { name: "Chili Nord (Lascar)", lat: -23.37, lon: -67.73, region: "andes" },
+      { name: "Chili Centre (Nevados de Chillán)", lat: -36.86, lon: -71.38, region: "andes" },
+      { name: "Chili Sud (Villarrica / Llaima)", lat: -39.42, lon: -71.93, region: "andes" },
+      { name: "Patagonie (Chaitén / Hudson)", lat: -45.9, lon: -72.96, region: "andes" },
+      { name: "Islande Sud-Ouest (Reykjanes)", lat: 63.9, lon: -22.2, region: "iceland" },
+      { name: "Islande Sud (Hekla / Eyjafjallajökull)", lat: 63.63, lon: -19.62, region: "iceland" },
+      { name: "Islande Nord-Est (Krafla / Askja)", lat: 65.71, lon: -16.75, region: "iceland" },
+      { name: "Açores (Dorsale Atlantique)", lat: 38.5, lon: -28.4, region: "iceland" },
+      { name: "Italie (Vésuve)", lat: 40.82, lon: 14.43, region: "mediterranean" },
+      { name: "Îles Éoliennes (Stromboli)", lat: 38.79, lon: 15.21, region: "mediterranean" },
+      { name: "Sicile (Etna)", lat: 37.75, lon: 14.99, region: "mediterranean" },
+      { name: "Grèce (Santorin)", lat: 36.4, lon: 25.4, region: "mediterranean" },
+      { name: "Éthiopie (Erta Ale)", lat: 13.6, lon: 40.67, region: "rift" },
+      { name: "RD Congo (Nyiragongo)", lat: -1.52, lon: 29.25, region: "rift" },
+      { name: "Tanzanie (Kilimandjaro / Ol Doinyo Lengai)", lat: -3.07, lon: 37.35, region: "rift" },
+      { name: "La Réunion (Piton de la Fournaise)", lat: -21.24, lon: 55.71, region: "rift" },
+      { name: "Hawaï (Kīlauea / Mauna Loa)", lat: 19.41, lon: -155.29, region: "ring" }
+    ];
+
+    const PLATE_BOUNDARY_PATHS = [
+      [
+        [58, -165], [53, -178], [52, 162], [44, 148], [36, 141], [26, 132], [14, 125],
+        [2, 127], [-6, 115], [-8, 130], [-10, 155], [-20, 175], [-38, 177], [-52, 165]
+      ],
+      [
+        [58, -165], [58, -138], [47, -125], [36, -121], [20, -106], [10, -86],
+        [0, -81], [-15, -76], [-32, -72], [-48, -75], [-57, -68]
+      ],
+      [
+        [75, -5], [65, -18], [52, -32], [35, -38], [15, -45], [0, -25],
+        [-15, -14], [-35, -15], [-52, -5]
+      ],
+      [
+        [36, -6], [37, 15], [38, 26], [39, 42], [35, 58], [32, 76],
+        [28, 88], [22, 96], [8, 96], [-6, 105]
+      ],
+      [
+        [14, 42], [2, 37], [-12, 35], [-25, 34], [-40, 28], [-52, 10]
+      ],
+      [
+        [12, 44], [5, 62], [-15, 67], [-26, 70], [-42, 85], [-50, 115], [-54, 148]
+      ],
+      [
+        [16, -105], [2, -102], [-15, -112], [-34, -110], [-52, -115], [-56, -72]
+      ],
+      [
+        [18, -88], [18, -64], [10, -62], [8, -78]
+      ],
+      [
+        [-55, -70], [-55, -35], [-60, -35], [-60, -68]
+      ]
+    ];
+
+    const PLATES_CATALOG = [
+      { id: "pacific", name: "Plaque Pacifique", type: "Majeure", lat: 8, lon: -155, desc: "La plus vaste plaque terrestre, essentiellement océanique, bordée par la ceinture de feu." },
+      { id: "north_america", name: "Plaque Nord-Américaine", type: "Majeure", lat: 46, lon: -100, desc: "Comprend l'Amérique du Nord, le Groenland et une moitié de l'Atlantique Nord." },
+      { id: "south_america", name: "Plaque Sud-Américaine", type: "Majeure", lat: -16, lon: -56, desc: "Porte le continent sud-américain et s'étend jusqu'à la dorsale médio-atlantique." },
+      { id: "africa", name: "Plaque Africaine", type: "Majeure", lat: 6, lon: 20, desc: "Englobe le continent africain et les fonds océaniques adjacents." },
+      { id: "eurasia", name: "Plaque Eurasienne", type: "Majeure", lat: 50, lon: 65, desc: "S'étend de l'Atlantique Nord jusqu'à l'Asie orientale (hors péninsules indienne et arabique)." },
+      { id: "indo_aus", name: "Plaque Indo-Australienne", type: "Majeure", lat: -22, lon: 122, desc: "Réunit l'Australie, l'océan Indien et le sous-continent indien." },
+      { id: "antarctica", name: "Plaque Antarctique", type: "Majeure", lat: -72, lon: 30, desc: "Entoure le pôle Sud et est bordée presque uniquement de dorsales océaniques." },
+      { id: "nazca", name: "Plaque Nazca", type: "Secondaire", lat: -16, lon: -90, desc: "Plaque océanique du Pacifique Est qui plonge sous l'Amérique du Sud (cordillère des Andes)." },
+      { id: "arabia", name: "Plaque Arabique", type: "Secondaire", lat: 24, lon: 46, desc: "Porte la péninsule Arabique et s'écarte de la plaque Africaine au niveau de la mer Rouge." },
+      { id: "philippine", name: "Plaque Philippine", type: "Secondaire", lat: 18, lon: 132, desc: "Plaque océanique située entre les Philippines, le Japon et la fosse des Mariannes." },
+      { id: "caribbean", name: "Plaque Caraïbe", type: "Secondaire", lat: 15, lon: -75, desc: "Située sous la mer des Caraïbes, bordée par l'arc volcanique des Antilles." },
+      { id: "cocos", name: "Plaque Cocos", type: "Secondaire", lat: 8, lon: -94, desc: "Petite plaque océanique à l'ouest de l'Amérique centrale." },
+      { id: "scotia", name: "Plaque Scotia", type: "Secondaire", lat: -57, lon: -48, desc: "Située entre l'extrémité sud de l'Amérique du Sud et la péninsule Antarctique." }
+    ];
+
+    const QUIZ_ITEMS = [
+      {
+        title: "1. Situation problème",
+        question: "Que remarque-t-on en observant la répartition des séismes et des volcans ?",
+        opts: [
+          "Ils forment des alignements étroits et précis à la surface du globe.",
+          "Ils sont répartis de manière totalement uniforme sur chaque kilomètre carré."
+        ],
+        correct: 0,
+        okMsg: "Exact ! Les séismes et les volcans dessinent des bandes étroites bien définies.",
+        koMsg: "Fais pivoter le globe : de vastes régions n'ont presque aucun volcan ni séisme."
+      },
+      {
+        title: "2. Répartition des volcans",
+        question: "Où se situe la majorité des volcans actifs terrestres ?",
+        opts: [
+          "Autour de l'océan Pacifique (ceinture de feu), en Islande et autour de la Méditerranée.",
+          "Uniquement au centre des grands déserts continentaux."
+        ],
+        correct: 0,
+        okMsg: "La ceinture de feu du Pacifique regroupe la majorité des volcans actifs émergés.",
+        koMsg: "Utilise les filtres sous le globe pour repérer la ceinture de feu, l'Islande et la Méditerranée."
+      },
+      {
+        title: "3. Répartition des séismes",
+        question: "Quelle structure sous-marine présente aussi un alignement continu de séismes ?",
+        opts: [
+          "Les dorsales océaniques au milieu des océans.",
+          "Les plages de sable fin uniquement."
+        ],
+        correct: 0,
+        okMsg: "Les dorsales océaniques sont marquées par une activité sismique continue.",
+        koMsg: "Observe la ligne jaune qui traverse le milieu de l'océan Atlantique : c'est une dorsale."
+      },
+      {
+        title: "4. Superposition des deux calques",
+        question: "Que révèle la superposition des points rouges (volcans) et jaunes (séismes) ?",
+        opts: [
+          "Les deux répartitions coïncident le long des mêmes grands alignements mondiaux.",
+          "Les volcans et les séismes ne se trouvent jamais dans les mêmes régions."
+        ],
+        correct: 0,
+        okMsg: "Parfait ! Volcans et séismes partagent les mêmes alignements géographiques.",
+        koMsg: "Regarde la ceinture de feu du Pacifique et la Méditerranée : rouge et jaune se superposent."
+      },
+      {
+        title: "5. Apparition des plaques",
+        question: "Que délimitent les alignements de séismes et de volcans sur la Terre ?",
+        opts: [
+          "Les frontières (contours) des plaques lithosphériques.",
+          "Les frontières politiques entre les pays."
+        ],
+        correct: 0,
+        okMsg: "Les séismes et volcans permettent de tracer les limites des plaques lithosphériques.",
+        koMsg: "Les lignes bleues lumineuses suivent exactement les zones sismiques et volcaniques."
+      },
+      {
+        title: "6. Définition d'une plaque",
+        question: "Quelle est la différence mécanique entre la lithosphère et l'asthénosphère ?",
+        opts: [
+          "La lithosphère est rigide et se déplace sur l'asthénosphère plus souple.",
+          "La lithosphère est liquide et l'asthénosphère est un bloc de glace."
+        ],
+        correct: 0,
+        okMsg: "La lithosphère rigide forme les plaques mobiles qui reposent sur l'asthénosphère souple.",
+        koMsg: "Observe la coupe 3D : la plaque rigide en haut glisse lentement sur l'asthénosphère."
+      },
+      {
+        title: "7. Zones actives et zones stables",
+        question: "Comment distingue-t-on une zone active d'une zone stable ?",
+        opts: [
+          "Zone active (frontière) = volcans et séismes fréquents ; zone stable (intérieur) = calme géologique.",
+          "Zone active = intérieur calme ; zone stable = frontière volcanique."
+        ],
+        correct: 0,
+        okMsg: "Bravo ! Le rouge désigne les frontières actives et le vert l'intérieur stable.",
+        koMsg: "Relis la légende : les frontières sont actives, l'intérieur des plaques est stable."
+      },
+      {
+        title: "8. Les 13 plaques lithosphériques",
+        question: "Combien de plaques principales (majeures + secondaires) sont étudiées ici ?",
+        opts: [
+          "13 plaques principales (7 majeures et 6 secondaires).",
+          "Seulement 2 plaques (Hémisphère Nord et Hémisphère Sud)."
+        ],
+        correct: 0,
+        okMsg: "7 plaques majeures + 6 plaques secondaires = 13 principales plaques lithosphériques.",
+        koMsg: "Explore les 13 boutons sous le globe pour localiser chaque plaque."
+      },
+      {
+        title: "9. Synthèse visuelle",
+        question: "Pourquoi trouve-t-on peu de volcans et de séismes au centre de l'Afrique ou de l'Australie ?",
+        opts: [
+          "Parce que ces régions sont situées à l'intérieur des plaques (zones stables).",
+          "Parce qu'il n'y a pas de roches sous les continents."
+        ],
+        correct: 0,
+        okMsg: "Exactement : l'intérieur d'une plaque lithosphérique est une zone stable.",
+        koMsg: "Ce sont les frontières des plaques qui concentrent l'activité sismique et volcanique."
+      },
+      {
+        title: "10. Carte mentale finale",
+        question: "Quel bilan résume le mieux la tectonique des plaques ?",
+        opts: [
+          "La surface rigide de la Terre est divisée en plaques mobiles dont les frontières actives concentrent séismes et volcans.",
+          "Les plaques sont totalement immobiles et ne présentent aucune frontière."
+        ],
+        correct: 0,
+        okMsg: "Félicitations ! Tu maîtrises les notions clés. Lance le Jeu Évaluation pour te tester !",
+        koMsg: "Revois les 6 branches de la carte mentale avant de conclure."
+      }
+    ];
+
+    // =========================================================================
+    // 3. ÉTAT GLOBAL DE L'APPLICATION
+    // =========================================================================
+    const state = {
+      currentScene: 0,
+      speed: 1.0,
+      webglAvailable: false,
+
+      // Caméra orbitale 3D
+      camYaw: -0.45,
+      camPitch: 0.22,
+      camDist: 4.5,
+      targetCamYaw: -0.45,
+      targetCamPitch: 0.22,
+      targetCamDist: 4.5,
+      isDragging: false,
+      prevX: 0,
+      prevY: 0,
+      pinchStartDist: 0,
+
+      // Contrôles interactifs des séquences
+      s2Region: "all",
+      s4OverlayAlpha: 100,
+      s6TimeMultiplier: 1,
+      s8SelectedPlate: 0,
+      s9Step: 4,
+      s10Step: 6,
+
+      // Questions interactives synchronisées sur la séquence active
+      quizSceneIdx: 0,
+      quizAnsweredMap: {},
+      quizCorrectCount: 0
+    };
+
+    function initQuizCycle() {
+      state.quizSceneIdx = state.currentScene;
+      state.quizAnsweredMap = {};
+      state.quizCorrectCount = 0;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => { el.style.display = "none"; }, 2200);
+    }
+
+    // =========================================================================
+    // 4. MOTEUR 3D THREE.JS (GLOBE RÉALISTE + CALQUES + COUPE 3D LITHOSPHÉRIQUE)
+    // =========================================================================
+    let scene3D = null, camera3D = null, renderer3D = null;
+    let globeGroup = null, earthMesh = null, atmosphereMesh = null;
+    let volcanoPointsGroup = null, volcanoMeshes = [];
+    let quakePointsGroup = null, quakePointsMesh = null;
+    let boundaryLinesGroup = null, boundaryLineMeshes = [];
+    let selectedPlatePin = null;
+
+    let crossSectionGroup = null, leftPlateBlock = null, rightPlateBlock = null, asthenosphereBlock = null, magmaPlume = null, convectionArrows = [], asthenosphereTex = null;
+
+    function latLonToVec3(latDeg, lonDeg, radius = 1.62) {
+      const phi = (90 - latDeg) * (Math.PI / 180);
+      const theta = (lonDeg + 180) * (Math.PI / 180);
+      const x = -(radius * Math.sin(phi) * Math.cos(theta));
+      const z = radius * Math.sin(phi) * Math.sin(theta);
+      const y = radius * Math.cos(phi);
+      return new THREE.Vector3(x, y, z);
+    }
+
+    function createEarthTextures() {
+      const w = 2048, h = 1024;
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+
+      const bumpCanvas = document.createElement("canvas");
+      bumpCanvas.width = w;
+      bumpCanvas.height = h;
+      const bCtx = bumpCanvas.getContext("2d");
+
+      bCtx.fillStyle = "#181818";
+      bCtx.fillRect(0, 0, w, h);
+
+      const oceanGrad = ctx.createLinearGradient(0, 0, 0, h);
+      oceanGrad.addColorStop(0, "#172554");
+      oceanGrad.addColorStop(0.22, "#0c4a6e");
+      oceanGrad.addColorStop(0.5, "#0369a1");
+      oceanGrad.addColorStop(0.78, "#0c4a6e");
+      oceanGrad.addColorStop(1, "#172554");
+      ctx.fillStyle = oceanGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.24)";
+      ctx.lineWidth = 5;
+      PLATE_BOUNDARY_PATHS.forEach(path => {
+        ctx.beginPath();
+        path.forEach(([lat, lon], idx) => {
+          const px = ((lon + 180) / 360) * w;
+          const py = ((90 - lat) / 180) * h;
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      });
+
+      const continents = [
+        [
+          [71, -156], [70, -140], [69, -125], [71, -110], [68, -95], [63, -92], [55, -88], [52, -80],
+          [56, -77], [62, -77], [60, -64], [52, -56], [47, -53], [44, -64], [41, -70], [38, -75],
+          [32, -80], [25, -80], [25, -82], [30, -84], [29, -90], [28, -96], [22, -97], [19, -91],
+          [21, -87], [18, -88], [15, -83], [9, -79], [8, -82], [14, -92], [19, -104], [23, -106],
+          [31, -114], [23, -110], [28, -115], [34, -119], [40, -124], [48, -125], [55, -133],
+          [60, -141], [60, -151], [55, -162], [60, -166], [66, -168]
+        ],
+        [[73, -85], [70, -70], [63, -65], [65, -75], [70, -84]],
+        [[72, -118], [72, -102], [69, -102], [69, -116]],
+        [[82, -65], [81, -88], [77, -86], [77, -74]],
+        [
+          [83, -34], [81, -18], [76, -19], [70, -22], [65, -38], [60, -44],
+          [64, -51], [70, -54], [76, -68], [80, -62]
+        ],
+        [[23, -84], [22, -78], [20, -74], [20, -77], [22, -84]],
+        [[20, -73], [19, -69], [18, -71], [18, -74]],
+        [
+          [12, -72], [10, -62], [6, -52], [0, -49], [-5, -35], [-10, -36], [-15, -39],
+          [-23, -42], [-28, -48], [-34, -53], [-38, -57], [-42, -63], [-48, -66], [-54, -68],
+          [-55, -71], [-48, -75], [-40, -74], [-30, -71], [-18, -71], [-14, -76], [-5, -81],
+          [1, -80], [7, -77]
+        ],
+        [
+          [36, -6], [37, 10], [33, 12], [31, 20], [31, 32], [28, 34], [20, 38], [12, 44],
+          [11, 51], [2, 45], [-5, 39], [-11, 40], [-18, 37], [-25, 33], [-31, 30], [-34, 24],
+          [-34, 18], [-28, 16], [-18, 12], [-8, 13], [-1, 9], [4, 9], [6, 3], [5, -4],
+          [4, -8], [8, -13], [14, -17], [16, -16], [21, -17], [28, -13], [33, -8]
+        ],
+        [[-12, 49], [-16, 50], [-25, 47], [-25, 44], [-18, 44], [-13, 48]],
+        [
+          [36, -9], [43, -9], [43, -2], [47, -4], [49, -2], [51, 2], [54, 8], [57, 10],
+          [54, 14], [55, 20], [60, 22], [65, 25], [60, 18], [56, 13], [59, 10], [62, 5],
+          [68, 15], [71, 26], [69, 32], [66, 40], [68, 55], [55, 58], [46, 48], [43, 40],
+          [45, 34], [46, 30], [42, 28], [41, 26], [38, 24], [37, 22], [40, 20], [45, 14],
+          [44, 12], [41, 17], [38, 16], [41, 13], [44, 9], [43, 4], [41, 1], [37, -2]
+        ],
+        [[50, -5], [51, 1], [54, 0], [58, -3], [58, -5], [55, -5], [52, -5]],
+        [[52, -10], [55, -8], [55, -6], [52, -6]],
+        [[64, -22], [66, -23], [66, -14], [64, -14]],
+        [
+          [41, 29], [42, 41], [38, 48], [46, 51], [55, 59], [68, 56], [71, 72], [75, 102],
+          [72, 135], [69, 165], [66, 178], [60, 165], [52, 157], [58, 160], [59, 142], [53, 140],
+          [45, 136], [42, 130], [35, 129], [35, 126], [40, 124], [39, 118], [35, 120], [31, 122],
+          [25, 119], [22, 114], [21, 108], [16, 108], [10, 106], [13, 101], [8, 99], [2, 103],
+          [7, 98], [16, 97], [22, 91], [21, 87], [15, 80], [8, 77], [15, 74], [22, 69],
+          [25, 66], [25, 57], [29, 48], [24, 54], [22, 59], [16, 53], [13, 44], [21, 39],
+          [29, 35], [32, 35], [36, 36], [36, 28], [39, 26]
+        ],
+        [[9, 80], [7, 81], [6, 80], [8, 79]],
+        [[25, 121], [23, 121], [22, 120], [24, 120]],
+        [[31, 131], [34, 131], [35, 136], [36, 140], [41, 141], [41, 140], [36, 137], [34, 135]],
+        [[42, 140], [45, 142], [44, 145], [42, 143]],
+        [[5, 95], [1, 103], [-5, 105], [-4, 102], [1, 98]],
+        [[-6, 106], [-7, 114], [-8, 114], [-7, 106]],
+        [[6, 116], [2, 118], [-3, 116], [-3, 111], [2, 109]],
+        [[1, 120], [1, 124], [-4, 122], [-5, 119]],
+        [[-1, 132], [-4, 141], [-9, 148], [-10, 150], [-6, 147], [-3, 141], [-1, 135]],
+        [[18, 121], [14, 122], [13, 123], [15, 120]],
+        [[9, 125], [6, 126], [7, 123], [8, 124]],
+        [
+          [-12, 131], [-14, 136], [-17, 140], [-11, 142], [-19, 147], [-27, 153], [-37, 150],
+          [-38, 145], [-35, 138], [-32, 133], [-32, 126], [-35, 118], [-34, 115], [-26, 113],
+          [-21, 115], [-17, 122], [-14, 126]
+        ],
+        [[-41, 145], [-41, 148], [-43, 147], [-43, 145]],
+        [[-35, 174], [-38, 178], [-41, 175], [-39, 174]],
+        [[-41, 173], [-44, 172], [-46, 168], [-45, 167], [-42, 171]],
+        [
+          [-70, -178], [-74, -140], [-73, -100], [-65, -60], [-72, -55], [-70, -15],
+          [-69, 25], [-67, 65], [-66, 105], [-68, 145], [-72, 170], [-77, 178],
+          [-89.5, 178], [-89.5, -178]
+        ]
+      ];
+
+      continents.forEach(poly => {
+        ctx.beginPath();
+        poly.forEach(([lat, lon], i) => {
+          const px = ((lon + 180) / 360) * w;
+          const py = ((90 - lat) / 180) * h;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.closePath();
+
+        const landGrad = ctx.createLinearGradient(0, 0, 0, h);
+        landGrad.addColorStop(0, "#f1f5f9");
+        landGrad.addColorStop(0.16, "#cbd5e1");
+        landGrad.addColorStop(0.28, "#3f6212");
+        landGrad.addColorStop(0.42, "#ca8a04");
+        landGrad.addColorStop(0.52, "#15803d");
+        landGrad.addColorStop(0.68, "#a16207");
+        landGrad.addColorStop(0.84, "#4d7c0f");
+        landGrad.addColorStop(1, "#f8fafc");
+        ctx.fillStyle = landGrad;
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(125, 211, 252, 0.55)";
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        bCtx.beginPath();
+        poly.forEach(([lat, lon], i) => {
+          const px = ((lon + 180) / 360) * w;
+          const py = ((90 - lat) / 180) * h;
+          if (i === 0) bCtx.moveTo(px, py);
+          else bCtx.lineTo(px, py);
+        });
+        bCtx.closePath();
+        bCtx.fillStyle = "#787878";
+        bCtx.fill();
+      });
+
+      const features = [
+        { lat: 23, lon: 14, rx: 145, ry: 44, rot: 0, color: "rgba(217, 119, 6, 0.52)", bump: false },
+        { lat: 23, lon: 46, rx: 48, ry: 28, rot: -0.2, color: "rgba(217, 119, 6, 0.48)", bump: false },
+        { lat: -24, lon: 133, rx: 52, ry: 26, rot: 0, color: "rgba(194, 65, 12, 0.45)", bump: false },
+        { lat: -5, lon: -62, rx: 78, ry: 45, rot: 0.1, color: "rgba(20, 83, 45, 0.55)", bump: false },
+        { lat: 0, lon: 22, rx: 48, ry: 34, rot: 0, color: "rgba(20, 83, 45, 0.52)", bump: false },
+        { lat: 31, lon: 86, rx: 92, ry: 26, rot: 0.18, color: "rgba(248, 250, 252, 0.72)", bump: true },
+        { lat: -18, lon: -69, rx: 22, ry: 120, rot: 0.12, color: "rgba(241, 245, 249, 0.65)", bump: true },
+        { lat: 47, lon: -116, rx: 32, ry: 85, rot: -0.22, color: "rgba(241, 245, 249, 0.58)", bump: true },
+        { lat: 46, lon: 10, rx: 28, ry: 12, rot: 0.1, color: "rgba(248, 250, 252, 0.65)", bump: true }
+      ];
+
+      features.forEach(f => {
+        const px = ((f.lon + 180) / 360) * w;
+        const py = ((90 - f.lat) / 180) * h;
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(f.rot);
+        ctx.fillStyle = f.color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, f.rx, f.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        if (f.bump) {
+          bCtx.save();
+          bCtx.translate(px, py);
+          bCtx.rotate(f.rot);
+          bCtx.fillStyle = "#ffffff";
+          bCtx.beginPath();
+          bCtx.ellipse(0, 0, f.rx * 0.85, f.ry * 0.85, 0, 0, Math.PI * 2);
+          bCtx.fill();
+          bCtx.restore();
+        }
+      });
+
+      const mapTex = new THREE.CanvasTexture(canvas);
+      mapTex.anisotropy = 8;
+
+      const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+      bumpTex.anisotropy = 4;
+
+      return { mapTex, bumpTex };
+    }
+
+    function init3DScene() {
+      const host = document.getElementById("webgl-canvas-host");
+      if (!host || typeof THREE === "undefined") {
+        state.webglAvailable = false;
+        return;
+      }
+
+      const w = host.clientWidth || 360;
+      const h = host.clientHeight || 380;
+
+      try {
+        scene3D = new THREE.Scene();
+        camera3D = new THREE.PerspectiveCamera(42, w / h, 0.1, 140);
+        camera3D.position.set(0, 0.25, state.camDist);
+
+        renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "default" });
+        renderer3D.setSize(w, h);
+        renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        host.appendChild(renderer3D.domElement);
+
+        const ambientLight = new THREE.AmbientLight(0x94a3b8, 0.85);
+        scene3D.add(ambientLight);
+
+        const sunLight = new THREE.DirectionalLight(0xffffff, 1.35);
+        sunLight.position.set(6, 5, 7);
+        scene3D.add(sunLight);
+
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.55);
+        rimLight.position.set(-6, -3, -5);
+        scene3D.add(rimLight);
+
+        buildStarfield3D();
+        buildEarthGlobe3D();
+        buildCrossSection3D();
+
+        setupPointerControls(host);
+
+        if (typeof ResizeObserver !== "undefined") {
+          const ro = new ResizeObserver(() => handleResize());
+          ro.observe(host);
+          const stage = document.getElementById("stage-wrapper");
+          if (stage) ro.observe(stage);
+        }
+        window.addEventListener("resize", handleResize);
+        setTimeout(handleResize, 50);
+        setTimeout(handleResize, 250);
+
+        state.webglAvailable = true;
+      } catch (err) {
+        state.webglAvailable = false;
+      }
+    }
+
+    function buildStarfield3D() {
+      const starGeom = new THREE.BufferGeometry();
+      const count = 900;
+      const pos = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        const r = 24 + Math.random() * 20;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        pos[i * 3 + 1] = r * Math.cos(phi);
+        pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+      }
+      geomSet(starGeom, pos);
+      const stars = new THREE.Points(
+        starGeom,
+        new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.09, transparent: true, opacity: 0.85 })
+      );
+      scene3D.add(stars);
+    }
+
+    function geomSet(g, p) {
+      g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+    }
+
+    function buildEarthGlobe3D() {
+      globeGroup = new THREE.Group();
+      scene3D.add(globeGroup);
+
+      const { mapTex, bumpTex } = createEarthTextures();
+      earthMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(1.6, 72, 56),
+        new THREE.MeshPhongMaterial({
+          map: mapTex,
+          bumpMap: bumpTex,
+          bumpScale: 0.032,
+          shininess: 32,
+          specular: new THREE.Color(0x1e3a8a)
+        })
+      );
+      globeGroup.add(earthMesh);
+
+      atmosphereMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(1.66, 48, 40),
+        new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0.11,
+          side: THREE.BackSide
+        })
+      );
+      globeGroup.add(atmosphereMesh);
+
+      volcanoPointsGroup = new THREE.Group();
+      globeGroup.add(volcanoPointsGroup);
+
+      const volcGeom = new THREE.ConeGeometry(0.036, 0.085, 10);
+      VOLCANO_HOTSPOTS.forEach((v, idx) => {
+        const mat = new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.96 });
+        const cone = new THREE.Mesh(volcGeom, mat);
+        const p = latLonToVec3(v.lat, v.lon, 1.62);
+        cone.position.copy(p);
+        cone.lookAt(0, 0, 0);
+        cone.rotateX(-Math.PI / 2);
+        volcanoPointsGroup.add(cone);
+        volcanoMeshes.push({ mesh: cone, data: v, phase: idx * 0.55 });
+      });
+
+      quakePointsGroup = new THREE.Group();
+      globeGroup.add(quakePointsGroup);
+
+      const quakeCoords = [];
+      PLATE_BOUNDARY_PATHS.forEach(path => {
+        for (let i = 0; i < path.length - 1; i++) {
+          const [lat1, lon1] = path[i];
+          const [lat2, lon2] = path[i + 1];
+          const samples = 42;
+          for (let k = 0; k < samples; k++) {
+            const t = k / samples;
+            const jitterLat = (Math.sin(k * 12.98 + i) * 1.4);
+            const jitterLon = (Math.cos(k * 78.23 + i) * 1.6);
+            const lat = lat1 + (lat2 - lat1) * t + jitterLat;
+            const lon = lon1 + (lon2 - lon1) * t + jitterLon;
+            const v = latLonToVec3(lat, lon, 1.618);
+            quakeCoords.push(v.x, v.y, v.z);
+          }
+        }
+      });
+
+      const quakeGeom = new THREE.BufferGeometry();
+      quakeGeom.setAttribute("position", new THREE.Float32BufferAttribute(quakeCoords, 3));
+      quakePointsMesh = new THREE.Points(
+        quakeGeom,
+        new THREE.PointsMaterial({
+          color: 0xfacc15,
+          size: 0.036,
+          transparent: true,
+          opacity: 0.92
+        })
+      );
+      quakePointsGroup.add(quakePointsMesh);
+
+      boundaryLinesGroup = new THREE.Group();
+      globeGroup.add(boundaryLinesGroup);
+
+      PLATE_BOUNDARY_PATHS.forEach(path => {
+        const pts = path.map(([lat, lon]) => latLonToVec3(lat, lon, 1.628));
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const tube = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 64, 0.013, 8, false),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.95 })
+        );
+        boundaryLinesGroup.add(tube);
+        boundaryLineMeshes.push(tube);
+      });
+
+      selectedPlatePin = new THREE.Mesh(
+        new THREE.SphereGeometry(0.085, 20, 20),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 })
+      );
+      selectedPlatePin.visible = false;
+      globeGroup.add(selectedPlatePin);
+    }
+
+    function createStratifiedRockTexture(mode = "litho") {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 256;
+      const ctx = c.getContext("2d");
+
+      if (mode === "astheno") {
+        const grad = ctx.createLinearGradient(0, 0, 0, 256);
+        grad.addColorStop(0, "#ea580c");
+        grad.addColorStop(0.35, "#dc2626");
+        grad.addColorStop(0.75, "#991b1b");
+        grad.addColorStop(1, "#450a0a");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 256);
+
+        for (let i = 0; i < 28; i++) {
+          ctx.strokeStyle = i % 2 === 0 ? "rgba(253, 224, 71, 0.22)" : "rgba(251, 146, 60, 0.25)";
+          ctx.lineWidth = 3 + (i % 4);
+          ctx.beginPath();
+          const y0 = (i / 28) * 256;
+          ctx.moveTo(0, y0);
+          ctx.bezierCurveTo(170, y0 - 24, 340, y0 + 24, 512, y0);
+          ctx.stroke();
+        }
+      } else if (mode === "crust") {
+        const grad = ctx.createLinearGradient(0, 0, 0, 256);
+        grad.addColorStop(0, "#78716c");
+        grad.addColorStop(0.5, "#57534e");
+        grad.addColorStop(1, "#44403c");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 256);
+
+        for (let i = 0; i < 90; i++) {
+          ctx.fillStyle = i % 2 === 0 ? "rgba(214, 211, 209, 0.16)" : "rgba(28, 25, 23, 0.22)";
+          ctx.fillRect((i * 53) % 500, (i * 29) % 245, 28 + (i % 24), 5);
+        }
+      } else {
+        const grad = ctx.createLinearGradient(0, 0, 0, 256);
+        grad.addColorStop(0, "#1e3a5f");
+        grad.addColorStop(0.5, "#0f2942");
+        grad.addColorStop(1, "#1e293b");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 256);
+
+        for (let i = 0; i < 70; i++) {
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.14)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          const y = (i / 70) * 256;
+          ctx.moveTo(0, y);
+          ctx.lineTo(512, y + ((i % 3) - 1) * 4);
+          ctx.stroke();
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function buildCrossSection3D() {
+      crossSectionGroup = new THREE.Group();
+      crossSectionGroup.visible = false;
+      scene3D.add(crossSectionGroup);
+
+      asthenosphereTex = createStratifiedRockTexture("astheno");
+      const lithoTex = createStratifiedRockTexture("litho");
+      const crustTex = createStratifiedRockTexture("crust");
+
+      asthenosphereBlock = new THREE.Mesh(
+        new THREE.BoxGeometry(6.4, 1.32, 2.7),
+        new THREE.MeshPhongMaterial({
+          map: asthenosphereTex,
+          emissive: 0x9a3412,
+          emissiveIntensity: 0.42,
+          shininess: 28
+        })
+      );
+      asthenosphereBlock.position.set(0, -0.68, 0);
+      crossSectionGroup.add(asthenosphereBlock);
+
+      magmaPlume = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.16, 0.62, 1.48, 24),
+        new THREE.MeshPhongMaterial({
+          color: 0xf97316,
+          emissive: 0xea580c,
+          emissiveIntensity: 0.72,
+          transparent: true,
+          opacity: 0.9
+        })
+      );
+      magmaPlume.position.set(0, -0.14, 0);
+      crossSectionGroup.add(magmaPlume);
+
+      convectionArrows = [];
+      const arrowMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      [-1.4, -0.7, 0.7, 1.4].forEach((xPos, idx) => {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.22, 12), arrowMat);
+        cone.position.set(xPos, -0.42, 1.38);
+        cone.rotation.z = xPos < 0 ? Math.PI / 2 : -Math.PI / 2;
+        crossSectionGroup.add(cone);
+        convectionArrows.push({ mesh: cone, baseX: xPos, dir: xPos < 0 ? -1 : 1, idx });
+      });
+
+      function buildLithosphericPlate(side) {
+        const grp = new THREE.Group();
+        const isLeft = side === "left";
+
+        const mantle = new THREE.Mesh(
+          new THREE.BoxGeometry(2.75, 0.46, 2.65),
+          new THREE.MeshPhongMaterial({
+            map: lithoTex,
+            color: isLeft ? 0x38bdf8 : 0x64748b,
+            emissive: isLeft ? 0x0369a1 : 0x1e293b,
+            emissiveIntensity: 0.26,
+            shininess: 55
+          })
+        );
+        mantle.position.y = 0.0;
+        grp.add(mantle);
+
+        const oceanCrust = new THREE.Mesh(
+          new THREE.BoxGeometry(1.25, 0.11, 2.65),
+          new THREE.MeshPhongMaterial({ map: crustTex, color: 0x334155, shininess: 40 })
+        );
+        oceanCrust.position.set(isLeft ? 0.75 : -0.75, 0.285, 0);
+        grp.add(oceanCrust);
+
+        const oceanWater = new THREE.Mesh(
+          new THREE.BoxGeometry(1.25, 0.14, 2.63),
+          new THREE.MeshPhongMaterial({
+            color: 0x0284c7,
+            transparent: true,
+            opacity: 0.62,
+            shininess: 90
+          })
+        );
+        oceanWater.position.set(isLeft ? 0.75 : -0.75, 0.4, 0);
+        grp.add(oceanWater);
+
+        const contCrust = new THREE.Mesh(
+          new THREE.BoxGeometry(1.52, 0.26, 2.65),
+          new THREE.MeshPhongMaterial({ map: crustTex, color: 0xa8a29e, shininess: 25 })
+        );
+        contCrust.position.set(isLeft ? -0.62 : 0.62, 0.36, 0);
+        grp.add(contCrust);
+
+        const landTop = new THREE.Mesh(
+          new THREE.BoxGeometry(1.52, 0.06, 2.65),
+          new THREE.MeshPhongMaterial({ color: 0x16a34a, shininess: 20 })
+        );
+        landTop.position.set(isLeft ? -0.62 : 0.62, 0.51, 0);
+        grp.add(landTop);
+
+        const peakOffsets = [-0.75, -0.25, 0.35, 0.85];
+        peakOffsets.forEach((zOff, pIdx) => {
+          const h = 0.26 + (pIdx % 2) * 0.12;
+          const peak = new THREE.Mesh(
+            new THREE.ConeGeometry(0.24, h, 7),
+            new THREE.MeshPhongMaterial({ color: pIdx % 2 === 0 ? 0x78716c : 0xe2e8f0, flatShading: true })
+          );
+          peak.position.set(isLeft ? -0.72 + (pIdx % 2) * 0.16 : 0.72 - (pIdx % 2) * 0.16, 0.54 + h * 0.45, zOff);
+          grp.add(peak);
+        });
+
+        const moveArrow = new THREE.Mesh(
+          new THREE.ConeGeometry(0.11, 0.28, 14),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+        );
+        moveArrow.rotation.z = isLeft ? Math.PI / 2 : -Math.PI / 2;
+        moveArrow.position.set(isLeft ? -0.35 : 0.35, 0.04, 1.36);
+        grp.add(moveArrow);
+
+        return grp;
+      }
+
+      leftPlateBlock = buildLithosphericPlate("left");
+      leftPlateBlock.position.set(-1.46, 0.22, 0);
+      crossSectionGroup.add(leftPlateBlock);
+
+      rightPlateBlock = buildLithosphericPlate("right");
+      rightPlateBlock.position.set(1.46, 0.22, 0);
+      crossSectionGroup.add(rightPlateBlock);
+    }
+
+    function applyScene3DVisibility() {
+      const s = state.currentScene;
+      if (!globeGroup || !crossSectionGroup) return;
+
+      const isCrossSection = (s === 5);
+      globeGroup.visible = !isCrossSection && (s <= 7);
+      crossSectionGroup.visible = isCrossSection;
+
+      if (!globeGroup.visible) return;
+
+      if (volcanoPointsGroup) {
+        volcanoPointsGroup.visible = (s === 0 || s === 1 || s === 3 || s === 4 || s === 6);
+      }
+      if (quakePointsGroup) {
+        quakePointsGroup.visible = (s === 0 || s === 2 || s === 3 || s === 4 || s === 6);
+      }
+      if (boundaryLinesGroup) {
+        boundaryLinesGroup.visible = (s === 4 || s === 6 || s === 7);
+      }
+      if (selectedPlatePin) {
+        selectedPlatePin.visible = (s === 7);
+      }
+
+      boundaryLineMeshes.forEach(tube => {
+        tube.material.color.setHex(s === 6 ? 0xef4444 : 0x38bdf8);
+      });
+
+      volcanoMeshes.forEach(item => {
+        if (s !== 1 || state.s2Region === "all") {
+          item.mesh.visible = true;
+        } else if (state.s2Region === "ring") {
+          item.mesh.visible = ["ring", "japan", "philippines", "indonesia", "andes", "na_west"].includes(item.data.region);
+        } else {
+          item.mesh.visible = (item.data.region === state.s2Region);
+        }
+      });
+
+      if (quakePointsMesh && volcanoMeshes.length) {
+        const alpha = s === 3 ? Math.max(0.25, state.s4OverlayAlpha / 100) : 0.94;
+        quakePointsMesh.material.opacity = alpha;
+        volcanoMeshes.forEach(v => { v.mesh.material.opacity = alpha; });
+      }
+
+      if (s === 7 && selectedPlatePin) {
+        const pl = PLATES_CATALOG[state.s8SelectedPlate];
+        const p = latLonToVec3(pl.lat, pl.lon, 1.66);
+        selectedPlatePin.position.copy(p);
+        state.targetCamYaw = -(pl.lon + 90) * (Math.PI / 180);
+        state.targetCamPitch = Math.max(-0.85, Math.min(0.85, pl.lat * (Math.PI / 180) * 0.75));
+      }
+    }
+
+    function handleResize() {
+      const host = document.getElementById("webgl-canvas-host");
+      if (!host || !renderer3D || !camera3D) return;
+      const w = host.clientWidth || 360;
+      const h = host.clientHeight || 380;
+      if (w <= 0 || h <= 0) return;
+      camera3D.aspect = w / h;
+      camera3D.updateProjectionMatrix();
+      renderer3D.setSize(w, h);
+    }
+
+    function setupPointerControls(host) {
+      if (!host) return;
+
+      host.addEventListener("pointerdown", e => {
+        state.isDragging = true;
+        state.prevX = e.clientX;
+        state.prevY = e.clientY;
+      });
+
+      window.addEventListener("pointermove", e => {
+        if (!state.isDragging) return;
+        const dx = e.clientX - state.prevX;
+        const dy = e.clientY - state.prevY;
+        state.prevX = e.clientX;
+        state.prevY = e.clientY;
+        state.targetCamYaw -= dx * 0.008;
+        state.targetCamPitch = Math.max(-1.15, Math.min(1.15, state.targetCamPitch + dy * 0.008));
+      });
+
+      window.addEventListener("pointerup", () => {
+        state.isDragging = false;
+      });
+
+      host.addEventListener("touchstart", e => {
+        if (e.touches.length === 2) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          state.pinchStartDist = Math.hypot(dx, dy);
+        }
+      }, { passive: true });
+
+      host.addEventListener("touchmove", e => {
+        if (e.touches.length === 2 && state.pinchStartDist > 0) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          const ratio = state.pinchStartDist / Math.max(20, dist);
+          state.targetCamDist = Math.max(2.4, Math.min(9.5, state.targetCamDist * (0.94 + ratio * 0.06)));
+          state.pinchStartDist = dist;
+        }
+      }, { passive: true });
+
+      host.addEventListener("wheel", e => {
+        e.preventDefault();
+        zoomCamera(e.deltaY * 0.0025);
+      }, { passive: false });
+    }
+
+    function zoomCamera(delta) {
+      state.targetCamDist = Math.max(2.4, Math.min(9.5, state.targetCamDist + delta));
+    }
+
+    // =========================================================================
+    // 5. BOUCLE D'ANIMATION TEMPS RÉEL (60 FPS)
+    // =========================================================================
+    let lastTs = 0;
+    let simTime = 0;
+
+    function animateLoop(ts) {
+      if (!lastTs) lastTs = ts;
+      const rawDt = Math.min(0.08, (ts - lastTs) / 1000);
+      lastTs = ts;
+      const dt = rawDt * state.speed;
+      simTime += dt;
+
+      const s = state.currentScene;
+
+      if (state.webglAvailable && renderer3D && camera3D && scene3D) {
+        if (!state.isDragging && globeGroup && globeGroup.visible && s !== 7) {
+          state.targetCamYaw += dt * 0.14;
+        }
+
+        state.camYaw += (state.targetCamYaw - state.camYaw) * 0.08;
+        state.camPitch += (state.targetCamPitch - state.camPitch) * 0.08;
+        state.camDist += (state.targetCamDist - state.camDist) * 0.08;
+
+        camera3D.position.x = Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+        camera3D.position.y = Math.sin(state.camPitch) * state.camDist + 0.1;
+        camera3D.position.z = Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+        camera3D.lookAt(0, 0, 0);
+
+        if (volcanoPointsGroup && volcanoPointsGroup.visible) {
+          volcanoMeshes.forEach(item => {
+            const pulse = 1 + 0.25 * Math.sin(simTime * 4 + item.phase);
+            item.mesh.scale.setScalar(pulse);
+          });
+        }
+
+        if (quakePointsMesh && quakePointsGroup && quakePointsGroup.visible) {
+          quakePointsMesh.material.size = 0.034 + 0.008 * Math.sin(simTime * 5);
+        }
+
+        if (crossSectionGroup && crossSectionGroup.visible) {
+          const drift = (0.5 + 0.5 * Math.sin(simTime * 0.9 * state.s6TimeMultiplier)) * 0.45;
+          leftPlateBlock.position.x = -1.44 - drift;
+          rightPlateBlock.position.x = 1.44 + drift;
+          leftPlateBlock.position.y = 0.22 + 0.014 * Math.sin(simTime * 2);
+          rightPlateBlock.position.y = 0.22 + 0.014 * Math.cos(simTime * 2);
+          magmaPlume.scale.x = 0.85 + 0.55 * drift;
+          magmaPlume.scale.z = 0.95 + 0.25 * drift;
+
+          if (asthenosphereTex) {
+            asthenosphereTex.offset.y = (simTime * 0.08 * state.s6TimeMultiplier) % 1;
+          }
+          convectionArrows.forEach(item => {
+            const shift = ((simTime * 0.45 * state.s6TimeMultiplier + item.idx * 0.25) % 1) * 0.38;
+            item.mesh.position.x = item.baseX + item.dir * shift;
+          });
+        }
+
+        if (selectedPlatePin && selectedPlatePin.visible) {
+          selectedPlatePin.scale.setScalar(1 + 0.28 * Math.sin(simTime * 5));
+        }
+
+        renderer3D.render(scene3D, camera3D);
+      }
+
+      requestAnimationFrame(animateLoop);
+    }
+
+    // =========================================================================
+    // 6. SUPERPOSITIONS & COMMANDES INTERACTIVES PAR SÉQUENCE
+    // =========================================================================
+    function renderOverlay() {
+      const overlay = document.getElementById("overlay-layer");
+      const actionBar = document.getElementById("scene-action-bar");
+      if (!overlay || !actionBar) return;
+
+      const s = state.currentScene;
+      document.getElementById("floating-scene-title").textContent = SCENES[s].floatingTitle;
+
+      if (state.webglAvailable && s <= 7) {
+        overlay.className = "";
+
+        if (s === 0) {
+          overlay.innerHTML = `
+            <div class="live-gauge-hud" style="border-color:#facc15;">
+              <div style="font-size:0.72rem; font-weight:900; color:#fde047;">OBSERVATION DU GLOBE</div>
+              <div style="font-size:0.84rem; font-weight:900;">Séismes &amp; Volcans</div>
+            </div>
+            <div class="tag-3d yellow" style="left:25%; top:32%;">⚡ Séismes récents (jaune)</div>
+            <div class="tag-3d red" style="left:74%; top:66%;">🌋 Volcans actifs (rouge)</div>
+          `;
+          actionBar.innerHTML = `
+            <div style="font-size:0.9rem; font-weight:900; color:#0f172a; text-align:center;">
+              « Pourquoi les volcans et les séismes ne sont-ils pas répartis au hasard sur la Terre ? »
+            </div>
+          `;
+          return;
+        }
+
+        if (s === 1) {
+          overlay.innerHTML = `
+            <div class="live-gauge-hud" style="border-color:#ef4444;">
+              <div style="font-size:0.72rem; font-weight:900; color:#fca5a5;">CALQUE 1 • VOLCANISME</div>
+              <div style="font-size:0.84rem; font-weight:900;">Volcans actifs</div>
+            </div>
+            <div class="tag-3d red" style="left:26%; top:28%;">🌋 Ceinture de feu du Pacifique</div>
+            <div class="tag-3d red" style="left:72%; top:68%;">🌋 Japon • Philippines • Indonésie • Andes</div>
+          `;
+          actionBar.innerHTML = `
+            <div style="font-size:0.86rem; font-weight:900; color:#7f1d1d;">« Les volcans se concentrent dans certaines régions du globe. »</div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <button type="button" class="chip-btn ${state.s2Region === 'all' ? 'selected-red' : ''}" onclick="state.s2Region='all'; applyScene3DVisibility(); renderOverlay();">Tous les volcans</button>
+              <button type="button" class="chip-btn ${state.s2Region === 'ring' ? 'selected-red' : ''}" onclick="state.s2Region='ring'; applyScene3DVisibility(); renderOverlay();">Ceinture de feu</button>
+              <button type="button" class="chip-btn ${state.s2Region === 'iceland' ? 'selected-red' : ''}" onclick="state.s2Region='iceland'; applyScene3DVisibility(); renderOverlay();">Islande</button>
+              <button type="button" class="chip-btn ${state.s2Region === 'mediterranean' ? 'selected-red' : ''}" onclick="state.s2Region='mediterranean'; applyScene3DVisibility(); renderOverlay();">Méditerranée</button>
+            </div>
+          `;
+          return;
+        }
+
+        if (s === 2) {
+          overlay.innerHTML = `
+            <div class="live-gauge-hud" style="border-color:#facc15;">
+              <div style="font-size:0.72rem; font-weight:900; color:#fde047;">CALQUE 2 • SISMICITÉ</div>
+              <div style="font-size:0.84rem; font-weight:900;">Milliers de séismes</div>
+            </div>
+            <div class="tag-3d yellow" style="left:26%; top:30%;">⚡ Pacifique • Japon • Indonésie • Andes</div>
+            <div class="tag-3d yellow" style="left:72%; top:68%;">⚡ Himalaya • Méditerranée • Dorsales</div>
+          `;
+          actionBar.innerHTML = `
+            <div style="font-size:0.9rem; font-weight:900; color:#78350f; text-align:center;">
+              « Les séismes se concentrent également dans certaines régions du globe. »
+            </div>
+          `;
+          return;
+        }
+
+        if (s === 3) {
+          overlay.innerHTML = `
+            <div class="live-gauge-hud" style="border-color:#38bdf8;">
+              <div style="font-size:0.72rem; font-weight:900; color:#7dd3fc;">SUPERPOSITION</div>
+              <div style="font-size:0.84rem; font-weight:900;">Volcans + Séismes</div>
+            </div>
+            <div class="tag-3d red" style="left:26%; top:28%;">🌋 Ceinture de feu du Pacifique</div>
+            <div class="tag-3d yellow" style="left:72%; top:68%;">⚡ Dorsale Atlantique • Méditerranée • Himalaya</div>
+          `;
+          actionBar.innerHTML = `
+            <div style="font-size:0.86rem; font-weight:900; color:#0f172a;">« Les zones de forte activité volcanique correspondent aux zones de forte activité sismique. »</div>
+            <label style="font-size:0.88rem; font-weight:900; color:#0f172a; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+              <span>Transparence : ${state.s4OverlayAlpha} %</span>
+              <input type="range" min="30" max="100" value="${state.s4OverlayAlpha}" oninput="state.s4OverlayAlpha=Number(this.value); applyScene3DVisibility(); renderOverlay();" />
+            </label>
+          `;
+          return;
+        }
+
+        if (s === 4) {
+          overlay.innerHTML = `
+            <div class="live-gauge-hud" style="border-color:#38bdf8;">
+              <div style="font-size:0.72rem; font-weight:900; color:#7dd3fc;">DÉCOUPAGE</div>
+              <div style="font-size:0.84rem; font-weight:900;">Frontières des plaques</div>
+            </div>
+            <div class="tag-3d blue" style="left:50%; top:24%;">🌐 Contours bleus = Frontières des plaques lithosphériques</div>
+          `;
+          actionBar.innerHTML = `
+            <div style="font-size:0.9rem; font-weight:900; color:#0c4a6e; text-align:center;">
+              « Ces zones correspondent aux frontières des plaques lithosphériques. »
+            </div>
+          `;
+          return;
+        }
+
+        if (s === 5) {
+          overlay.innerHTML = `
+            <div class="live-gauge-hud" style="border-color:#38bdf8;">
+              <div style="font-size:0.72rem; font-weight:900; color:#7dd3fc;">STRUCTURE TERRE</div>
+              <div style="font-size:0.84rem; font-weight:900;">~2 à 10 cm / an</div>
+            </div>
+            <div class="tag-3d blue" style="left:28%; top:30%;">🧱 Lithosphère rigide (plaque isolée)</div>
+            <div class="tag-3d red" style="left:50%; top:72%;">🔥 Asthénosphère plus souple (support déformable)</div>
+          `;
+          actionBar.innerHTML = `
+            <div style="font-size:0.86rem; font-weight:900; color:#0f172a;">« Une plaque lithosphérique est un vaste bloc rigide qui se déplace lentement sur l'asthénosphère. »</div>
+            <button type="button" class="btn-action" onclick="state.s6TimeMultiplier = state.s6TimeMultiplier === 1 ? 4 : 1; renderOverlay();">
+              ${state.s6TimeMultiplier === 1 ? "⏩ Accélérer le temps (Ma)" : "⏱ Vitesse normale (cm/an)"}
+            </button>
+          `;
+          return;
+        }
+
+        if (s === 6) {
+          overlay.innerHTML = `
+            <div class="live-gauge-hud" style="border-color:#22c55e;">
+              <div style="font-size:0.72rem; font-weight:900; color:#86efac;">ACTIVITÉ GÉOLOGIQUE</div>
+              <div style="font-size:0.84rem; font-weight:900;">Actif vs Stable</div>
+            </div>
+            <div class="tag-3d red" style="left:26%; top:30%;">🔴 Frontières : séismes fréquents &amp; volcans actifs</div>
+            <div class="tag-3d green" style="left:72%; top:68%;">🟢 Intérieur de la plaque : zone stable calme</div>
+          `;
+          actionBar.innerHTML = `
+            <div style="font-size:0.9rem; font-weight:900; color:#14532d; text-align:center;">
+              « Les frontières des plaques constituent les zones actives. L'intérieur des plaques constitue les zones stables. »
+            </div>
+          `;
+          return;
+        }
+
+        if (s === 7) {
+          const pl = PLATES_CATALOG[state.s8SelectedPlate];
+          overlay.innerHTML = `
+            <div class="live-gauge-hud" style="border-color:#38bdf8;">
+              <div style="font-size:0.72rem; font-weight:900; color:#7dd3fc;">13 PLAQUES</div>
+              <div style="font-size:0.84rem; font-weight:900;">${pl.name}</div>
+            </div>
+            <div class="tag-3d blue" style="left:50%; top:22%;">📍 ${pl.name} (${pl.type})</div>
+          `;
+          actionBar.innerHTML = `
+            <div style="display:flex; flex-wrap:wrap; gap:5px;">
+              ${PLATES_CATALOG.map((item, idx) => `
+                <button type="button" class="chip-btn ${idx === state.s8SelectedPlate ? 'selected-sky' : ''}"
+                        onclick="state.s8SelectedPlate=${idx}; applyScene3DVisibility(); renderOverlay();">
+                  ${idx + 1}. ${item.name.replace("Plaque ", "")}
+                </button>
+              `).join("")}
+            </div>
+            <div style="font-size:0.86rem; font-weight:800; color:#0f172a;">
+              <strong>${pl.name} (${pl.type}) :</strong> ${pl.desc} — <em>Total : 7 plaques majeures + 6 plaques secondaires = 13 principales plaques.</em>
+            </div>
+          `;
+          return;
+        }
+      }
+
+      // Séquences 9 & 10 : Synthèse visuelle & Carte mentale animée
+      overlay.className = "interactive";
+
+      if (s === 8) {
+        const st = state.s9Step;
+        overlay.innerHTML = `
+          <div class="synth-card ${st >= 1 ? 'amber' : 'dim'}">1. Carte des séismes (Jaune) : alignements étroits sur les continents et les océans.</div>
+          <div class="synth-card ${st >= 2 ? 'red' : 'dim'}">2. Carte des volcans (Rouge) : superposée aux mêmes alignements géologiques.</div>
+          <div class="synth-card ${st >= 3 ? 'sky' : 'dim'}">3. Frontières des plaques (Bleu) : Séismes + Volcans = Frontières des plaques.</div>
+          <div class="synth-card ${st >= 4 ? 'green' : 'dim'}">4. Plaques lithosphériques : Frontières = Zones actives • Intérieur = Zones stables.</div>
+        `;
+        actionBar.innerHTML = `
+          <button type="button" class="btn-action" onclick="state.s9Step = state.s9Step < 4 ? state.s9Step + 1 : 1; renderOverlay();">
+            ${st < 4 ? "➔ Étape suivante (" + st + "/4)" : "↺ Rejouer la synthèse"}
+          </button>
+        `;
+      } else if (s === 9) {
+        const b = state.s10Step;
+        const branches = [
+          { cls: "sky", title: "1. Plaques lithosphériques", text: "13 grands blocs rigides (7 majeures + 6 secondaires) mobiles sur l'asthénosphère (cm/an)." },
+          { cls: "sky", title: "2. Frontières des plaques", text: "Limites étroites où les plaques s'écartent, se rapprochent ou coulissent." },
+          { cls: "red", title: "3. Zones actives", text: "Situées aux frontières des plaques : forte activité géologique et déformations." },
+          { cls: "green", title: "4. Zones stables", text: "Situées à l'intérieur des plaques : régions calmes sans volcans de frontière." },
+          { cls: "amber", title: "5. Séismes (Jaune)", text: "Ruptures brutales des roches concentrées le long des frontières de plaques." },
+          { cls: "red", title: "6. Volcans (Rouge)", text: "Émissions de magma alignées sur les frontières (ceinture de feu, dorsales)." }
+        ];
+        overlay.innerHTML = `
+          <div class="mind-center">🌍 TECTONIQUE DES PLAQUES</div>
+          ${branches.map((br, idx) => `
+            <div class="synth-card ${b >= (idx + 1) ? br.cls : 'dim'}">
+              <strong>${br.title} :</strong> ${br.text}
+            </div>
+          `).join("")}
+        `;
+        actionBar.innerHTML = `
+          <button type="button" class="btn-action" onclick="state.s10Step = state.s10Step < 6 ? state.s10Step + 1 : 1; renderOverlay();">
+            ${b < 6 ? "➔ Révéler branche (" + b + "/6)" : "↺ Reconstruire la carte"}
+          </button>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 7. RENDU DU BLOC EXPLICATIF SUR APPRENDRE (SANS QUESTION)
+    // =========================================================================
+    function renderLearnPedagogy() {
+      const s = state.currentScene;
+      const meta = SCENES[s];
+
+      document.getElementById("banner-title").textContent = meta.banner;
+      document.getElementById("phase-badge").textContent = meta.phase;
+      document.getElementById("short-title").textContent = meta.shortTitle;
+      document.getElementById("scene-pills").innerHTML = meta.pills
+        .map(p => `<span class="info-pill">${p}</span>`)
+        .join("");
+
+      document.getElementById("panel-content").innerHTML = `
+        <div class="key-statement-box">${meta.statement}</div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. ONGLET QUESTIONS INTERACTIVES (SYNCHRONISÉ AVEC LA SÉQUENCE ACTIVE)
+    // =========================================================================
+    function answerInteractiveQuiz(qIdx, optIdx) {
+      if (state.quizAnsweredMap[qIdx]) return;
+      const q = QUIZ_ITEMS[qIdx];
+      const isCorrect = (optIdx === q.correct);
+      state.quizAnsweredMap[qIdx] = { picked: optIdx, isCorrect };
+      if (isCorrect) state.quizCorrectCount += 1;
+      renderInteractiveQuizTab();
+    }
+
+    function nextInteractiveQuizQuestion() {
+      state.quizSceneIdx = (state.quizSceneIdx + 1) % QUIZ_ITEMS.length;
+      renderInteractiveQuizTab();
+    }
+
+    function renderInteractiveQuizTab() {
+      const container = document.getElementById("interactive-quiz-container");
+      const headerEl = document.getElementById("quiz-active-scene-header");
+      if (!container) return;
+
+      const qIdx = Math.max(0, Math.min(QUIZ_ITEMS.length - 1, state.quizSceneIdx));
+      const sceneMeta = SCENES[qIdx];
+      if (headerEl && sceneMeta) {
+        headerEl.textContent = `Questions — ${sceneMeta.tabLabel} (${sceneMeta.phase})`;
+      }
+
+      const q = QUIZ_ITEMS[qIdx];
+      const ansState = state.quizAnsweredMap[qIdx] || null;
+      const isAnswered = Boolean(ansState);
+      const answeredCount = Object.keys(state.quizAnsweredMap).length;
+
+      container.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; font-size:0.92rem; font-weight:900; color:#0f293a;">
+          <span>Séquence ${qIdx + 1} / ${QUIZ_ITEMS.length}</span>
+          <span>Score : ${state.quizCorrectCount} / ${answeredCount > 0 ? answeredCount : QUIZ_ITEMS.length}</span>
+        </div>
+
+        <div class="question-box">❓ ${q.question}</div>
+
+        ${q.opts.map((optText, oIdx) => {
+          let cls = "";
+          let icon = "○";
+          if (isAnswered) {
+            if (oIdx === q.correct) {
+              cls = "ok";
+              icon = "✅";
+            } else if (oIdx === ansState.picked) {
+              cls = "ko";
+              icon = "❌";
+            }
+          }
+          return `
+            <button type="button" class="option-btn ${cls}" ${isAnswered ? "disabled" : ""} onclick="answerInteractiveQuiz(${qIdx}, ${oIdx})">
+              ${icon} ${optText}
+            </button>
+          `;
+        }).join("")}
+
+        ${isAnswered ? `
+          <div class="${ansState.isCorrect ? "feedback-ok" : "feedback-ko"}">
+            ${ansState.isCorrect ? "✅ " + q.okMsg : "❌ " + q.koMsg}
+          </div>
+          <button type="button" class="btn-action" style="margin-top:10px;" onclick="nextInteractiveQuizQuestion()">
+            Question de la séquence suivante ➔
+          </button>
+        ` : ""}
+      `;
+    }
+
+    // =========================================================================
+    // 9. ONGLET EXERCICES-JEUX (6 MISSIONS SVT + ACCÈS AUX 10 SÉQUENCES)
+    // =========================================================================
+    const GAME_CHALLENGES = [
+      {
+        badge: "Mission 1 • Répartition mondiale",
+        question: "Pourquoi observe-t-on que les volcans et les séismes sont localisés dans les mêmes zones étroites du globe ?",
+        options: [
+          "Parce qu'ils se concentrent le long des frontières des plaques lithosphériques",
+          "Parce que le vent souffle plus fort dans ces régions",
+          "Parce que les océans y sont moins profonds partout",
+          "Parce qu'ils apparaissent totalement au hasard"
+        ],
+        correctIndex: 0,
+        feedback: "Les alignements de volcans et de séismes dessinent précisément les frontières des plaques lithosphériques."
+      },
+      {
+        badge: "Mission 2 • Plaque lithosphérique",
+        question: "Quelle définition scientifique correspond exactement à une plaque lithosphérique ?",
+        options: [
+          "Un vaste bloc rigide de la surface terrestre qui se déplace lentement (cm/an) sur l'asthénosphère plus souple",
+          "Une poche de lave liquide située uniquement sous les volcans",
+          "Un continent entouré d'eau sans aucun fond océanique",
+          "Une couche d'air rigide au-dessus des nuages"
+        ],
+        correctIndex: 0,
+        feedback: "Une plaque lithosphérique est un vaste bloc rigide qui se déplace de quelques centimètres par an sur l'asthénosphère."
+      },
+      {
+        badge: "Mission 3 • Zones actives et stables",
+        question: "Où se situent les zones actives et les zones stables d'une plaque lithosphérique ?",
+        options: [
+          "Les frontières sont des zones actives (séismes, volcans) et l'intérieur est une zone stable calme",
+          "L'intérieur est une zone active et les frontières sont des zones stables",
+          "Toute la surface de la plaque est active en permanence",
+          "Il n'existe aucune zone stable sur Terre"
+        ],
+        correctIndex: 0,
+        feedback: "Frontières des plaques = zones actives ; intérieur des plaques = zones stables."
+      },
+      {
+        badge: "Mission 4 • Plaques majeures",
+        question: "Parmi ces plaques, laquelle est la plus vaste plaque lithosphérique de la Terre ?",
+        options: [
+          "La plaque Pacifique",
+          "La plaque Caraïbe",
+          "La plaque Cocos",
+          "La plaque Scotia"
+        ],
+        correctIndex: 0,
+        feedback: "La plaque Pacifique est la plus grande plaque lithosphérique majeure du globe."
+      },
+      {
+        badge: "Mission 5 • Plaques secondaires",
+        question: "Quelle plaque secondaire située à l'ouest de l'Amérique du Sud est associée à la cordillère des Andes ?",
+        options: [
+          "La plaque Nazca",
+          "La plaque Arabique",
+          "La plaque Philippine",
+          "La plaque Antarctique"
+        ],
+        correctIndex: 0,
+        feedback: "La plaque Nazca borde la plaque Sud-Américaine le long de la cordillère des Andes."
+      },
+      {
+        badge: "Mission 6 • Synthèse tectonique",
+        question: "Complète la relation fondamentale : Séismes + Volcans = ...",
+        options: [
+          "Frontières des plaques (zones actives)",
+          "Intérieur des plaques (zones stables)",
+          "Absence de déplacement lithosphérique",
+          "Atmosphère terrestre"
+        ],
+        correctIndex: 0,
+        feedback: "Séismes + Volcans = Frontières des plaques = Zones actives !"
+      }
+    ];
+
+    const gameEval = {
+      idx: 0,
+      score: 0,
+      streak: 0,
+      answered: false,
+      picked: null,
+      finished: false
+    };
+
+    function answerGameMission(optIdx) {
+      if (gameEval.answered || gameEval.finished) return;
+      const current = GAME_CHALLENGES[gameEval.idx];
+      gameEval.answered = true;
+      gameEval.picked = optIdx;
+
+      if (optIdx === current.correctIndex) {
+        gameEval.streak += 1;
+        const comboBonus = gameEval.streak > 1 ? (gameEval.streak - 1) * 25 : 0;
+        gameEval.score += 100 + comboBonus;
+      } else {
+        gameEval.streak = 0;
+      }
+      renderGameTab();
+    }
+
+    function nextGameMission() {
+      if (gameEval.idx < GAME_CHALLENGES.length - 1) {
+        gameEval.idx += 1;
+        gameEval.answered = false;
+        gameEval.picked = null;
+      } else {
+        gameEval.finished = true;
+      }
+      renderGameTab();
+    }
+
+    function restartGameMissions() {
+      gameEval.idx = 0;
+      gameEval.score = 0;
+      gameEval.streak = 0;
+      gameEval.answered = false;
+      gameEval.picked = null;
+      gameEval.finished = false;
+      renderGameTab();
+    }
+
+    function renderGameTab() {
+      const container = document.getElementById("game-evaluation-container");
+      const launchers = document.getElementById("sequence-launchers-list");
+      if (!container || !launchers) return;
+
+      if (gameEval.finished) {
+        const ratio = gameEval.score / (GAME_CHALLENGES.length * 100);
+        let rank = "Explorateur SVT";
+        if (ratio >= 0.9) rank = "Géologue expert de la tectonique des plaques !";
+        else if (ratio >= 0.65) rank = "Cartographe confirmé !";
+
+        container.innerHTML = `
+          <div class="feedback-ok" style="text-align:center;">
+            <div style="font-size:1.05rem; font-weight:900; margin-bottom:4px;">🏆 ${rank}</div>
+            <div style="margin-bottom:10px;">Score total : <strong>${gameEval.score} points</strong></div>
+            <button type="button" class="btn-action" onclick="restartGameMissions()">🔁 Rejouer une partie</button>
+          </div>
+        `;
+      } else {
+        const q = GAME_CHALLENGES[gameEval.idx];
+        const isOk = gameEval.answered && gameEval.picked === q.correctIndex;
+        container.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; font-size:0.9rem; font-weight:900; color:#9a3412;">
+            <span>${q.badge}</span>
+            <span>⭐ ${gameEval.score} pts • 🔥 ${gameEval.streak}</span>
+          </div>
+          <div class="question-box">❓ ${q.question}</div>
+          ${q.options.map((opt, idx) => {
+            let cls = "";
+            if (gameEval.answered) {
+              if (idx === q.correctIndex) cls = "ok";
+              else if (idx === gameEval.picked) cls = "ko";
+            }
+            const letter = ["A", "B", "C", "D"][idx];
+            return `
+              <button type="button" class="option-btn ${cls}" ${gameEval.answered ? "disabled" : ""} onclick="answerGameMission(${idx})">
+                <strong>${letter}.</strong> ${opt}
+              </button>
+            `;
+          }).join("")}
+          ${gameEval.answered ? `
+            <div class="${isOk ? "feedback-ok" : "feedback-ko"}">
+              ${isOk ? "✅ Bonne réponse ! " : "❌ À retenir : "} ${q.feedback}
+            </div>
+            <button type="button" class="btn-action" style="margin-top:10px;" onclick="nextGameMission()">
+              ${gameEval.idx < GAME_CHALLENGES.length - 1 ? "Mission suivante ➔" : "Afficher mon bilan 🏆"}
+            </button>
+          ` : ""}
+        `;
+      }
+
+      launchers.innerHTML = SCENES.map((sc, i) => `
+        <button type="button" class="btn-outline" style="justify-content:flex-start; text-align:left;" onclick="switchTab('learn'); goToScene(${i});">
+          ${sc.tabLabel} — ${sc.phase}
+        </button>
+      `).join("");
+    }
+
+    // =========================================================================
+    // 10. NAVIGATION, PLEIN ÉCRAN, RÉINITIALISATION & TRACE ÉCRITE
+    // =========================================================================
+    function goToScene(idx) {
+      state.currentScene = Math.max(0, Math.min(SCENES.length - 1, idx));
+      state.quizSceneIdx = state.currentScene;
+      const s = state.currentScene;
+
+      document.querySelectorAll(".step-tab").forEach(tab => {
+        const tIdx = Number(tab.dataset.step);
+        tab.classList.remove("active");
+        if (tIdx < s) tab.classList.add("done");
+        if (tIdx === s) tab.classList.add("active");
+      });
+
+      document.getElementById("btnNavPrev").disabled = (s === 0);
+      document.getElementById("btnNavNext").disabled = (s === SCENES.length - 1);
+
+      applyScene3DVisibility();
+      document.getElementById("camera-badge").style.display = (state.webglAvailable && s <= 7) ? "flex" : "none";
+
+      if (s === 5) {
+        state.targetCamYaw = 0.25;
+        state.targetCamPitch = 0.32;
+        state.targetCamDist = 5.4;
+      } else if (s <= 7 && s !== 7) {
+        state.targetCamDist = s === 0 ? 4.6 : 4.25;
+      }
+
+      renderLearnPedagogy();
+      renderOverlay();
+      renderInteractiveQuizTab();
+      requestAnimationFrame(handleResize);
+    }
+
+    function nextScene() { goToScene(state.currentScene + 1); }
+    function prevScene() { goToScene(state.currentScene - 1); }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+      document.querySelectorAll(".view-screen").forEach(sc => sc.classList.remove("active"));
+      document.getElementById("view-" + tabName).classList.add("active");
+
+      const isNotes = (tabName === "notes");
+      document.getElementById("appHeader").style.display = isNotes ? "none" : "flex";
+      document.getElementById("stepsBar").style.display = isNotes ? "none" : "flex";
+
+      if (tabName === "learn") {
+        requestAnimationFrame(() => {
+          handleResize();
+          renderOverlay();
+        });
+      } else if (tabName === "quiz") {
+        state.quizSceneIdx = state.currentScene;
+        renderInteractiveQuizTab();
+      } else if (tabName === "game") {
+        renderGameTab();
+      }
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    document.querySelectorAll(".step-tab").forEach(t => {
+      t.onclick = () => goToScene(Number(t.dataset.step));
+    });
+    document.getElementById("btnNavPrev").onclick = () => prevScene();
+    document.getElementById("btnNavNext").onclick = () => nextScene();
+
+    document.getElementById("btnReset").onclick = () => {
+      state.s2Region = "all";
+      state.s4OverlayAlpha = 100;
+      state.s6TimeMultiplier = 1;
+      state.s8SelectedPlate = 0;
+      state.s9Step = 4;
+      state.s10Step = 6;
+      state.targetCamYaw = -0.45;
+      state.targetCamPitch = 0.22;
+      state.targetCamDist = 4.6;
+
+      goToScene(0);
+      initQuizCycle();
+      renderInteractiveQuizTab();
+      restartGameMissions();
+      showToast("Animation réinitialisée.");
+    };
+
+    document.getElementById("btnFullscreen").onclick = () => {
+      const el = document.documentElement;
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        const req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (req) {
+          try {
+            const p = req.call(el);
+            if (p && p.catch) p.catch(() => {});
+          } catch (e) {}
+        }
+      } else {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) {
+          try {
+            const p = exit.call(document);
+            if (p && p.catch) p.catch(() => {});
+          } catch (e) {}
+        }
+      }
+      setTimeout(handleResize, 120);
+    };
+
+    function copyNotesText() {
+      const notesSection = document.getElementById("view-notes");
+      const cards = notesSection.querySelectorAll(".fiche-card");
+      const text = Array.from(cards).map(c => c.innerText.trim()).join("\n\n");
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Trace écrite copiée !");
+      } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    window.onload = function () {
+      initQuizCycle();
+      init3DScene();
+      goToScene(0);
+      renderInteractiveQuizTab();
+      renderGameTab();
+      requestAnimationFrame(animateLoop);
+    };
+  </script>
+</body>
+</html>
