@@ -1,0 +1,2749 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Les Troubles Digestifs et leur Prévention — Studio 3D SVT</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    /* =========================================================================
+       VARIABLES DE THÈME & RÉINITIALISATION GLOBALE
+       ========================================================================= */
+    :root {
+      --bg-page: #eef2f6;
+      --bg-card: #ffffff;
+      --primary: #1e3a8a;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #dbeafe;
+      --teal: #0f766e;
+      --amber: #b45309;
+      --green: #15803d;
+      --green-soft: #dcfce7;
+      --red: #b91c1c;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      font-size: 16px;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    body {
+      padding-bottom: 84px;
+    }
+
+    /* =========================================================================
+       EN-TÊTE STICKY COMPACT
+       ========================================================================= */
+    header.app-header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #065f46 100%);
+      color: #ffffff;
+      padding: 10px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .app-title {
+      font-size: 0.92rem;
+      font-weight: 900;
+      line-height: 1.22;
+    }
+
+    .app-sub {
+      font-size: 0.72rem;
+      color: #bae6fd;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .hdr-btns {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-mini {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.36);
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-mini.active {
+      background: #0f766e;
+      border-color: #5eead4;
+    }
+
+    /* =========================================================================
+       RUBAN HORIZONTAL DES 7 SÉQUENCES
+       ========================================================================= */
+    .steps-bar {
+      background: #ffffff;
+      border-bottom: 1.5px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .steps-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .step-tab {
+      flex-shrink: 0;
+      padding: 6px 11px;
+      border-radius: 20px;
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .step-tab.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .step-tab.done {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: #86efac;
+    }
+
+    /* =========================================================================
+       CONTENEUR PRINCIPAL & CARTES
+       ========================================================================= */
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 10px 12px;
+    }
+
+    .view-screen {
+      display: none;
+    }
+
+    .view-screen.active {
+      display: block;
+    }
+
+    .card-box {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      margin-bottom: 10px;
+    }
+
+    .stage-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      border-bottom: 1.5px solid #f1f5f9;
+    }
+
+    .stage-title {
+      font-size: 0.88rem;
+      font-weight: 900;
+      color: var(--primary);
+    }
+
+    .nav-arrows {
+      display: flex;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .nav-arrow {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 7px;
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .nav-arrow:disabled {
+      background: #cbd5e1;
+      color: #64748b;
+    }
+
+    .legend-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      padding: 6px 9px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 9px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      display: inline-block;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    /* =========================================================================
+       SCÈNE HYBRIDE 3D / 2D & HUD FLOTTANTS
+       ========================================================================= */
+    .stage-wrapper {
+      position: relative;
+      width: 100%;
+      height: 360px;
+      background: radial-gradient(circle at 50% 45%, #0f172a 0%, #020617 100%);
+      border: 1.5px solid #1e293b;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    #webgl-canvas-host {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+      z-index: 1;
+    }
+
+    #webgl-canvas-host:active {
+      cursor: grabbing;
+    }
+
+    #webgl-canvas-host canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    #overlay-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    #overlay-layer.interactive {
+      pointer-events: auto;
+      background: rgba(248, 250, 252, 0.97);
+      overflow-y: auto;
+      padding: 10px;
+      color: #0f172a;
+    }
+
+    .floating-scene-title {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      z-index: 12;
+      background: rgba(9, 13, 22, 0.9);
+      color: #ffffff;
+      border: 1.5px solid rgba(59, 130, 246, 0.8);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      max-width: 56%;
+      line-height: 1.25;
+      pointer-events: none;
+    }
+
+    .live-gauge-hud {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 13;
+      background: rgba(9, 13, 22, 0.92);
+      color: #ffffff;
+      border: 1.5px solid #3b82f6;
+      border-radius: 9px;
+      padding: 5px 8px;
+      max-width: 42%;
+      text-align: right;
+      line-height: 1.2;
+      pointer-events: none;
+    }
+
+    .tag-3d {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.88);
+      border: 1.5px solid #3b82f6;
+      color: #f8fafc;
+      border-radius: 7px;
+      padding: 3px 6px;
+      font-size: 0.66rem;
+      font-weight: 800;
+      max-width: 36%;
+      text-align: center;
+      line-height: 1.18;
+      pointer-events: none;
+    }
+
+    .tag-3d.blue { border-color: #3b82f6; color: #dbeafe; background: rgba(23, 37, 84, 0.88); }
+    .tag-3d.red { border-color: #ef4444; color: #fecaca; background: rgba(69, 10, 10, 0.88); }
+    .tag-3d.green { border-color: #22c55e; color: #bbf7d0; background: rgba(20, 83, 45, 0.88); }
+
+    .camera-badge {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      right: 8px;
+      z-index: 14;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #475569;
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .zoom-controls {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .zoom-btn {
+      background: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      border-radius: 5px;
+      width: 24px;
+      height: 24px;
+      font-size: 0.95rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .stage-caption {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .badge-live {
+      background: #f59e0b;
+      color: #0f172a;
+      font-weight: 900;
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* =========================================================================
+       CONTRÔLES D'ÉTAPES, BOUTONS, TABLEAUX & QUIZ
+       ========================================================================= */
+    .step-kicker {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--teal);
+    }
+
+    .step-title {
+      font-size: 1.02rem;
+      font-weight: 900;
+      color: var(--primary);
+      border-bottom: 2px solid var(--primary-soft);
+      padding-bottom: 5px;
+      margin-bottom: 8px;
+    }
+
+    .info-box {
+      background: #eff6ff;
+      border-left: 4px solid var(--primary);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      color: #0f172a;
+      margin-bottom: 9px;
+    }
+
+    .detail-box {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 0.84rem;
+      margin-bottom: 9px;
+    }
+
+    .pills-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 9px;
+    }
+
+    .pill-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      color: #0f172a;
+    }
+
+    .pill-btn.active-blue {
+      background: #1d4ed8;
+      color: #ffffff;
+      border-color: #1e3a8a;
+    }
+
+    .pill-btn.active-red {
+      background: #dc2626;
+      color: #ffffff;
+      border-color: #991b1b;
+    }
+
+    .pill-btn.active-green {
+      background: #16a34a;
+      color: #ffffff;
+      border-color: #14532d;
+    }
+
+    .btn-action {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .btn-secondary {
+      background: #0f172a;
+      color: #ffffff;
+      border: none;
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--primary);
+      border: 1.8px solid var(--primary);
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .obs-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      background: #ffffff;
+    }
+
+    .obs-table th, .obs-table td {
+      border: 1.5px solid var(--border);
+      padding: 6px;
+      text-align: left;
+    }
+
+    .obs-table th {
+      background: #0f172a;
+      color: #ffffff;
+    }
+
+    .quiz-scene-banner {
+      background: #eff6ff;
+      border: 1.5px solid #93c5fd;
+      border-radius: 10px;
+      padding: 8px 11px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+    }
+
+    .question-box {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .q-title {
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: var(--primary);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .q-prompt {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 8px;
+    }
+
+    .opt-btn {
+      width: 100%;
+      text-align: left;
+      background: #f8fafc;
+      border: 1.5px solid #94a3b8;
+      color: #0f172a;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 6px;
+    }
+
+    .opt-btn.ok {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #14532d;
+    }
+
+    .opt-btn.ko {
+      background: #fee2e2;
+      border-color: #dc2626;
+      color: #7f1d1d;
+    }
+
+    .feedback-ok {
+      background: #f0fdf4;
+      border: 1.5px solid #22c55e;
+      color: #14532d;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.83rem;
+      font-weight: 800;
+      margin-top: 6px;
+    }
+
+    .feedback-ko {
+      background: #fef2f2;
+      border: 1.5px solid #ef4444;
+      color: #991b1b;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.83rem;
+      font-weight: 800;
+      margin-top: 6px;
+    }
+
+    /* =========================================================================
+       FICHES COLORÉES DE TRACE ÉCRITE
+       ========================================================================= */
+    .fiche-card {
+      border-radius: 12px;
+      padding: 12px 13px;
+      margin-bottom: 10px;
+      border: 1.5px solid;
+      background: #ffffff;
+    }
+
+    .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+    .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+    .fiche-amber { border-color: #d97706; background: #fffbeb; }
+
+    .fiche-title { font-size: 0.92rem; font-weight: 900; margin-bottom: 5px; }
+    .fiche-blue .fiche-title { color: #0369a1; }
+    .fiche-green .fiche-title { color: #14532d; }
+    .fiche-amber .fiche-title { color: #92400e; }
+
+    .fiche-body { font-size: 0.86rem; line-height: 1.52; color: #1e293b; }
+
+    /* =========================================================================
+       BARRE FIXE INFÉRIEURE À 4 ONGLETS & NOTIFICATION TOAST
+       ========================================================================= */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      background: #ffffff;
+      border-top: 2px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 4px;
+      box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.12);
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-radius: 9px;
+      padding: 6px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+      color: #475569;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .tab-btn .ico { font-size: 1.12rem; line-height: 1; }
+    .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+    .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+    .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+    .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+    .toast {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 120;
+      background: #0f293a;
+      color: #ffffff;
+      border: 1.5px solid #38bdf8;
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      display: none;
+    }
+
+    @media print {
+      .bottom-nav, .toast, #view-notes .print-hide {
+        display: none !important;
+      }
+      body {
+        padding-bottom: 0;
+        background: #ffffff;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- EN-TÊTE STICKY COMPACT -->
+  <header class="app-header" id="appHeader">
+    <div>
+      <div class="app-title">🩺 TROUBLES DIGESTIFS &amp; PRÉVENTION — 3D SVT</div>
+      <div class="app-sub">Éducation à la santé • Fonctionnement, troubles &amp; prévention</div>
+    </div>
+    <div class="hdr-btns">
+      <button type="button" class="btn-mini" id="btnAutoPlay" title="Documentaire auto">▶</button>
+      <button type="button" class="btn-mini" id="btnSound" title="Audio">🔊</button>
+      <button type="button" class="btn-mini" id="btnFullscreen" title="Plein écran">⛶</button>
+      <button type="button" class="btn-mini" id="btnReset" title="Réinitialiser">↺</button>
+    </div>
+  </header>
+
+  <!-- RUBAN HORIZONTAL DES 7 SÉQUENCES -->
+  <nav class="steps-bar" id="stepsBar" aria-label="Séquences de l'animation">
+    <button type="button" class="step-tab active" data-scene="0">1. Introduction</button>
+    <button type="button" class="step-tab" data-scene="1">2. Troubles digestifs</button>
+    <button type="button" class="step-tab" data-scene="2">3. Enquête causes</button>
+    <button type="button" class="step-tab" data-scene="3">4. Sain vs Perturbé</button>
+    <button type="button" class="step-tab" data-scene="4">5. Solutions santé</button>
+    <button type="button" class="step-tab" data-scene="5">6. Classement actif</button>
+    <button type="button" class="step-tab" data-scene="6">7. Synthèse &amp; Bilan</button>
+  </nav>
+
+  <main class="container">
+
+    <!-- ONGLET 1 : APPRENDRE (SCÈNE 3D/2D + PARCOURS DE SÉQUENCE) -->
+    <section class="view-screen active" id="view-learn">
+      <div class="card-box">
+        <div class="stage-top-bar">
+          <span class="stage-title" id="stageStatusText">Séquence 1 : Introduction immersive</span>
+          <div class="nav-arrows">
+            <button type="button" class="nav-arrow" id="btnNavPrev" disabled>⬅</button>
+            <button type="button" class="nav-arrow" id="btnNavNext">➔</button>
+          </div>
+        </div>
+
+        <div class="legend-strip">
+          <span><i class="legend-dot" style="background:#2563eb;"></i>Fonctionnement normal</span>
+          <span><i class="legend-dot" style="background:#dc2626;"></i>Danger / Trouble</span>
+          <span><i class="legend-dot" style="background:#16a34a;"></i>Santé / Prévention</span>
+        </div>
+
+        <div class="stage-wrapper" id="stageWrapper">
+          <div id="webgl-canvas-host"></div>
+          <div id="overlay-layer"></div>
+          <div id="floating-scene-title" class="floating-scene-title">SÉQUENCE 1 : LES TROUBLES DIGESTIFS ET LEUR PRÉVENTION</div>
+          <div class="camera-badge" id="cameraBadge">
+            <span>🖱️ Pivoter 3D</span>
+            <div class="zoom-controls">
+              <button type="button" class="zoom-btn" onclick="zoomCamera(-0.8)">+</button>
+              <button type="button" class="zoom-btn" onclick="zoomCamera(0.8)">−</button>
+              <button type="button" class="zoom-btn" onclick="resetCamera()">🎥</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-caption">
+          <span class="badge-live" id="captionBadge">Séquence 1/7</span>
+          <span id="captionMessage">Bouche ➔ Œsophage ➔ Estomac ➔ Intestin grêle ➔ Gros intestin.</span>
+        </div>
+
+        <div id="learn-controls"></div>
+      </div>
+    </section>
+
+    <!-- ONGLET 2 : QUESTIONS -->
+    <section class="view-screen" id="view-quiz">
+      <div class="card-box">
+        <div class="stage-top-bar">
+          <span class="stage-title">Questions d'investigation par séquence</span>
+          <button type="button" class="btn-outline" onclick="switchTab('learn')">⬅ Apprendre</button>
+        </div>
+        <div id="quiz-container"></div>
+        <button type="button" class="btn-action" style="margin-top:8px;" onclick="switchTab('learn')">⬅ Retour à Apprendre</button>
+      </div>
+    </section>
+
+    <!-- ONGLET 3 : JEUX (CLASSEMENT ACTIF + JEU ÉVALUATION) -->
+    <section class="view-screen" id="view-game">
+      <div class="card-box">
+        <div class="stage-top-bar">
+          <span class="stage-title">Activités &amp; Jeu Évaluation SVT</span>
+          <div style="display:flex; gap:5px;">
+            <button type="button" class="pill-btn active-green" id="btnSubGameSort" onclick="setGameMode('sort')">Classement (8)</button>
+            <button type="button" class="pill-btn" id="btnSubGameEval" onclick="setGameMode('eval')">Jeu Évaluation (6)</button>
+          </div>
+        </div>
+        <div id="game-container"></div>
+      </div>
+    </section>
+
+    <!-- ONGLET 4 : TRACE ÉCRITE -->
+    <section class="view-screen" id="view-notes">
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">📌 À retenir</div>
+        <div class="fiche-body">
+          Des <strong>mauvais comportements alimentaires</strong> ou une mauvaise hygiène perturbent la digestion et provoquent des <strong>troubles digestifs</strong>.
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">🔬 1. Principaux troubles digestifs et leurs causes</div>
+        <div class="fiche-body">
+          • <strong>Caries dentaires :</strong> attaque de l'émail due aux <em>sucres</em> et au <em>manque de brossage</em>.<br />
+          • <strong>Douleurs abdominales et ballonnements :</strong> inflammation ou gaz dus à l'<em>excès de graisses</em> et au <em>grignotage</em>.<br />
+          • <strong>Constipation :</strong> transit ralenti et selles sèches dus au <em>manque de fibres</em>, d'<em>eau</em> et de <em>sport</em>.<br />
+          • <strong>Diarrhée :</strong> accélération du transit avec selles liquides.
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">✅ 2. Prévention et hygiène digestive</div>
+        <div class="fiche-body">
+          • <strong>Hygiène bucco-dentaire :</strong> brossage régulier des dents et suivi chez le dentiste.<br />
+          • <strong>Alimentation variée et équilibrée :</strong> riche en fruits, légumes (fibres) et pauvre en graisses/sucres, sans grignotage.<br />
+          • <strong>Hydratation et activité physique régulière :</strong> boire de l'eau et bouger chaque jour pour stimuler le transit.
+        </div>
+      </div>
+
+      <div class="grid-2 print-hide" style="margin-top:8px;">
+        <button type="button" class="btn-outline" onclick="copyNotesText()">📋 Copier</button>
+        <button type="button" class="btn-action" onclick="window.print()">🖨️ PDF</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BARRE FIXE INFÉRIEURE À 4 ONGLETS -->
+  <nav class="bottom-nav" id="bottomNav" aria-label="Navigation principale">
+    <button type="button" class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>Apprendre</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>Questions</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>Jeux</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURATION DES 7 SÉQUENCES DOCUMENTAIRES & DONNÉES SCIENTIFIQUES
+    // =========================================================================
+    const SCENES = [
+      {
+        id: 0,
+        durationSec: 65,
+        title: "Séquence 1 : Introduction immersive",
+        floatingTitle: "SÉQUENCE 1 : LES TROUBLES DIGESTIFS ET LEUR PRÉVENTION",
+        caption: "Bouche ➔ Œsophage ➔ Estomac ➔ Intestin grêle ➔ Gros intestin."
+      },
+      {
+        id: 1,
+        durationSec: 75,
+        title: "Séquence 2 : Les 5 troubles digestifs",
+        floatingTitle: "SÉQUENCE 2 : LES PRINCIPAUX TROUBLES DIGESTIFS",
+        caption: "Douleurs abdominales • Constipation • Diarrhée • Ballonnements • Caries dentaires."
+      },
+      {
+        id: 2,
+        durationSec: 70,
+        title: "Séquence 3 : Enquête sur les causes",
+        floatingTitle: "SÉQUENCE 3 : MAUVAIS COMPORTEMENTS ALIMENTAIRES",
+        caption: "6 situations à risque ➔ Perturbation de la digestion ➔ Troubles digestifs."
+      },
+      {
+        id: 3,
+        durationSec: 65,
+        title: "Séquence 4 : Sain vs Perturbé",
+        floatingTitle: "SÉQUENCE 4 : COMPARAISON INTERNE EN TEMPS RÉEL",
+        caption: "Système digestif sain (gauche) vs système digestif perturbé (droite)."
+      },
+      {
+        id: 4,
+        durationSec: 70,
+        title: "Séquence 5 : Solutions & Prévention",
+        floatingTitle: "SÉQUENCE 5 : PRÉVENTION DES TROUBLES DIGESTIFS",
+        caption: "5 attitudes favorables pour préserver la santé de l'appareil digestif."
+      },
+      {
+        id: 5,
+        durationSec: 70,
+        title: "Séquence 6 : Classement actif",
+        floatingTitle: "SÉQUENCE 6 : BON OU MAUVAIS COMPORTEMENT ?",
+        caption: "Classe les 8 situations quotidiennes selon leur effet sur la digestion."
+      },
+      {
+        id: 6,
+        durationSec: 65,
+        title: "Séquence 7 : Synthèse & Bilan",
+        floatingTitle: "SÉQUENCE 7 : BILAN GÉNÉRAL & SANTÉ DURABLE",
+        caption: "Grand schéma récapitulatif, 8 notions clés et conclusion santé."
+      }
+    ];
+
+    const DISORDERS_DATA = [
+      {
+        id: "pain",
+        title: "Cas 1 : Douleurs abdominales",
+        person: "Léa, 13 ans — Élève de 5e",
+        visual: "Personnage tenant son ventre • Zoom transparent sur l'intestin • Inflammation locale rouge",
+        mechanism: "Irritation et inflammation locale de la paroi de l'intestin grêle provoquant des spasmes douloureux.",
+        badge: "Inflammation locale"
+      },
+      {
+        id: "constipation",
+        title: "Cas 2 : Constipation",
+        person: "M. Diallo, 42 ans — Employé de bureau",
+        visual: "Progression très ralentie des matières dans le côlon • Dessèchement progressif des selles",
+        mechanism: "Les contractions du gros intestin sont trop lentes : trop d'eau est réabsorbée, les selles deviennent dures et difficiles à évacuer.",
+        badge: "Transit ralenti & selles sèches"
+      },
+      {
+        id: "diarrhea",
+        title: "Cas 3 : Diarrhée",
+        person: "Sami, 15 ans — Lycéen",
+        visual: "Transit intestinal fortement accéléré • Déplacement rapide du contenu liquide",
+        mechanism: "Le contenu intestinal traverse le tube digestif trop vite : l'eau n'a pas le temps d'être absorbée, d'où des selles liquides fréquentes.",
+        badge: "Transit accéléré & selles liquides"
+      },
+      {
+        id: "bloating",
+        title: "Cas 4 : Ballonnements",
+        person: "Nadia, 16 ans — Lycéenne",
+        visual: "Accumulation de poches de gaz dans l'intestin • Gonflement visible de l'abdomen",
+        mechanism: "Fermentation excessive des aliments stagnants par les bactéries intestinales, produisant des gaz qui distendent l'abdomen.",
+        badge: "Accumulation de gaz"
+      },
+      {
+        id: "caries",
+        title: "Cas 5 : Caries dentaires",
+        person: "Tom, 11 ans — Collégien",
+        visual: "Zoom réaliste sur une molaire • Dégradation progressive de l'émail puis de la dentine",
+        mechanism: "Les bactéries de la plaque dentaire transforment les sucres en acides qui attaquent et creusent l'émail protecteur de la dent.",
+        badge: "Dégradation de l'émail"
+      }
+    ];
+
+    const CAUSES_DATA = [
+      {
+        id: 0,
+        title: "Situation 1 : Excès de nourriture grasse",
+        items: "🍔 Fast-foods • 🍟 Fritures • 🍕 Aliments ultra-transformés",
+        effect: "Ralentissement important de la vidange de l'estomac et de la digestion, favorisant lourdeurs, ballonnements et douleurs abdominales."
+      },
+      {
+        id: 1,
+        title: "Situation 2 : Consommation excessive de boissons sucrées",
+        items: "🥤 Canettes • 🧃 Sodas • 🍬 Bonbons",
+        effect: "Production d'acides par les bactéries buccales (formation de caries) et déséquilibre de la flore intestinale."
+      },
+      {
+        id: 2,
+        title: "Situation 3 : Manque de fruits et légumes",
+        items: "🍽️ Assiettes pauvres en fibres végétales",
+        effect: "Absence de fibres pour retenir l'eau et stimuler les contractions du côlon ➔ constipation progressive."
+      },
+      {
+        id: 3,
+        title: "Situation 4 : Mauvaise hygiène bucco-dentaire",
+        items: "🚫 Oubli du brossage • 🦠 Plaque dentaire & bactéries",
+        effect: "Prolifération bactérienne sur les dents et mauvaise mastication, perturbant la première étape de la digestion."
+      },
+      {
+        id: 4,
+        title: "Situation 5 : Grignotage permanent",
+        items: "🍫 Consommation répétée de snacks entre les repas",
+        effect: "Surcharge continue de l'estomac qui n'a jamais de phase de repos digestif ➔ acidité, crampes et ballonnements."
+      },
+      {
+        id: 5,
+        title: "Situation 6 : Absence d'activité physique",
+        items: "📱 Enfant restant longtemps assis devant un écran",
+        effect: "Faible stimulation mécanique des muscles abdominaux et de l'intestin ➔ transit intestinal ralenti."
+      }
+    ];
+
+    const SOLUTIONS_DATA = [
+      {
+        id: 0,
+        title: "1. Hygiène bucco-dentaire",
+        actions: "🪥 Brossage correct des dents (2 min, 2×/jour) • 🧵 Fil dentaire • 🩺 Visite chez le dentiste",
+        result: "✅ Prévention des caries"
+      },
+      {
+        id: 1,
+        title: "2. Choix d'aliments sains",
+        actions: "🍎 Fruits frais • 🥦 Légumes • 🌾 Céréales complètes riches en fibres",
+        result: "✅ Favorise un bon transit"
+      },
+      {
+        id: 2,
+        title: "3. Alimentation variée et équilibrée",
+        actions: "🥗 Construction d'un repas équilibré • ⚖️ Répartition harmonieuse des groupes alimentaires",
+        result: "✅ Digestion efficace"
+      },
+      {
+        id: 3,
+        title: "4. Hydratation suffisante",
+        actions: "💧 Consommation régulière d'eau tout au long de la journée (1,5 L environ)",
+        result: "✅ Limite la constipation"
+      },
+      {
+        id: 4,
+        title: "5. Activité physique régulière",
+        actions: "🚶 Marche • 🏃 Course • 🚴 Vélo • ⚽ Sports collectifs",
+        result: "✅ Stimule le transit intestinal"
+      }
+    ];
+
+    const SORTING_ITEMS = [
+      {
+        id: "s1",
+        label: "🍎 Manger des fruits et légumes chaque jour",
+        good: true,
+        explanation: "Les fruits et légumes apportent des fibres et de l'eau qui facilitent la progression des matières dans le côlon et préviennent la constipation."
+      },
+      {
+        id: "s2",
+        label: "🍟 Manger excessivement des fritures et fast-foods",
+        good: false,
+        explanation: "L'excès de graisses ralentit considérablement la digestion dans l'estomac et provoque douleurs abdominales et ballonnements."
+      },
+      {
+        id: "s3",
+        label: "💧 Boire de l'eau régulièrement dans la journée",
+        good: true,
+        explanation: "Une bonne hydratation maintient la souplesse des selles dans le gros intestin et favorise un transit régulier."
+      },
+      {
+        id: "s4",
+        label: "🥤 Boire trop de sodas et boissons sucrées",
+        good: false,
+        explanation: "Les sucres nourrissent les bactéries responsables des caries dentaires et les gaz favorisent les ballonnements."
+      },
+      {
+        id: "s5",
+        label: "🪥 Se brosser les dents après les repas",
+        good: true,
+        explanation: "Le brossage élimine la plaque dentaire et les bactéries acides, protégeant l'émail des caries et assurant une bonne mastication."
+      },
+      {
+        id: "s6",
+        label: "🍫 Grignoter des snacks toute la journée",
+        good: false,
+        explanation: "Le grignotage impose une surcharge continue à l'estomac sans temps de repos, perturbant le rythme digestif."
+      },
+      {
+        id: "s7",
+        label: "🚴 Faire du sport ou marcher régulièrement",
+        good: true,
+        explanation: "L'activité physique stimule naturellement les contractions de l'intestin (péristaltisme) et accélère un transit paresseux."
+      },
+      {
+        id: "s8",
+        label: "🦷 Négliger l'hygiène dentaire et oublier le brossage",
+        good: false,
+        explanation: "La plaque dentaire s'accumule, attaque l'émail (caries) et rend la mastication douloureuse et inefficace."
+      }
+    ];
+
+    const QUESTIONS = [
+      {
+        title: "1. Introduction immersive",
+        statement: "« Notre appareil digestif transforme les aliments en nutriments indispensables au fonctionnement de l'organisme. Mais certains comportements alimentaires peuvent perturber son fonctionnement et provoquer divers troubles digestifs. »",
+        question: "Dans quel ordre les aliments traversent-ils les organes du tube digestif ?",
+        opts: [
+          "Bouche ➔ Œsophage ➔ Estomac ➔ Intestin grêle ➔ Gros intestin.",
+          "Estomac ➔ Bouche ➔ Gros intestin ➔ Œsophage ➔ Intestin grêle."
+        ],
+        correct: 0,
+        okMsg: "Exact ! Les aliments suivent ce trajet précis tout au long du tube digestif.",
+        koMsg: "Utilise les boutons de la séquence 1 pour suivre le trajet de la bouche au gros intestin."
+      },
+      {
+        title: "2. Découverte des troubles digestifs",
+        statement: "Les troubles digestifs regroupent notamment : les douleurs abdominales (inflammation locale), la constipation (transit ralenti, selles sèches), la diarrhée (transit accéléré), les ballonnements (gaz) et les caries dentaires (attaque de l'émail).",
+        question: "Quel trouble digestif se caractérise par un ralentissement du transit dans le côlon et un dessèchement des selles ?",
+        opts: [
+          "La constipation.",
+          "La carie dentaire."
+        ],
+        correct: 0,
+        okMsg: "Parfait ! Lors de la constipation, la progression lente dans le côlon entraîne un dessèchement des selles.",
+        koMsg: "Clique sur « Constipation » puis sur « Tableau récapitulatif » pour comparer les 5 troubles."
+      },
+      {
+        title: "3. Enquête sur les causes",
+        statement: "Pourquoi ces troubles apparaissent-ils ? Excès de graisses, boissons sucrées, manque de fibres, mauvaise hygiène bucco-dentaire, grignotage permanent et manque d'activité physique perturbent la digestion.",
+        question: "Quel comportement alimentaire favorise directement l'apparition de la constipation ?",
+        opts: [
+          "Une alimentation pauvre en fruits, légumes et fibres associée à un manque d'activité physique.",
+          "Le brossage régulier des dents après chaque repas."
+        ],
+        correct: 0,
+        okMsg: "Exact ! Les fibres végétales et le mouvement stimulent le transit intestinal.",
+        koMsg: "Explore les 6 situations de la séquence 3 pour relier chaque comportement à son effet digestif."
+      },
+      {
+        title: "4. Explication scientifique",
+        statement: "« Lorsque les habitudes alimentaires sont inadaptées, le fonctionnement normal du système digestif est perturbé. Cela favorise l'apparition de nombreux troubles digestifs. »",
+        question: "Quelle différence observe-t-on entre un système digestif sain (à gauche) et un système perturbé (à droite) ?",
+        opts: [
+          "Le système sain présente un transit régulier, une absorption efficace des nutriments et aucune inflammation.",
+          "Le système perturbé absorbe mieux les nutriments grâce à l'inflammation."
+        ],
+        correct: 0,
+        okMsg: "Bravo ! L'inflammation et le dérèglement du transit réduisent l'efficacité de la digestion et de l'absorption.",
+        koMsg: "Compare les deux tubes digestifs en 3D (bleu/vert à gauche vs rouge à droite)."
+      },
+      {
+        title: "5. Recherche des solutions",
+        statement: "Comment conserver un appareil digestif en bonne santé ? Hygiène bucco-dentaire, choix d'aliments riches en fibres, alimentation variée et équilibrée, hydratation suffisante et activité physique régulière.",
+        question: "Quel comportement permet directement de prévenir les caries dentaires ?",
+        opts: [
+          "Le brossage régulier des dents, l'utilisation du fil dentaire et les visites chez le dentiste.",
+          "Le grignotage répété de bonbons et sodas entre les repas."
+        ],
+        correct: 0,
+        okMsg: "Exact ! L'hygiène bucco-dentaire élimine la plaque bactérienne et protège l'émail.",
+        koMsg: "Parcours les 5 piliers de prévention de la séquence 5."
+      },
+      {
+        title: "6. Activité interactive de classement",
+        statement: "Classe chacune des 8 situations proposées dans la colonne verte « Bon comportement » ou la colonne rouge « Mauvais comportement » pour vérifier tes acquis.",
+        question: "Parmi ces habitudes quotidiennes, laquelle constitue un bon comportement pour l'appareil digestif ?",
+        opts: [
+          "Boire de l'eau régulièrement, manger des fruits et pratiquer une activité physique.",
+          "Manger excessivement des fritures et négliger le brossage des dents."
+        ],
+        correct: 0,
+        okMsg: "Très bien ! Tu peux aussi t'entraîner sur les 8 cartes dans l'onglet Jeux.",
+        koMsg: "Rappelle-toi les effets positifs des fibres, de l'eau et de l'activité physique."
+      },
+      {
+        title: "7. Synthèse finale & Conclusion",
+        statement: "Bonnes habitudes alimentaires + Hygiène bucco-dentaire + Activité physique ➔ Appareil digestif sain. Toutes les notions du programme sont réunies dans le grand schéma bilan.",
+        question: "Quelle combinaison d'attitudes constitue la meilleure stratégie de prévention des troubles digestifs ?",
+        opts: [
+          "Une alimentation variée et équilibrée, une bonne hygiène bucco-dentaire, une hydratation suffisante et du sport régulier.",
+          "Uniquement la consommation de sodas et le repos complet devant les écrans."
+        ],
+        correct: 0,
+        okMsg: "Félicitations ! Consulte la Trace écrite ou lance le Jeu Évaluation dans l'onglet Jeux.",
+        koMsg: "Observe les deux voies du grand schéma récapitulatif de la séquence 7."
+      }
+    ];
+
+    const GAME_CHALLENGES = [
+      {
+        badge: "Mission 1 • Troubles digestifs",
+        question: "Quel trouble digestif correspond à une dégradation progressive de l'émail des dents ?",
+        options: [
+          "La carie dentaire, causée par les acides produits par les bactéries de la plaque dentaire",
+          "La constipation",
+          "Les ballonnements",
+          "La diarrhée"
+        ],
+        correctIndex: 0,
+        feedback: "Les bactéries buccales transforment les sucres en acides qui attaquent l'émail et creusent la dent."
+      },
+      {
+        badge: "Mission 2 • Transit intestinal",
+        question: "Quelle est la différence entre la constipation et la diarrhée ?",
+        options: [
+          "La constipation est un ralentissement du transit avec selles sèches ; la diarrhée est une accélération du transit avec selles liquides",
+          "La constipation se produit dans la bouche et la diarrhée dans le cœur",
+          "Il n'existe aucune différence entre ces deux troubles",
+          "La diarrhée est due à un manque d'eau dans l'alimentation"
+        ],
+        correctIndex: 0,
+        feedback: "La vitesse du transit dans le côlon détermine la quantité d'eau réabsorbée et la consistance des selles."
+      },
+      {
+        badge: "Mission 3 • Mauvais comportements",
+        question: "Pourquoi le grignotage permanent perturbe-t-il le fonctionnement de l'appareil digestif ?",
+        options: [
+          "Il impose une surcharge continue à l'estomac sans période de repos digestif",
+          "Il renforce l'émail des dents",
+          "Il accélère la circulation sanguine dans le cerveau",
+          "Il remplace l'hydratation quotidienne"
+        ],
+        correctIndex: 0,
+        feedback: "Respecter des repas réguliers sans grignotage permet à l'estomac de travailler efficacement."
+      },
+      {
+        badge: "Mission 4 • Rôle des fibres et de l'eau",
+        question: "Pourquoi recommande-t-on de manger des fruits, des légumes et des céréales complètes tout en buvant de l'eau ?",
+        options: [
+          "Les fibres retiennent l'eau et stimulent le transit intestinal, ce qui prévient la constipation",
+          "Les fibres empêchent l'absorption des nutriments dans l'intestin grêle",
+          "L'eau remplace complètement la mastication",
+          "Les fruits et légumes provoquent des caries"
+        ],
+        correctIndex: 0,
+        feedback: "L'association fibres alimentaires + hydratation régulière assure un transit intestinal harmonieux."
+      },
+      {
+        badge: "Mission 5 • Activité physique",
+        question: "Quel est l'effet d'une activité physique régulière (marche, vélo, sport) sur l'appareil digestif ?",
+        options: [
+          "Elle stimule les contractions de l'intestin et favorise un bon transit intestinal",
+          "Elle bloque la digestion dans l'estomac",
+          "Elle provoque une inflammation de l'intestin grêle",
+          "Elle augmente la plaque dentaire"
+        ],
+        correctIndex: 0,
+        feedback: "Le mouvement corporel stimule naturellement le péristaltisme intestinal."
+      },
+      {
+        badge: "Mission 6 • Prévention globale",
+        question: "Quelle attitude globale permet de préserver durablement la santé de son appareil digestif ?",
+        options: [
+          "Adopter une alimentation variée et équilibrée, une bonne hygiène bucco-dentaire et une activité physique régulière",
+          "Consommer uniquement des aliments ultra-transformés et des sodas",
+          "Éviter de boire de l'eau et supprimer les légumes",
+          "Rester assis toute la journée devant un écran"
+        ],
+        correctIndex: 0,
+        feedback: "C'est l'ensemble de ces bonnes habitudes quotidiennes qui protège efficacement tout l'appareil digestif."
+      }
+    ];
+
+    // =========================================================================
+    // 2. ÉTAT GLOBAL DE L'APPLICATION & CHRONOMÈTRE D'ÉVALUATION
+    // =========================================================================
+    const state = {
+      currentScene: 0,
+      autoPlay: false,
+      sceneElapsed: 0,
+      soundEnabled: true,
+      webglAvailable: false,
+      gameMode: "sort",
+
+      camYaw: 0.0,
+      camPitch: 0.12,
+      camDist: 5.2,
+      targetCamYaw: 0.0,
+      targetCamPitch: 0.12,
+      targetCamDist: 5.2,
+      isDragging: false,
+      prevX: 0,
+      prevY: 0,
+
+      s1OrganIdx: 0,
+      s2DisorderIdx: 0,
+      s2ShowTable: false,
+      s3CauseIdx: 0,
+      s4Playing: true,
+      s5SolutionIdx: 0,
+      s6SelectedId: "s1",
+      s6Classified: {},
+      s6LastFeedback: null,
+      s7Step: 8,
+
+      quizShowAll: false,
+      qState: QUESTIONS.map(() => ({ choice: null, revealed: false }))
+    };
+
+    const gameEval = {
+      idx: 0,
+      score: 0,
+      streak: 0,
+      answered: false,
+      picked: null,
+      finished: false,
+      seconds: 0
+    };
+
+    let gameEvalTimer = null;
+    let audioCtx = null;
+
+    function formatEvalSeconds(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function stopGameEvalTimer() {
+      if (gameEvalTimer !== null) {
+        clearInterval(gameEvalTimer);
+        gameEvalTimer = null;
+      }
+    }
+
+    function startGameEvalTimer() {
+      stopGameEvalTimer();
+      if (gameEval.finished) return;
+      gameEvalTimer = setInterval(() => {
+        if (!gameEval.finished && state.gameMode === "eval") {
+          gameEval.seconds += 1;
+          const chronoEl = document.getElementById("evalChrono");
+          if (chronoEl) {
+            chronoEl.textContent = `⏱ ${formatEvalSeconds(gameEval.seconds)}`;
+          }
+        }
+      }, 1000);
+    }
+
+    // =========================================================================
+    // 3. SYNTHÈSE AUDIO WEB AUDIO API & UTILITAIRES
+    // =========================================================================
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTone(freq, dur = 0.12, type = "sine", vol = 0.05) {
+      if (!state.soundEnabled) return;
+      try {
+        ensureAudioContext();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur + 0.01);
+      } catch (e) {}
+    }
+
+    function playClick() { playTone(520, 0.06, "triangle", 0.04); }
+    function playSuccess() {
+      playTone(523.25, 0.11, "triangle", 0.07);
+      setTimeout(() => playTone(659.25, 0.15, "triangle", 0.07), 95);
+    }
+    function playError() { playTone(210, 0.18, "sawtooth", 0.05); }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = "none"; }, 2200);
+    }
+
+    // =========================================================================
+    // 4. MOTEUR 3D THREE.JS (MODÈLES ANATOMIQUES & ANIMATIONS)
+    // =========================================================================
+    let scene3D = null, camera3D = null, renderer3D = null;
+    let introGroup = null, tractCurve = null, bolusTravelMeshes = [];
+    let organMeshes = { mouth: null, esophagus: null, stomach: null, smallIntestine: null, colon: null };
+
+    let disorderGroup = null;
+    let abdominalPainSubGroup = null, inflammationSpotMesh = null;
+    let colonTransitSubGroup = null, stoolBolusList = [], gasBubblesList = [], abdomenSwellingMesh = null;
+    let toothCariesSubGroup = null, cariesCavityMesh = null, plaqueLayerMesh = null;
+
+    let compareGroup = null;
+    let healthyTransitDots = [], perturbedTransitDots = [];
+    let healthyNutrientDots = [], perturbedNutrientDots = [];
+    let perturbedInflamRing = null, healthyGutWall = null, perturbedGutWall = null;
+
+    let healthOrbitGroup = null, healthRingPillars = [], healthFlowDots = [];
+
+    function init3DScene() {
+      const host = document.getElementById("webgl-canvas-host");
+      if (!host || typeof THREE === "undefined") {
+        state.webglAvailable = false;
+        return;
+      }
+
+      const w = host.clientWidth || 360;
+      const h = host.clientHeight || 360;
+
+      try {
+        scene3D = new THREE.Scene();
+        camera3D = new THREE.PerspectiveCamera(42, w / h, 0.1, 120);
+        camera3D.position.set(0, 0.2, state.camDist);
+
+        renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "default" });
+        renderer3D.setSize(w, h);
+        renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        host.appendChild(renderer3D.domElement);
+
+        const ambient = new THREE.AmbientLight(0xf8fafc, 0.88);
+        scene3D.add(ambient);
+
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+        keyLight.position.set(5, 6, 7);
+        scene3D.add(keyLight);
+
+        const rimBlue = new THREE.DirectionalLight(0x38bdf8, 0.65);
+        rimBlue.position.set(-5, 3, -5);
+        scene3D.add(rimBlue);
+
+        const rimGreen = new THREE.PointLight(0x22c55e, 0.55, 22);
+        rimGreen.position.set(0, -4, 4);
+        scene3D.add(rimGreen);
+
+        buildBackgroundParticles();
+        buildIntroDigestiveSystem3D();
+        buildDisorders3D();
+        buildHealthyVsPerturbed3D();
+        buildHealthBalance3D();
+
+        setupPointerControls(host);
+
+        if (typeof ResizeObserver !== "undefined") {
+          const ro = new ResizeObserver(() => handleResize());
+          ro.observe(host);
+          const stage = document.getElementById("stageWrapper");
+          if (stage) ro.observe(stage);
+        }
+        window.addEventListener("resize", handleResize);
+        setTimeout(handleResize, 60);
+
+        state.webglAvailable = true;
+      } catch (err) {
+        state.webglAvailable = false;
+      }
+    }
+
+    function buildBackgroundParticles() {
+      const geom = new THREE.BufferGeometry();
+      const count = 360;
+      const pos = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        const r = 10 + Math.random() * 14;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        pos[i * 3 + 1] = r * Math.cos(phi);
+        pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+      }
+      geom.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      scene3D.add(new THREE.Points(
+        geom,
+        new THREE.PointsMaterial({ color: 0x93c5fd, size: 0.055, transparent: true, opacity: 0.45 })
+      ));
+    }
+
+    function buildIntroDigestiveSystem3D() {
+      introGroup = new THREE.Group();
+      scene3D.add(introGroup);
+
+      const glassMat = new THREE.MeshPhongMaterial({
+        color: 0xbae6fd,
+        transparent: true,
+        opacity: 0.16,
+        shininess: 95,
+        depthWrite: false
+      });
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 28, 24), glassMat);
+      head.scale.set(0.86, 1.08, 0.96);
+      head.position.set(0, 1.88, 0);
+      introGroup.add(head);
+
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.20, 0.30, 20), glassMat);
+      neck.position.set(0, 1.40, -0.02);
+      introGroup.add(neck);
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.70, 0.56, 1.98, 32), glassMat);
+      torso.scale.set(1.08, 1.0, 0.62);
+      torso.position.set(0, 0.30, 0);
+      introGroup.add(torso);
+
+      // Bouche & arcades dentaires
+      organMeshes.mouth = new THREE.Group();
+      const oralCavity = new THREE.Mesh(
+        new THREE.SphereGeometry(0.15, 20, 16),
+        new THREE.MeshPhongMaterial({ color: 0x3b82f6, emissive: 0x1d4ed8, emissiveIntensity: 0.42, transparent: true, opacity: 0.85 })
+      );
+      oralCavity.scale.set(1.15, 0.68, 1.25);
+      organMeshes.mouth.add(oralCavity);
+
+      const upperTeeth = new THREE.Mesh(
+        new THREE.TorusGeometry(0.10, 0.022, 8, 18, Math.PI),
+        new THREE.MeshPhongMaterial({ color: 0xf8fafc, emissive: 0x93c5fd, emissiveIntensity: 0.25 })
+      );
+      upperTeeth.rotation.x = Math.PI / 2;
+      upperTeeth.position.set(0, 0.03, 0.05);
+      organMeshes.mouth.add(upperTeeth);
+
+      const lowerTeeth = upperTeeth.clone();
+      lowerTeeth.position.set(0, -0.03, 0.04);
+      organMeshes.mouth.add(lowerTeeth);
+
+      organMeshes.mouth.position.set(0, 1.72, 0.24);
+      introGroup.add(organMeshes.mouth);
+
+      // Œsophage
+      const esoCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 1.70, 0.14),
+        new THREE.Vector3(0, 1.52, 0.02),
+        new THREE.Vector3(0, 1.18, -0.02),
+        new THREE.Vector3(0.03, 0.88, 0.02),
+        new THREE.Vector3(0.09, 0.68, 0.06)
+      ]);
+      organMeshes.esophagus = new THREE.Mesh(
+        new THREE.TubeGeometry(esoCurve, 36, 0.056, 14, false),
+        new THREE.MeshPhongMaterial({ color: 0x60a5fa, emissive: 0x2563eb, emissiveIntensity: 0.34, shininess: 45 })
+      );
+      introGroup.add(organMeshes.esophagus);
+
+      // Estomac sculpté en sac
+      const stomCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.09, 0.68, 0.06),
+        new THREE.Vector3(0.24, 0.72, 0.08),
+        new THREE.Vector3(0.32, 0.52, 0.11),
+        new THREE.Vector3(0.22, 0.31, 0.10),
+        new THREE.Vector3(0.03, 0.26, 0.08),
+        new THREE.Vector3(-0.08, 0.30, 0.06)
+      ]);
+      const stomGeom = new THREE.TubeGeometry(stomCurve, 44, 0.15, 20, false);
+      const sPos = stomGeom.attributes.position;
+      for (let i = 0; i < sPos.count; i++) {
+        const vx = sPos.getX(i);
+        const vy = sPos.getY(i);
+        const vz = sPos.getZ(i);
+        const tNorm = Math.max(0, Math.min(1, (vy - 0.25) / 0.48));
+        const profile = 0.48 + 0.82 * Math.sin(tNorm * Math.PI);
+        const center = stomCurve.getPointAt(Math.max(0, Math.min(1, 1 - tNorm)));
+        sPos.setX(i, center.x + (vx - center.x) * profile * 1.12);
+        sPos.setY(i, center.y + (vy - center.y) * profile);
+        sPos.setZ(i, center.z + (vz - center.z) * profile * 0.86);
+      }
+      stomGeom.computeVertexNormals();
+      organMeshes.stomach = new THREE.Mesh(
+        stomGeom,
+        new THREE.MeshPhongMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.38, shininess: 55 })
+      );
+      introGroup.add(organMeshes.stomach);
+
+      // Intestin grêle en boucles
+      const siPts = [
+        new THREE.Vector3(-0.08, 0.30, 0.06),
+        new THREE.Vector3(-0.18, 0.22, 0.05),
+        new THREE.Vector3(-0.12, 0.10, 0.08)
+      ];
+      const loops = 11;
+      const totalSiSteps = 96;
+      for (let i = 0; i <= totalSiSteps; i++) {
+        const t = i / totalSiSteps;
+        const angle = t * Math.PI * loops;
+        const envelope = Math.sin(0.15 + t * (Math.PI - 0.3));
+        const rx = 0.25 * Math.sin(angle) * envelope + 0.04 * Math.cos(angle * 2.3);
+        const ry = 0.08 - t * 0.50 + 0.045 * Math.sin(angle * 1.7);
+        const rz = 0.12 + 0.075 * Math.cos(angle) * envelope;
+        siPts.push(new THREE.Vector3(rx, ry, rz));
+      }
+      siPts.push(new THREE.Vector3(-0.32, -0.40, 0.06));
+
+      const siCurve = new THREE.CatmullRomCurve3(siPts);
+      organMeshes.smallIntestine = new THREE.Mesh(
+        new THREE.TubeGeometry(siCurve, 150, 0.054, 14, false),
+        new THREE.MeshPhongMaterial({ color: 0x3b82f6, emissive: 0x1d4ed8, emissiveIntensity: 0.45, shininess: 50 })
+      );
+      introGroup.add(organMeshes.smallIntestine);
+
+      // Gros intestin avec haustrations
+      const colonCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.36, -0.48, 0.05),
+        new THREE.Vector3(-0.39, -0.18, 0.05),
+        new THREE.Vector3(-0.37, 0.14, 0.06),
+        new THREE.Vector3(-0.14, 0.19, 0.09),
+        new THREE.Vector3(0.14, 0.18, 0.09),
+        new THREE.Vector3(0.37, 0.13, 0.06),
+        new THREE.Vector3(0.39, -0.18, 0.05),
+        new THREE.Vector3(0.34, -0.44, 0.04),
+        new THREE.Vector3(0.14, -0.50, 0.01),
+        new THREE.Vector3(0.02, -0.56, -0.02),
+        new THREE.Vector3(0.0, -0.68, -0.03)
+      ]);
+      const colonGeom = new THREE.TubeGeometry(colonCurve, 96, 0.105, 16, false);
+      const cPos = colonGeom.attributes.position;
+      for (let i = 0; i < cPos.count; i++) {
+        const vx = cPos.getX(i);
+        const vy = cPos.getY(i);
+        const vz = cPos.getZ(i);
+        const haustra = 1 + 0.13 * Math.sin((vx * 18 + vy * 22));
+        const taper = vy < -0.50 ? 0.72 : 1.0;
+        cPos.setX(i, vx * (1 + (haustra * taper - 1) * 0.25));
+        cPos.setY(i, vy);
+        cPos.setZ(i, vz * haustra * taper);
+      }
+      colonGeom.computeVertexNormals();
+      organMeshes.colon = new THREE.Mesh(
+        colonGeom,
+        new THREE.MeshPhongMaterial({ color: 0x2563eb, emissive: 0x1e40af, emissiveIntensity: 0.36, shininess: 48 })
+      );
+      introGroup.add(organMeshes.colon);
+
+      // Trajet complet du bol alimentaire
+      tractCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 1.72, 0.22),
+        new THREE.Vector3(0, 1.20, -0.01),
+        new THREE.Vector3(0.09, 0.68, 0.06),
+        new THREE.Vector3(0.28, 0.48, 0.11),
+        new THREE.Vector3(-0.08, 0.30, 0.06),
+        new THREE.Vector3(0.20, -0.02, 0.14),
+        new THREE.Vector3(-0.18, -0.22, 0.14),
+        new THREE.Vector3(0.15, -0.36, 0.13),
+        new THREE.Vector3(-0.36, -0.45, 0.05),
+        new THREE.Vector3(-0.37, 0.14, 0.06),
+        new THREE.Vector3(0.0, 0.19, 0.09),
+        new THREE.Vector3(0.37, 0.13, 0.06),
+        new THREE.Vector3(0.36, -0.42, 0.04),
+        new THREE.Vector3(0.01, -0.62, -0.02)
+      ]);
+
+      for (let i = 0; i < 14; i++) {
+        const m = new THREE.Mesh(
+          new THREE.SphereGeometry(0.054, 12, 12),
+          new THREE.MeshBasicMaterial({ color: i < 6 ? 0xfacc15 : 0x4ade80 })
+        );
+        introGroup.add(m);
+        bolusTravelMeshes.push({ mesh: m, phase: i / 14 });
+      }
+    }
+
+    function buildDisorders3D() {
+      disorderGroup = new THREE.Group();
+      disorderGroup.visible = false;
+      scene3D.add(disorderGroup);
+
+      // Douleurs abdominales & inflammation
+      abdominalPainSubGroup = new THREE.Group();
+      const gutPts = [];
+      for (let i = 0; i <= 36; i++) {
+        const t = i / 36;
+        const a = t * Math.PI * 5;
+        gutPts.push(new THREE.Vector3(Math.sin(a) * 1.1, (0.5 - t) * 2.2, Math.cos(a) * 0.45));
+      }
+      const gutCurve = new THREE.CatmullRomCurve3(gutPts);
+      const gutMesh = new THREE.Mesh(
+        new THREE.TubeGeometry(gutCurve, 64, 0.24, 16, false),
+        new THREE.MeshPhongMaterial({ color: 0xf87171, emissive: 0x991b1b, emissiveIntensity: 0.42 })
+      );
+      abdominalPainSubGroup.add(gutMesh);
+
+      inflammationSpotMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.45, 22, 18),
+        new THREE.MeshPhongMaterial({ color: 0xdc2626, emissive: 0xef4444, emissiveIntensity: 0.9, transparent: true, opacity: 0.85 })
+      );
+      inflammationSpotMesh.position.set(0.25, 0.05, 0.45);
+      abdominalPainSubGroup.add(inflammationSpotMesh);
+      disorderGroup.add(abdominalPainSubGroup);
+
+      // Transit colique (Constipation / Diarrhée / Ballonnements)
+      colonTransitSubGroup = new THREE.Group();
+      const cCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-1.35, -1.15, 0),
+        new THREE.Vector3(-1.38, 0.0, 0.02),
+        new THREE.Vector3(-1.30, 0.85, 0.04),
+        new THREE.Vector3(0.0, 1.12, 0.15),
+        new THREE.Vector3(1.30, 0.85, 0.04),
+        new THREE.Vector3(1.38, -0.15, 0.02),
+        new THREE.Vector3(1.22, -0.92, 0.0),
+        new THREE.Vector3(0.42, -1.15, -0.04),
+        new THREE.Vector3(0.05, -1.48, -0.06)
+      ]);
+      const colonTubeGeom = new THREE.TubeGeometry(cCurve, 84, 0.35, 20, false);
+      const ctPos = colonTubeGeom.attributes.position;
+      for (let i = 0; i < ctPos.count; i++) {
+        const vx = ctPos.getX(i);
+        const vy = ctPos.getY(i);
+        const vz = ctPos.getZ(i);
+        const ringWave = 1 + 0.11 * Math.sin(vx * 7 + vy * 8);
+        ctPos.setZ(i, vz * ringWave);
+      }
+      colonTubeGeom.computeVertexNormals();
+      const colonTube = new THREE.Mesh(
+        colonTubeGeom,
+        new THREE.MeshPhongMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.44, side: THREE.DoubleSide, depthWrite: false })
+      );
+      colonTransitSubGroup.add(colonTube);
+
+      for (let i = 0; i < 12; i++) {
+        const sMesh = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(0.18, 1),
+          new THREE.MeshPhongMaterial({ color: 0x78350f, flatShading: true })
+        );
+        colonTransitSubGroup.add(sMesh);
+        stoolBolusList.push({ mesh: sMesh, curve: cCurve, phase: i / 12 });
+      }
+
+      for (let g = 0; g < 16; g++) {
+        const gMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.16 + (g % 3) * 0.06, 14, 14),
+          new THREE.MeshPhongMaterial({ color: 0xfef08a, emissive: 0xeab308, emissiveIntensity: 0.45, transparent: true, opacity: 0.82 })
+        );
+        colonTransitSubGroup.add(gMesh);
+        gasBubblesList.push({
+          mesh: gMesh,
+          baseX: ((g % 4) - 1.5) * 0.65,
+          baseY: (Math.floor(g / 4) - 1.5) * 0.55,
+          phase: g * 0.6
+        });
+      }
+
+      abdomenSwellingMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(1.75, 28, 22),
+        new THREE.MeshPhongMaterial({ color: 0xfca5a5, transparent: true, opacity: 0.18, depthWrite: false })
+      );
+      abdomenSwellingMesh.scale.set(1.15, 0.95, 0.78);
+      colonTransitSubGroup.add(abdomenSwellingMesh);
+      disorderGroup.add(colonTransitSubGroup);
+
+      // Molaire, plaque dentaire & cavité carieuse
+      toothCariesSubGroup = new THREE.Group();
+      const crownMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.88, 0.72, 1.25, 28),
+        new THREE.MeshPhongMaterial({ color: 0xf8fafc, shininess: 95, specular: 0xffffff })
+      );
+      crownMesh.position.y = 0.45;
+      toothCariesSubGroup.add(crownMesh);
+
+      [-0.36, 0.36].forEach(rx => {
+        const rootMesh = new THREE.Mesh(
+          new THREE.ConeGeometry(0.32, 1.35, 18),
+          new THREE.MeshPhongMaterial({ color: 0xfef3c7, shininess: 40 })
+        );
+        rootMesh.rotation.x = Math.PI;
+        rootMesh.position.set(rx, -0.78, 0);
+        toothCariesSubGroup.add(rootMesh);
+      });
+
+      plaqueLayerMesh = new THREE.Mesh(
+        new THREE.TorusGeometry(0.82, 0.08, 12, 32),
+        new THREE.MeshPhongMaterial({ color: 0xfacc15, transparent: true, opacity: 0.85 })
+      );
+      plaqueLayerMesh.rotation.x = Math.PI / 2;
+      plaqueLayerMesh.position.y = -0.05;
+      toothCariesSubGroup.add(plaqueLayerMesh);
+
+      cariesCavityMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.38, 18, 16),
+        new THREE.MeshPhongMaterial({ color: 0x991b1b, emissive: 0xdc2626, emissiveIntensity: 0.55 })
+      );
+      cariesCavityMesh.position.set(0.28, 0.85, 0.48);
+      toothCariesSubGroup.add(cariesCavityMesh);
+      disorderGroup.add(toothCariesSubGroup);
+    }
+
+    function buildHealthyVsPerturbed3D() {
+      compareGroup = new THREE.Group();
+      compareGroup.visible = false;
+      scene3D.add(compareGroup);
+
+      healthyGutWall = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.62, 0.62, 3.2, 28, 1, true),
+        new THREE.MeshPhongMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false })
+      );
+      healthyGutWall.position.set(-1.65, 0, 0);
+      compareGroup.add(healthyGutWall);
+
+      const healthyBloodVessel = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.14, 3.2, 16),
+        new THREE.MeshPhongMaterial({ color: 0x16a34a, emissive: 0x15803d, emissiveIntensity: 0.35 })
+      );
+      healthyBloodVessel.position.set(-0.78, 0, 0);
+      compareGroup.add(healthyBloodVessel);
+
+      for (let i = 0; i < 16; i++) {
+        const dot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.085, 12, 12),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+        );
+        compareGroup.add(dot);
+        healthyTransitDots.push({ mesh: dot, phase: i / 16 });
+      }
+
+      for (let k = 0; k < 10; k++) {
+        const nDot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.065, 10, 10),
+          new THREE.MeshBasicMaterial({ color: 0x4ade80 })
+        );
+        compareGroup.add(nDot);
+        healthyNutrientDots.push({ mesh: nDot, y: -1.2 + (k % 5) * 0.6, phase: k / 10 });
+      }
+
+      perturbedGutWall = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.62, 0.62, 3.2, 28, 1, true),
+        new THREE.MeshPhongMaterial({ color: 0xef4444, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false })
+      );
+      perturbedGutWall.position.set(1.65, 0, 0);
+      compareGroup.add(perturbedGutWall);
+
+      const perturbedBloodVessel = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.14, 3.2, 16),
+        new THREE.MeshPhongMaterial({ color: 0x991b1b })
+      );
+      perturbedBloodVessel.position.set(2.52, 0, 0);
+      compareGroup.add(perturbedBloodVessel);
+
+      perturbedInflamRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.62, 0.11, 14, 32),
+        new THREE.MeshPhongMaterial({ color: 0xdc2626, emissive: 0xef4444, emissiveIntensity: 0.85 })
+      );
+      perturbedInflamRing.rotation.x = Math.PI / 2;
+      perturbedInflamRing.position.set(1.65, 0.1, 0);
+      compareGroup.add(perturbedInflamRing);
+
+      for (let i = 0; i < 16; i++) {
+        const dot = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(0.11, 0),
+          new THREE.MeshBasicMaterial({ color: 0xfca5a5 })
+        );
+        compareGroup.add(dot);
+        perturbedTransitDots.push({ mesh: dot, phase: i / 16 });
+      }
+
+      for (let k = 0; k < 4; k++) {
+        const nDot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.055, 10, 10),
+          new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+        );
+        compareGroup.add(nDot);
+        perturbedNutrientDots.push({ mesh: nDot, y: -0.9 + k * 0.6, phase: k / 4 });
+      }
+    }
+
+    function buildHealthBalance3D() {
+      healthOrbitGroup = new THREE.Group();
+      healthOrbitGroup.visible = false;
+      scene3D.add(healthOrbitGroup);
+
+      const coreSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.82, 28, 24),
+        new THREE.MeshPhongMaterial({ color: 0x16a34a, emissive: 0x15803d, emissiveIntensity: 0.45, shininess: 60 })
+      );
+      healthOrbitGroup.add(coreSphere);
+
+      const orbitRing = new THREE.Mesh(
+        new THREE.TorusGeometry(1.85, 0.045, 12, 48),
+        new THREE.MeshBasicMaterial({ color: 0x4ade80 })
+      );
+      orbitRing.rotation.x = Math.PI / 2.4;
+      healthOrbitGroup.add(orbitRing);
+
+      const pillarColors = [0x38bdf8, 0x22c55e, 0xfacc15, 0x06b6d4, 0x4ade80];
+      for (let i = 0; i < 5; i++) {
+        const angle = (i / 5) * Math.PI * 2;
+        const sat = new THREE.Mesh(
+          new THREE.SphereGeometry(0.28, 20, 18),
+          new THREE.MeshPhongMaterial({ color: pillarColors[i], emissive: pillarColors[i], emissiveIntensity: 0.35 })
+        );
+        sat.position.set(Math.cos(angle) * 1.85, Math.sin(angle) * 0.45, Math.sin(angle) * 1.85);
+        healthOrbitGroup.add(sat);
+        healthRingPillars.push({ mesh: sat, baseAngle: angle });
+      }
+
+      for (let j = 0; j < 20; j++) {
+        const fDot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.05, 8, 8),
+          new THREE.MeshBasicMaterial({ color: 0xbbf7d0 })
+        );
+        healthOrbitGroup.add(fDot);
+        healthFlowDots.push({ mesh: fDot, angle: (j / 20) * Math.PI * 2 });
+      }
+    }
+
+    function applyScene3DVisibility() {
+      const s = state.currentScene;
+      if (!introGroup) return;
+
+      introGroup.visible = (s === 0);
+      disorderGroup.visible = (s === 1 && !state.s2ShowTable);
+      compareGroup.visible = (s === 3);
+      healthOrbitGroup.visible = (s === 4);
+
+      if (s === 0) {
+        const idx = state.s1OrganIdx;
+        const organKeys = ["mouth", "esophagus", "stomach", "smallIntestine", "colon"];
+        organKeys.forEach((k, i) => {
+          const obj = organMeshes[k];
+          if (obj) {
+            const isHighlighted = (idx === 0 || idx === i + 1);
+            const emissiveVal = isHighlighted ? 0.65 : 0.12;
+            if (obj.material) {
+              obj.material.emissiveIntensity = emissiveVal;
+            } else if (obj.children) {
+              obj.children.forEach(ch => {
+                if (ch.material && ch.material.emissiveIntensity !== undefined) {
+                  ch.material.emissiveIntensity = emissiveVal;
+                }
+              });
+            }
+          }
+        });
+
+        const camPresets = [
+          { dist: 5.1 },
+          { dist: 2.3 },
+          { dist: 2.6 },
+          { dist: 2.6 },
+          { dist: 2.5 },
+          { dist: 2.8 }
+        ];
+        state.targetCamDist = (camPresets[idx] || camPresets[0]).dist;
+      }
+
+      if (s === 1 && disorderGroup.visible) {
+        const dIdx = state.s2DisorderIdx;
+        abdominalPainSubGroup.visible = (dIdx === 0);
+        colonTransitSubGroup.visible = (dIdx === 1 || dIdx === 2 || dIdx === 3);
+        toothCariesSubGroup.visible = (dIdx === 4);
+
+        if (colonTransitSubGroup.visible) {
+          gasBubblesList.forEach(g => { g.mesh.visible = (dIdx === 3); });
+          abdomenSwellingMesh.visible = (dIdx === 3);
+          stoolBolusList.forEach(sb => {
+            sb.mesh.material.color.setHex(dIdx === 1 ? 0x451a03 : (dIdx === 2 ? 0x38bdf8 : 0x92400e));
+            sb.mesh.scale.setScalar(dIdx === 1 ? 1.25 : 0.85);
+          });
+        }
+      }
+    }
+
+    function handleResize() {
+      const host = document.getElementById("webgl-canvas-host");
+      if (!host || !renderer3D || !camera3D) return;
+      const w = host.clientWidth || 360;
+      const h = host.clientHeight || 360;
+      if (w <= 0 || h <= 0) return;
+      camera3D.aspect = w / h;
+      camera3D.updateProjectionMatrix();
+      renderer3D.setSize(w, h);
+    }
+
+    function setupPointerControls(host) {
+      if (!host) return;
+      host.addEventListener("pointerdown", e => {
+        state.isDragging = true;
+        state.prevX = e.clientX;
+        state.prevY = e.clientY;
+      });
+
+      window.addEventListener("pointermove", e => {
+        if (!state.isDragging) return;
+        const dx = e.clientX - state.prevX;
+        const dy = e.clientY - state.prevY;
+        state.prevX = e.clientX;
+        state.prevY = e.clientY;
+        state.targetCamYaw -= dx * 0.008;
+        state.targetCamPitch = Math.max(-1.15, Math.min(1.15, state.targetCamPitch + dy * 0.008));
+      });
+
+      window.addEventListener("pointerup", () => { state.isDragging = false; });
+
+      host.addEventListener("wheel", e => {
+        e.preventDefault();
+        zoomCamera(e.deltaY * 0.0025);
+      }, { passive: false });
+    }
+
+    function zoomCamera(delta) {
+      state.targetCamDist = Math.max(2.0, Math.min(9.5, state.targetCamDist + delta));
+    }
+
+    function resetCamera() {
+      playClick();
+      goToScene(state.currentScene, true);
+    }
+
+    let lastTs = 0;
+    let simTime = 0;
+
+    function animateLoop(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.08, (ts - lastTs) / 1000);
+      lastTs = ts;
+      simTime += dt;
+
+      const s = state.currentScene;
+
+      if (state.autoPlay) {
+        state.sceneElapsed += dt;
+        if (state.sceneElapsed >= SCENES[s].durationSec) {
+          if (s < SCENES.length - 1) {
+            goToScene(s + 1, true);
+          } else {
+            state.autoPlay = false;
+            document.getElementById("btnAutoPlay").classList.remove("active");
+          }
+        }
+      }
+
+      if (state.webglAvailable && renderer3D && camera3D && scene3D) {
+        if (!state.isDragging && (s === 0 || s === 4)) {
+          state.targetCamYaw += dt * 0.16;
+        }
+
+        state.camYaw += (state.targetCamYaw - state.camYaw) * 0.08;
+        state.camPitch += (state.targetCamPitch - state.camPitch) * 0.08;
+        state.camDist += (state.targetCamDist - state.camDist) * 0.08;
+
+        let lookY = 0.12;
+        if (s === 0) {
+          const yMap = [0.25, 1.72, 1.15, 0.50, -0.12, -0.18];
+          lookY = yMap[state.s1OrganIdx] ?? 0.25;
+        }
+
+        camera3D.position.x = Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+        camera3D.position.y = Math.sin(state.camPitch) * state.camDist + lookY;
+        camera3D.position.z = Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+        camera3D.lookAt(0, lookY, 0);
+
+        if (introGroup && introGroup.visible && tractCurve) {
+          bolusTravelMeshes.forEach(item => {
+            item.phase = (item.phase + dt * 0.14) % 1;
+            item.mesh.position.copy(tractCurve.getPointAt(item.phase));
+          });
+        }
+
+        if (disorderGroup && disorderGroup.visible) {
+          const dIdx = state.s2DisorderIdx;
+          if (dIdx === 0 && inflammationSpotMesh) {
+            const pulse = 0.85 + 0.30 * Math.sin(simTime * 6.0);
+            inflammationSpotMesh.scale.setScalar(pulse);
+          } else if (dIdx === 1 || dIdx === 2 || dIdx === 3) {
+            const transitSpeed = dIdx === 1 ? 0.03 : (dIdx === 2 ? 0.55 : 0.14);
+            stoolBolusList.forEach(sb => {
+              sb.phase = (sb.phase + dt * transitSpeed) % 1;
+              sb.mesh.position.copy(sb.curve.getPointAt(sb.phase));
+            });
+            if (dIdx === 3) {
+              const swell = 1.0 + 0.12 * Math.sin(simTime * 3.0);
+              abdomenSwellingMesh.scale.set(1.15 * swell, 0.95 * swell, 0.78 * swell);
+              gasBubblesList.forEach(g => {
+                g.mesh.position.set(
+                  g.baseX + 0.12 * Math.sin(simTime * 2 + g.phase),
+                  g.baseY + 0.12 * Math.cos(simTime * 2 + g.phase),
+                  0.15 * Math.sin(simTime * 3 + g.phase)
+                );
+              });
+            }
+          } else if (dIdx === 4 && toothCariesSubGroup) {
+            toothCariesSubGroup.rotation.y = 0.35 * Math.sin(simTime * 1.2);
+            const cavScale = 0.88 + 0.18 * Math.sin(simTime * 3.5);
+            cariesCavityMesh.scale.setScalar(cavScale);
+          }
+        }
+
+        if (compareGroup && compareGroup.visible && state.s4Playing) {
+          healthyTransitDots.forEach(hd => {
+            hd.phase = (hd.phase + dt * 0.28) % 1;
+            hd.mesh.position.set(-1.65 + 0.18 * Math.sin(hd.phase * 12), 1.45 - hd.phase * 2.9, 0.18 * Math.cos(hd.phase * 12));
+          });
+          healthyNutrientDots.forEach(hn => {
+            hn.phase = (hn.phase + dt * 0.45) % 1;
+            hn.mesh.position.set(-1.45 + hn.phase * 0.67, hn.y, 0.05);
+          });
+
+          perturbedTransitDots.forEach(pd => {
+            pd.phase = (pd.phase + dt * 0.06) % 1;
+            pd.mesh.position.set(1.65 + 0.22 * Math.cos(pd.phase * 10), 1.45 - pd.phase * 2.9, 0.22 * Math.sin(pd.phase * 10));
+          });
+          perturbedNutrientDots.forEach(pn => {
+            pn.phase = (pn.phase + dt * 0.15) % 1;
+            pn.mesh.position.set(1.85 + pn.phase * 0.32, pn.y, 0.05);
+          });
+          if (perturbedInflamRing) {
+            const sc = 0.95 + 0.14 * Math.sin(simTime * 6.5);
+            perturbedInflamRing.scale.set(sc, sc, 1);
+          }
+        }
+
+        if (healthOrbitGroup && healthOrbitGroup.visible) {
+          healthRingPillars.forEach((p, idx) => {
+            const a = p.baseAngle + simTime * 0.55;
+            p.mesh.position.set(Math.cos(a) * 1.85, Math.sin(a * 2) * 0.32, Math.sin(a) * 1.85);
+            const isSelected = (idx === state.s5SolutionIdx);
+            p.mesh.scale.setScalar(isSelected ? 1.42 : 0.95);
+          });
+          healthFlowDots.forEach(fd => {
+            fd.angle += dt * 0.9;
+            fd.mesh.position.set(Math.cos(fd.angle) * 1.85, Math.sin(fd.angle * 2) * 0.32, Math.sin(fd.angle) * 1.85);
+          });
+        }
+
+        renderer3D.render(scene3D, camera3D);
+      }
+
+      requestAnimationFrame(animateLoop);
+    }
+
+    // =========================================================================
+    // 5. RENDU DE LA SCÈNE, DES CONTRÔLES, DES QUESTIONS, DES JEUX & NAVIGATION
+    // =========================================================================
+    function renderSceneOverlay() {
+      const overlay = document.getElementById("overlay-layer");
+      const titleEl = document.getElementById("floating-scene-title");
+      const s = state.currentScene;
+      titleEl.textContent = SCENES[s].floatingTitle;
+
+      if (state.webglAvailable && s === 0) {
+        overlay.className = "";
+        const organLabels = ["Vue d'ensemble", "Bouche", "Œsophage", "Estomac", "Intestin grêle", "Gros intestin"];
+        overlay.innerHTML = `
+          <div class="live-gauge-hud" style="border-color:#3b82f6;">
+            <div style="font-size:0.64rem; color:#93c5fd; font-weight:800;">TRAJET DIGESTIF</div>
+            <div style="font-size:0.78rem; font-weight:900;">${organLabels[state.s1OrganIdx]}</div>
+          </div>
+          <div class="tag-3d blue" style="left:22%; top:24%;">Bouche &amp; Œsophage</div>
+          <div class="tag-3d blue" style="left:78%; top:36%;">Estomac</div>
+          <div class="tag-3d green" style="left:22%; top:66%;">Intestin grêle</div>
+          <div class="tag-3d blue" style="left:78%; top:72%;">Gros intestin</div>
+        `;
+        requestAnimationFrame(handleResize);
+        return;
+      }
+
+      if (s === 1) {
+        if (state.s2ShowTable || !state.webglAvailable) {
+          overlay.className = "interactive";
+          overlay.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px;">
+              <strong style="font-size:0.82rem; color:#991b1b;">TABLEAU RÉCAPITULATIF</strong>
+              <button type="button" class="pill-btn active-red" onclick="state.s2ShowTable=false; applyScene3DVisibility(); playClick(); renderAll();">3D</button>
+            </div>
+            <table class="obs-table">
+              <thead>
+                <tr><th>Trouble</th><th>Organe</th><th>Manifestation</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Douleurs abdominales</strong></td><td>Intestin / Estomac</td><td>Inflammation locale et crampes</td></tr>
+                <tr><td><strong>Constipation</strong></td><td>Gros intestin (Côlon)</td><td>Transit ralenti, selles sèches</td></tr>
+                <tr><td><strong>Diarrhée</strong></td><td>Intestin grêle &amp; Côlon</td><td>Transit accéléré, selles liquides</td></tr>
+                <tr><td><strong>Ballonnements</strong></td><td>Intestin</td><td>Gaz et gonflement de l'abdomen</td></tr>
+                <tr><td><strong>Caries dentaires</strong></td><td>Dents (Bouche)</td><td>Dégradation de l'émail par les acides</td></tr>
+              </tbody>
+            </table>
+          `;
+          return;
+        }
+
+        overlay.className = "";
+        const curD = DISORDERS_DATA[state.s2DisorderIdx];
+        overlay.innerHTML = `
+          <div class="live-gauge-hud" style="border-color:#ef4444;">
+            <div style="font-size:0.64rem; color:#fca5a5; font-weight:800;">${curD.person}</div>
+            <div style="font-size:0.76rem; font-weight:900;">${curD.title}</div>
+          </div>
+          <div class="tag-3d red" style="left:22%; top:24%;">${curD.badge}</div>
+        `;
+        requestAnimationFrame(handleResize);
+        return;
+      }
+
+      if (state.webglAvailable && s === 3) {
+        overlay.className = "";
+        overlay.innerHTML = `
+          <div class="live-gauge-hud" style="border-color:#3b82f6;">
+            <div style="font-size:0.66rem; color:#86efac; font-weight:800;">Gauche : Sain</div>
+            <div style="font-size:0.66rem; color:#fca5a5; font-weight:800;">Droite : Perturbé</div>
+          </div>
+          <div class="tag-3d green" style="left:22%; top:20%;">✅ SAIN</div>
+          <div class="tag-3d red" style="left:78%; top:20%;">⚠️ PERTURBÉ</div>
+        `;
+        requestAnimationFrame(handleResize);
+        return;
+      }
+
+      if (state.webglAvailable && s === 4) {
+        overlay.className = "";
+        const curSol = SOLUTIONS_DATA[state.s5SolutionIdx];
+        overlay.innerHTML = `
+          <div class="live-gauge-hud" style="border-color:#22c55e;">
+            <div style="font-size:0.66rem; color:#86efac; font-weight:800;">${curSol.title}</div>
+            <div style="font-size:0.72rem; font-weight:900;">${curSol.result}</div>
+          </div>
+          <div class="tag-3d green" style="left:24%; top:22%;">Prévention</div>
+        `;
+        requestAnimationFrame(handleResize);
+        return;
+      }
+
+      overlay.className = "interactive";
+
+      if (s === 2) {
+        const curC = CAUSES_DATA[state.s3CauseIdx];
+        overlay.innerHTML = `
+          <div style="background:#0f172a; color:#fff; border-radius:8px; padding:7px 10px; font-size:0.78rem; font-weight:900; margin-bottom:8px;">
+            SITUATION-PROBLÈME : POURQUOI CES TROUBLES APPARAISSENT-ILS ?
+          </div>
+          <div style="background:#fef2f2; border:1.5px solid #ef4444; border-radius:9px; padding:8px 10px; margin-bottom:8px; font-size:0.78rem;">
+            <div style="font-weight:900; color:#991b1b;">${curC.title}</div>
+            <div style="font-weight:700; margin-top:3px;">${curC.items}</div>
+            <div style="margin-top:4px; color:#7f1d1d;">⚠️ ${curC.effect}</div>
+          </div>
+          <div style="background:#ffffff; border:1.5px solid #cbd5e1; border-radius:9px; padding:8px; text-align:center; font-size:0.76rem; font-weight:900;">
+            <div>Mauvais comportements alimentaires</div>
+            <div style="color:#dc2626;">↓</div>
+            <div>Perturbation de la digestion</div>
+            <div style="color:#dc2626;">↓</div>
+            <div style="background:#dc2626; color:#fff; border-radius:6px; padding:3px 6px; display:inline-block;">Troubles digestifs</div>
+          </div>
+        `;
+      } else if (s === 5) {
+        const doneCount = Object.keys(state.s6Classified).length;
+        const goodList = SORTING_ITEMS.filter(it => state.s6Classified[it.id] === "good");
+        const badList = SORTING_ITEMS.filter(it => state.s6Classified[it.id] === "bad");
+        overlay.innerHTML = `
+          <div style="font-size:0.8rem; font-weight:900; margin-bottom:6px;">
+            CLASSEMENT DES COMPORTEMENTS (${doneCount} / ${SORTING_ITEMS.length})
+          </div>
+          <div class="grid-2">
+            <div style="background:#f0fdf4; border:1.5px solid #16a34a; border-radius:8px; padding:7px;">
+              <div style="font-size:0.72rem; font-weight:900; color:#14532d; margin-bottom:4px;">✅ Bon comportement (${goodList.length}/4)</div>
+              ${goodList.map(g => `<div style="font-size:0.7rem; font-weight:700; margin-bottom:3px;">${g.label}</div>`).join("")}
+            </div>
+            <div style="background:#fef2f2; border:1.5px solid #dc2626; border-radius:8px; padding:7px;">
+              <div style="font-size:0.72rem; font-weight:900; color:#991b1b; margin-bottom:4px;">❌ Mauvais comportement (${badList.length}/4)</div>
+              ${badList.map(b => `<div style="font-size:0.7rem; font-weight:700; margin-bottom:3px;">${b.label}</div>`).join("")}
+            </div>
+          </div>
+        `;
+      } else if (s === 6) {
+        const notions = [
+          "Troubles digestifs",
+          "Mauvais comportements alimentaires",
+          "Hygiène de l'appareil digestif",
+          "Hygiène bucco-dentaire",
+          "Choix des aliments",
+          "Alimentation variée et équilibrée",
+          "Activité physique",
+          "Prévention des troubles digestifs"
+        ];
+        overlay.innerHTML = `
+          <div class="grid-2" style="margin-bottom:8px;">
+            <div style="background:#fef2f2; border:1.5px solid #ef4444; border-radius:9px; padding:7px; text-align:center; font-size:0.72rem; font-weight:800;">
+              <div style="color:#991b1b; font-weight:900;">Mauvais comportements alimentaires</div>
+              <div style="color:#dc2626;">↓</div>
+              <div style="background:#dc2626; color:#fff; border-radius:6px; padding:2px 5px; display:inline-block;">Troubles digestifs</div>
+            </div>
+            <div style="background:#f0fdf4; border:1.5px solid #16a34a; border-radius:9px; padding:7px; text-align:center; font-size:0.72rem; font-weight:800;">
+              <div style="color:#14532d; font-weight:900;">Bonnes habitudes + Hygiène + Sport</div>
+              <div style="color:#16a34a;">↓</div>
+              <div style="background:#16a34a; color:#fff; border-radius:6px; padding:2px 5px; display:inline-block;">Appareil digestif sain</div>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px;">
+            ${notions.map((n, idx) => {
+              const active = state.s7Step >= (idx + 1);
+              return `<div style="font-size:0.68rem; font-weight:800; padding:4px 6px; border-radius:6px; border:1px solid ${active ? '#16a34a' : '#cbd5e1'}; background:${active ? '#dcfce7' : '#f1f5f9'}; color:${active ? '#14532d' : '#64748b'};">${active ? '✅' : '○'} ${n}</div>`;
+            }).join("")}
+          </div>
+        `;
+      }
+    }
+
+    function renderLearnControls() {
+      const host = document.getElementById("learn-controls");
+      const s = state.currentScene;
+
+      if (s === 0) {
+        const organLabels = ["Vue d'ensemble", "Bouche", "Œsophage", "Estomac", "Intestin grêle", "Gros intestin"];
+        host.innerHTML = `
+          <div class="step-kicker">Séquence 1 / 7</div>
+          <h2 class="step-title">Le voyage dans l'appareil digestif</h2>
+          <div class="info-box">
+            Notre appareil digestif transforme les aliments en nutriments indispensables à l'organisme. Certains comportements alimentaires perturbent ce fonctionnement et provoquent des troubles digestifs.
+          </div>
+          <div class="pills-wrap">
+            ${organLabels.map((lbl, idx) => `
+              <button type="button" class="pill-btn ${state.s1OrganIdx === idx ? 'active-blue' : ''}"
+                      onclick="state.s1OrganIdx=${idx}; applyScene3DVisibility(); playClick(); renderAll();">
+                ${lbl}
+              </button>
+            `).join("")}
+          </div>
+        `;
+      } else if (s === 1) {
+        const curD = DISORDERS_DATA[state.s2DisorderIdx];
+        host.innerHTML = `
+          <div class="step-kicker">Séquence 2 / 7</div>
+          <h2 class="step-title">Découverte des 5 troubles digestifs</h2>
+          <div class="pills-wrap">
+            ${DISORDERS_DATA.map((d, idx) => `
+              <button type="button" class="pill-btn ${state.s2DisorderIdx === idx ? 'active-red' : ''}"
+                      onclick="state.s2DisorderIdx=${idx}; state.s2ShowTable=false; applyScene3DVisibility(); playClick(); renderAll();">
+                ${idx + 1}. ${d.title.split(" : ")[1]}
+              </button>
+            `).join("")}
+          </div>
+          <div class="detail-box">
+            <div style="font-weight:900; color:#991b1b;">${curD.title} — ${curD.person}</div>
+            <div style="font-size:0.8rem; color:#475569; margin-top:3px;">${curD.visual}</div>
+            <div style="margin-top:5px; font-weight:700;">${curD.mechanism}</div>
+          </div>
+          <button type="button" class="btn-secondary" onclick="state.s2ShowTable=!state.s2ShowTable; applyScene3DVisibility(); playClick(); renderAll();">
+            ${state.s2ShowTable ? "👁️ Revenir à l'animation 3D" : "📊 Afficher le tableau récapitulatif"}
+          </button>
+        `;
+      } else if (s === 2) {
+        host.innerHTML = `
+          <div class="step-kicker">Séquence 3 / 7</div>
+          <h2 class="step-title">Enquête sur les causes (6 situations)</h2>
+          <div class="pills-wrap">
+            ${CAUSES_DATA.map((c, idx) => `
+              <button type="button" class="pill-btn ${state.s3CauseIdx === idx ? 'active-red' : ''}"
+                      onclick="state.s3CauseIdx=${idx}; playClick(); renderAll();">
+                Situation ${idx + 1}
+              </button>
+            `).join("")}
+          </div>
+          <div class="info-box">
+            <strong>${CAUSES_DATA[state.s3CauseIdx].title} :</strong> ${CAUSES_DATA[state.s3CauseIdx].effect}
+          </div>
+        `;
+      } else if (s === 3) {
+        host.innerHTML = `
+          <div class="step-kicker">Séquence 4 / 7</div>
+          <h2 class="step-title">Système digestif sain vs perturbé</h2>
+          <div class="info-box">
+            Lorsque les habitudes alimentaires sont inadaptées, le fonctionnement normal du système digestif est perturbé.
+          </div>
+          <div class="detail-box">
+            • <strong>Vitesse du transit :</strong> régulière (sain) vs ralentie ou accélérée (perturbé).<br />
+            • <strong>Absorption des nutriments :</strong> efficace (sain) vs diminuée (perturbé).<br />
+            • <strong>Activité intestinale &amp; inflammation :</strong> équilibrée sans inflammation vs spasmes, gaz et inflammation.
+          </div>
+          <button type="button" class="btn-action" onclick="state.s4Playing=!state.s4Playing; playClick(); renderLearnControls();">
+            ${state.s4Playing ? "⏸ Mettre en pause le transit" : "▶ Relancer le transit"}
+          </button>
+        `;
+      } else if (s === 4) {
+        const curSol = SOLUTIONS_DATA[state.s5SolutionIdx];
+        host.innerHTML = `
+          <div class="step-kicker">Séquence 5 / 7</div>
+          <h2 class="step-title">Recherche des solutions santé</h2>
+          <div class="pills-wrap">
+            ${SOLUTIONS_DATA.map((sol, idx) => `
+              <button type="button" class="pill-btn ${state.s5SolutionIdx === idx ? 'active-green' : ''}"
+                      onclick="state.s5SolutionIdx=${idx}; playClick(); renderAll();">
+                ${sol.title}
+              </button>
+            `).join("")}
+          </div>
+          <div class="detail-box" style="background:#f0fdf4; border-color:#86efac;">
+            <div style="font-weight:900; color:#14532d;">${curSol.title} (${curSol.result})</div>
+            <div style="margin-top:4px; font-weight:700;">${curSol.actions}</div>
+          </div>
+        `;
+      } else if (s === 5) {
+        host.innerHTML = `
+          <div class="step-kicker">Séquence 6 / 7</div>
+          <h2 class="step-title">Activité : Bon ou mauvais comportement ?</h2>
+          <div class="info-box">
+            Classe les 8 situations quotidiennes de manière interactive dans l'onglet <strong>Jeux</strong>.
+          </div>
+          <button type="button" class="btn-action" onclick="setGameMode('sort'); switchTab('game');">
+            🟠 Ouvrir l'activité de classement (8 situations)
+          </button>
+        `;
+      } else if (s === 6) {
+        host.innerHTML = `
+          <div class="step-kicker">Séquence 7 / 7</div>
+          <h2 class="step-title">Synthèse finale &amp; conclusion</h2>
+          <div class="info-box">
+            La santé de notre appareil digestif dépend de nos habitudes quotidiennes : alimentation variée et équilibrée, hygiène bucco-dentaire, hydratation et activité physique régulière.
+          </div>
+          <div class="grid-2">
+            <button type="button" class="btn-outline" onclick="state.s7Step = state.s7Step < 8 ? state.s7Step + 1 : 1; renderAll();">
+              Notions (${state.s7Step}/8)
+            </button>
+            <button type="button" class="btn-action" onclick="switchTab('notes');">
+              🔴 Voir la Trace écrite
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    function submitQuestionAnswer(qIdx, optIdx, isCorrect) {
+      state.qState[qIdx].choice = optIdx;
+      if (isCorrect) {
+        state.qState[qIdx].revealed = true;
+        playSuccess();
+      } else {
+        playError();
+      }
+      renderQuizTab();
+    }
+
+    function toggleQuizShowAll() {
+      playClick();
+      state.quizShowAll = !state.quizShowAll;
+      renderQuizTab();
+    }
+
+    function renderQuizTab() {
+      const container = document.getElementById("quiz-container");
+      const activeSceneIdx = Math.max(0, Math.min(QUESTIONS.length - 1, state.currentScene));
+      const validCount = state.qState.filter(item => item.revealed).length;
+      const itemsToRender = state.quizShowAll
+        ? QUESTIONS.map((q, idx) => ({ q, idx }))
+        : [{ q: QUESTIONS[activeSceneIdx], idx: activeSceneIdx }];
+
+      const bannerHtml = `
+        <div class="quiz-scene-banner">
+          <div>
+            <div style="font-weight:900; color:#1e3a8a;">
+              ${state.quizShowAll
+                ? "Toutes les séquences (7/7)"
+                : `Séquence active : ${SCENES[activeSceneIdx].title}`}
+            </div>
+            <div style="font-size:0.75rem; font-weight:700; color:#334155;">
+              Progression globale : <strong>${validCount} / ${QUESTIONS.length}</strong> question(s) validée(s)
+            </div>
+          </div>
+          <button type="button" class="pill-btn ${state.quizShowAll ? 'active-blue' : ''}" onclick="toggleQuizShowAll()">
+            ${state.quizShowAll ? "🎯 Filtrer sur la séquence active" : "📋 Afficher toutes les séquences (7)"}
+          </button>
+        </div>
+      `;
+
+      const questionsHtml = itemsToRender.map(({ q, idx }) => {
+        const st = state.qState[idx];
+        return `
+          <div class="question-box">
+            <div class="q-title">${q.title}</div>
+            <div style="font-size:0.82rem; color:#334155; margin-bottom:6px;">${q.statement}</div>
+            <div class="q-prompt">❓ ${q.question}</div>
+            ${q.opts.map((optText, oIdx) => {
+              const isOkOpt = oIdx === q.correct;
+              let cls = "";
+              let ico = "○";
+              if (st.revealed && isOkOpt) { cls = "ok"; ico = "✅"; }
+              else if (st.choice === oIdx && !isOkOpt) { cls = "ko"; ico = "❌"; }
+              return `
+                <button type="button" class="opt-btn ${cls}" onclick="submitQuestionAnswer(${idx}, ${oIdx}, ${isOkOpt})">
+                  ${ico} ${optText}
+                </button>
+              `;
+            }).join("")}
+            ${st.choice !== null && !st.revealed ? `<div class="feedback-ko">⚠️ ${q.koMsg}</div>` : ""}
+            ${st.revealed ? `<div class="feedback-ok">✅ ${q.okMsg}</div>` : ""}
+          </div>
+        `;
+      }).join("");
+
+      container.innerHTML = bannerHtml + questionsHtml;
+    }
+
+    function classifySortingItem(isGoodCol) {
+      const item = SORTING_ITEMS.find(it => it.id === state.s6SelectedId);
+      if (!item) return;
+      if (item.good === isGoodCol) {
+        state.s6Classified[item.id] = isGoodCol ? "good" : "bad";
+        state.s6LastFeedback = { ok: true, text: `✅ Exact ! ${item.explanation}` };
+        playSuccess();
+        const nextItem = SORTING_ITEMS.find(it => !state.s6Classified[it.id]);
+        if (nextItem) state.s6SelectedId = nextItem.id;
+      } else {
+        state.s6LastFeedback = { ok: false, text: `❌ Attention ! ${item.explanation}` };
+        playError();
+      }
+      renderGameTab();
+    }
+
+    function setGameMode(mode) {
+      state.gameMode = mode;
+      document.getElementById("btnSubGameSort").className = `pill-btn ${mode === "sort" ? "active-green" : ""}`;
+      document.getElementById("btnSubGameEval").className = `pill-btn ${mode === "eval" ? "active-blue" : ""}`;
+      if (mode === "eval") startGameEvalTimer();
+      else stopGameEvalTimer();
+      renderGameTab();
+    }
+
+    function answerGameEval(optIdx) {
+      if (gameEval.answered || gameEval.finished) return;
+      const cur = GAME_CHALLENGES[gameEval.idx];
+      gameEval.answered = true;
+      gameEval.picked = optIdx;
+      if (optIdx === cur.correctIndex) {
+        gameEval.streak += 1;
+        gameEval.score += 100 + (gameEval.streak > 1 ? (gameEval.streak - 1) * 25 : 0);
+        playSuccess();
+      } else {
+        gameEval.streak = 0;
+        playError();
+      }
+      renderGameTab();
+    }
+
+    function nextGameEval() {
+      playClick();
+      if (gameEval.idx < GAME_CHALLENGES.length - 1) {
+        gameEval.idx += 1;
+        gameEval.answered = false;
+        gameEval.picked = null;
+      } else {
+        gameEval.finished = true;
+        stopGameEvalTimer();
+      }
+      renderGameTab();
+    }
+
+    function restartGameEval() {
+      playClick();
+      gameEval.idx = 0;
+      gameEval.score = 0;
+      gameEval.streak = 0;
+      gameEval.answered = false;
+      gameEval.picked = null;
+      gameEval.finished = false;
+      gameEval.seconds = 0;
+      if (state.gameMode === "eval") {
+        startGameEvalTimer();
+      }
+      renderGameTab();
+    }
+
+    function renderGameTab() {
+      const container = document.getElementById("game-container");
+
+      if (state.gameMode === "sort") {
+        const doneCount = Object.keys(state.s6Classified).length;
+        const goodList = SORTING_ITEMS.filter(it => state.s6Classified[it.id] === "good");
+        const badList = SORTING_ITEMS.filter(it => state.s6Classified[it.id] === "bad");
+
+        container.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong style="font-size:0.86rem;">Classés : ${doneCount} / ${SORTING_ITEMS.length}</strong>
+            <button type="button" class="pill-btn" onclick="state.s6Classified={}; state.s6SelectedId='s1'; state.s6LastFeedback=null; renderGameTab();">↺ Réinitialiser</button>
+          </div>
+          <div class="pills-wrap">
+            ${SORTING_ITEMS.map(it => {
+              const st = state.s6Classified[it.id];
+              const isSel = state.s6SelectedId === it.id;
+              let cls = "";
+              if (st === "good") cls = "active-green";
+              else if (st === "bad") cls = "active-red";
+              else if (isSel) cls = "active-blue";
+              return `<button type="button" class="pill-btn ${cls}" onclick="state.s6SelectedId='${it.id}'; playClick(); renderGameTab();">${it.label}</button>`;
+            }).join("")}
+          </div>
+          <div class="grid-2" style="margin-bottom:8px;">
+            <button type="button" class="pill-btn active-green" style="padding:10px;" onclick="classifySortingItem(true)">✅ Bon comportement</button>
+            <button type="button" class="pill-btn active-red" style="padding:10px;" onclick="classifySortingItem(false)">❌ Mauvais comportement</button>
+          </div>
+          ${state.s6LastFeedback ? `<div class="${state.s6LastFeedback.ok ? 'feedback-ok' : 'feedback-ko'}" style="margin-bottom:8px;">${state.s6LastFeedback.text}</div>` : ""}
+          <div class="grid-2">
+            <div style="background:#f0fdf4; border:1.5px solid #16a34a; border-radius:9px; padding:8px;">
+              <div style="font-size:0.78rem; font-weight:900; color:#14532d; margin-bottom:4px;">Bon comportement (${goodList.length}/4)</div>
+              ${goodList.map(g => `<div style="font-size:0.78rem; font-weight:700; margin-bottom:4px;">${g.label}</div>`).join("")}
+            </div>
+            <div style="background:#fef2f2; border:1.5px solid #dc2626; border-radius:9px; padding:8px;">
+              <div style="font-size:0.78rem; font-weight:900; color:#991b1b; margin-bottom:4px;">Mauvais comportement (${badList.length}/4)</div>
+              ${badList.map(b => `<div style="font-size:0.78rem; font-weight:700; margin-bottom:4px;">${b.label}</div>`).join("")}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (gameEval.finished) {
+        container.innerHTML = `
+          <div class="detail-box" style="text-align:center; padding:16px;">
+            <div style="font-size:1rem; font-weight:900; color:#14532d; margin-bottom:6px;">🏆 Évaluation terminée !</div>
+            <div style="font-size:0.88rem; margin-bottom:10px;">Score : <strong>${gameEval.score} pts</strong> • Temps : <strong>${formatEvalSeconds(gameEval.seconds)}</strong></div>
+            <button type="button" class="btn-action" onclick="restartGameEval()">🔁 Rejouer les 6 missions</button>
+          </div>
+        `;
+        return;
+      }
+
+      const q = GAME_CHALLENGES[gameEval.idx];
+      const isOk = gameEval.answered && gameEval.picked === q.correctIndex;
+      container.innerHTML = `
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; font-size:0.78rem; font-weight:900; margin-bottom:8px;">
+          <span>Mission ${gameEval.idx + 1}/${GAME_CHALLENGES.length}</span>
+          <span>⭐ ${gameEval.score} pts</span>
+          <span>🔥 Série ${gameEval.streak}</span>
+          <span id="evalChrono">⏱ ${formatEvalSeconds(gameEval.seconds)}</span>
+        </div>
+        <div class="question-box">
+          <div class="q-title">${q.badge}</div>
+          <div class="q-prompt">${q.question}</div>
+          ${q.options.map((opt, i) => {
+            let cls = "";
+            if (gameEval.answered) {
+              if (i === q.correctIndex) cls = "ok";
+              else if (i === gameEval.picked) cls = "ko";
+            }
+            return `<button type="button" class="opt-btn ${cls}" ${gameEval.answered ? "disabled" : ""} onclick="answerGameEval(${i})">${opt}</button>`;
+          }).join("")}
+          ${gameEval.answered ? `
+            <div class="${isOk ? 'feedback-ok' : 'feedback-ko'}">${isOk ? "✅ Bonne réponse ! " : "❌ À retenir : "}${q.feedback}</div>
+            <button type="button" class="btn-action" style="margin-top:8px;" onclick="nextGameEval()">${gameEval.idx < GAME_CHALLENGES.length - 1 ? "Mission suivante ➔" : "Voir le bilan 🏆"}</button>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    function goToScene(idx, keepAuto = false) {
+      if (!keepAuto) playClick();
+      state.currentScene = Math.max(0, Math.min(SCENES.length - 1, idx));
+      state.sceneElapsed = 0;
+
+      const s = state.currentScene;
+      document.querySelectorAll(".step-tab").forEach(t => {
+        const sc = +t.dataset.scene;
+        t.classList.remove("active");
+        if (sc < s) t.classList.add("done");
+        if (sc === s) t.classList.add("active");
+      });
+
+      document.getElementById("stageStatusText").textContent = SCENES[s].title;
+      document.getElementById("captionBadge").textContent = `Séquence ${s + 1}/7`;
+      document.getElementById("captionMessage").textContent = SCENES[s].caption;
+      document.getElementById("btnNavPrev").disabled = s === 0;
+      document.getElementById("btnNavNext").disabled = s === SCENES.length - 1;
+
+      applyScene3DVisibility();
+      const showCam = state.webglAvailable && (s === 0 || (s === 1 && !state.s2ShowTable) || s === 3 || s === 4);
+      document.getElementById("cameraBadge").style.display = showCam ? "flex" : "none";
+
+      renderAll();
+    }
+
+    function renderAll() {
+      renderSceneOverlay();
+      renderLearnControls();
+      renderQuizTab();
+      renderGameTab();
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+      document.querySelectorAll(".view-screen").forEach(sec => sec.classList.remove("active"));
+      document.getElementById("view-" + tabName).classList.add("active");
+
+      const bottomNav = document.getElementById("bottomNav");
+      if (bottomNav) {
+        bottomNav.style.display = "grid";
+      }
+
+      const isNotes = (tabName === "notes");
+      document.getElementById("appHeader").style.display = isNotes ? "none" : "flex";
+      document.getElementById("stepsBar").style.display = isNotes ? "none" : "flex";
+
+      if (tabName === "game" && state.gameMode === "eval") {
+        startGameEvalTimer();
+      } else {
+        stopGameEvalTimer();
+      }
+      if (tabName === "quiz") {
+        renderQuizTab();
+      }
+      if (tabName === "learn") {
+        requestAnimationFrame(handleResize);
+      }
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    function copyNotesText() {
+      const txt = document.getElementById("view-notes").innerText.replace("📋 Copier", "").replace("🖨️ PDF", "").trim();
+      const ta = document.createElement("textarea");
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Trace écrite copiée !");
+      } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    document.querySelectorAll(".step-tab").forEach(t => {
+      t.onclick = () => {
+        switchTab("learn");
+        goToScene(+t.dataset.scene);
+      };
+    });
+
+    document.getElementById("btnNavPrev").onclick = () => goToScene(state.currentScene - 1);
+    document.getElementById("btnNavNext").onclick = () => goToScene(state.currentScene + 1);
+
+    document.getElementById("btnAutoPlay").onclick = function () {
+      playClick();
+      state.autoPlay = !state.autoPlay;
+      this.classList.toggle("active", state.autoPlay);
+      showToast(state.autoPlay ? "Lecture automatique activée" : "Lecture automatique en pause");
+    };
+
+    document.getElementById("btnSound").onclick = function () {
+      state.soundEnabled = !state.soundEnabled;
+      this.textContent = state.soundEnabled ? "🔊" : "🔇";
+    };
+
+    document.getElementById("btnFullscreen").onclick = () => {
+      const el = document.documentElement;
+      if (!document.fullscreenElement) {
+        const req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (req) {
+          try { const p = req.call(el); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+        }
+      } else {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) {
+          try { const p = exit.call(document); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+        }
+      }
+    };
+
+    document.getElementById("btnReset").onclick = () => {
+      playClick();
+      state.s1OrganIdx = 0;
+      state.s2DisorderIdx = 0;
+      state.s2ShowTable = false;
+      state.s3CauseIdx = 0;
+      state.s4Playing = true;
+      state.s5SolutionIdx = 0;
+      state.s6SelectedId = "s1";
+      state.s6Classified = {};
+      state.s6LastFeedback = null;
+      state.s7Step = 8;
+      state.quizShowAll = false;
+      state.qState = QUESTIONS.map(() => ({ choice: null, revealed: false }));
+      restartGameEval();
+      switchTab("learn");
+      goToScene(0);
+    };
+
+    window.onload = function () {
+      init3DScene();
+      goToScene(0, true);
+      requestAnimationFrame(animateLoop);
+    };
+  </script>
+</body>
+</html>
