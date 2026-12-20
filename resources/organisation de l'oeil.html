@@ -1,0 +1,2163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Anatomie de l'Œil et Trajet de la Lumière — SVT Mobile</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --green: #16a34a;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 78px;
+  }
+
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 12px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.22);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.96rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.72rem;
+    color: #bae6fd;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scene-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 41, 58, 0.25);
+  }
+
+  .scene-pill.done {
+    border-color: var(--green);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: #e2e8f0;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 12.5%;
+    background: linear-gradient(90deg, #0284c7, #f59e0b, #16a34a, #dc2626);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .legend-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 12px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #1e293b;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .stage-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stage-title {
+    font-size: 0.78rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-transform: uppercase;
+  }
+
+  .stage-nav-btns {
+    display: flex;
+    gap: 5px;
+  }
+
+  .nav-arrow {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .nav-arrow:disabled {
+    background: #cbd5e1;
+    color: #64748b;
+  }
+
+  .stage-viewport {
+    position: relative;
+    width: 100%;
+    height: 315px;
+    background: radial-gradient(circle at 55% 45%, #1e293b 0%, #0f172a 68%, #060b14 100%);
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  #eye-3d-host {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+  }
+
+  @media (min-width: 640px) {
+    .stage-viewport {
+      height: 400px;
+    }
+  }
+
+  #svg-zoom-wrapper {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform-origin: top left;
+    transition: transform 0.15s ease;
+    padding: 6px;
+  }
+
+  .camera-controls {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 15;
+    display: flex;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid #94a3b8;
+    border-radius: 9px;
+    padding: 4px 7px;
+    align-items: center;
+  }
+
+  .zoom-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    width: 28px;
+    height: 28px;
+    font-size: 1rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .stage-caption-bar {
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 8px 12px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-top: 1.5px solid #1e293b;
+  }
+
+  .badge-live {
+    background: #f59e0b;
+    color: #0f172a;
+    font-weight: 900;
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-phase {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .card-h2 {
+    font-size: 1.02rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .key-box {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.86rem;
+    font-weight: 800;
+    color: #0c4a6e;
+    line-height: 1.45;
+    margin-bottom: 10px;
+  }
+
+  .key-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .key-pill {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+
+  .btn-exp-run {
+    width: 100%;
+    background: linear-gradient(135deg, #0284c7 0%, #0f293a 100%);
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 12px;
+    font-size: 0.88rem;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.25);
+  }
+
+  .view-panel {
+    display: none;
+  }
+
+  .view-panel.active {
+    display: block;
+  }
+
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #78350f;
+    margin-bottom: 10px;
+    line-height: 1.45;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #94a3b8;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 8px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+
+  .opt-btn.ok {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+    font-weight: 800;
+  }
+
+  .opt-btn.ko {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+  }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+
+  .fb-ok {
+    background: #f0fdf4;
+    border: 1.5px solid #22c55e;
+    color: #14532d;
+  }
+
+  .fb-ko {
+    background: #fef2f2;
+    border: 1.5px solid #ef4444;
+    color: #991b1b;
+  }
+
+  .toggle-chip {
+    background: #f8fafc;
+    border: 1.5px solid #94a3b8;
+    border-radius: 9px;
+    padding: 8px 6px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .toggle-chip.active {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+  }
+
+  .fiche-card {
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    border: 1.5px solid;
+    background: #ffffff;
+  }
+
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-red { border-color: #dc2626; background: #fef2f2; }
+  .fiche-amber { border-color: #d97706; background: #fffbeb; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+
+  .fiche-title {
+    font-size: 0.9rem;
+    font-weight: 900;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .fiche-blue .fiche-title { color: #0369a1; }
+  .fiche-red .fiche-title { color: #991b1b; }
+  .fiche-amber .fiche-title { color: #92400e; }
+  .fiche-green .fiche-title { color: #14532d; }
+
+  .fiche-body {
+    font-size: 0.86rem;
+    line-height: 1.52;
+    color: #1e293b;
+  }
+
+  .fiche-body ul {
+    padding-left: 18px;
+    margin-top: 5px;
+  }
+
+  .fiche-body li {
+    margin-bottom: 5px;
+  }
+
+  .trajet-box {
+    background: #ffffff;
+    border: 1.5px dashed #64748b;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.8rem;
+    font-weight: 900;
+    text-align: center;
+    color: #0f293a;
+    margin-top: 7px;
+  }
+
+  .export-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-export {
+    border: none;
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .tab-btn .ico {
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+
+  .tab-btn.active {
+    background: #f1f5f9;
+    color: var(--primary);
+    font-weight: 900;
+  }
+
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: #0f293a;
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    display: none;
+  }
+
+  html.is-fullscreen {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body.is-fullscreen {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 84px;
+  }
+
+  body.is-fullscreen .stage-viewport {
+    height: clamp(185px, 38vh, 320px);
+    min-height: 185px;
+  }
+
+  body.is-fullscreen .container {
+    max-width: 760px;
+    padding: 8px 12px 76px 12px;
+  }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row {
+      display: none !important;
+    }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div>
+      <div class="app-title">👁️ ANATOMIE DE L'ŒIL — SVT MOBILE</div>
+      <div class="app-sub">Trajet de la lumière &amp; organes de l'œil (BST de Podor)</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="btn-mini" onclick="toggleAutoPlay()">▶ Auto</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <div class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#f59e0b"></i>Rayons lumineux</span>
+      <span class="legend-item"><i class="dot" style="background:#0284c7"></i>Cornée &amp; Iris/Pupille</span>
+      <span class="legend-item"><i class="dot" style="background:#c86d71"></i>Rétine (image renversée)</span>
+      <span class="legend-item"><i class="dot" style="background:#d98a8c"></i>Nerf optique</span>
+    </div>
+
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">VUE COMPLÈTE DE L'ŒIL</span>
+        <div class="stage-nav-btns">
+          <button id="btn-prev" class="nav-arrow" onclick="prevScene()">⬅</button>
+          <button id="btn-next" class="nav-arrow" onclick="nextScene()">➔</button>
+        </div>
+      </div>
+
+      <div id="stage-viewport" class="stage-viewport">
+        <div id="svg-zoom-wrapper">
+          <div id="eye-3d-host"></div>
+        </div>
+
+        <div class="camera-controls">
+          <span style="font-size:0.7rem; font-weight:800; color:#334155;">Zoom</span>
+          <button class="zoom-btn" onclick="adjustSvgZoom(0.25)" aria-label="Zoomer">+</button>
+          <button class="zoom-btn" onclick="adjustSvgZoom(-0.25)" aria-label="Dézoomer">−</button>
+          <button class="zoom-btn" style="width:auto; padding:0 7px; font-size:0.72rem;" onclick="resetSvgZoom()">↺</button>
+        </div>
+      </div>
+
+      <div class="stage-caption-bar">
+        <span class="badge-live" id="captionBadge">ANATOMIE &amp; OPTIQUE</span>
+        <span id="captionMessage">5 organes clés, membranes et organes annexes</span>
+      </div>
+    </section>
+
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+    </section>
+
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <section id="view-notes" class="view-panel">
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">👁️ 1. Les milieux transparents et la formation de l'image</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>La cornée :</strong> membrane transparente et bombée à l'avant du globe oculaire qui laisse passer et dévie (réfracte) les rayons lumineux.</li>
+            <li><strong>L'iris et la pupille :</strong> l'iris est le diaphragme coloré qui délimite la pupille (orifice central) et règle l'entrée de la lumière.</li>
+            <li><strong>Le cristallin :</strong> lentille biconvexe souple et transparente qui ajuste la mise au point afin que l'image se forme sur la rétine.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-red">
+        <div class="fiche-title">🖼️ 2. La rétine et le nerf optique</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>La rétine :</strong> membrane sensible située au fond de l'œil où se forme une <strong>image nette et renversée</strong> de l'objet observé.</li>
+            <li><strong>Le nerf optique :</strong> conduit le message nerveux visuel élaboré au niveau de la rétine vers le cerveau.</li>
+          </ul>
+          <div class="trajet-box">
+            Trajet : Cornée ➔ Pupille ➔ Cristallin ➔ Rétine (image nette &amp; renversée) ➔ Nerf optique ➔ Cerveau
+          </div>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">🛡️ 3. Membranes de l'œil et organes annexes</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Les membranes de l'œil (de l'extérieur vers l'intérieur) :</strong> la <strong>sclérotique</strong> (protectrice et résistante), la <strong>choroïde</strong> (nourricière) et la <strong>rétine</strong> (sensible).</li>
+            <li><strong>Les organes annexes :</strong> les <strong>paupières</strong>, les <strong>cils</strong>, les <strong>glandes lacrymales</strong> (qui protègent et humidifient l'œil) et les <strong>muscles oculomoteurs</strong> (qui assurent la mobilité de l'œil).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier le cours</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Enregistrer PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>Apprendre</span>
+    </button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>Questions</span>
+    </button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>Jeux</span>
+    </button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  const PARTS = {
+    all: {
+      tabLabel: "Vue complète",
+      title: "Vue complète de l'œil",
+      tag: "ANATOMIE & OPTIQUE",
+      banner: "COUPE DE L'ŒIL : FORMATION D'UNE IMAGE NETTE ET RENVERSÉE SUR LA RÉTINE",
+      callout: "Trajet : cornée → pupille → cristallin (lentille convergente) → rétine → nerf optique",
+      caption: "5 organes clés, membranes et organes annexes",
+      pills: ["Milieux transparents : cornée & cristallin", "Récepteur : rétine", "Message : nerf optique"]
+    },
+    cornee: {
+      tabLabel: "1. Cornée",
+      title: "1. La Cornée",
+      tag: "MILIEU TRANSPARENT",
+      banner: "LA CORNÉE : MEMBRANE TRANSPARENTE À L'AVANT DU GLOBE OCULAIRE",
+      callout: "Cornée : membrane transparente et bombée qui réfracte la lumière",
+      caption: "Étape 1 : entrée et réfraction de la lumière",
+      pills: ["Position : avant de l'œil", "Aspect : transparent", "Rôle : dévie les rayons"]
+    },
+    iris: {
+      tabLabel: "2. Iris & Pupille",
+      title: "2. L'Iris et la Pupille",
+      tag: "DIAPHRAGME OCULAIRE",
+      banner: "L'IRIS ET LA PUPILLE : RÉGLAGE DE L'ENTRÉE DE LA LUMIÈRE",
+      callout: "Iris : diaphragme coloré ; Pupille : orifice central de passage",
+      caption: "Étape 2 : régulation de la lumière",
+      pills: ["Iris : diaphragme", "Pupille : ouverture centrale", "Rôle : dose la lumière"]
+    },
+    cristallin: {
+      tabLabel: "3. Cristallin",
+      title: "3. Le Cristallin",
+      tag: "LENTILLE CONVERGENTE",
+      banner: "LE CRISTALLIN : LENTILLE CONVERGENTE QUI FAIT CONVERGER LES RAYONS",
+      callout: "Cristallin : lentille biconvexe souple qui dévie fortement les rayons lumineux vers le foyer image F'",
+      caption: "Étape 3 : déviation convergente remarquable par le cristallin",
+      pills: ["Lentille convergente", "Déviation vers le foyer F'", "Accommodation : bombement"]
+    },
+    retine: {
+      tabLabel: "4. Rétine",
+      title: "4. La Rétine",
+      tag: "ÉCRAN SENSIBLE",
+      banner: "LA RÉTINE : MEMBRANE SENSIBLE OÙ SE FORME L'IMAGE RENVERSÉE",
+      callout: "Rétine : reçoit une image nette, petite et renversée après croisement des rayons",
+      caption: "Étape 4 : formation de l'image & photorécepteurs",
+      pills: ["Position : fond de l'œil", "Image : nette & renversée", "Rôle : capte la lumière"]
+    },
+    nerf: {
+      tabLabel: "5. Nerf optique",
+      title: "5. Le Nerf optique",
+      tag: "VOIE NERVEUSE",
+      banner: "LE NERF OPTIQUE : TRANSMISSION DU MESSAGE NERVEUX VERS LE CERVEAU",
+      callout: "Nerf optique : conduit le message visuel de la rétine au cerveau",
+      caption: "Étape 5 : message nerveux visuel",
+      pills: ["Origine : rétine", "Destination : cerveau", "Rôle : transmet l'influx"]
+    },
+    membranes: {
+      tabLabel: "6. Membranes",
+      title: "6. Les Membranes de l'œil",
+      tag: "3 TUNIQUES / MEMBRANES",
+      banner: "LES MEMBRANES DE L'ŒIL : SCLÉROTIQUE, CHOROÏDE ET RÉTINE",
+      callout: "Sclérotique (protectrice), choroïde (nourricière), rétine (sensible)",
+      caption: "De l'extérieur vers l'intérieur : sclérotique, choroïde, rétine",
+      pills: ["Sclérotique : externe & résistante", "Choroïde : moyenne & nourricière", "Rétine : interne & sensible"]
+    },
+    annexes: {
+      tabLabel: "7. Annexes",
+      title: "7. Les Organes annexes",
+      tag: "PROTECTION & MOUVEMENT",
+      banner: "LES ORGANES ANNEXES : PAUPIÈRES, CILS, GLANDES LACRYMALES & MUSCLES",
+      callout: "Paupières/cils/larmes : protègent ; muscles : orientent le globe oculaire",
+      caption: "Protection, humidification et mobilité de l'œil",
+      pills: ["Paupières, cils & larmes : protection", "Glande lacrymale : humidifie", "Muscles oculomoteurs : mobilité"]
+    }
+  };
+
+  const SCENE_KEYS = ["all", "cornee", "iris", "cristallin", "retine", "nerf", "membranes", "annexes"];
+
+  const QUESTIONS = [
+    {
+      sceneKey: "all",
+      q: "Quel est l'ordre normal du trajet de la lumière dans l'œil avant la transmission du message visuel ?",
+      opts: ["Cornée → pupille → cristallin → rétine", "Rétine → cristallin → pupille → cornée", "Nerf optique → rétine → cristallin → cornée"],
+      ok: 0,
+      exp: "Exact ! La lumière traverse la cornée, passe par la pupille et le cristallin, puis atteint la rétine."
+    },
+    {
+      sceneKey: "cornee",
+      q: "Quelle membrane transparente située à l'avant de l'œil laisse passer et dévie la lumière ?",
+      opts: ["La cornée", "Le nerf optique", "La choroïde"],
+      ok: 0,
+      exp: "Exact ! La cornée est transparente et participe à la déviation (réfraction) des rayons lumineux."
+    },
+    {
+      sceneKey: "iris",
+      q: "Quel rôle jouent l'iris et la pupille au niveau de l'œil ?",
+      opts: ["L'iris régule l'entrée de la lumière à travers la pupille", "Ils produisent le message nerveux visuel", "Ils maintiennent l'œil dans l'orbite"],
+      ok: 0,
+      exp: "Exact ! L'iris agit comme un diaphragme et la pupille est l'orifice central qui laisse passer la lumière."
+    },
+    {
+      sceneKey: "cristallin",
+      q: "Comment se comporte le cristallin vis-à-vis des rayons lumineux ?",
+      opts: ["Comme une lentille convergente souple qui fait converger les rayons vers un foyer", "Comme un miroir plan qui renvoie les rayons vers l'extérieur", "Comme une lentille divergente qui écarte les rayons"],
+      ok: 0,
+      exp: "Exact ! Le cristallin est une lentille biconvexe convergente qui dévie fortement les rayons lumineux vers le foyer image."
+    },
+    {
+      sceneKey: "retine",
+      q: "Sur quelle membrane se forme l'image et comment est-elle orientée ?",
+      opts: ["Sur la rétine, nette et renversée", "Sur la cornée, droite et agrandie", "Sur le nerf optique, floue et droite"],
+      ok: 0,
+      exp: "Bravo ! L'image se forme sur la rétine, au fond de l'œil, et elle est nette et renversée."
+    },
+    {
+      sceneKey: "nerf",
+      q: "Quel est le rôle du nerf optique ?",
+      opts: ["Transmettre le message nerveux visuel de la rétine au cerveau", "Produire les larmes", "Régler l'ouverture de la pupille"],
+      ok: 0,
+      exp: "Exact ! Le nerf optique conduit le message nerveux visuel élaboré sur la rétine vers le cerveau."
+    },
+    {
+      sceneKey: "membranes",
+      q: "Quelles sont les trois membranes principales du globe oculaire de l'extérieur vers l'intérieur ?",
+      opts: ["Sclérotique, choroïde, rétine", "Rétine, choroïde, sclérotique", "Cornée, cristallin, nerf optique"],
+      ok: 0,
+      exp: "Exact ! La sclérotique protège, la choroïde nourrit et la rétine capte la lumière."
+    },
+    {
+      sceneKey: "annexes",
+      q: "Quel est le rôle des paupières, des cils, des glandes lacrymales et des muscles de l'œil ?",
+      opts: ["Protéger, humidifier et orienter l'œil (organes annexes)", "Fabriquer l'image nette sur la rétine", "Transmettre l'influx nerveux au cerveau"],
+      ok: 0,
+      exp: "Bravo ! Ce sont des organes annexes qui protègent l'œil et permettent ses mouvements."
+    }
+  ];
+
+  const state = {
+    currentScene: 0,
+    activeTab: "learn",
+    autoPlay: false,
+    sceneElapsed: 0,
+    soundEnabled: true,
+    svgZoom: 1.0,
+    qIndex: 0,
+    qAnswers: {},
+    qSolved: {}
+  };
+
+  let animTimerId = null;
+  let audioCtx = null;
+
+  function playTone(freq, dur = 0.1, type = "sine", vol = 0.04) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
+
+  function playClick() { playTone(460, 0.05, "triangle", 0.035); }
+  function playSuccess() {
+    playTone(523.25, 0.11, "triangle", 0.06);
+    setTimeout(() => playTone(659.25, 0.14, "triangle", 0.06), 90);
+  }
+  function playError() { playTone(210, 0.16, "sawtooth", 0.045); }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  function isFullScreenActive() {
+    return Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.documentElement.classList.contains("is-fullscreen")
+    );
+  }
+
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active);
+    document.body.classList.toggle("is-fullscreen", active);
+    const btn = document.getElementById("btn-fullscreen");
+    if (btn) {
+      btn.textContent = active ? "🗗" : "⛶";
+      btn.classList.toggle("active", active);
+    }
+    setTimeout(resizeEye3D, 60);
+  }
+
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(root);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.add("is-fullscreen");
+              document.body.classList.add("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.add("is-fullscreen");
+      document.body.classList.add("is-fullscreen");
+      syncFullScreenUI();
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          const p = exit.call(document);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.remove("is-fullscreen");
+              document.body.classList.remove("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+      syncFullScreenUI();
+    }
+  }
+
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+  document.addEventListener("webkitfullscreenchange", syncFullScreenUI);
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2200);
+  }
+
+  function applySvgZoom() {
+    const wrapper = document.getElementById("svg-zoom-wrapper");
+    if (!wrapper) return;
+    wrapper.style.transform = `scale(${state.svgZoom.toFixed(2)})`;
+    wrapper.style.width = `${(100 * state.svgZoom).toFixed(0)}%`;
+    wrapper.style.height = `${(100 * state.svgZoom).toFixed(0)}%`;
+  }
+
+  function adjustSvgZoom(delta) {
+    playClick();
+    state.svgZoom = Math.max(1.0, Math.min(2.5, state.svgZoom + delta));
+    applySvgZoom();
+  }
+
+  function resetSvgZoom() {
+    playClick();
+    state.svgZoom = 1.0;
+    applySvgZoom();
+    resetCamera();
+  }
+
+  function stopAnim() {
+    if (animTimerId) {
+      clearTimeout(animTimerId);
+      animTimerId = null;
+    }
+  }
+
+  function applyHighlight(partKey) {
+    const info = PARTS[partKey] || PARTS.all;
+    document.getElementById("stage-title").textContent = info.banner;
+    document.getElementById("captionBadge").textContent = info.tag;
+    document.getElementById("captionMessage").textContent = info.caption;
+    applyEye3DHighlight(partKey);
+  }
+
+  function playLightJourney() {
+    playClick();
+    stopAnim();
+    const sequence = ["cornee", "iris", "cristallin", "retine", "nerf", "membranes", "annexes", "all"];
+    let idx = 0;
+
+    function nextStep() {
+      const key = sequence[idx];
+      const sIdx = SCENE_KEYS.indexOf(key);
+      if (sIdx >= 0) state.currentScene = sIdx;
+      applyHighlight(key);
+      renderSceneStrip();
+      renderLearnCard();
+      idx++;
+      if (idx < sequence.length) {
+        animTimerId = setTimeout(nextStep, 1150);
+      } else {
+        animTimerId = null;
+      }
+    }
+    nextStep();
+  }
+
+  function renderLearnCard() {
+    const s = state.currentScene;
+    const key = SCENE_KEYS[s];
+    const info = PARTS[key];
+    document.getElementById("learn-card").innerHTML = `
+      <span class="badge-phase">${info.tag} • ${s + 1} / ${SCENE_KEYS.length}</span>
+      <h2 class="card-h2">${info.title}</h2>
+      <div class="key-box">${info.callout}</div>
+      <div class="key-pills">
+        ${info.pills.map(item => `<span class="key-pill">${item}</span>`).join("")}
+      </div>
+      <button class="btn-exp-run" onclick="playLightJourney()">▶ Suivre le trajet lumineux</button>
+    `;
+  }
+
+  function answerQuestion(optIdx) {
+    const qScene = state.qIndex;
+    const qData = QUESTIONS[qScene];
+    state.qAnswers[qScene] = optIdx;
+    if (optIdx === qData.ok) {
+      state.qSolved[qScene] = true;
+      playSuccess();
+    } else {
+      playError();
+    }
+    renderSceneStrip();
+    renderQuizCard();
+  }
+
+  function renderQuizCard() {
+    const s = state.currentScene;
+    const qIdx = Math.max(0, Math.min(s, QUESTIONS.length - 1));
+    state.qIndex = qIdx;
+    const qData = QUESTIONS[qIdx];
+    const score = Object.keys(state.qSolved).length;
+    const picked = state.qAnswers[qIdx];
+    const solved = Boolean(state.qSolved[qIdx]);
+
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
+        <span class="badge-phase" style="margin:0;">Scène ${s + 1} / ${SCENE_KEYS.length} • Question ${qIdx + 1} / ${QUESTIONS.length}</span>
+        <span style="font-size:0.78rem; font-weight:900; color:#16a34a;">Score : ${score} / ${QUESTIONS.length}</span>
+      </div>
+      <div style="font-size:0.8rem; font-weight:800; color:#475569; margin-bottom:8px;">${PARTS[SCENE_KEYS[s]].title}</div>
+      <div class="question-prompt">${qData.q}</div>
+      ${qData.opts.map((optText, idx) => {
+        let cls = "opt-btn";
+        let icon = "○";
+        if (picked === idx) {
+          if (idx === qData.ok) { cls += " ok"; icon = "✅"; }
+          else { cls += " ko"; icon = "❌"; }
+        } else if (solved && idx === qData.ok) {
+          cls += " ok"; icon = "✅";
+        }
+        return `<button class="${cls}" onclick="answerQuestion(${idx})">${icon} ${optText}</button>`;
+      }).join("")}
+      ${picked !== undefined ? `
+        <div class="fb-box ${picked === qData.ok ? 'fb-ok' : 'fb-ko'}">
+          ${picked === qData.ok ? "✓ " + qData.exp : "✗ Faux ! Clique sur la structure correspondante sur le schéma puis réessaie."}
+        </div>
+      ` : ""}
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px;">
+        <button class="toggle-chip" onclick="prevScene()" ${s === 0 ? 'disabled style="opacity:0.45;"' : ''}>⬅ Précédente</button>
+        <button class="toggle-chip active" onclick="switchTab('learn')">👁️ Voir scène</button>
+        <button class="toggle-chip" onclick="nextScene()" ${s === SCENE_KEYS.length - 1 ? 'disabled style="opacity:0.45;"' : ''}>Suivante ➔</button>
+      </div>
+    `;
+  }
+
+  const GAME_CHALLENGES = [
+    {
+      badge: "Mission 1 • Entrée de la lumière",
+      question: "Quelle membrane transparente située à l'avant de l'œil laisse passer et dévie la lumière ?",
+      options: ["La cornée", "Le nerf optique", "La choroïde", "La pupille"],
+      correctIndex: 0,
+      feedback: "La cornée est transparente et participe à la déviation (réfraction) des rayons lumineux."
+    },
+    {
+      badge: "Mission 2 • Iris & pupille",
+      question: "Quel rôle jouent l'iris et la pupille au niveau de l'œil ?",
+      options: ["L'iris régule l'entrée de la lumière à travers la pupille", "Ils produisent le message nerveux visuel", "Ils maintiennent l'œil dans l'orbite", "Ils remplacent le cristallin"],
+      correctIndex: 0,
+      feedback: "L'iris agit comme un diaphragme et la pupille est l'orifice central qui laisse passer la lumière."
+    },
+    {
+      badge: "Mission 3 • Mise au point",
+      question: "Quelle structure de l'œil agit comme une lentille convergente souple pour faire la mise au point ?",
+      options: ["Le cristallin", "La sclérotique", "Les cils", "La glande lacrymale"],
+      correctIndex: 0,
+      feedback: "Le cristallin est une lentille biconvexe convergente souple et transparente qui ajuste la netteté de l'image."
+    },
+    {
+      badge: "Mission 4 • Formation de l'image",
+      question: "Sur quelle membrane se forme l'image et comment est-elle orientée ?",
+      options: ["Sur la rétine, nette et renversée", "Sur la cornée, droite et agrandie", "Sur le nerf optique, floue et droite", "Sur l'iris, inversée gauche/droite"],
+      correctIndex: 0,
+      feedback: "L'image se forme sur la rétine, au fond de l'œil, et elle est nette et renversée."
+    },
+    {
+      badge: "Mission 5 • Voie nerveuse",
+      question: "Quel est le rôle du nerf optique ?",
+      options: ["Transmettre le message nerveux visuel de la rétine au cerveau", "Produire les larmes", "Éclairer l'objet observé", "Fermer la paupière"],
+      correctIndex: 0,
+      feedback: "Le nerf optique conduit le message nerveux visuel élaboré sur la rétine vers le cerveau."
+    },
+    {
+      badge: "Mission 6 • Membranes & annexes",
+      question: "Quelles sont les trois membranes de l'œil de l'extérieur vers l'intérieur ?",
+      options: ["Sclérotique, choroïde, rétine", "Rétine, choroïde, sclérotique", "Cornée, cristallin, nerf optique", "Paupières, cils, larmes"],
+      correctIndex: 0,
+      feedback: "De l'extérieur vers l'intérieur : sclérotique (protectrice), choroïde (nourricière) et rétine (sensible)."
+    }
+  ];
+
+  const game = { idx: 0, score: 0, streak: 0, answered: false, picked: null, finished: false };
+
+  function answerGame(idx) {
+    if (game.answered || game.finished) return;
+    const q = GAME_CHALLENGES[game.idx];
+    game.answered = true;
+    game.picked = idx;
+    if (idx === q.correctIndex) {
+      game.streak++;
+      game.score += 100 + (game.streak > 1 ? (game.streak - 1) * 25 : 0);
+      playSuccess();
+    } else {
+      game.streak = 0;
+      playError();
+    }
+    renderGameCard();
+  }
+
+  function nextGameStep() {
+    playClick();
+    if (game.idx < GAME_CHALLENGES.length - 1) {
+      game.idx++;
+      game.answered = false;
+      game.picked = null;
+    } else {
+      game.finished = true;
+    }
+    renderGameCard();
+  }
+
+  function restartGame() {
+    playClick();
+    game.idx = 0; game.score = 0; game.streak = 0; game.answered = false; game.picked = null; game.finished = false;
+    renderGameCard();
+  }
+
+  function renderGameCard() {
+    const card = document.getElementById("game-card");
+    const hud = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #e2e8f0;">
+        <span style="font-size:0.8rem; font-weight:900; color:#0f293a;">🎯 Mission ${Math.min(game.idx + 1, 6)} / 6</span>
+        <div style="display:flex; gap:6px;">
+          <span style="background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">⭐ ${game.score} pts</span>
+          <span style="background:#dcfce7; color:#14532d; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">🔥 Série ${game.streak}</span>
+        </div>
+      </div>
+    `;
+
+    if (game.finished) {
+      const rank = game.score >= 550 ? "🏆 Expert de la vision & de l'œil !" : (game.score >= 350 ? "🎖️ Explorateur confirmé SVT !" : "📘 Apprenti biologiste");
+      card.innerHTML = `
+        ${hud}
+        <div style="text-align:center; padding:12px 4px;">
+          <h3 style="font-size:1.1rem; font-weight:900; color:#0f293a; margin-bottom:6px;">${rank}</h3>
+          <p style="font-size:0.88rem; color:#334155; font-weight:700; margin-bottom:14px;">Score final : <strong>${game.score} points</strong></p>
+          <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%;" onclick="restartGame()">🔁 Rejouer le défi</button>
+        </div>
+      `;
+      return;
+    }
+
+    const q = GAME_CHALLENGES[game.idx];
+    const isOk = game.answered && game.picked === q.correctIndex;
+
+    card.innerHTML = `
+      ${hud}
+      <span class="badge-phase">${q.badge}</span>
+      <h3 style="font-size:0.95rem; font-weight:900; color:#0f172a; margin-bottom:10px; line-height:1.4;">${q.question}</h3>
+      ${q.options.map((opt, idx) => {
+        let cls = "opt-btn";
+        if (game.answered) {
+          if (idx === q.correctIndex) cls += " ok";
+          else if (idx === game.picked) cls += " ko";
+        }
+        return `<button class="${cls}" ${game.answered ? "disabled" : ""} onclick="answerGame(${idx})"><strong>${["A","B","C","D"][idx]}.</strong> ${opt}</button>`;
+      }).join("")}
+      ${game.answered ? `
+        <div class="fb-box ${isOk ? 'fb-ok' : 'fb-ko'}">
+          ${isOk ? "✅ Bonne réponse ! " : "❌ À retenir : "} ${q.feedback}
+        </div>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%; margin-top:10px;" onclick="nextGameStep()">
+          ${game.idx < GAME_CHALLENGES.length - 1 ? "Mission suivante ➔" : "Voir mon résultat 🏆"}
+        </button>
+      ` : ""}
+    `;
+  }
+
+  function renderSceneStrip() {
+    const strip = document.getElementById("scene-strip");
+    strip.innerHTML = SCENE_KEYS.map((key, idx) => {
+      const info = PARTS[key];
+      const isDone = Boolean(state.qSolved[idx]);
+      return `
+        <button class="scene-pill ${idx === state.currentScene ? 'active' : ''} ${isDone ? 'done' : ''}" onclick="goToScene(${idx})">
+          ${info.tabLabel} ${isDone ? '✓' : ''}
+        </button>
+      `;
+    }).join("");
+    const activePill = strip.children[state.currentScene];
+    if (activePill) activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }
+
+  function goToScene(idx, keepAuto = false) {
+    if (!keepAuto) playClick();
+    stopAnim();
+    state.currentScene = Math.max(0, Math.min(SCENE_KEYS.length - 1, idx));
+    state.sceneElapsed = 0;
+
+    const s = state.currentScene;
+    const key = SCENE_KEYS[s];
+    state.svgZoom = 1.0;
+    applySvgZoom();
+
+    document.getElementById("btn-prev").disabled = (s === 0);
+    document.getElementById("btn-next").disabled = (s === SCENE_KEYS.length - 1);
+    document.getElementById("progress-fill").style.width = `${(((s + 1) / SCENE_KEYS.length) * 100).toFixed(0)}%`;
+
+    applyHighlight(key);
+    renderSceneStrip();
+    renderLearnCard();
+    renderQuizCard();
+  }
+
+  function prevScene() { goToScene(state.currentScene - 1); }
+  function nextScene() { goToScene(state.currentScene + 1); }
+
+  function toggleAutoPlay() {
+    playClick();
+    state.autoPlay = !state.autoPlay;
+    const btn = document.getElementById("btn-auto");
+    btn.textContent = state.autoPlay ? "⏸ Pause" : "▶ Auto";
+    btn.classList.toggle("active", state.autoPlay);
+    if (state.autoPlay && state.currentScene === SCENE_KEYS.length - 1) goToScene(0, true);
+  }
+
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    const header = document.querySelector(".app-header");
+    const strip = document.getElementById("scene-strip");
+    const prog = document.querySelector(".progress-bar");
+    if (header) header.style.display = isNotes ? "none" : "flex";
+    if (strip) strip.style.display = isNotes ? "none" : "flex";
+    if (prog) prog.style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    const legend = document.querySelector(".legend-bar");
+    if (legend) legend.style.display = showStage ? "flex" : "none";
+    window.scrollTo({ top: 0, behavior: "instant" });
+    if (showStage) {
+      if (!renderer3D && typeof THREE !== "undefined") initEye3D();
+      resizeEye3D();
+      setTimeout(resizeEye3D, 60);
+    }
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText.replace("📋 Copier le cours", "").replace("🖨️ Enregistrer PDF", "").trim();
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      playSuccess();
+      showToast("Trace écrite copiée !");
+    } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  // =========================================================================
+  // MOTEUR 3D PROFESSIONNEL — ANATOMIE DE L'ŒIL & LENTILLE CONVERGENTE 3D
+  // =========================================================================
+  let scene3D, camera3D, renderer3D, eyeRootGroup;
+  let scleraMesh, choroidMesh, retinaMesh, corneaMesh, irisGroup, pupilDiscMesh, lensMesh, opticNerveGroup, annexesGroup, raysGroup3D, invertedImageGroup, objectArrowGroup;
+  let lensOpticsGroup, focalPointMesh, upperRefractSeg, lowerRefractSeg, upperEnterSeg, lowerEnterSeg, upperUndeflectedSeg, lowerUndeflectedSeg;
+  let upperObjSeg, lowerObjSeg, upperCorneaSeg, lowerCorneaSeg;
+  let photonParticles = [], nervePulseMeshes = [];
+  let eyeCamYaw = 0.24, eyeCamPitch = 0.12, eyeCamDist = 8.4;
+  let targetEyeYaw = 0.24, targetEyePitch = 0.12, targetEyeDist = 8.4;
+  let isEyeDragging = false, lastEyeX = 0, lastEyeY = 0;
+
+  function updateRaySegmentMesh(seg, pStart, pEnd) {
+    if (!seg) return;
+    const dir = new THREE.Vector3().subVectors(pEnd, pStart);
+    const len = dir.length();
+    if (len > 0.001) {
+      seg.position.copy(pStart).addScaledVector(dir, 0.5);
+      seg.scale.set(1, len / seg.geometry.parameters.height, 1);
+      seg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    }
+  }
+
+  function createRaySegmentMesh(pStart, pEnd, radius, material) {
+    const dir = new THREE.Vector3().subVectors(pEnd, pStart);
+    const len = Math.max(0.001, dir.length());
+    const geom = new THREE.CylinderGeometry(radius, radius, len, 10);
+    const mesh = new THREE.Mesh(geom, material);
+    mesh.position.copy(pStart).addScaledVector(dir, 0.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    return mesh;
+  }
+
+  function createEyeTextures() {
+    const cIris = document.createElement("canvas");
+    cIris.width = 256;
+    cIris.height = 256;
+    const ctxI = cIris.getContext("2d");
+    const grad = ctxI.createRadialGradient(128, 128, 22, 128, 128, 124);
+    grad.addColorStop(0.0, "#0284c7");
+    grad.addColorStop(0.55, "#0ea5e9");
+    grad.addColorStop(0.85, "#0369a1");
+    grad.addColorStop(1.0, "#0c4a6e");
+    ctxI.fillStyle = grad;
+    ctxI.fillRect(0, 0, 256, 256);
+
+    for (let i = 0; i < 120; i++) {
+      const ang = (i / 120) * Math.PI * 2;
+      ctxI.beginPath();
+      ctxI.moveTo(128 + Math.cos(ang) * 28, 128 + Math.sin(ang) * 28);
+      ctxI.lineTo(128 + Math.cos(ang + 0.03) * 120, 128 + Math.sin(ang + 0.03) * 120);
+      ctxI.strokeStyle = i % 2 === 0 ? "rgba(224, 242, 254, 0.35)" : "rgba(12, 74, 110, 0.45)";
+      ctxI.lineWidth = 1.4;
+      ctxI.stroke();
+    }
+    const irisTex = new THREE.CanvasTexture(cIris);
+
+    const cRet = document.createElement("canvas");
+    cRet.width = 256;
+    cRet.height = 256;
+    const ctxR = cRet.getContext("2d");
+    ctxR.fillStyle = "#d97a7e";
+    ctxR.fillRect(0, 0, 256, 256);
+    ctxR.strokeStyle = "rgba(153, 27, 27, 0.35)";
+    ctxR.lineWidth = 1.6;
+    for (let v = 0; v < 24; v++) {
+      ctxR.beginPath();
+      let x = 128, y = 128;
+      ctxR.moveTo(x, y);
+      for (let s = 0; s < 5; s++) {
+        x += Math.cos(v * 0.52 + s * 0.4) * 24;
+        y += Math.sin(v * 0.52 + s * 0.4) * 24;
+        ctxR.lineTo(x, y);
+      }
+      ctxR.stroke();
+    }
+    const retinaTex = new THREE.CanvasTexture(cRet);
+
+    return { irisTex, retinaTex };
+  }
+
+  function initEye3D() {
+    const host = document.getElementById("eye-3d-host");
+    if (!host || typeof THREE === "undefined") return;
+
+    const w = host.clientWidth || 360;
+    const h = host.clientHeight || 315;
+
+    scene3D = new THREE.Scene();
+    camera3D = new THREE.PerspectiveCamera(40, w / h, 0.1, 80);
+    camera3D.position.set(0, 0.4, eyeCamDist);
+
+    renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer3D.setSize(w, h);
+    renderer3D.physicallyCorrectLights = true;
+    renderer3D.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer3D.toneMappingExposure = 1.15;
+    host.appendChild(renderer3D.domElement);
+
+    scene3D.add(new THREE.HemisphereLight(0xf0f9ff, 0x0f172a, 1.35));
+    const keyLight = new THREE.DirectionalLight(0xfffbeb, 2.1);
+    keyLight.position.set(4, 6, 6);
+    scene3D.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.3);
+    rimLight.position.set(-5, 3, -4);
+    scene3D.add(rimLight);
+    const pointLight = new THREE.PointLight(0xfde68a, 1.0, 16);
+    pointLight.position.set(-2.5, 1.5, 2.5);
+    scene3D.add(pointLight);
+
+    const tex = createEyeTextures();
+    eyeRootGroup = new THREE.Group();
+    scene3D.add(eyeRootGroup);
+
+    const scleraMat = new THREE.MeshPhysicalMaterial({
+      color: 0xf8fafc,
+      roughness: 0.28,
+      metalness: 0.02,
+      clearcoat: 0.78,
+      side: THREE.DoubleSide
+    });
+    const scleraGeo = new THREE.SphereGeometry(1.48, 48, 40, Math.PI * 0.16, Math.PI * 1.68);
+    scleraGeo.rotateY(-Math.PI / 2);
+    scleraMesh = new THREE.Mesh(scleraGeo, scleraMat);
+    scleraMesh.position.set(0.65, 0, 0);
+    eyeRootGroup.add(scleraMesh);
+
+    const choroidMat = new THREE.MeshPhysicalMaterial({
+      color: 0x881337,
+      emissive: 0x4c0519,
+      emissiveIntensity: 0.22,
+      roughness: 0.42,
+      clearcoat: 0.45,
+      side: THREE.DoubleSide
+    });
+    const choroidGeo = new THREE.SphereGeometry(1.41, 44, 36, Math.PI * 0.16, Math.PI * 1.68);
+    choroidGeo.rotateY(-Math.PI / 2);
+    choroidMesh = new THREE.Mesh(choroidGeo, choroidMat);
+    choroidMesh.position.set(0.65, 0, 0);
+    eyeRootGroup.add(choroidMesh);
+
+    const retinaMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe17c80,
+      map: tex.retinaTex,
+      emissive: 0x7f1d1d,
+      emissiveIntensity: 0.2,
+      roughness: 0.36,
+      clearcoat: 0.55,
+      side: THREE.FrontSide
+    });
+    // Calotte rétinienne strictement postérieure (fond de l'œil uniquement) pour ne jamais apparaître à travers le trou de la pupille
+    const retinaGeo = new THREE.SphereGeometry(1.35, 48, 40, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.38);
+    retinaGeo.rotateZ(Math.PI / 2);
+    const rPos = retinaGeo.attributes.position;
+    for (let i = 0; i < rPos.count; i++) {
+      const rx = rPos.getX(i);
+      const ry = rPos.getY(i);
+      const rz = rPos.getZ(i);
+      const distOptic = Math.hypot(rx - 1.32, ry + 0.18, rz);
+      if (distOptic < 0.20) {
+        const pull = 1.0 - 0.16 * (1.0 - distOptic / 0.20);
+        rPos.setXYZ(i, rx * pull, ry * pull, rz * pull);
+      }
+    }
+    retinaGeo.computeVertexNormals();
+    retinaMesh = new THREE.Mesh(retinaGeo, retinaMat);
+    retinaMesh.position.set(0.65, 0, 0);
+    eyeRootGroup.add(retinaMesh);
+
+    const vitreousGeo = new THREE.SphereGeometry(1.29, 32, 28);
+    const vitreousMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe0f2fe,
+      transparent: true,
+      opacity: 0.14,
+      roughness: 0.1,
+      transmission: 0.6,
+      depthWrite: false
+    });
+    const vitreousMesh = new THREE.Mesh(vitreousGeo, vitreousMat);
+    vitreousMesh.position.set(0.65, 0, 0);
+    eyeRootGroup.add(vitreousMesh);
+
+    const corneaMat = new THREE.MeshPhysicalMaterial({
+      color: 0xbae6fd,
+      transparent: true,
+      opacity: 0.52,
+      roughness: 0.08,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05
+    });
+    const corneaGeo = new THREE.SphereGeometry(0.68, 36, 28, 0, Math.PI * 2, 0, Math.PI * 0.45);
+    corneaGeo.rotateZ(Math.PI / 2);
+    corneaMesh = new THREE.Mesh(corneaGeo, corneaMat);
+    corneaMesh.scale.set(0.72, 1.05, 1.05);
+    corneaMesh.position.set(-0.78, 0, 0);
+    eyeRootGroup.add(corneaMesh);
+
+    irisGroup = new THREE.Group();
+    irisGroup.position.set(-0.56, 0, 0);
+    const irisMat = new THREE.MeshPhysicalMaterial({
+      color: 0x38bdf8,
+      map: tex.irisTex,
+      roughness: 0.25,
+      clearcoat: 0.75
+    });
+    // Anneau de l'iris percé d'une ouverture centrale totalement vide (pupille = trou traversant)
+    const irisRing = new THREE.Mesh(new THREE.TorusGeometry(0.41, 0.14, 24, 56), irisMat);
+    irisRing.rotation.y = Math.PI / 2;
+    irisGroup.add(irisRing);
+
+    // Fin liseré interne délimitant le bord circulaire du trou pupillaire vide
+    const pupilRim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.27, 0.014, 14, 48),
+      new THREE.MeshBasicMaterial({ color: 0x071324 })
+    );
+    pupilRim.rotation.y = Math.PI / 2;
+    irisGroup.add(pupilRim);
+    eyeRootGroup.add(irisGroup);
+
+    const lensMat = new THREE.MeshPhysicalMaterial({
+      color: 0xf0f9ff,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.0,
+      transparent: true,
+      opacity: 0.78,
+      roughness: 0.1,
+      clearcoat: 0.95
+    });
+    const lensGeo = new THREE.SphereGeometry(0.46, 32, 24);
+    lensGeo.scale(0.36, 1.05, 1.05);
+    lensMesh = new THREE.Mesh(lensGeo, lensMat);
+    lensMesh.position.set(-0.26, 0, 0);
+    eyeRootGroup.add(lensMesh);
+
+    opticNerveGroup = new THREE.Group();
+    const nerveCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(1.98, -0.18, 0),
+      new THREE.Vector3(2.55, -0.34, 0),
+      new THREE.Vector3(3.15, -0.45, 0)
+    ]);
+    const nerveMat = new THREE.MeshPhysicalMaterial({
+      color: 0xf5d0c5,
+      roughness: 0.38,
+      clearcoat: 0.45
+    });
+    opticNerveGroup.add(new THREE.Mesh(new THREE.TubeGeometry(nerveCurve, 24, 0.18, 20, false), nerveMat));
+
+    const pulseGeo = new THREE.SphereGeometry(0.055, 12, 12);
+    const pulseMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    for (let k = 0; k < 4; k++) {
+      const pm = new THREE.Mesh(pulseGeo, pulseMat);
+      opticNerveGroup.add(pm);
+      nervePulseMeshes.push({ mesh: pm, curve: nerveCurve, offset: k * 0.25 });
+    }
+    eyeRootGroup.add(opticNerveGroup);
+
+    annexesGroup = new THREE.Group();
+    const muscleMat = new THREE.MeshPhysicalMaterial({
+      color: 0xbe123c,
+      roughness: 0.45,
+      clearcoat: 0.35
+    });
+    const supRectus = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.11, 0.32), muscleMat);
+    supRectus.position.set(0.32, 1.48, 0);
+    supRectus.rotation.z = -0.14;
+    annexesGroup.add(supRectus);
+
+    const infRectus = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.11, 0.32), muscleMat);
+    infRectus.position.set(0.32, -1.48, 0);
+    infRectus.rotation.z = 0.14;
+    annexesGroup.add(infRectus);
+
+    const lacrimalGland = new THREE.Mesh(
+      new THREE.SphereGeometry(0.22, 18, 16),
+      new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.78, roughness: 0.2 })
+    );
+    lacrimalGland.scale.set(1.2, 0.75, 0.9);
+    lacrimalGland.position.set(-0.52, 1.18, 0.52);
+    annexesGroup.add(lacrimalGland);
+    eyeRootGroup.add(annexesGroup);
+
+    // Objet lumineux droit extérieur (x = -3.6) pour illustrer le renversement de l'image par la lentille cristallinienne
+    objectArrowGroup = new THREE.Group();
+    objectArrowGroup.position.set(-3.6, 0, 0);
+    const objShaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.028, 0.028, 0.56, 12),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    );
+    objectArrowGroup.add(objShaft);
+    const objTip = new THREE.Mesh(
+      new THREE.ConeGeometry(0.085, 0.18, 14),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    );
+    objTip.position.set(0, 0.36, 0);
+    objectArrowGroup.add(objTip);
+    eyeRootGroup.add(objectArrowGroup);
+
+    // Système optique complet : le cristallin agit comme une lentille convergente biconvexe
+    // qui dévie fortement les rayons lumineux vers le foyer image F' puis vers la rétine
+    raysGroup3D = new THREE.Group();
+    const rayMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.94 });
+    const axisRayMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65 });
+    const ghostRayMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.32 });
+
+    // Points de réfraction nets sur chaque dioptre :
+    // Objet (x = -3.6) -> Cornée (x = -0.92) -> Pupille (x = -0.56) -> Cristallin (x = -0.26) -> Foyer image (x = 1.05, y = 0) -> Rétine (x = 1.91)
+    const pObjTop = new THREE.Vector3(-3.6, 0.38, 0);
+    const pCorneaTop = new THREE.Vector3(-0.92, 0.24, 0);
+    const pPupilTop = new THREE.Vector3(-0.56, 0.21, 0);
+    const pLensTop = new THREE.Vector3(-0.26, 0.20, 0);
+    const pFocal = new THREE.Vector3(1.05, 0.0, 0);
+    const pRetinaBot = new THREE.Vector3(1.91, -0.22, 0);
+
+    const pObjBot = new THREE.Vector3(-3.6, -0.38, 0);
+    const pCorneaBot = new THREE.Vector3(-0.92, -0.24, 0);
+    const pPupilBot = new THREE.Vector3(-0.56, -0.21, 0);
+    const pLensBot = new THREE.Vector3(-0.26, -0.20, 0);
+    const pRetinaTop = new THREE.Vector3(1.91, 0.22, 0);
+
+    const pObjMid = new THREE.Vector3(-3.6, 0, 0);
+    const pLensMid = new THREE.Vector3(-0.26, 0, 0);
+    const pRetinaMid = new THREE.Vector3(1.91, 0, 0);
+
+    // Segments fixes avant le cristallin
+    upperObjSeg = createRaySegmentMesh(pObjTop, pCorneaTop, 0.018, rayMat);
+    upperCorneaSeg = createRaySegmentMesh(pCorneaTop, pPupilTop, 0.018, rayMat);
+    upperEnterSeg = createRaySegmentMesh(pPupilTop, pLensTop, 0.018, rayMat);
+    raysGroup3D.add(upperObjSeg);
+    raysGroup3D.add(upperCorneaSeg);
+    raysGroup3D.add(upperEnterSeg);
+
+    lowerObjSeg = createRaySegmentMesh(pObjBot, pCorneaBot, 0.018, rayMat);
+    lowerCorneaSeg = createRaySegmentMesh(pCorneaBot, pPupilBot, 0.018, rayMat);
+    lowerEnterSeg = createRaySegmentMesh(pPupilBot, pLensBot, 0.018, rayMat);
+    raysGroup3D.add(lowerObjSeg);
+    raysGroup3D.add(lowerCorneaSeg);
+    raysGroup3D.add(lowerEnterSeg);
+
+    // Segments réfractés dynamiques à la sortie du cristallin (angle de déviation remarquable)
+    upperRefractSeg = createRaySegmentMesh(pLensTop, pRetinaBot, 0.022, rayMat);
+    lowerRefractSeg = createRaySegmentMesh(pLensBot, pRetinaTop, 0.022, rayMat);
+    raysGroup3D.add(upperRefractSeg);
+    raysGroup3D.add(lowerRefractSeg);
+
+    // Axe optique principal (rayon central passant par le centre optique O du cristallin sans être dévié)
+    raysGroup3D.add(createRaySegmentMesh(pObjMid, pLensMid, 0.011, axisRayMat));
+    raysGroup3D.add(createRaySegmentMesh(pLensMid, pRetinaMid, 0.011, axisRayMat));
+
+    // Repères optiques visuels spéciaux pour la scène 3 (Cristallin = lentille convergente)
+    lensOpticsGroup = new THREE.Group();
+    // Pointillés comparatifs : trajectoire rectiligne si le cristallin ne déviait pas les rayons
+    upperUndeflectedSeg = createRaySegmentMesh(pLensTop, new THREE.Vector3(1.85, 0.34, 0), 0.009, ghostRayMat);
+    lowerUndeflectedSeg = createRaySegmentMesh(pLensBot, new THREE.Vector3(1.85, -0.34, 0), 0.009, ghostRayMat);
+    lensOpticsGroup.add(upperUndeflectedSeg);
+    lensOpticsGroup.add(lowerUndeflectedSeg);
+
+    // Anneau du plan principal de la lentille biconvexe
+    const lensPlaneRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.64, 0.012, 12, 48),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 })
+    );
+    lensPlaneRing.rotation.y = Math.PI / 2;
+    lensPlaneRing.position.set(-0.26, 0, 0);
+    lensOpticsGroup.add(lensPlaneRing);
+
+    // Foyer image F' mis en évidence là où les rayons déviés par le cristallin se croisent
+    focalPointMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.068, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    );
+    focalPointMesh.position.copy(pFocal);
+    lensOpticsGroup.add(focalPointMesh);
+    raysGroup3D.add(lensOpticsGroup);
+
+    // Points d'impact lumineux sur la face interne de la rétine
+    const spotGeo = new THREE.SphereGeometry(0.048, 14, 14);
+    const spotMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    [pRetinaBot, pRetinaTop].forEach(pt => {
+      const impactSpot = new THREE.Mesh(spotGeo, spotMat);
+      impactSpot.position.copy(pt);
+      raysGroup3D.add(impactSpot);
+    });
+
+    // Photons animés suivant exactement la ligne brisée (Cornée -> Cristallin -> Foyer F' -> Rétine)
+    const upperWaypoints = [pObjTop, pCorneaTop, pPupilTop, pLensTop, pFocal, pRetinaBot];
+    const lowerWaypoints = [pObjBot, pCorneaBot, pPupilBot, pLensBot, pFocal, pRetinaTop];
+
+    [upperWaypoints, lowerWaypoints].forEach((pts, cIdx) => {
+      for (let p = 0; p < 5; p++) {
+        const orb = new THREE.Mesh(
+          new THREE.SphereGeometry(0.045, 10, 10),
+          new THREE.MeshBasicMaterial({ color: 0xfef08a })
+        );
+        raysGroup3D.add(orb);
+        photonParticles.push({ mesh: orb, waypoints: pts, offset: (p / 5) + cIdx * 0.15 });
+      }
+    });
+    eyeRootGroup.add(raysGroup3D);
+
+    // Image nette et renversée formée sur la face interne de la rétine
+    invertedImageGroup = new THREE.Group();
+    invertedImageGroup.position.set(1.91, 0, 0);
+    const arrowShaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.022, 0.022, 0.44, 12),
+      new THREE.MeshBasicMaterial({ color: 0x0284c7 })
+    );
+    invertedImageGroup.add(arrowShaft);
+    const arrowTip = new THREE.Mesh(
+      new THREE.ConeGeometry(0.070, 0.15, 14),
+      new THREE.MeshBasicMaterial({ color: 0x0284c7 })
+    );
+    arrowTip.rotation.x = Math.PI;
+    arrowTip.position.set(0, -0.28, 0);
+    invertedImageGroup.add(arrowTip);
+    eyeRootGroup.add(invertedImageGroup);
+
+    let pinchDist = 0;
+    host.addEventListener("pointerdown", e => {
+      isEyeDragging = true;
+      lastEyeX = e.clientX;
+      lastEyeY = e.clientY;
+      if (host.setPointerCapture) {
+        try { host.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+    });
+    host.addEventListener("pointermove", e => {
+      if (!isEyeDragging) return;
+      const dx = e.clientX - lastEyeX;
+      const dy = e.clientY - lastEyeY;
+      targetEyeYaw -= dx * 0.0095;
+      targetEyePitch = Math.max(-0.85, Math.min(0.85, targetEyePitch + dy * 0.008));
+      lastEyeX = e.clientX;
+      lastEyeY = e.clientY;
+    });
+    host.addEventListener("pointerup", e => {
+      isEyeDragging = false;
+      if (host.releasePointerCapture) {
+        try { host.releasePointerCapture(e.pointerId); } catch (err) {}
+      }
+    });
+    host.addEventListener("pointercancel", () => { isEyeDragging = false; });
+
+    host.addEventListener("touchstart", e => {
+      if (e.touches.length === 2) {
+        pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      }
+    }, { passive: true });
+    host.addEventListener("touchmove", e => {
+      if (e.touches.length === 2 && pinchDist > 0) {
+        e.preventDefault();
+        const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        targetEyeDist = Math.max(4.2, Math.min(13.5, targetEyeDist + (pinchDist - nd) * 0.015));
+        pinchDist = nd;
+      }
+    }, { passive: false });
+
+    window.addEventListener("resize", resizeEye3D);
+    requestAnimationFrame(renderEye3DLoop);
+  }
+
+  function resizeEye3D() {
+    const host = document.getElementById("eye-3d-host");
+    if (!host || !renderer3D || !camera3D) return;
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    if (w > 0 && h > 0) {
+      camera3D.aspect = w / h;
+      camera3D.updateProjectionMatrix();
+      renderer3D.setSize(w, h);
+    }
+  }
+
+  const animTargets = {
+    corneaScale: new THREE.Vector3(0.72, 1.05, 1.05),
+    corneaPos: new THREE.Vector3(-0.78, 0, 0),
+    corneaOpacity: 0.52,
+    corneaEmissive: 0.0,
+    irisScale: new THREE.Vector3(1, 1, 1),
+    irisPos: new THREE.Vector3(-0.56, 0, 0),
+    lensScale: new THREE.Vector3(0.36, 1.05, 1.05),
+    lensPos: new THREE.Vector3(-0.26, 0, 0),
+    lensOpacity: 0.78,
+    lensEmissive: 0.0,
+    retinaScale: new THREE.Vector3(1, 1, 1),
+    retinaOpacity: 0.85,
+    retinaEmissive: 0.20,
+    choroidOpacity: 0.85,
+    choroidEmissive: 0.22,
+    scleraOpacity: 0.85,
+    nerveScale: new THREE.Vector3(1, 1, 1),
+    annexesScale: new THREE.Vector3(1, 1, 1),
+    imageScale: new THREE.Vector3(1, 1, 1)
+  };
+
+  function applyEye3DHighlight(partKey) {
+    if (!eyeRootGroup) return;
+    const isAll = partKey === "all";
+
+    animTargets.corneaScale.set(0.72, 1.05, 1.05);
+    animTargets.corneaPos.set(-0.78, 0, 0);
+    animTargets.corneaOpacity = isAll ? 0.52 : 0.22;
+    animTargets.corneaEmissive = 0.0;
+
+    animTargets.irisScale.set(1, 1, 1);
+    animTargets.irisPos.set(-0.56, 0, 0);
+
+    animTargets.lensScale.set(0.36, 1.05, 1.05);
+    animTargets.lensPos.set(-0.26, 0, 0);
+    animTargets.lensOpacity = isAll ? 0.78 : 0.20;
+    animTargets.lensEmissive = 0.0;
+
+    animTargets.retinaScale.set(1, 1, 1);
+    animTargets.retinaOpacity = isAll ? 0.85 : 0.16;
+    animTargets.retinaEmissive = 0.20;
+
+    animTargets.choroidOpacity = isAll ? 0.85 : 0.14;
+    animTargets.choroidEmissive = 0.22;
+    animTargets.scleraOpacity = isAll ? 0.85 : 0.14;
+
+    animTargets.nerveScale.set(1, 1, 1);
+    animTargets.annexesScale.set(1, 1, 1);
+    animTargets.imageScale.set(1, 1, 1);
+
+    corneaMesh.visible = isAll || partKey === "cornee" || partKey === "membranes" || partKey === "retine";
+    irisGroup.visible = isAll || partKey === "iris" || partKey === "retine";
+    lensMesh.visible = isAll || partKey === "cristallin" || partKey === "retine";
+    retinaMesh.visible = isAll || partKey === "retine" || partKey === "membranes" || partKey === "cristallin";
+    scleraMesh.visible = isAll || partKey === "membranes";
+    choroidMesh.visible = isAll || partKey === "membranes";
+    opticNerveGroup.visible = isAll || partKey === "nerf";
+    annexesGroup.visible = isAll || partKey === "annexes";
+    raysGroup3D.visible = isAll || partKey === "cornee" || partKey === "iris" || partKey === "cristallin" || partKey === "retine";
+    invertedImageGroup.visible = isAll || partKey === "retine" || partKey === "cristallin";
+    if (objectArrowGroup) objectArrowGroup.visible = isAll || partKey === "retine" || partKey === "cristallin";
+    if (lensOpticsGroup) lensOpticsGroup.visible = (partKey === "cristallin");
+
+    if (partKey === "cornee") {
+      animTargets.corneaScale.set(0.86, 1.22, 1.22);
+      animTargets.corneaPos.set(-0.92, 0, 0);
+      animTargets.corneaOpacity = 0.88;
+      animTargets.corneaEmissive = 0.45;
+      targetEyeYaw = 0.55;
+      targetEyePitch = 0.10;
+      targetEyeDist = 5.4;
+    } else if (partKey === "iris") {
+      animTargets.irisScale.set(1.25, 1.25, 1.25);
+      animTargets.irisPos.set(-0.65, 0, 0);
+      targetEyeYaw = 0.48;
+      targetEyePitch = 0.08;
+      targetEyeDist = 5.3;
+    } else if (partKey === "cristallin") {
+      animTargets.lensScale.set(0.62, 1.32, 1.32);
+      animTargets.lensPos.set(-0.26, 0, 0);
+      animTargets.lensOpacity = 0.94;
+      animTargets.lensEmissive = 0.46;
+      animTargets.retinaOpacity = 0.42;
+      targetEyeYaw = 0.06;
+      targetEyePitch = 0.06;
+      targetEyeDist = 5.7;
+    } else if (partKey === "retine") {
+      animTargets.corneaOpacity = 0.22;
+      animTargets.lensOpacity = 0.35;
+      animTargets.retinaScale.set(1.02, 1.02, 1.02);
+      animTargets.retinaOpacity = 1.0;
+      animTargets.retinaEmissive = 0.38;
+      animTargets.imageScale.set(1.25, 1.25, 1.25);
+      targetEyeYaw = 0.46;
+      targetEyePitch = 0.14;
+      targetEyeDist = 6.6;
+    } else if (partKey === "nerf") {
+      animTargets.nerveScale.set(1.24, 1.24, 1.24);
+      targetEyeYaw = -0.52;
+      targetEyePitch = 0.10;
+      targetEyeDist = 5.9;
+    } else if (partKey === "membranes") {
+      animTargets.scleraOpacity = 0.92;
+      animTargets.choroidOpacity = 0.95;
+      animTargets.choroidEmissive = 0.42;
+      animTargets.retinaOpacity = 0.92;
+      animTargets.retinaEmissive = 0.36;
+      targetEyeYaw = 0.36;
+      targetEyePitch = 0.22;
+      targetEyeDist = 6.8;
+    } else if (partKey === "annexes") {
+      animTargets.annexesScale.set(1.18, 1.18, 1.18);
+      targetEyeYaw = 0.42;
+      targetEyePitch = 0.25;
+      targetEyeDist = 6.6;
+    } else if (isAll) {
+      targetEyeYaw = 0.24;
+      targetEyePitch = 0.12;
+      targetEyeDist = 8.4;
+    }
+  }
+
+  function resetCamera() {
+    targetEyeYaw = 0.24;
+    targetEyePitch = 0.12;
+    targetEyeDist = 8.4;
+  }
+
+  function samplePolyline(pts, u) {
+    const totalSegs = pts.length - 1;
+    const scaled = Math.max(0, Math.min(0.9999, u)) * totalSegs;
+    const segIdx = Math.floor(scaled);
+    const localT = scaled - segIdx;
+    return new THREE.Vector3().lerpVectors(pts[segIdx], pts[segIdx + 1], localT);
+  }
+
+  let eyeLastTs = 0, eyeSimTime = 0;
+  function renderEye3DLoop(now) {
+    requestAnimationFrame(renderEye3DLoop);
+    if (!eyeLastTs) eyeLastTs = now;
+    const dt = Math.min(0.05, (now - eyeLastTs) / 1000);
+    eyeLastTs = now;
+    eyeSimTime += dt;
+
+    if (state.autoPlay) {
+      state.sceneElapsed += dt;
+      if (state.sceneElapsed >= 4.0) {
+        if (state.currentScene < SCENE_KEYS.length - 1) goToScene(state.currentScene + 1, true);
+        else {
+          state.autoPlay = false;
+          document.getElementById("btn-auto").textContent = "▶ Auto";
+          document.getElementById("btn-auto").classList.remove("active");
+        }
+      }
+    }
+
+    const curKey = SCENE_KEYS[state.currentScene];
+    if (!isEyeDragging && curKey !== "cristallin") {
+      targetEyeYaw += dt * 0.28;
+    }
+
+    const camSmooth = 1 - Math.exp(-10.0 * dt);
+    eyeCamYaw += (targetEyeYaw - eyeCamYaw) * camSmooth;
+    eyeCamPitch += (targetEyePitch - eyeCamPitch) * camSmooth;
+    eyeCamDist += (targetEyeDist - eyeCamDist) * camSmooth;
+
+    camera3D.position.x = Math.sin(eyeCamYaw) * Math.cos(eyeCamPitch) * eyeCamDist;
+    camera3D.position.y = Math.sin(eyeCamPitch) * eyeCamDist + 0.35;
+    camera3D.position.z = Math.cos(eyeCamYaw) * Math.cos(eyeCamPitch) * eyeCamDist;
+    camera3D.lookAt(0.45, 0, 0);
+
+    const smooth = 1 - Math.exp(-8.5 * dt);
+    if (corneaMesh) {
+      corneaMesh.scale.lerp(animTargets.corneaScale, smooth);
+      corneaMesh.position.lerp(animTargets.corneaPos, smooth);
+      corneaMesh.material.opacity += (animTargets.corneaOpacity - corneaMesh.material.opacity) * smooth;
+      if (corneaMesh.material.emissive) {
+        corneaMesh.material.emissiveIntensity += (animTargets.corneaEmissive - corneaMesh.material.emissiveIntensity) * smooth;
+      }
+    }
+    if (irisGroup) {
+      irisGroup.scale.lerp(animTargets.irisScale, smooth);
+      irisGroup.position.lerp(animTargets.irisPos, smooth);
+    }
+
+    const isLensScene = curKey === "cristallin";
+    const accomFactor = isLensScene ? (0.5 + 0.5 * Math.sin(eyeSimTime * 2.5)) : 0.0;
+
+    if (lensMesh) {
+      const targetLensScale = new THREE.Vector3(
+        animTargets.lensScale.x * (isLensScene ? (0.85 + 0.38 * accomFactor) : 1.0),
+        animTargets.lensScale.y,
+        animTargets.lensScale.z
+      );
+      lensMesh.scale.lerp(targetLensScale, smooth);
+      lensMesh.position.lerp(animTargets.lensPos, smooth);
+      lensMesh.material.opacity += (animTargets.lensOpacity - lensMesh.material.opacity) * smooth;
+      if (lensMesh.material.emissive) {
+        lensMesh.material.emissiveIntensity += (animTargets.lensEmissive - lensMesh.material.emissiveIntensity) * smooth;
+      }
+    }
+
+    // Déviation optique remarquable du cristallin :
+    // À la scène 3 ("cristallin"), les rayons arrivent parfaitement parallèles à l'axe optique
+    // (sans aucune déviation préalable) et sont déviés UNIQUEMENT par le cristallin vers le foyer F'.
+    const lensApertureY = isLensScene ? 0.34 : 0.20;
+    const focalX = isLensScene ? (0.76 - 0.26 * accomFactor) : 1.05;
+    const retY = isLensScene ? (0.28 + 0.14 * accomFactor) : 0.22;
+
+    if (upperEnterSeg && lowerEnterSeg && upperRefractSeg && lowerRefractSeg) {
+      const pObjT = new THREE.Vector3(-3.6, isLensScene ? lensApertureY : 0.38, 0);
+      const pCorneaT = new THREE.Vector3(-0.92, isLensScene ? lensApertureY : 0.24, 0);
+      const pPupilT = new THREE.Vector3(-0.56, isLensScene ? lensApertureY : 0.21, 0);
+      const pLensT = new THREE.Vector3(-0.26, lensApertureY, 0);
+      const pRetinaB = new THREE.Vector3(1.91, -retY, 0);
+
+      const pObjB = new THREE.Vector3(-3.6, isLensScene ? -lensApertureY : -0.38, 0);
+      const pCorneaB = new THREE.Vector3(-0.92, isLensScene ? -lensApertureY : -0.24, 0);
+      const pPupilB = new THREE.Vector3(-0.56, isLensScene ? -lensApertureY : -0.21, 0);
+      const pLensB = new THREE.Vector3(-0.26, -lensApertureY, 0);
+      const pRetinaT = new THREE.Vector3(1.91, retY, 0);
+
+      if (upperObjSeg && upperCorneaSeg && lowerObjSeg && lowerCorneaSeg) {
+        updateRaySegmentMesh(upperObjSeg, pObjT, pCorneaT);
+        updateRaySegmentMesh(upperCorneaSeg, pCorneaT, pPupilT);
+        updateRaySegmentMesh(lowerObjSeg, pObjB, pCorneaB);
+        updateRaySegmentMesh(lowerCorneaSeg, pCorneaB, pPupilB);
+      }
+
+      updateRaySegmentMesh(upperEnterSeg, pPupilT, pLensT);
+      updateRaySegmentMesh(lowerEnterSeg, pPupilB, pLensB);
+      updateRaySegmentMesh(upperRefractSeg, pLensT, pRetinaB);
+      updateRaySegmentMesh(lowerRefractSeg, pLensB, pRetinaT);
+
+      if (upperUndeflectedSeg && lowerUndeflectedSeg) {
+        updateRaySegmentMesh(upperUndeflectedSeg, pLensT, new THREE.Vector3(1.85, lensApertureY, 0));
+        updateRaySegmentMesh(lowerUndeflectedSeg, pLensB, new THREE.Vector3(1.85, -lensApertureY, 0));
+      }
+
+      if (focalPointMesh) {
+        focalPointMesh.position.set(focalX, 0, 0);
+        const pulse = isLensScene ? (1.0 + 0.25 * Math.sin(eyeSimTime * 6.0)) : 1.0;
+        focalPointMesh.scale.setScalar(pulse);
+      }
+
+      if (photonParticles.length >= 10) {
+        for (let i = 0; i < 5; i++) {
+          photonParticles[i].waypoints[0].copy(pObjT);
+          photonParticles[i].waypoints[1].copy(pCorneaT);
+          photonParticles[i].waypoints[2].copy(pPupilT);
+          photonParticles[i].waypoints[3].copy(pLensT);
+          photonParticles[i].waypoints[4].set(focalX, 0, 0);
+          photonParticles[i].waypoints[5].copy(pRetinaB);
+        }
+        for (let i = 5; i < 10; i++) {
+          photonParticles[i].waypoints[0].copy(pObjB);
+          photonParticles[i].waypoints[1].copy(pCorneaB);
+          photonParticles[i].waypoints[2].copy(pPupilB);
+          photonParticles[i].waypoints[3].copy(pLensB);
+          photonParticles[i].waypoints[4].set(focalX, 0, 0);
+          photonParticles[i].waypoints[5].copy(pRetinaT);
+        }
+      }
+    }
+
+    if (retinaMesh) {
+      retinaMesh.scale.lerp(animTargets.retinaScale, smooth);
+      retinaMesh.material.opacity += (animTargets.retinaOpacity - retinaMesh.material.opacity) * smooth;
+      if (retinaMesh.material.emissive) {
+        retinaMesh.material.emissiveIntensity += (animTargets.retinaEmissive - retinaMesh.material.emissiveIntensity) * smooth;
+      }
+    }
+    if (choroidMesh) {
+      choroidMesh.material.opacity += (animTargets.choroidOpacity - choroidMesh.material.opacity) * smooth;
+      if (choroidMesh.material.emissive) {
+        choroidMesh.material.emissiveIntensity += (animTargets.choroidEmissive - choroidMesh.material.emissiveIntensity) * smooth;
+      }
+    }
+    if (scleraMesh) {
+      scleraMesh.material.opacity += (animTargets.scleraOpacity - scleraMesh.material.opacity) * smooth;
+    }
+    if (opticNerveGroup) {
+      opticNerveGroup.scale.lerp(animTargets.nerveScale, smooth);
+    }
+    if (annexesGroup) {
+      annexesGroup.scale.lerp(animTargets.annexesScale, smooth);
+    }
+    if (invertedImageGroup) {
+      invertedImageGroup.scale.lerp(animTargets.imageScale, smooth);
+    }
+
+    photonParticles.forEach(p => {
+      const cycle = (eyeSimTime * 0.48 + p.offset) % 1;
+      const pt = samplePolyline(p.waypoints, cycle);
+      pt.x = Math.min(1.91, pt.x);
+      p.mesh.position.copy(pt);
+    });
+
+    const showNervePulse = curKey === "nerf" || curKey === "all";
+    nervePulseMeshes.forEach(np => {
+      np.mesh.visible = showNervePulse;
+      if (showNervePulse) {
+        const u = (eyeSimTime * 0.72 + np.offset) % 1;
+        np.mesh.position.copy(np.curve.getPointAt(u));
+      }
+    });
+
+    renderer3D.render(scene3D, camera3D);
+  }
+
+  function bootEyeApp() {
+    if (!renderer3D && typeof THREE !== "undefined") {
+      initEye3D();
+    }
+    renderGameCard();
+    goToScene(state.currentScene || 0, true);
+    setTimeout(resizeEye3D, 60);
+    setTimeout(resizeEye3D, 220);
+  }
+
+  window.onload = bootEyeApp;
+  if (document.readyState === "complete" || document.readyState === "interactive") {
+    setTimeout(bootEyeApp, 20);
+  } else {
+    document.addEventListener("DOMContentLoaded", function () {
+      setTimeout(bootEyeApp, 20);
+    });
+  }
+</script>
+</body>
+</html>
