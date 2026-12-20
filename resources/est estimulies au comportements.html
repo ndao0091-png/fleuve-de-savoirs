@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Des stimuli au comportement — SVT 3e Mobile</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --green: #16a34a;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 78px;
+  }
+
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 12px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.22);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.96rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.72rem;
+    color: #bae6fd;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scene-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 41, 58, 0.25);
+  }
+
+  .scene-pill.done {
+    border-color: var(--green);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: #e2e8f0;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 14.3%;
+    background: linear-gradient(90deg, #0d9488, #0284c7, #f59e0b, #16a34a);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .legend-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 12px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #1e293b;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .stage-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stage-title {
+    font-size: 0.78rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-transform: uppercase;
+  }
+
+  .stage-nav-btns {
+    display: flex;
+    gap: 5px;
+  }
+
+  .nav-arrow {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .nav-arrow:disabled {
+    background: #cbd5e1;
+    color: #64748b;
+  }
+
+  .stage-viewport {
+    position: relative;
+    width: 100%;
+    height: 310px;
+    background: radial-gradient(circle at 50% 42%, #e0f2fe 0%, #fef3c7 100%);
+    overflow: auto;
+    touch-action: pan-x pan-y pinch-zoom;
+  }
+
+  @media (min-width: 640px) {
+    .stage-viewport {
+      height: 390px;
+    }
+  }
+
+  #svg-zoom-wrapper {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform-origin: top left;
+    transition: transform 0.15s ease;
+    padding: 8px;
+  }
+
+  #svg-zoom-wrapper svg {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    display: block;
+    user-select: none;
+  }
+
+  .camera-controls {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 15;
+    display: flex;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid #94a3b8;
+    border-radius: 9px;
+    padding: 4px 7px;
+    align-items: center;
+  }
+
+  .zoom-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    width: 28px;
+    height: 28px;
+    font-size: 1rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .stage-caption-bar {
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 8px 12px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-top: 1.5px solid #1e293b;
+  }
+
+  .badge-live {
+    background: #f59e0b;
+    color: #0f172a;
+    font-weight: 900;
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-phase {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .card-h2 {
+    font-size: 1.02rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .key-box {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #0c4a6e;
+    line-height: 1.45;
+    margin-bottom: 10px;
+  }
+
+  .dialogue-box {
+    background: #fffbeb;
+    border: 1.5px solid #fcd34d;
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    color: #1e293b;
+    margin-bottom: 8px;
+  }
+
+  .dialogue-box strong {
+    color: #92400e;
+  }
+
+  .btn-exp-run {
+    width: 100%;
+    background: linear-gradient(135deg, #0284c7 0%, #0f293a 100%);
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 12px;
+    font-size: 0.88rem;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.25);
+    margin-bottom: 8px;
+  }
+
+  .ctrl-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+    margin-top: 6px;
+  }
+
+  .ctrl-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .toggle-chip {
+    background: #f8fafc;
+    border: 1.5px solid #94a3b8;
+    border-radius: 9px;
+    padding: 8px 6px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .toggle-chip.active {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+  }
+
+  .obs-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+    margin-top: 6px;
+  }
+
+  .obs-table th, .obs-table td {
+    border: 1.5px solid #cbd5e1;
+    padding: 6px 7px;
+    text-align: left;
+    font-weight: 700;
+  }
+
+  .obs-table th {
+    background: var(--primary);
+    color: #ffffff;
+  }
+
+  .view-panel {
+    display: none;
+  }
+
+  .view-panel.active {
+    display: block;
+  }
+
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #78350f;
+    margin-bottom: 10px;
+    line-height: 1.45;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #94a3b8;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 8px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+
+  .opt-btn.ok {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+    font-weight: 800;
+  }
+
+  .opt-btn.ko {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+  }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+
+  .fb-ok {
+    background: #f0fdf4;
+    border: 1.5px solid #22c55e;
+    color: #14532d;
+  }
+
+  .fb-ko {
+    background: #fef2f2;
+    border: 1.5px solid #ef4444;
+    color: #991b1b;
+  }
+
+  .fiche-card {
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    border: 1.5px solid;
+    background: #ffffff;
+  }
+
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-red { border-color: #dc2626; background: #fef2f2; }
+  .fiche-amber { border-color: #d97706; background: #fffbeb; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+
+  .fiche-title {
+    font-size: 0.9rem;
+    font-weight: 900;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .fiche-blue .fiche-title { color: #0369a1; }
+  .fiche-red .fiche-title { color: #991b1b; }
+  .fiche-amber .fiche-title { color: #92400e; }
+  .fiche-green .fiche-title { color: #14532d; }
+
+  .fiche-body {
+    font-size: 0.86rem;
+    line-height: 1.52;
+    color: #1e293b;
+  }
+
+  .fiche-body ul {
+    padding-left: 18px;
+    margin-top: 5px;
+  }
+
+  .fiche-body li {
+    margin-bottom: 5px;
+  }
+
+  .trajet-box {
+    background: #ffffff;
+    border: 1.5px dashed #64748b;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.8rem;
+    font-weight: 900;
+    text-align: center;
+    color: #0f293a;
+    margin-top: 7px;
+  }
+
+  .export-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-export {
+    border: none;
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .tab-btn .ico {
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+
+  .tab-btn.active {
+    background: #f1f5f9;
+    color: var(--primary);
+    font-weight: 900;
+  }
+
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: #0f293a;
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    display: none;
+  }
+
+  html.is-fullscreen, body.is-fullscreen {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+
+  body.is-fullscreen .stage-viewport {
+    height: calc(100vh - 245px);
+    min-height: 230px;
+  }
+
+  body.is-fullscreen .container {
+    max-width: 100%;
+    padding: 8px 12px 68px 12px;
+  }
+
+  /* Animations SVG exactes des personnages & scènes */
+  @keyframes floatSlow {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-6px); }
+  }
+  @keyframes smellWaft {
+    0% { stroke-dashoffset: 60; opacity: 0.2; transform: translateY(8px); }
+    50% { opacity: 1; }
+    100% { stroke-dashoffset: 0; opacity: 0.15; transform: translateY(-16px); }
+  }
+  @keyframes salivaDrip {
+    0%, 15% { opacity: 0; transform: translateY(-4px) scale(0.6); }
+    50% { opacity: 1; transform: translateY(2px) scale(1); }
+    90% { opacity: 0.9; transform: translateY(10px) scale(0.95); }
+    100% { opacity: 0; transform: translateY(14px) scale(0.7); }
+  }
+  @keyframes heatPulse {
+    0%, 100% { transform: scale(1); opacity: 0.85; }
+    50% { transform: scale(1.22); opacity: 0.3; }
+  }
+  @keyframes reflexRecoil {
+    0%, 35% { transform: translate(0, 0) rotate(0deg); }
+    45% { transform: translate(0, 0) rotate(0deg); }
+    55% { transform: translate(-48px, -36px) rotate(-25deg); }
+    85% { transform: translate(-48px, -36px) rotate(-25deg); }
+    100% { transform: translate(0, 0) rotate(0deg); }
+  }
+  @keyframes dangerFlash {
+    0%, 40%, 100% { opacity: 0; transform: scale(0.5); }
+    48%, 62% { opacity: 1; transform: scale(1.2); }
+  }
+  @keyframes dogCharge {
+    0% { transform: translateX(-35px); }
+    45% { transform: translateX(15px); }
+    60% { transform: translateX(10px); }
+    100% { transform: translateX(-35px); }
+  }
+  @keyframes kidFlee {
+    0%, 30% { transform: translateX(0) rotate(0deg); }
+    45% { transform: translateX(12px) rotate(-8deg); }
+    85% { transform: translateX(85px) rotate(12deg); }
+    100% { transform: translateX(0) rotate(0deg); }
+  }
+  @keyframes soundRipple {
+    0% { transform: scale(0.6); opacity: 0.95; }
+    100% { transform: scale(1.9); opacity: 0; }
+  }
+  @keyframes danceGroove {
+    0%, 100% { transform: translateY(0) rotate(-4deg); }
+    25% { transform: translateY(-8px) rotate(5deg); }
+    50% { transform: translateY(0) rotate(-5deg); }
+    75% { transform: translateY(-7px) rotate(4deg); }
+  }
+  @keyframes drumBeat {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(-18deg); }
+  }
+
+  .anim-float { animation: floatSlow 3.5s ease-in-out infinite; }
+  .anim-smell { stroke-dasharray: 60; animation: smellWaft 2.6s linear infinite; }
+  .anim-saliva { animation: salivaDrip 2.2s ease-in infinite; }
+  .anim-heat { transform-origin: center; animation: heatPulse 1.4s ease-in-out infinite; }
+  .anim-recoil { animation: reflexRecoil 3.6s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+  .anim-flash { transform-origin: center; animation: dangerFlash 3.6s ease-out infinite; }
+  .anim-dog { animation: dogCharge 3.4s ease-in-out infinite; }
+  .anim-flee { animation: kidFlee 3.4s ease-in-out infinite; }
+  .anim-ripple { transform-origin: 95px 115px; animation: soundRipple 1.8s ease-out infinite; }
+  .anim-dance { transform-origin: bottom center; animation: danceGroove 1.1s ease-in-out infinite; }
+  .anim-drum { transform-origin: 85px 105px; animation: drumBeat 0.55s ease-in-out infinite; }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row {
+      display: none !important;
+    }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div>
+      <div class="app-title">⚡ STIMULI &amp; COMPORTEMENT — SVT 3e</div>
+      <div class="app-sub">Perception de l’environnement (BST de Podor)</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="btn-mini" onclick="toggleAutoPlay()">▶ Auto</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <div class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#f59e0b"></i>Stimulus</span>
+      <span class="legend-item"><i class="dot" style="background:#0284c7"></i>Récepteur sensoriel</span>
+      <span class="legend-item"><i class="dot" style="background:#7c3aed"></i>Centre nerveux</span>
+      <span class="legend-item"><i class="dot" style="background:#16a34a"></i>Réponse comportementale</span>
+    </div>
+
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">1. ODEUR D’UN PLAT APPÉTISSANT</span>
+        <div class="stage-nav-btns">
+          <button id="btn-prev" class="nav-arrow" onclick="prevScene()">⬅</button>
+          <button id="btn-next" class="nav-arrow" onclick="nextScene()">➔</button>
+        </div>
+      </div>
+
+      <div id="stage-viewport" class="stage-viewport">
+        <div id="svg-zoom-wrapper"></div>
+        <div class="camera-controls">
+          <span style="font-size:0.7rem; font-weight:800; color:#334155;">Zoom</span>
+          <button class="zoom-btn" onclick="adjustSvgZoom(0.25)" aria-label="Zoomer">+</button>
+          <button class="zoom-btn" onclick="adjustSvgZoom(-0.25)" aria-label="Dézoomer">−</button>
+          <button class="zoom-btn" style="width:auto; padding:0 7px; font-size:0.72rem;" onclick="resetSvgZoom()">↺</button>
+        </div>
+      </div>
+
+      <div class="stage-caption-bar">
+        <span class="badge-live" id="captionBadge">Scène 1/7</span>
+        <span id="captionMessage">Molécules odorantes vers le nez ➔ Sourire et salivation</span>
+      </div>
+    </section>
+
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+    </section>
+
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <section id="view-notes" class="view-panel">
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">⚡ 1. La notion de stimulus</div>
+        <div class="fiche-body">
+          Tout élément ou information provenant de l’environnement (odeur, chaleur, danger, son, lumière...) capable de provoquer une réaction ou un comportement chez un être vivant est appelé <strong>stimulus</strong> (au pluriel : des <strong>stimuli</strong>).
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">👁️ 2. Perception et trajet de l’information</div>
+        <div class="fiche-body">
+          Le stimulus est capté par un <strong>organe sensoriel</strong> (nez, peau, œil, oreille, langue) qui fait naître un <strong>message nerveux sensitif</strong> transmis par les nerfs jusqu’au <strong>centre nerveux</strong> (cerveau ou moelle épinière), lequel commande la réponse des organes effecteurs (muscles, glandes).
+          <div class="trajet-box">
+            Stimulus ➔ Organe sensoriel ➔ Message nerveux ➔ Centre nerveux ➔ Réponse comportementale
+          </div>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">🧠 3. Comportements volontaires et involontaires</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Comportements volontaires :</strong> actes réfléchis et décidés consciemment par l’individu avec l’intervention de sa volonté (ex : <em>danser au son du tamtam, courir pour attraper un ballon, fuir devant un danger</em>).</li>
+            <li><strong>Comportements involontaires :</strong> réactions automatiques et rapides se produisant sans décision consciente (ex : <em>saliver à l’odeur d’un repas, retirer la main d’un objet brûlant, cligner des yeux</em>).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier le cours</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Enregistrer PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>Apprendre</span>
+    </button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>Questions</span>
+    </button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>Jeux</span>
+    </button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  const SVG_SCENE_1 = `
+    <svg viewBox="0 0 420 245" xmlns="http://www.w3.org/2000/svg">
+      <rect x="0" y="185" width="420" height="60" fill="#d97706" opacity="0.25"/>
+      <line x1="20" y1="185" x2="400" y2="185" stroke="#b45309" stroke-width="4" stroke-linecap="round"/>
+      <g transform="translate(45, 120)">
+        <path d="M10 35 Q55 75 100 35 Z" fill="#ef4444" stroke="#991b1b" stroke-width="3"/>
+        <ellipse cx="55" cy="35" rx="45" ry="11" fill="#fde047" stroke="#ca8a04" stroke-width="2"/>
+        <circle cx="42" cy="34" r="6" fill="#16a34a"/>
+        <circle cx="62" cy="33" r="7" fill="#ea580c"/>
+        <circle cx="52" cy="37" r="5" fill="#dc2626"/>
+        <path d="M35 20 Q55 -10 130 -15" stroke="#f59e0b" stroke-width="3.5" fill="none" stroke-linecap="round" class="anim-smell"/>
+        <path d="M55 15 Q85 -25 165 -20" stroke="#fb923c" stroke-width="3.5" fill="none" stroke-linecap="round" class="anim-smell" style="animation-delay:0.6s"/>
+        <path d="M75 20 Q110 -5 185 -10" stroke="#10b981" stroke-width="3" fill="none" stroke-linecap="round" class="anim-smell" style="animation-delay:1.2s"/>
+        <circle cx="115" cy="-12" r="4" fill="#f59e0b" class="anim-float"/>
+        <circle cx="145" cy="-22" r="5" fill="#fb923c" class="anim-float" style="animation-delay:0.4s"/>
+        <circle cx="172" cy="-8" r="3.5" fill="#10b981" class="anim-float" style="animation-delay:0.8s"/>
+      </g>
+      <g transform="translate(245, 38)">
+        <path d="M25 147 C25 107, 115 107, 115 147 Z" fill="#0d9488"/>
+        <circle cx="70" cy="70" r="37" fill="#8d5524"/>
+        <path d="M33 64 C33 27, 107 27, 107 64 C94 46, 46 46, 33 64 Z" fill="#1e293b"/>
+        <path d="M48 64 Q55 57 62 64" stroke="#0f172a" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M76 64 Q83 57 90 64" stroke="#0f172a" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M62 70 Q56 78 64 80" stroke="#5c3310" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M52 88 Q70 104 88 88 Z" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+        <circle cx="53" cy="102" r="3.5" fill="#38bdf8" class="anim-saliva"/>
+        <circle cx="86" cy="100" r="3" fill="#38bdf8" class="anim-saliva" style="animation-delay:0.9s"/>
+        <g transform="translate(-35, -34)">
+          <rect x="0" y="0" width="155" height="32" rx="12" fill="#ffffff" stroke="#f59e0b" stroke-width="2.5"/>
+          <text x="77" y="20" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e293b">😋 Mmm, ça sent trop bon !</text>
+        </g>
+      </g>
+    </svg>
+  `;
+
+  const SVG_SCENE_2 = `
+    <svg viewBox="0 0 420 245" xmlns="http://www.w3.org/2000/svg">
+      <rect x="20" y="190" width="380" height="18" rx="6" fill="#64748b"/>
+      <path d="M90 188 Q98 168 106 188 Q114 164 122 188 Q130 168 138 188" fill="#f97316" class="anim-heat"/>
+      <rect x="75" y="132" width="80" height="46" rx="8" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+      <rect x="155" y="142" width="55" height="10" rx="4" fill="#1e293b"/>
+      <circle cx="115" cy="137" r="44" fill="none" stroke="#ef4444" stroke-width="4" stroke-dasharray="8 6" class="anim-heat"/>
+      <text x="115" y="114" text-anchor="middle" font-size="13" font-weight="bold" fill="#dc2626">🔥 TRÈS CHAUD !</text>
+      <g transform="translate(148, 130)" class="anim-flash">
+        <circle cx="0" cy="0" r="18" fill="#ef4444" opacity="0.45"/>
+        <polygon points="0,-22 5,-6 22,-6 9,4 14,20 0,10 -14,20 -9,4 -22,-6 -5,-6" fill="#dc2626"/>
+      </g>
+      <g class="anim-recoil">
+        <path d="M265 108 L155 132" stroke="#f1c27d" stroke-width="18" stroke-linecap="round"/>
+        <circle cx="152" cy="132" r="11" fill="#f1c27d"/>
+        <path d="M165 102 L215 72" stroke="#dc2626" stroke-width="4" stroke-linecap="round"/>
+        <polygon points="215,72 202,72 210,84" fill="#dc2626"/>
+      </g>
+      <g transform="translate(275, 40)">
+        <path d="M20 150 C20 110, 110 110, 110 150 Z" fill="#2563eb"/>
+        <circle cx="65" cy="70" r="35" fill="#f1c27d"/>
+        <path d="M30 62 C33 27, 99 27, 100 62 C87 45, 43 45, 30 62 Z" fill="#4a2e16"/>
+        <circle cx="52" cy="64" r="6" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+        <circle cx="52" cy="64" r="2.5" fill="#0f172a"/>
+        <circle cx="78" cy="64" r="6" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+        <circle cx="78" cy="64" r="2.5" fill="#0f172a"/>
+        <ellipse cx="65" cy="86" rx="8" ry="10" fill="#991b1b"/>
+        <rect x="-15" y="-30" width="120" height="28" rx="10" fill="#ffffff" stroke="#ef4444" stroke-width="2.5"/>
+        <text x="45" y="-12" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#dc2626">⚡ Aïe ! C’est brûlant !</text>
+      </g>
+    </svg>
+  `;
+
+  const SVG_SCENE_3 = `
+    <svg viewBox="0 0 420 245" xmlns="http://www.w3.org/2000/svg">
+      <rect x="0" y="195" width="420" height="50" fill="#86efac" opacity="0.5"/>
+      <line x1="15" y1="195" x2="405" y2="195" stroke="#16a34a" stroke-width="4" stroke-linecap="round"/>
+      <g transform="translate(45, 105)" class="anim-dog">
+        <rect x="20" y="35" width="65" height="34" rx="14" fill="#78350f"/>
+        <line x1="30" y1="65" x2="18" y2="88" stroke="#78350f" stroke-width="7" stroke-linecap="round"/>
+        <line x1="75" y1="65" x2="92" y2="86" stroke="#78350f" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="88" cy="32" r="20" fill="#92400e"/>
+        <polygon points="75,16 82,2 90,16" fill="#451a03"/>
+        <path d="M98 28 L120 24 L116 36 L98 36 Z" fill="#92400e"/>
+        <path d="M98 40 L118 44 L112 50 L98 44 Z" fill="#dc2626"/>
+        <circle cx="92" cy="25" r="3" fill="#fef08a"/>
+        <line x1="85" y1="19" x2="97" y2="23" stroke="#0f172a" stroke-width="3"/>
+        <text x="115" y="12" font-size="13" font-weight="bold" fill="#dc2626">GRRR ! WOUAF !</text>
+      </g>
+      <g transform="translate(215, 55)" class="anim-flee">
+        <circle cx="15" cy="30" r="4" fill="#38bdf8"/>
+        <circle cx="10" cy="45" r="3" fill="#38bdf8"/>
+        <path d="M35 80 L55 115" stroke="#f97316" stroke-width="22" stroke-linecap="round"/>
+        <path d="M55 115 L32 138" stroke="#1e3a8a" stroke-width="9" stroke-linecap="round"/>
+        <path d="M55 115 L82 135" stroke="#1e3a8a" stroke-width="9" stroke-linecap="round"/>
+        <path d="M40 85 L72 68" stroke="#8d5524" stroke-width="8" stroke-linecap="round"/>
+        <circle cx="38" cy="48" r="24" fill="#8d5524"/>
+        <path d="M16 44 C18 18, 60 18, 62 44 Z" fill="#0f172a"/>
+        <circle cx="46" cy="44" r="5" fill="#ffffff"/>
+        <circle cx="47" cy="44" r="2" fill="#0f172a"/>
+        <ellipse cx="48" cy="58" rx="6" ry="8" fill="#991b1b"/>
+        <rect x="20" y="-22" width="110" height="28" rx="10" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+        <text x="75" y="-4" text-anchor="middle" font-size="12" font-weight="bold" fill="#dc2626">😱 Au secours !</text>
+      </g>
+    </svg>
+  `;
+
+  const SVG_SCENE_4 = `
+    <svg viewBox="0 0 420 245" xmlns="http://www.w3.org/2000/svg">
+      <rect x="0" y="195" width="420" height="50" fill="#fde68a" opacity="0.45"/>
+      <g transform="translate(30, 55)">
+        <path d="M20 140 C20 100, 80 100, 80 140 Z" fill="#eab308"/>
+        <circle cx="50" cy="65" r="24" fill="#6b3e1e"/>
+        <path d="M26 60 C28 32, 72 32, 74 60 Z" fill="#0f172a"/>
+        <path d="M40 72 Q50 82 60 72" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <polygon points="75,90 115,90 105,140 85,140" fill="#92400e" stroke="#451a03" stroke-width="2"/>
+        <ellipse cx="95" cy="90" rx="20" ry="7" fill="#fef3c7" stroke="#78350f" stroke-width="2"/>
+        <path d="M65 102 L92 86" stroke="#6b3e1e" stroke-width="8" stroke-linecap="round" class="anim-drum"/>
+      </g>
+      <g>
+        <circle cx="125" cy="140" r="35" fill="none" stroke="#f59e0b" stroke-width="3.5" class="anim-ripple"/>
+        <circle cx="125" cy="140" r="55" fill="none" stroke="#ec4899" stroke-width="3" class="anim-ripple" style="animation-delay:0.45s"/>
+        <circle cx="125" cy="140" r="75" fill="none" stroke="#06b6d4" stroke-width="3" class="anim-ripple" style="animation-delay:0.9s"/>
+        <text x="175" y="65" font-size="18" fill="#ec4899" class="anim-float">🎵</text>
+        <text x="215" y="45" font-size="20" fill="#f59e0b" class="anim-float" style="animation-delay:0.5s">🎶</text>
+      </g>
+      <g transform="translate(235, 55)" class="anim-dance">
+        <path d="M18 140 C18 100, 74 100, 74 140 Z" fill="#ec4899"/>
+        <path d="M22 108 L4 82" stroke="#7c4722" stroke-width="7" stroke-linecap="round"/>
+        <path d="M70 108 L88 82" stroke="#7c4722" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="46" cy="65" r="23" fill="#7c4722"/>
+        <path d="M23 60 C25 32, 67 32, 69 60 Z" fill="#0f172a"/>
+        <path d="M36 72 Q46 82 56 72" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(320, 60)" class="anim-dance" style="animation-delay:0.25s">
+        <path d="M16 135 C16 98, 70 98, 70 135 Z" fill="#10b981"/>
+        <path d="M20 104 L6 80" stroke="#f1c27d" stroke-width="7" stroke-linecap="round"/>
+        <path d="M66 104 L82 80" stroke="#f1c27d" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="43" cy="63" r="22" fill="#f1c27d"/>
+        <path d="M21 58 C23 32, 63 32, 65 58 Z" fill="#4a2e16"/>
+        <path d="M34 70 Q43 79 52 70" stroke="#0f172a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      </g>
+    </svg>
+  `;
+
+  const SVG_STIMULUS_CONCEPT = `
+    <svg viewBox="0 0 640 280" xmlns="http://www.w3.org/2000/svg">
+      <rect x="16" y="14" width="608" height="252" rx="16" fill="#133329" stroke="#a16227" stroke-width="4"/>
+      <text x="320" y="46" text-anchor="middle" font-size="16" font-weight="900" fill="#fde047">NOTION DE STIMULUS &amp; MÉCANISME DE PERCEPTION</text>
+      <rect x="215" y="60" width="210" height="44" rx="12" fill="#f59e0b" stroke="#ffffff" stroke-width="2"/>
+      <text x="320" y="88" text-anchor="middle" font-size="22" font-weight="900" fill="#0f172a">STIMULUS</text>
+      <text x="320" y="122" text-anchor="middle" font-size="12" font-weight="700" fill="#d1fae5">Tout élément de l’environnement capable de provoquer une réaction</text>
+
+      <rect x="38" y="146" width="165" height="92" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2.5"/>
+      <text x="120" y="176" text-anchor="middle" font-size="15" font-weight="900" fill="#92400e">⚡ STIMULUS</text>
+      <text x="120" y="200" text-anchor="middle" font-size="12" font-weight="700" fill="#78350f">Odeur, chaleur,</text>
+      <text x="120" y="218" text-anchor="middle" font-size="12" font-weight="700" fill="#78350f">danger, son</text>
+
+      <text x="220" y="198" text-anchor="middle" font-size="22" font-weight="900" fill="#fde047">➔</text>
+
+      <rect x="238" y="146" width="165" height="92" rx="12" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5"/>
+      <text x="320" y="176" text-anchor="middle" font-size="15" font-weight="900" fill="#0369a1">👁️ RÉCEPTEUR</text>
+      <text x="320" y="200" text-anchor="middle" font-size="12" font-weight="700" fill="#0c4a6e">Nez, peau,</text>
+      <text x="320" y="218" text-anchor="middle" font-size="12" font-weight="700" fill="#0c4a6e">yeux, oreilles</text>
+
+      <text x="420" y="198" text-anchor="middle" font-size="22" font-weight="900" fill="#fde047">➔</text>
+
+      <rect x="438" y="146" width="165" height="92" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
+      <text x="520" y="176" text-anchor="middle" font-size="15" font-weight="900" fill="#14532d">🏃 RÉACTION</text>
+      <text x="520" y="200" text-anchor="middle" font-size="12" font-weight="700" fill="#166534">Saliver, retrait,</text>
+      <text x="520" y="218" text-anchor="middle" font-size="12" font-weight="700" fill="#166534">fuite, danse</text>
+    </svg>
+  `;
+
+  const SVG_CLASSIFICATION = `
+    <svg viewBox="0 0 640 280" xmlns="http://www.w3.org/2000/svg">
+      <rect x="16" y="14" width="608" height="252" rx="16" fill="#133329" stroke="#a16227" stroke-width="4"/>
+      <text x="320" y="44" text-anchor="middle" font-size="15" font-weight="900" fill="#fde047">CLASSIFICATION DES COMPORTEMENTS</text>
+
+      <rect x="34" y="60" width="276" height="190" rx="14" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2.5"/>
+      <text x="172" y="88" text-anchor="middle" font-size="14" font-weight="900" fill="#bae6fd">🧠 VOLONTAIRES</text>
+      <text x="172" y="108" text-anchor="middle" font-size="11" font-weight="700" fill="#e0f2fe">(Décidés consciemment)</text>
+      <rect x="48" y="120" width="248" height="34" rx="8" fill="#ffffff"/>
+      <text x="172" y="142" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">🥁 Danser au son du tamtam</text>
+      <rect x="48" y="162" width="248" height="34" rx="8" fill="#ffffff"/>
+      <text x="172" y="184" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">⚽ Courir pour attraper un ballon</text>
+      <rect x="48" y="204" width="248" height="34" rx="8" fill="#ffffff"/>
+      <text x="172" y="226" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">🏃 Fuir devant un danger</text>
+
+      <rect x="330" y="60" width="276" height="190" rx="14" fill="#78350f" stroke="#fbbf24" stroke-width="2.5"/>
+      <text x="468" y="88" text-anchor="middle" font-size="14" font-weight="900" fill="#fef3c7">⚡ INVOLONTAIRES</text>
+      <text x="468" y="108" text-anchor="middle" font-size="11" font-weight="700" fill="#fde68a">(Automatiques, sans décision)</text>
+      <rect x="344" y="120" width="248" height="34" rx="8" fill="#ffffff"/>
+      <text x="468" y="142" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">🍲 Saliver à l’odeur du repas</text>
+      <rect x="344" y="162" width="248" height="34" rx="8" fill="#ffffff"/>
+      <text x="468" y="184" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">🔥 Retirer la main d’un objet brûlant</text>
+      <rect x="344" y="204" width="248" height="34" rx="8" fill="#ffffff"/>
+      <text x="468" y="226" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">👁️ Cligner des yeux</text>
+    </svg>
+  `;
+
+  function buildBilanSvg(exampleIdx, pulseStep) {
+    const examples = [
+      { s: "Chaleur casserole", r: "Peau du doigt", n: "Nerf sensitif", c: "Moelle épinière", m: "Retrait de la main" },
+      { s: "Son du tamtam", r: "Oreilles", n: "Nerf auditif", c: "Cerveau", m: "Danse rythmée" },
+      { s: "Odeur du plat chaud", r: "Nez", n: "Nerf olfactif", c: "Cerveau", m: "Salivation" }
+    ];
+    const ex = examples[exampleIdx] || examples[0];
+    const boxes = [
+      { x: 24, title: "1. STIMULUS", sub: ex.s, bg: "#f59e0b", fg: "#0f172a" },
+      { x: 146, title: "2. SENSORIEL", sub: ex.r, bg: "#0284c7", fg: "#ffffff" },
+      { x: 268, title: "3. MESSAGE", sub: ex.n, bg: "#6366f1", fg: "#ffffff" },
+      { x: 390, title: "4. CENTRE", sub: ex.c, bg: "#e11d48", fg: "#ffffff" },
+      { x: 512, title: "5. RÉPONSE", sub: ex.m, bg: "#0d9488", fg: "#ffffff" }
+    ];
+    return `
+      <svg viewBox="0 0 640 270" xmlns="http://www.w3.org/2000/svg">
+        <rect x="12" y="12" width="616" height="246" rx="16" fill="#133329" stroke="#a16227" stroke-width="4"/>
+        <text x="320" y="42" text-anchor="middle" font-size="15" font-weight="900" fill="#fde047">SCHÉMA BILAN : DU STIMULUS À LA RÉPONSE</text>
+        ${boxes.map((b, i) => `
+          <rect x="${b.x}" y="68" width="104" height="112" rx="12" fill="${b.bg}" stroke="${pulseStep === i ? '#fef08a' : '#ffffff'}" stroke-width="${pulseStep === i ? '4' : '1.5'}"/>
+          <text x="${b.x + 52}" y="96" text-anchor="middle" font-size="11" font-weight="900" fill="${b.fg}">${b.title}</text>
+          <text x="${b.x + 52}" y="128" text-anchor="middle" font-size="10.5" font-weight="800" fill="${b.fg}">${b.sub}</text>
+          ${i < 4 ? `<text x="${b.x + 113}" y="130" text-anchor="middle" font-size="16" font-weight="900" fill="#fde047">➔</text>` : ''}
+        `).join("")}
+        <rect x="28" y="198" width="584" height="42" rx="10" fill="#064e3b" stroke="#34d399" stroke-width="1.5"/>
+        <text x="320" y="224" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff">
+          ${ex.s} ➔ ${ex.r} ➔ ${ex.n} ➔ ${ex.c} ➔ ${ex.m}
+        </text>
+      </svg>
+    `;
+  }
+
+  const SCENES = [
+    {
+      id: 0,
+      tabLabel: "1. Odeur",
+      durationSec: 16,
+      title: "1. Odeur d’un plat appétissant",
+      phase: "SÉQUENCE 1 • DÉCOUVERTE (1/4)",
+      heading: "Odeur d’un plat appétissant",
+      caption: "Molécules odorantes vers le nez ➔ Sourire et salivation",
+      keyIdea: "À l’approche de midi, un élève passe près de la cantine et sent l’odeur d’un délicieux plat chaud.",
+      speaker: "Lucas (lève la main)",
+      speakerReply: "« Il salive et sourit ! » — Les molécules odorantes du plat stimulent l’odorat (le nez), déclenchant automatiquement la sécrétion de salive dans sa bouche.",
+      svg: SVG_SCENE_1,
+      question: "« Quelle réaction avez-vous observée chez cet élève ? »",
+      options: [
+        "Il ferme les yeux et recule rapidement la main.",
+        "Il salive et sourit sous l’effet de l’odeur du plat."
+      ],
+      correct: 1,
+      feedbackOk: "Exact ! Les molécules odorantes stimulent l’odorat (le nez) et déclenchent automatiquement la salivation.",
+      feedbackKo: "Observe le visage de l’élève : l’odeur du plat déclenche un sourire et la sécrétion de salive."
+    },
+    {
+      id: 1,
+      tabLabel: "2. Chaleur",
+      durationSec: 16,
+      title: "2. Contact avec un objet brûlant",
+      phase: "SÉQUENCE 1 • DÉCOUVERTE (2/4)",
+      heading: "Contact avec un objet brûlant",
+      caption: "Contact doigt-casserole ➔ Signal rouge de chaleur ➔ Retrait éclair",
+      keyIdea: "En cuisine, un élève approche par inadvertance sa main d’une casserole très chaude posée sur le feu.",
+      speaker: "Aminata",
+      speakerReply: "« Parce que la casserole était brûlante ! C’est un réflexe protecteur. » — La chaleur intense captée par la peau déclenche un mouvement réflexe ultra-rapide de retrait pour protéger l’organisme.",
+      svg: SVG_SCENE_2,
+      question: "« Pourquoi la main s’est-elle retirée si rapidement ? »",
+      options: [
+        "Parce que la chaleur intense captée par la peau déclenche un réflexe protecteur de retrait.",
+        "Parce que la casserole a émis un son de tamtam."
+      ],
+      correct: 0,
+      feedbackOk: "Parfait ! La chaleur intense captée par la peau déclenche un réflexe protecteur ultra-rapide.",
+      feedbackKo: "La chaleur brûlante de la casserole agit sur la peau et déclenche le retrait immédiat de la main."
+    },
+    {
+      id: 2,
+      tabLabel: "3. Danger",
+      durationSec: 16,
+      title: "3. Face à un danger : un chien agressif",
+      phase: "SÉQUENCE 1 • DÉCOUVERTE (3/4)",
+      heading: "Face à un danger : un chien agressif",
+      caption: "Apparition du chien ➔ Expression de peur ➔ Fuite immédiate",
+      keyIdea: "En rentrant de l’école, un élève voit surgir un chien agressif qui aboie et court vers lui.",
+      speaker: "Fatou",
+      speakerReply: "« La vue et les aboiements du chien agressif (le danger) ! » — La perception visuelle et auditive du danger par les yeux et les oreilles a poussé l’élève à fuir immédiatement pour se protéger.",
+      svg: SVG_SCENE_3,
+      question: "« Qu’est-ce qui a provoqué cette fuite ? »",
+      options: [
+        "La perception du danger (vue et aboiements du chien agressif) par les yeux et les oreilles.",
+        "L’odeur d’un repas chaud à la cantine."
+      ],
+      correct: 0,
+      feedbackOk: "Exact ! Les yeux et les oreilles perçoivent le danger et déclenchent la fuite.",
+      feedbackKo: "C’est la vue et les aboiements du chien agressif qui provoquent la fuite."
+    },
+    {
+      id: 3,
+      tabLabel: "4. Tamtam",
+      durationSec: 16,
+      title: "4. Réaction au rythme du tamtam",
+      phase: "SÉQUENCE 1 • DÉCOUVERTE (4/4)",
+      heading: "Réaction au rythme du tamtam",
+      caption: "Ondes sonores colorées ➔ Mouvements du corps et danse joyeuse",
+      keyIdea: "Dans la cour lors d’une fête culturelle, un percussionniste joue un rythme entraînant de tamtam.",
+      speaker: "Lucas & Aminata",
+      speakerReply: "« C’est le son rythmé du tamtam entendu par les élèves ! » — Les vibrations sonores produites par le tamtam sont captées par les oreilles et incitent les élèves à bouger et danser en rythme.",
+      svg: SVG_SCENE_4,
+      question: "« Quelle est l’origine de cette réaction de danse ? »",
+      options: [
+        "Les vibrations sonores du tamtam captées par les oreilles.",
+        "Le contact avec un objet brûlant."
+      ],
+      correct: 0,
+      feedbackOk: "Bravo ! Les oreilles captent les vibrations sonores du tamtam, ce qui incite les élèves à danser.",
+      feedbackKo: "Observe les ondes sonores partant du tamtam : c’est le son entendu par les oreilles."
+    },
+    {
+      id: 4,
+      tabLabel: "5. Stimulus",
+      durationSec: 18,
+      title: "5. Construction de la notion de STIMULUS",
+      phase: "SÉQUENCE 2 • CONCEPTUALISATION",
+      heading: "Définition du stimulus & mécanisme de perception",
+      caption: "Stimulus (odeur, chaleur, danger, son) ➔ Récepteur sensoriel ➔ Réaction",
+      keyIdea: "« Tout élément de l’environnement capable de provoquer une réaction ou un comportement est appelé STIMULUS (au pluriel : des stimuli). »",
+      showStimulusTable: true,
+      svg: SVG_STIMULUS_CONCEPT,
+      question: "Quel nom scientifique donne-t-on à tout élément de l’environnement capable de provoquer une réaction ?",
+      options: [
+        "Un organe effecteur.",
+        "Un stimulus (au pluriel : des stimuli)."
+      ],
+      correct: 1,
+      feedbackOk: "Exact ! Tout élément de l’environnement capable de provoquer une réaction est un stimulus.",
+      feedbackKo: "Le terme scientifique est « stimulus » (au pluriel : des stimuli)."
+    },
+    {
+      id: 5,
+      tabLabel: "6. Classification",
+      durationSec: 18,
+      title: "6. Comportements volontaires ou involontaires",
+      phase: "SÉQUENCE 3 • CLASSIFICATION",
+      heading: "Distinction entre comportements volontaires et involontaires",
+      caption: "Volontaires (décidés consciemment) vs Involontaires (automatiques)",
+      keyIdea: "1. Comportements volontaires : réalisés avec l’intervention de la volonté (danser, courir pour attraper un ballon, fuir). 2. Comportements involontaires : automatiques sans décision consciente (saliver, retirer la main d’un objet brûlant, cligner des yeux).",
+      svg: SVG_CLASSIFICATION,
+      question: "Parmi ces comportements, lequel est involontaire (automatique) ?",
+      options: [
+        "Danser au son du tamtam.",
+        "Saliver à l’odeur du repas ou retirer la main d’un objet brûlant."
+      ],
+      correct: 1,
+      feedbackOk: "Bravo ! Saliver et retirer la main d’un objet brûlant sont des réactions automatiques involontaires.",
+      feedbackKo: "Danser ou courir sont décidés volontairement ; saliver et retirer la main sont automatiques (involontaires)."
+    },
+    {
+      id: 6,
+      tabLabel: "7. Schéma Bilan",
+      durationSec: 20,
+      title: "7. Schéma bilan : Du stimulus à la réponse",
+      phase: "SÉQUENCE 4 • MODÉLISATION",
+      heading: "Trajet complet de l’information nerveuse",
+      caption: "Stimulus ➔ Organe sensoriel ➔ Message nerveux ➔ Centre nerveux ➔ Réponse",
+      keyIdea: "De l’environnement jusqu’à l’action : Stimulus ➔ Organe sensoriel ➔ Message nerveux ➔ Centre nerveux (Cerveau ou Moelle épinière) ➔ Réponse comportementale.",
+      hasBilanExamples: true,
+      svg: buildBilanSvg(0, -1),
+      question: "Quel est l’ordre exact du trajet de l’information depuis l’environnement jusqu’à l’action ?",
+      options: [
+        "Réponse ➔ Centre nerveux ➔ Organe sensoriel ➔ Stimulus.",
+        "Stimulus ➔ Organe sensoriel ➔ Message nerveux ➔ Centre nerveux ➔ Réponse comportementale."
+      ],
+      correct: 1,
+      feedbackOk: "Félicitations ! Tu maîtrises tout le chapitre de 3e sur la perception de l’environnement.",
+      feedbackKo: "L’information part du stimulus, passe par l’organe sensoriel, le message nerveux et le centre nerveux jusqu’à la réponse."
+    }
+  ];
+
+  const state = {
+    currentScene: 0,
+    activeTab: "learn",
+    autoPlay: false,
+    sceneElapsed: 0,
+    soundEnabled: true,
+    svgZoom: 1.0,
+    bilanExampleIdx: 0,
+    quizAnswers: {},
+    quizCorrect: {}
+  };
+
+  let audioCtx = null;
+
+  function playTone(freq, dur = 0.1, type = "sine", vol = 0.04) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
+
+  function playClick() { playTone(460, 0.05, "triangle", 0.035); }
+  function playSuccess() {
+    playTone(523.25, 0.11, "triangle", 0.06);
+    setTimeout(() => playTone(659.25, 0.14, "triangle", 0.06), 90);
+  }
+  function playError() { playTone(210, 0.16, "sawtooth", 0.045); }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  function isFullScreenActive() {
+    return Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.documentElement.classList.contains("is-fullscreen")
+    );
+  }
+
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active);
+    document.body.classList.toggle("is-fullscreen", active);
+    const btn = document.getElementById("btn-fullscreen");
+    if (btn) {
+      btn.textContent = active ? "🗗" : "⛶";
+      btn.classList.toggle("active", active);
+    }
+  }
+
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(root);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.add("is-fullscreen");
+              document.body.classList.add("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.add("is-fullscreen");
+      document.body.classList.add("is-fullscreen");
+      syncFullScreenUI();
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          const p = exit.call(document);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.remove("is-fullscreen");
+              document.body.classList.remove("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+      syncFullScreenUI();
+    }
+  }
+
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+  document.addEventListener("webkitfullscreenchange", syncFullScreenUI);
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2200);
+  }
+
+  function applySvgZoom() {
+    const wrapper = document.getElementById("svg-zoom-wrapper");
+    if (!wrapper) return;
+    wrapper.style.transform = `scale(${state.svgZoom.toFixed(2)})`;
+    wrapper.style.width = `${(100 * state.svgZoom).toFixed(0)}%`;
+    wrapper.style.height = `${(100 * state.svgZoom).toFixed(0)}%`;
+  }
+
+  function adjustSvgZoom(delta) {
+    playClick();
+    state.svgZoom = Math.max(1.0, Math.min(2.5, state.svgZoom + delta));
+    applySvgZoom();
+  }
+
+  function resetSvgZoom() {
+    playClick();
+    state.svgZoom = 1.0;
+    applySvgZoom();
+    const vp = document.getElementById("stage-viewport");
+    if (vp) vp.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+  }
+
+  function setBilanExample(idx) {
+    playClick();
+    state.bilanExampleIdx = idx;
+    document.getElementById("svg-zoom-wrapper").innerHTML = buildBilanSvg(idx, -1);
+    renderLearnCard();
+  }
+
+  function animateBilanFlow() {
+    let step = 0;
+    const iv = setInterval(() => {
+      playClick();
+      document.getElementById("svg-zoom-wrapper").innerHTML = buildBilanSvg(state.bilanExampleIdx, step);
+      step++;
+      if (step >= 5) {
+        clearInterval(iv);
+        setTimeout(() => {
+          document.getElementById("svg-zoom-wrapper").innerHTML = buildBilanSvg(state.bilanExampleIdx, -1);
+          playSuccess();
+        }, 550);
+      }
+    }, 450);
+  }
+
+  function renderLearnCard() {
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    let extraHtml = "";
+
+    if (sc.speakerReply) {
+      extraHtml += `
+        <div class="dialogue-box">
+          <strong>💬 ${sc.speaker} :</strong> ${sc.speakerReply}
+        </div>
+      `;
+    }
+
+    if (sc.showStimulusTable) {
+      extraHtml += `
+        <table class="obs-table">
+          <thead>
+            <tr>
+              <th>Situation observée</th>
+              <th>Élément déclencheur</th>
+              <th>Réaction observée</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>🍲 Odeur du plat</td><td>Odeur</td><td>Salivation</td></tr>
+            <tr><td>🔥 Objet brûlant</td><td>Chaleur</td><td>Retrait de la main</td></tr>
+            <tr><td>🐕 Chien agressif</td><td>Danger</td><td>Fuite</td></tr>
+            <tr><td>🥁 Tamtam</td><td>Son</td><td>Danse</td></tr>
+          </tbody>
+        </table>
+      `;
+    }
+
+    if (sc.hasBilanExamples) {
+      extraHtml += `
+        <button class="btn-exp-run" onclick="animateBilanFlow()">⚡ Animer le trajet nerveux</button>
+        <div class="ctrl-grid-3">
+          <button class="toggle-chip ${state.bilanExampleIdx === 0 ? 'active' : ''}" onclick="setBilanExample(0)">🔥 Casserole</button>
+          <button class="toggle-chip ${state.bilanExampleIdx === 1 ? 'active' : ''}" onclick="setBilanExample(1)">🥁 Tamtam</button>
+          <button class="toggle-chip ${state.bilanExampleIdx === 2 ? 'active' : ''}" onclick="setBilanExample(2)">🍲 Repas</button>
+        </div>
+      `;
+    }
+
+    document.getElementById("learn-card").innerHTML = `
+      <span class="badge-phase">${sc.phase}</span>
+      <h2 class="card-h2">${sc.heading}</h2>
+      <div class="key-box">${sc.keyIdea}</div>
+      ${extraHtml}
+    `;
+  }
+
+  function answerSceneQuiz(optIdx) {
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    state.quizAnswers[s] = optIdx;
+    if (optIdx === sc.correct) {
+      state.quizCorrect[s] = true;
+      playSuccess();
+    } else {
+      playError();
+    }
+    renderSceneStrip();
+    renderQuizCard();
+  }
+
+  function renderQuizCard() {
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    const picked = state.quizAnswers[s];
+    const solved = Boolean(state.quizCorrect[s]);
+    const totalSolved = Object.keys(state.quizCorrect).length;
+
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
+        <span class="badge-phase" style="margin:0;">Question • Scène ${s + 1}/7</span>
+        <span style="font-size:0.78rem; font-weight:900; color:#16a34a;">✅ Validées : ${totalSolved} / 7</span>
+      </div>
+      <div style="font-size:0.8rem; font-weight:800; color:#475569; margin-bottom:8px;">${sc.title}</div>
+      <div class="question-prompt">❓ ${sc.question}</div>
+      ${sc.options.map((opt, idx) => {
+        let cls = "opt-btn";
+        let icon = "○";
+        if (picked === idx) {
+          if (idx === sc.correct) { cls += " ok"; icon = "✅"; }
+          else { cls += " ko"; icon = "❌"; }
+        } else if (solved && idx === sc.correct) {
+          cls += " ok"; icon = "✅";
+        }
+        return `<button class="${cls}" onclick="answerSceneQuiz(${idx})">${icon} ${opt}</button>`;
+      }).join("")}
+      ${picked !== undefined ? `
+        <div class="fb-box ${picked === sc.correct ? 'fb-ok' : 'fb-ko'}">
+          ${picked === sc.correct ? "✅ " + sc.feedbackOk : "⚠️ " + sc.feedbackKo}
+        </div>
+      ` : ""}
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px;">
+        <button class="toggle-chip" onclick="prevScene()" ${s === 0 ? 'disabled style="opacity:0.45;"' : ''}>⬅ Précédente</button>
+        <button class="toggle-chip active" onclick="switchTab('learn')">👁️ Voir scène</button>
+        <button class="toggle-chip" onclick="nextScene()" ${s === SCENES.length - 1 ? 'disabled style="opacity:0.45;"' : ''}>Suivante ➔</button>
+      </div>
+    `;
+  }
+
+  const GAME_CHALLENGES = [
+    {
+      badge: "Mission 1 • Définition du stimulus",
+      question: "Qu’est-ce qu’un stimulus ?",
+      options: [
+        "Un muscle qui permet de courir vite",
+        "Tout élément de l’environnement capable de provoquer une réaction ou un comportement",
+        "Uniquement un bruit très fort",
+        "Une glande qui fabrique de la salive"
+      ],
+      correctIndex: 1,
+      feedback: "Un stimulus est toute information provenant de l’environnement (odeur, son, lumière, chaleur...) qui déclenche une réaction."
+    },
+    {
+      badge: "Mission 2 • Stimulus chimique",
+      question: "L’odeur d’un repas appétissant est-elle un stimulus ?",
+      options: [
+        "Oui, c’est un stimulus chimique perçu par le nez",
+        "Non, car on ne peut pas la voir avec les yeux",
+        "Uniquement si on a très faim",
+        "Non, car elle ne provoque aucune réaction"
+      ],
+      correctIndex: 0,
+      feedback: "Oui ! Les molécules odorantes du repas stimulent les récepteurs olfactifs du nez et déclenchent la salivation."
+    },
+    {
+      badge: "Mission 3 • Comportement involontaire",
+      question: "Retirer sa main d’un objet brûlant est un comportement :",
+      options: [
+        "Volontaire (on réfléchit longuement avant de bouger)",
+        "Involontaire (réaction réflexe automatique de protection)",
+        "Appri par cœur en cours de mathématiques",
+        "Sans aucun rapport avec la peau"
+      ],
+      correctIndex: 1,
+      feedback: "C’est un comportement involontaire (réflexe) : la main se retire automatiquement pour éviter une brûlure grave."
+    },
+    {
+      badge: "Mission 4 • Comportement volontaire",
+      question: "Danser au son du tamtam est un comportement :",
+      options: [
+        "Volontaire (décidé consciemment par l’élève)",
+        "Involontaire (impossible de s’empêcher de danser)",
+        "Uniquement lié à l’odorat",
+        "Sans intervention du cerveau"
+      ],
+      correctIndex: 0,
+      feedback: "Danser est un comportement volontaire : l’élève perçoit le rythme du tamtam et choisit de danser."
+    },
+    {
+      badge: "Mission 5 • Classification des actes",
+      question: "Quelle série ne contient QUE des comportements volontaires ?",
+      options: [
+        "Danser au son du tamtam, courir pour attraper un ballon, fuir devant un danger",
+        "Saliver à l’odeur du repas, cligner des yeux, retirer la main d’un objet brûlant",
+        "Saliver et courir pour attraper un ballon",
+        "Cligner des yeux et danser"
+      ],
+      correctIndex: 0,
+      feedback: "Danser, courir pour attraper un ballon et fuir devant un danger sont décidés consciemment par l’individu."
+    },
+    {
+      badge: "Mission 6 • Chaîne de perception",
+      question: "Quel organe capte un stimulus de l’environnement (odeur, son, chaleur, lumière) ?",
+      options: [
+        "Un organe sensoriel (nez, oreille, peau, œil)",
+        "L’estomac",
+        "Le fémur",
+        "Les poumons"
+      ],
+      correctIndex: 0,
+      feedback: "Les organes sensoriels captent les stimuli de l’environnement et transmettent un message nerveux au centre nerveux."
+    }
+  ];
+
+  const game = { idx: 0, score: 0, streak: 0, answered: false, picked: null, finished: false };
+
+  function answerGame(idx) {
+    if (game.answered || game.finished) return;
+    const q = GAME_CHALLENGES[game.idx];
+    game.answered = true;
+    game.picked = idx;
+    if (idx === q.correctIndex) {
+      game.streak++;
+      game.score += 100 + (game.streak > 1 ? (game.streak - 1) * 25 : 0);
+      playSuccess();
+    } else {
+      game.streak = 0;
+      playError();
+    }
+    renderGameCard();
+  }
+
+  function nextGameStep() {
+    playClick();
+    if (game.idx < GAME_CHALLENGES.length - 1) {
+      game.idx++;
+      game.answered = false;
+      game.picked = null;
+    } else {
+      game.finished = true;
+    }
+    renderGameCard();
+  }
+
+  function restartGame() {
+    playClick();
+    game.idx = 0; game.score = 0; game.streak = 0; game.answered = false; game.picked = null; game.finished = false;
+    renderGameCard();
+  }
+
+  function renderGameCard() {
+    const card = document.getElementById("game-card");
+    const hud = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #e2e8f0;">
+        <span style="font-size:0.8rem; font-weight:900; color:#0f293a;">🎯 Mission ${Math.min(game.idx + 1, 6)} / 6</span>
+        <div style="display:flex; gap:6px;">
+          <span style="background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">⭐ ${game.score} pts</span>
+          <span style="background:#dcfce7; color:#14532d; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">🔥 Série ${game.streak}</span>
+        </div>
+      </div>
+    `;
+
+    if (game.finished) {
+      const rank = game.score >= 550 ? "🏆 Expert de la perception sensorielle !" : (game.score >= 350 ? "🎖️ Explorateur confirmé SVT !" : "📘 Apprenti biologiste");
+      card.innerHTML = `
+        ${hud}
+        <div style="text-align:center; padding:12px 4px;">
+          <h3 style="font-size:1.1rem; font-weight:900; color:#0f293a; margin-bottom:6px;">${rank}</h3>
+          <p style="font-size:0.88rem; color:#334155; font-weight:700; margin-bottom:14px;">Score final : <strong>${game.score} points</strong></p>
+          <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%;" onclick="restartGame()">🔁 Rejouer le défi</button>
+        </div>
+      `;
+      return;
+    }
+
+    const q = GAME_CHALLENGES[game.idx];
+    const isOk = game.answered && game.picked === q.correctIndex;
+
+    card.innerHTML = `
+      ${hud}
+      <span class="badge-phase">${q.badge}</span>
+      <h3 style="font-size:0.95rem; font-weight:900; color:#0f172a; margin-bottom:10px; line-height:1.4;">${q.question}</h3>
+      ${q.options.map((opt, idx) => {
+        let cls = "opt-btn";
+        if (game.answered) {
+          if (idx === q.correctIndex) cls += " ok";
+          else if (idx === game.picked) cls += " ko";
+        }
+        return `<button class="${cls}" ${game.answered ? "disabled" : ""} onclick="answerGame(${idx})"><strong>${["A","B","C","D"][idx]}.</strong> ${opt}</button>`;
+      }).join("")}
+      ${game.answered ? `
+        <div class="fb-box ${isOk ? 'fb-ok' : 'fb-ko'}">
+          ${isOk ? "✅ Bonne réponse ! " : "❌ À retenir : "} ${q.feedback}
+        </div>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%; margin-top:10px;" onclick="nextGameStep()">
+          ${game.idx < GAME_CHALLENGES.length - 1 ? "Mission suivante ➔" : "Voir mon résultat 🏆"}
+        </button>
+      ` : ""}
+    `;
+  }
+
+  function renderSceneStrip() {
+    const strip = document.getElementById("scene-strip");
+    strip.innerHTML = SCENES.map((sc, idx) => `
+      <button class="scene-pill ${idx === state.currentScene ? 'active' : ''} ${state.quizCorrect[idx] ? 'done' : ''}" onclick="goToScene(${idx})">
+        ${sc.tabLabel} ${state.quizCorrect[idx] ? '✓' : ''}
+      </button>
+    `).join("");
+    const activePill = strip.children[state.currentScene];
+    if (activePill) activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }
+
+  function goToScene(idx, keepAuto = false) {
+    if (!keepAuto) playClick();
+    state.currentScene = Math.max(0, Math.min(SCENES.length - 1, idx));
+    state.sceneElapsed = 0;
+
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    state.svgZoom = 1.0;
+    applySvgZoom();
+
+    document.getElementById("stage-title").textContent = sc.title;
+    document.getElementById("captionBadge").textContent = `Scène ${s + 1}/7`;
+    document.getElementById("captionMessage").textContent = sc.caption;
+    document.getElementById("svg-zoom-wrapper").innerHTML = sc.hasBilanExamples ? buildBilanSvg(state.bilanExampleIdx, -1) : sc.svg;
+    document.getElementById("btn-prev").disabled = (s === 0);
+    document.getElementById("btn-next").disabled = (s === SCENES.length - 1);
+    document.getElementById("progress-fill").style.width = `${(((s + 1) / SCENES.length) * 100).toFixed(0)}%`;
+
+    renderSceneStrip();
+    renderLearnCard();
+    renderQuizCard();
+  }
+
+  function prevScene() { goToScene(state.currentScene - 1); }
+  function nextScene() { goToScene(state.currentScene + 1); }
+
+  function toggleAutoPlay() {
+    playClick();
+    state.autoPlay = !state.autoPlay;
+    const btn = document.getElementById("btn-auto");
+    btn.textContent = state.autoPlay ? "⏸ Pause" : "▶ Auto";
+    btn.classList.toggle("active", state.autoPlay);
+    if (state.autoPlay && state.currentScene === SCENES.length - 1) goToScene(0, true);
+  }
+
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    const header = document.querySelector(".app-header");
+    const strip = document.getElementById("scene-strip");
+    const prog = document.querySelector(".progress-bar");
+    if (header) header.style.display = isNotes ? "none" : "flex";
+    if (strip) strip.style.display = isNotes ? "none" : "flex";
+    if (prog) prog.style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    const legend = document.querySelector(".legend-bar");
+    if (legend) legend.style.display = showStage ? "flex" : "none";
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText.replace("📋 Copier le cours", "").replace("🖨️ Enregistrer PDF", "").trim();
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      playSuccess();
+      showToast("Trace écrite copiée !");
+    } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  let lastAutoTs = 0;
+  function autoLoop(ts) {
+    if (!lastAutoTs) lastAutoTs = ts;
+    const dt = Math.min(0.08, (ts - lastAutoTs) / 1000);
+    lastAutoTs = ts;
+    if (state.autoPlay) {
+      state.sceneElapsed += dt;
+      const s = state.currentScene;
+      if (state.sceneElapsed >= SCENES[s].durationSec) {
+        if (s < SCENES.length - 1) goToScene(s + 1, true);
+        else {
+          state.autoPlay = false;
+          document.getElementById("btn-auto").textContent = "▶ Auto";
+          document.getElementById("btn-auto").classList.remove("active");
+        }
+      }
+    }
+    requestAnimationFrame(autoLoop);
+  }
+
+  window.onload = function () {
+    renderGameCard();
+    goToScene(0, true);
+    requestAnimationFrame(autoLoop);
+  };
+</script>
+</body>
+</html>
