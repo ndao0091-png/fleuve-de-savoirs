@@ -1,0 +1,2117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Séparation des composants du sang : Coagulation et Sédimentation — SVT 4ème</title>
+    <style>
+        /* =========================================================
+           VARIABLES & RÉINITIALISATION MOBILE-FIRST (SANS DÉPENDANCES)
+           ========================================================= */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --bg-app: #090e1a;
+            --bg-panel: #111827;
+            --bg-card: #1e293b;
+            --bg-stage: #050811;
+            --border-subtle: rgba(148, 163, 184, 0.24);
+            --text-main: #f8fafc;
+            --text-muted: #cbd5e1;
+            --blood-primary: #e11d48;
+            --blood-light: #fda4af;
+            --accent-blue: #38bdf8;
+            --accent-emerald: #10b981;
+            --accent-purple: #a855f7;
+            --accent-amber: #f59e0b;
+        }
+
+        html, body {
+            width: 100%;
+            max-width: 100vw;
+            min-height: 100vh;
+            overflow-x: hidden;
+            background-color: var(--bg-app);
+            color: var(--text-main);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-size: 16px;
+            line-height: 1.5;
+            font-weight: 600;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            padding-bottom: 84px;
+        }
+
+        /* =========================================================
+           EN-TÊTE MOBILE COMPACT & PLEIN ÉCRAN
+           ========================================================= */
+        header.app-header {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            background: linear-gradient(90deg, #0f172a 0%, #1e1b2e 50%, #0f172a 100%);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .badge-level {
+            background-color: var(--blood-primary);
+            color: #ffffff;
+            font-size: 0.78rem;
+            font-weight: 900;
+            padding: 5px 9px;
+            border-radius: 7px;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            box-shadow: 0 2px 8px rgba(225, 29, 72, 0.45);
+        }
+
+        .header-title {
+            font-size: 0.96rem;
+            font-weight: 900;
+            color: #ffffff;
+            line-height: 1.2;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .header-title span {
+            color: #fb7185;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .score-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: rgba(16, 185, 129, 0.18);
+            color: #6ee7b7;
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            border-radius: 8px;
+            padding: 7px 10px;
+            min-height: 40px;
+            font-size: 0.85rem;
+            font-weight: 900;
+            white-space: nowrap;
+        }
+
+        .btn-fullscreen {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            background: rgba(56, 189, 248, 0.16);
+            color: #7dd3fc;
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            border-radius: 8px;
+            padding: 7px 10px;
+            min-height: 40px;
+            min-width: 44px;
+            font-size: 0.85rem;
+            font-weight: 800;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        /* =========================================================
+           CONTENEUR PRINCIPAL PORTRAIT
+           ========================================================= */
+        main.workspace {
+            width: 100%;
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .view-section {
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+            width: 100%;
+        }
+
+        .view-section.active {
+            display: flex;
+        }
+
+        /* =========================================================
+           SCÈNE VISUELLE SVG (CONSERVÉE INTACTE)
+           ========================================================= */
+        .stage-container {
+            width: 100%;
+            background: radial-gradient(circle at 50% 45%, #0f172a 0%, var(--bg-stage) 100%);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+            box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.65);
+        }
+
+        .stage-top-bar {
+            padding: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            z-index: 10;
+            background: rgba(9, 14, 26, 0.72);
+            border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+        }
+
+        .doc-pill {
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: #f1f5f9;
+        }
+
+        .timer-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(245, 158, 11, 0.5);
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 900;
+            color: #fde68a;
+        }
+
+        .timer-pill.done {
+            background: rgba(16, 185, 129, 0.22);
+            border-color: rgba(16, 185, 129, 0.6);
+            color: #6ee7b7;
+        }
+
+        .svg-wrapper {
+            width: 100%;
+            height: 290px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px;
+        }
+
+        @media (min-width: 520px) {
+            .svg-wrapper {
+                height: 350px;
+            }
+        }
+
+        svg#animation-svg {
+            width: 100%;
+            height: 100%;
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        .stage-hint {
+            margin: 0 10px 10px 10px;
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid rgba(56, 189, 248, 0.5);
+            color: #bae6fd;
+            padding: 9px 12px;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            line-height: 1.35;
+        }
+
+        .stage-hint.visible {
+            display: flex;
+        }
+
+        /* =========================================================
+           BARRE DES 5 ÉTAPES & NAVIGATION
+           ========================================================= */
+        .stepper-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+            width: 100%;
+        }
+
+        .step-btn {
+            background: var(--bg-card);
+            border: 1.5px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 8px 4px;
+            min-height: 52px;
+            color: var(--text-muted);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .step-btn.active {
+            background: rgba(225, 29, 72, 0.24);
+            border-color: var(--blood-primary);
+            color: #ffffff;
+            box-shadow: 0 0 12px rgba(225, 29, 72, 0.3);
+        }
+
+        .step-btn .s-num {
+            font-size: 0.72rem;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        .step-btn .s-lbl {
+            font-size: 0.76rem;
+            font-weight: 800;
+            width: 100%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: 2px;
+        }
+
+        .nav-controls {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 8px;
+            display: grid;
+            grid-template-columns: auto 1fr auto auto;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-nav {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px 12px;
+            min-height: 48px;
+            border-radius: 10px;
+            border: none;
+            font-size: 0.92rem;
+            font-weight: 800;
+            cursor: pointer;
+            color: #ffffff;
+            background: #334155;
+        }
+
+        .btn-nav:disabled {
+            opacity: 0.38;
+            cursor: not-allowed;
+        }
+
+        .btn-play {
+            background: var(--blood-primary);
+            box-shadow: 0 2px 10px rgba(225, 29, 72, 0.4);
+        }
+
+        .btn-play.playing {
+            background: var(--accent-amber);
+            color: #0f172a;
+        }
+
+        .btn-reset {
+            padding: 10px 12px;
+            min-width: 48px;
+            background: rgba(148, 163, 184, 0.18);
+            color: #f1f5f9;
+        }
+
+        /* =========================================================
+           CARTES PÉDAGOGIQUES (16px+ LISIBLE ET GRAS)
+           ========================================================= */
+        .card-box {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .card-header-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .pill-step {
+            background: rgba(56, 189, 248, 0.18);
+            color: #7dd3fc;
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            font-size: 0.82rem;
+            font-weight: 900;
+            padding: 4px 10px;
+            border-radius: 999px;
+            text-transform: uppercase;
+        }
+
+        .pill-sub {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            font-weight: 800;
+        }
+
+        .step-title {
+            font-size: 1.15rem;
+            font-weight: 900;
+            color: #ffffff;
+            line-height: 1.3;
+        }
+
+        .step-desc {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #e2e8f0;
+            line-height: 1.5;
+        }
+
+        .key-point {
+            background: rgba(15, 23, 42, 0.92);
+            border-left: 4px solid var(--accent-blue);
+            padding: 10px 12px;
+            border-radius: 0 10px 10px 0;
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: #f8fafc;
+            line-height: 1.45;
+        }
+
+        .key-point strong {
+            color: #7dd3fc;
+            font-weight: 900;
+            margin-right: 4px;
+        }
+
+        /* =========================================================
+           INSPECTION INTERACTIVE DES COUCHES (ÉTAPES 4 & 5)
+           ========================================================= */
+        .layer-card {
+            display: none;
+        }
+
+        .layer-card.visible {
+            display: flex;
+        }
+
+        .layer-card-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .layer-card-label {
+            font-size: 0.8rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+        }
+
+        .layer-tag {
+            font-size: 0.82rem;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 8px;
+            background: #1e293b;
+            color: #fda4af;
+            border: 1px solid rgba(251, 113, 133, 0.4);
+        }
+
+        .layer-title {
+            font-size: 1.08rem;
+            font-weight: 900;
+            color: #fb7185;
+            line-height: 1.3;
+        }
+
+        .layer-quick-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .l-pill {
+            font-size: 0.88rem;
+            font-weight: 800;
+            padding: 9px 12px;
+            min-height: 48px;
+            border-radius: 10px;
+            background: #1e293b;
+            color: #f1f5f9;
+            border: 1.5px solid rgba(148, 163, 184, 0.35);
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .l-pill:hover, .l-pill.active {
+            background: var(--blood-primary);
+            color: #ffffff;
+            border-color: var(--blood-primary);
+        }
+
+        .layer-desc {
+            font-size: 0.98rem;
+            font-weight: 600;
+            color: #e2e8f0;
+            line-height: 1.5;
+        }
+
+        /* =========================================================
+           ONGLET QUESTIONS INTERACTIVES
+           ========================================================= */
+        .quiz-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .quiz-badge {
+            font-size: 0.85rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            color: #38bdf8;
+        }
+
+        .quiz-status-pill {
+            font-size: 0.82rem;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.18);
+            color: #e2e8f0;
+        }
+
+        .quiz-status-pill.answered-ok {
+            background: rgba(16, 185, 129, 0.24);
+            color: #6ee7b7;
+        }
+
+        .quiz-status-pill.answered-ko {
+            background: rgba(244, 63, 94, 0.24);
+            color: #fda4af;
+        }
+
+        .quiz-question {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #ffffff;
+            line-height: 1.45;
+        }
+
+        .quiz-options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .quiz-opt-btn {
+            width: 100%;
+            text-align: left;
+            background: #1e293b;
+            border: 1.5px solid rgba(148, 163, 184, 0.3);
+            border-radius: 12px;
+            padding: 12px;
+            min-height: 52px;
+            color: #f8fafc;
+            font-size: 0.96rem;
+            font-weight: 700;
+            line-height: 1.4;
+            cursor: pointer;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            transition: all 0.18s ease;
+        }
+
+        .quiz-opt-btn .opt-letter {
+            flex-shrink: 0;
+            width: 26px;
+            height: 26px;
+            border-radius: 7px;
+            background: rgba(15, 23, 42, 0.85);
+            color: #7dd3fc;
+            font-size: 0.9rem;
+            font-weight: 900;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .quiz-opt-btn.correct {
+            background: rgba(16, 185, 129, 0.22);
+            border-color: #10b981;
+            color: #ecfdf5;
+        }
+
+        .quiz-opt-btn.correct .opt-letter {
+            background: #10b981;
+            color: #022c22;
+        }
+
+        .quiz-opt-btn.wrong {
+            background: rgba(244, 63, 94, 0.22);
+            border-color: #f43f5e;
+            color: #ffe4e6;
+        }
+
+        .quiz-opt-btn.wrong .opt-letter {
+            background: #f43f5e;
+            color: #ffffff;
+        }
+
+        .quiz-feedback {
+            display: none;
+            padding: 11px 12px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            line-height: 1.45;
+        }
+
+        .quiz-feedback.visible {
+            display: block;
+        }
+
+        .quiz-feedback.ok {
+            background: rgba(16, 185, 129, 0.18);
+            border: 1.5px solid rgba(16, 185, 129, 0.5);
+            color: #a7f3d0;
+        }
+
+        .quiz-feedback.ko {
+            background: rgba(244, 63, 94, 0.18);
+            border: 1.5px solid rgba(244, 63, 94, 0.5);
+            color: #fecdd3;
+        }
+
+        .btn-primary-action {
+            width: 100%;
+            min-height: 50px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            border: none;
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            color: #ffffff;
+            font-size: 0.98rem;
+            font-weight: 900;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 3px 12px rgba(2, 132, 199, 0.35);
+        }
+
+        /* =========================================================
+           ONGLET EXERCICES-JEUX
+           ========================================================= */
+        .game-meta-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .game-chip {
+            background: rgba(245, 158, 11, 0.18);
+            border: 1px solid rgba(245, 158, 11, 0.45);
+            color: #fde68a;
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 900;
+        }
+
+        .game-mode-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .mode-tab-btn {
+            min-height: 48px;
+            padding: 10px;
+            border-radius: 10px;
+            border: 1.5px solid var(--border-subtle);
+            background: var(--bg-card);
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 900;
+            cursor: pointer;
+        }
+
+        .mode-tab-btn.active {
+            background: rgba(225, 29, 72, 0.25);
+            border-color: var(--blood-primary);
+            color: #ffffff;
+        }
+
+        .sort-item-card {
+            background: var(--bg-card);
+            border: 1.5px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .sort-statement {
+            font-size: 0.98rem;
+            font-weight: 800;
+            color: #ffffff;
+            line-height: 1.4;
+        }
+
+        .sort-choices {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .sort-btn {
+            min-height: 48px;
+            padding: 10px 8px;
+            border-radius: 10px;
+            border: 1.5px solid rgba(148, 163, 184, 0.35);
+            background: #0f172a;
+            color: #f8fafc;
+            font-size: 0.88rem;
+            font-weight: 900;
+            cursor: pointer;
+        }
+
+        .sort-btn.picked-ok {
+            background: rgba(16, 185, 129, 0.25);
+            border-color: #10b981;
+            color: #a7f3d0;
+        }
+
+        .sort-btn.picked-ko {
+            background: rgba(244, 63, 94, 0.25);
+            border-color: #f43f5e;
+            color: #fecdd3;
+        }
+
+        /* =========================================================
+           ONGLET TRACE ÉCRITE (SOBRE, LISIBLE, SANS BANNIÈRE SUPERFLUE)
+           ========================================================= */
+        .notes-heading {
+            font-size: 1.25rem;
+            font-weight: 900;
+            color: #ffffff;
+            line-height: 1.3;
+        }
+
+        .notes-block {
+            background: var(--bg-panel);
+            border: 1.5px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .notes-block h3 {
+            font-size: 1.1rem;
+            font-weight: 900;
+            color: #7dd3fc;
+        }
+
+        .notes-block p, .notes-block li {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #f8fafc;
+            line-height: 1.55;
+        }
+
+        .notes-block ul {
+            padding-left: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .notes-formula {
+            background: rgba(15, 23, 42, 0.95);
+            border-left: 4px solid var(--accent-emerald);
+            padding: 11px 13px;
+            border-radius: 0 10px 10px 0;
+            font-size: 1.08rem;
+            font-weight: 900;
+            color: #6ee7b7;
+        }
+
+        /* =========================================================
+           BARRE DE NAVIGATION FIXE EN BAS (4 ONGLETS)
+           ========================================================= */
+        nav.bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 40;
+            background: #0f172a;
+            border-top: 2px solid var(--border-subtle);
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            padding: 4px;
+            gap: 4px;
+            box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.55);
+        }
+
+        .bottom-tab-btn {
+            min-height: 58px;
+            padding: 6px 4px;
+            border: none;
+            border-radius: 10px;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 0.72rem;
+            font-weight: 900;
+            letter-spacing: 0.02em;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            text-align: center;
+            line-height: 1.15;
+            transition: all 0.18s ease;
+        }
+
+        .bottom-tab-btn.active {
+            background: rgba(225, 29, 72, 0.24);
+            color: #ffffff;
+            border: 1px solid rgba(251, 113, 133, 0.55);
+        }
+
+        /* =========================================================
+           ANIMATIONS SVG & TOAST
+           ========================================================= */
+        .fade-svg {
+            transition: opacity 0.6s ease;
+        }
+
+        .layer-interactive {
+            cursor: pointer;
+            transition: filter 0.25s ease, opacity 0.4s ease;
+        }
+
+        .layer-interactive:hover {
+            filter: brightness(1.18) drop-shadow(0 0 6px rgba(255, 255, 255, 0.45));
+        }
+
+        @keyframes dripFall {
+            0% { transform: translateY(0px); opacity: 1; }
+            85% { transform: translateY(48px); opacity: 1; }
+            100% { transform: translateY(56px); opacity: 0; }
+        }
+
+        @keyframes streamPulse {
+            0%, 100% { stroke-opacity: 0.9; stroke-width: 3.5; }
+            50% { stroke-opacity: 0.45; stroke-width: 2.2; }
+        }
+
+        @keyframes swirlDiffuse {
+            0% { transform: scale(0.6) rotate(0deg); opacity: 0.85; }
+            100% { transform: scale(1.4) rotate(180deg); opacity: 0; }
+        }
+
+        .anim-stream {
+            animation: streamPulse 0.7s infinite ease-in-out;
+        }
+
+        .anim-drop-1 {
+            animation: dripFall 0.95s infinite ease-in;
+        }
+
+        .anim-drop-2 {
+            animation: dripFall 0.95s infinite 0.48s ease-in;
+        }
+
+        .anim-swirl {
+            transform-origin: 569px 210px;
+            animation: swirlDiffuse 1.6s infinite ease-out;
+        }
+
+        .toast-msg {
+            position: fixed;
+            bottom: 74px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: rgba(15, 23, 42, 0.96);
+            border: 1.5px solid #38bdf8;
+            color: #e0f2fe;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 800;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s ease;
+            z-index: 100;
+            max-width: 92vw;
+            text-align: center;
+        }
+
+        .toast-msg.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- EN-TÊTE MOBILE AVEC SCORE EN DIRECT ET PLEIN ÉCRAN -->
+    <header class="app-header">
+        <div class="header-left">
+            <span class="badge-level">SVT 4<sup>ème</sup></span>
+            <h1 class="header-title">Coagulation &amp; <span>Sédimentation</span></h1>
+        </div>
+
+        <div class="header-right">
+            <div class="score-badge" title="Score aux questions interactives des 5 étapes">
+                <span>🎯</span>
+                <span id="ui-score-val">0 / 5</span>
+            </div>
+            <button type="button" id="btn-fullscreen" class="btn-fullscreen" onclick="toggleFullScreen()" title="Basculer en mode plein écran">
+                <svg id="fs-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+                </svg>
+                <span id="fs-label">Écran</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="workspace">
+
+        <!-- =========================================================
+             ONGLET 1 : APPRENDRE (SCÈNE SVG, ÉTAPES, NOTES & COUCHES)
+             ========================================================= -->
+        <section id="view-learn" class="view-section active" aria-label="Apprendre">
+            <!-- Barre de sélection des 5 étapes -->
+            <div class="stepper-grid" role="tablist" aria-label="Étapes de l'expérience">
+                <button type="button" class="step-btn active" id="tab-1" onclick="goToStep(1)">
+                    <span class="s-num">Étape 1</span>
+                    <span class="s-lbl">Sang (A &amp; B)</span>
+                </button>
+                <button type="button" class="step-btn" id="tab-2" onclick="goToStep(2)">
+                    <span class="s-num">Étape 2</span>
+                    <span class="s-lbl">Oxalate (B)</span>
+                </button>
+                <button type="button" class="step-btn" id="tab-3" onclick="goToStep(3)">
+                    <span class="s-num">Étape 3</span>
+                    <span class="s-lbl">Repos 2h</span>
+                </button>
+                <button type="button" class="step-btn" id="tab-4" onclick="goToStep(4)">
+                    <span class="s-num">Étape 4</span>
+                    <span class="s-lbl">Résultats</span>
+                </button>
+                <button type="button" class="step-btn" id="tab-5" onclick="goToStep(5)">
+                    <span class="s-num">Étape 5</span>
+                    <span class="s-lbl">Comparaison</span>
+                </button>
+            </div>
+
+            <!-- Scène SVG originale conservée intégralement -->
+            <div class="stage-container" aria-label="Animation interactive de sédimentation et coagulation du sang">
+                <div class="stage-top-bar">
+                    <div class="doc-pill" id="doc-badge">Expérience : Séparation des constituants du sang</div>
+                    <div class="timer-pill" id="timer-badge">
+                        <span>⏱️ Temps :</span>
+                        <span id="ui-time-val">t = 0 min</span>
+                    </div>
+                </div>
+
+                <div class="svg-wrapper">
+                    <svg id="animation-svg" viewBox="0 0 820 440" preserveAspectRatio="xMidYMid meet">
+                        <defs>
+                            <!-- Dégradé verre du tube -->
+                            <linearGradient id="tubeGlass" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.32"/>
+                                <stop offset="22%" stop-color="#bae6fd" stop-opacity="0.08"/>
+                                <stop offset="78%" stop-color="#38bdf8" stop-opacity="0.06"/>
+                                <stop offset="100%" stop-color="#ffffff" stop-opacity="0.28"/>
+                            </linearGradient>
+
+                            <!-- Sang frais homogène -->
+                            <linearGradient id="freshBloodGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#9f1239"/>
+                                <stop offset="40%" stop-color="#e11d48"/>
+                                <stop offset="100%" stop-color="#881337"/>
+                            </linearGradient>
+
+                            <!-- Sérum (liquide jaune clair limpide sans fibrinogène) -->
+                            <linearGradient id="serumGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.88"/>
+                                <stop offset="100%" stop-color="#fde047" stop-opacity="0.82"/>
+                            </linearGradient>
+
+                            <!-- Caillot sanguin (masse solide rouge sombre) -->
+                            <linearGradient id="clotGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#4c0519"/>
+                                <stop offset="45%" stop-color="#881337"/>
+                                <stop offset="100%" stop-color="#3b0212"/>
+                            </linearGradient>
+
+                            <!-- Plasma (liquide jaune ambré avec fibrinogène) -->
+                            <linearGradient id="plasmaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#fef08a" stop-opacity="0.92"/>
+                                <stop offset="100%" stop-color="#facc15" stop-opacity="0.86"/>
+                            </linearGradient>
+
+                            <!-- Couenne blanche (Leucocytes + Plaquettes) -->
+                            <linearGradient id="buffyCoatGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#f8fafc"/>
+                                <stop offset="100%" stop-color="#cbd5e1"/>
+                            </linearGradient>
+
+                            <!-- Hématies sédimentées -->
+                            <linearGradient id="rbcSedimentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#9f1239"/>
+                                <stop offset="45%" stop-color="#dc2626"/>
+                                <stop offset="100%" stop-color="#7f1d1d"/>
+                            </linearGradient>
+
+                            <!-- Flèche bleue -->
+                            <marker id="arrowBlue" markerWidth="8" markerHeight="8" refX="4" refY="7" orient="auto">
+                                <polygon points="0 0, 4 8, 8 0" fill="#38bdf8"/>
+                            </marker>
+                            <!-- Flèche rouge -->
+                            <marker id="arrowRed" markerWidth="8" markerHeight="8" refX="4" refY="7" orient="auto">
+                                <polygon points="0 0, 4 8, 8 0" fill="#fb7185"/>
+                            </marker>
+
+                            <!-- Découpe intérieure du tube A (x=215, y=130, w=68, h=225, rx=34) -->
+                            <clipPath id="clipTubeA">
+                                <path d="M 215,130 L 283,130 L 283,321 A 34,34 0 0,1 215,321 Z"/>
+                            </clipPath>
+
+                            <!-- Découpe intérieure du tube B (x=535, y=130, w=68, h=225, rx=34) -->
+                            <clipPath id="clipTubeB">
+                                <path d="M 535,130 L 603,130 L 603,321 A 34,34 0 0,1 535,321 Z"/>
+                            </clipPath>
+                        </defs>
+
+                        <!-- SUPPORT DE TUBES À ESSAI (PORTOIR DE LABORATOIRE) -->
+                        <g id="lab-rack">
+                            <rect x="130" y="182" width="560" height="10" rx="4" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+                            <rect x="145" y="182" width="12" height="192" rx="3" fill="#334155"/>
+                            <rect x="663" y="182" width="12" height="192" rx="3" fill="#334155"/>
+                            <rect x="120" y="370" width="580" height="16" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+                            <ellipse cx="410" cy="392" rx="310" ry="12" fill="#020617" opacity="0.75"/>
+                        </g>
+
+                        <!-- TUBE À ESSAI A (GAUCHE) — SANG SANS ANTICOAGULANT -->
+                        <g id="tube-a-group">
+                            <rect x="174" y="54" width="150" height="38" rx="9" fill="#1e293b" stroke="#fb7185" stroke-width="1.5"/>
+                            <text x="249" y="71" fill="#ffffff" font-size="13.5" font-weight="800" text-anchor="middle">TUBE A</text>
+                            <text x="249" y="86" fill="#fda4af" font-size="10.5" font-weight="600" text-anchor="middle">Sang frais seul (Témoin)</text>
+
+                            <g clip-path="url(#clipTubeA)">
+                                <rect id="tubeA-fresh" x="215" y="360" width="68" height="0" fill="url(#freshBloodGrad)"/>
+
+                                <g id="tubeA-coagulated" opacity="0">
+                                    <rect id="layer-serum" x="215" y="185" width="68" height="78" fill="url(#serumGrad)" class="layer-interactive" onclick="selectBloodLayer('serum')"/>
+                                    <ellipse cx="249" cy="185" rx="34" ry="4" fill="#fef9c3" opacity="0.7"/>
+
+                                    <path id="layer-caillot" d="M 220,263 Q 249,257 278,263 L 281,322 A 32,32 0 0,1 217,322 Z" fill="url(#clotGrad)" stroke="#fb7185" stroke-width="1.2" class="layer-interactive" onclick="selectBloodLayer('caillot')"/>
+                                    <path d="M 228,278 Q 249,272 270,282 M 225,296 Q 249,304 273,294 M 232,315 Q 249,310 266,318" stroke="#fda4af" stroke-width="1.2" stroke-opacity="0.35" fill="none"/>
+                                </g>
+                            </g>
+
+                            <path d="M 215,130 L 283,130 L 283,321 A 34,34 0 0,1 215,321 Z" fill="url(#tubeGlass)" stroke="#94a3b8" stroke-width="2.2"/>
+                            <ellipse cx="249" cy="130" rx="36" ry="5" fill="none" stroke="#cbd5e1" stroke-width="2.2"/>
+
+                            <g id="annot-tubeA" opacity="0" class="fade-svg">
+                                <line x1="215" y1="224" x2="178" y2="224" stroke="#fde047" stroke-width="1.8"/>
+                                <circle cx="215" cy="224" r="3.5" fill="#fde047"/>
+                                <text x="172" y="220" fill="#fef08a" font-size="13" font-weight="800" text-anchor="end">1. Sérum</text>
+                                <text x="172" y="234" fill="#cbd5e1" font-size="10.5" font-weight="600" text-anchor="end">(Liquide clair)</text>
+
+                                <line x1="218" y1="305" x2="178" y2="305" stroke="#fb7185" stroke-width="1.8"/>
+                                <circle cx="218" cy="305" r="3.5" fill="#fb7185"/>
+                                <text x="172" y="301" fill="#fb7185" font-size="13" font-weight="800" text-anchor="end">2. Caillot</text>
+                                <text x="172" y="315" fill="#cbd5e1" font-size="10.5" font-weight="600" text-anchor="end">(Masse solide)</text>
+
+                                <rect x="174" y="398" width="150" height="24" rx="6" fill="rgba(225, 29, 72, 0.22)" stroke="#fb7185" stroke-width="1"/>
+                                <text x="249" y="414" fill="#fda4af" font-size="11.5" font-weight="800" text-anchor="middle">COAGULATION (2 parties)</text>
+                            </g>
+                        </g>
+
+                        <!-- TUBE À ESSAI B (DROITE) — SANG + OXALATE D'AMMONIUM -->
+                        <g id="tube-b-group">
+                            <rect x="484" y="54" width="170" height="38" rx="9" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+                            <text x="569" y="71" fill="#ffffff" font-size="13.5" font-weight="800" text-anchor="middle">TUBE B</text>
+                            <text x="569" y="86" fill="#7dd3fc" font-size="10.5" font-weight="600" text-anchor="middle">Sang + Oxalate d'ammonium</text>
+
+                            <g clip-path="url(#clipTubeB)">
+                                <rect id="tubeB-fresh" x="535" y="360" width="68" height="0" fill="url(#freshBloodGrad)"/>
+
+                                <circle id="oxalate-swirl" cx="569" cy="210" r="18" fill="none" stroke="#7dd3fc" stroke-width="2" opacity="0" class="anim-swirl"/>
+
+                                <g id="tubeB-sedimented" opacity="0">
+                                    <rect id="layer-plasma" x="535" y="185" width="68" height="92" fill="url(#plasmaGrad)" class="layer-interactive" onclick="selectBloodLayer('plasma')"/>
+                                    <ellipse cx="569" cy="185" rx="34" ry="4" fill="#fef08a" opacity="0.75"/>
+
+                                    <rect id="layer-leucocytes" x="535" y="277" width="68" height="9" fill="url(#buffyCoatGrad)" stroke="#94a3b8" stroke-width="0.6" class="layer-interactive" onclick="selectBloodLayer('leucocytes')"/>
+
+                                    <rect id="layer-hematies" x="535" y="286" width="68" height="74" fill="url(#rbcSedimentGrad)" class="layer-interactive" onclick="selectBloodLayer('hematies')"/>
+                                </g>
+                            </g>
+
+                            <path d="M 535,130 L 603,130 L 603,321 A 34,34 0 0,1 535,321 Z" fill="url(#tubeGlass)" stroke="#94a3b8" stroke-width="2.2"/>
+                            <ellipse cx="569" cy="130" rx="36" ry="5" fill="none" stroke="#cbd5e1" stroke-width="2.2"/>
+
+                            <g id="annot-tubeB" opacity="0" class="fade-svg">
+                                <line x1="603" y1="226" x2="640" y2="226" stroke="#facc15" stroke-width="1.8"/>
+                                <circle cx="603" cy="226" r="3.5" fill="#facc15"/>
+                                <text x="646" y="222" fill="#fef08a" font-size="13" font-weight="800" text-anchor="start">1. Plasma (55%)</text>
+                                <text x="646" y="236" fill="#cbd5e1" font-size="10.5" font-weight="600" text-anchor="start">(Liquide jaunâtre)</text>
+
+                                <line x1="603" y1="281" x2="640" y2="281" stroke="#f8fafc" stroke-width="1.8"/>
+                                <circle cx="603" cy="281" r="3.5" fill="#f8fafc"/>
+                                <text x="646" y="277" fill="#f8fafc" font-size="12.5" font-weight="800" text-anchor="start">2. Leucocytes &amp;</text>
+                                <text x="646" y="291" fill="#e2e8f0" font-size="11.5" font-weight="700" text-anchor="start">plaquettes (&lt;1%)</text>
+
+                                <line x1="603" y1="326" x2="640" y2="326" stroke="#fb7185" stroke-width="1.8"/>
+                                <circle cx="603" cy="326" r="3.5" fill="#fb7185"/>
+                                <text x="646" y="322" fill="#fb7185" font-size="13" font-weight="800" text-anchor="start">3. Hématies (45%)</text>
+                                <text x="646" y="336" fill="#cbd5e1" font-size="10.5" font-weight="600" text-anchor="start">(Globules rouges)</text>
+
+                                <rect x="484" y="398" width="170" height="24" rx="6" fill="rgba(56, 189, 248, 0.2)" stroke="#38bdf8" stroke-width="1"/>
+                                <text x="569" y="414" fill="#7dd3fc" font-size="11.5" font-weight="800" text-anchor="middle">SÉDIMENTATION (3 parties)</text>
+                            </g>
+                        </g>
+
+                        <!-- ACCESSOIRES D'ÉTAPES (PIPETTES, OXALATE, HORLOGE 2H) -->
+                        <g id="action-step1" opacity="1" class="fade-svg">
+                            <path d="M 244,98 L 254,98 L 251,126 L 247,126 Z" fill="#e11d48" stroke="#fda4af" stroke-width="1"/>
+                            <line id="stream-blood-A" x1="249" y1="126" x2="249" y2="355" stroke="#e11d48" stroke-width="3.2" stroke-linecap="round" class="anim-stream"/>
+                            <path d="M 564,98 L 574,98 L 571,126 L 567,126 Z" fill="#e11d48" stroke="#fda4af" stroke-width="1"/>
+                            <line id="stream-blood-B" x1="569" y1="126" x2="569" y2="355" stroke="#e11d48" stroke-width="3.2" stroke-linecap="round" class="anim-stream"/>
+
+                            <rect x="330" y="102" width="160" height="26" rx="7" fill="#0f172a" stroke="#fb7185" stroke-width="1.2"/>
+                            <text x="410" y="119" fill="#fda4af" font-size="12" font-weight="700" text-anchor="middle">Remplissage en cours...</text>
+                        </g>
+
+                        <g id="action-step2" opacity="0" class="fade-svg">
+                            <path d="M 563,96 L 575,96 L 572,126 L 566,126 Z" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1"/>
+                            <circle cx="569" cy="132" r="4.5" fill="#7dd3fc" class="anim-drop-1"/>
+                            <circle cx="569" cy="132" r="4.2" fill="#38bdf8" class="anim-drop-2"/>
+
+                            <rect x="445" y="100" width="248" height="34" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.4"/>
+                            <text x="569" y="115" fill="#7dd3fc" font-size="11.5" font-weight="800" text-anchor="middle">+ Oxalate d'ammonium</text>
+                            <text x="569" y="128" fill="#bae6fd" font-size="10" font-weight="600" text-anchor="middle">(Anticoagulant versé uniquement dans B)</text>
+                        </g>
+
+                        <g id="action-step3" opacity="0" class="fade-svg">
+                            <circle cx="410" cy="245" r="46" fill="#0f172a" stroke="#f59e0b" stroke-width="3"/>
+                            <circle cx="410" cy="245" r="39" fill="none" stroke="#fbbf24" stroke-width="1" stroke-dasharray="3,4"/>
+                            <line id="clock-min-hand" x1="410" y1="245" x2="410" y2="213" stroke="#f8fafc" stroke-width="2.5" stroke-linecap="round"/>
+                            <line id="clock-hour-hand" x1="410" y1="245" x2="410" y2="223" stroke="#f59e0b" stroke-width="3.2" stroke-linecap="round"/>
+                            <circle cx="410" cy="245" r="4" fill="#f59e0b"/>
+                            <rect x="342" y="302" width="136" height="38" rx="8" fill="#0f172a" stroke="#f59e0b" stroke-width="1.4"/>
+                            <text id="clock-live-text" x="410" y="319" fill="#fde68a" font-size="12.5" font-weight="800" text-anchor="middle">0 h 00 / 2 h 00</text>
+                            <text x="410" y="333" fill="#cbd5e1" font-size="10" font-weight="600" text-anchor="middle">Séparation progressive...</text>
+                        </g>
+                    </svg>
+                </div>
+
+                <div class="stage-hint" id="layer-hint">
+                    <span>💡 Cliquez sur une couche dans le Tube A (sérum, caillot) ou le Tube B (plasma, leucocytes/plaquettes, hématies)</span>
+                </div>
+            </div>
+
+            <!-- Contrôles Précédent / Lecture Auto / Suivant / Réinitialiser -->
+            <nav class="nav-controls" aria-label="Navigation entre les étapes">
+                <button type="button" class="btn-nav" id="btn-prev" onclick="prevStep()" disabled>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                    <span>Préc.</span>
+                </button>
+
+                <button type="button" class="btn-nav btn-play" id="btn-play" onclick="toggleAutoPlay()">
+                    <svg id="play-svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                    <span id="play-label">Lecture Auto</span>
+                </button>
+
+                <button type="button" class="btn-nav" id="btn-next" onclick="nextStep()">
+                    <span>Suiv.</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                </button>
+
+                <button type="button" class="btn-nav btn-reset" onclick="resetApp()" title="Réinitialiser à l'étape 1">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M20.49 9A9 9 0 005.64 5.64L4 7m16 10l-1.64 1.36A9 9 0 013.51 15"/></svg>
+                </button>
+            </nav>
+
+            <!-- Notes de l'étape et point clé (sans question mélangée) -->
+            <article class="card-box">
+                <div class="card-header-row">
+                    <span class="pill-step" id="ui-step-badge">Étape 1 / 5</span>
+                    <span class="pill-sub" id="ui-step-sub">Mise en place des tubes</span>
+                </div>
+                <h2 class="step-title" id="ui-step-title">1. Ajout de sang frais dans les tubes A et B</h2>
+                <p class="step-desc" id="ui-step-desc">
+                    On dispose de deux tubes à essai propres A et B. On verse la même quantité de sang frais dans chacun des deux tubes. Au départ (t = 0), le sang est un liquide rouge homogène.
+                </p>
+                <div class="key-point" id="ui-key-box">
+                    <strong id="ui-key-title">Rôle du tube A :</strong>
+                    <span id="ui-key-text">Le tube A ne recevra aucun produit chimique : il sert de témoin pour observer l'évolution naturelle du sang.</span>
+                </div>
+            </article>
+
+            <!-- Inspection interactive des couches (étapes 4 & 5) -->
+            <article class="card-box layer-card" id="layer-card-panel">
+                <div class="layer-card-top">
+                    <span class="layer-card-label">Exploration des constituants séparés</span>
+                    <span class="layer-tag" id="ui-layer-tag">Tubes A &amp; B</span>
+                </div>
+                <h3 class="layer-title" id="ui-layer-title">Bilan : Coagulation (2) vs Sédimentation (3)</h3>
+
+                <div class="layer-quick-pills">
+                    <button type="button" class="l-pill" data-layer="serum" onclick="selectBloodLayer('serum')">Sérum (A)</button>
+                    <button type="button" class="l-pill" data-layer="caillot" onclick="selectBloodLayer('caillot')">Caillot (A)</button>
+                    <button type="button" class="l-pill" data-layer="plasma" onclick="selectBloodLayer('plasma')">Plasma (B)</button>
+                    <button type="button" class="l-pill" data-layer="leucocytes" onclick="selectBloodLayer('leucocytes')">Leucocytes &amp; Plaquettes (B)</button>
+                    <button type="button" class="l-pill" data-layer="hematies" onclick="selectBloodLayer('hematies')">Hématies (B)</button>
+                </div>
+
+                <p class="layer-desc" id="ui-layer-desc">
+                    Cliquez sur une partie dans les tubes ou ci-dessus : <strong>Sérum</strong> et <strong>Caillot</strong> (Tube A) ou <strong>Plasma</strong>, <strong>Leucocytes/Plaquettes</strong> et <strong>Hématies</strong> (Tube B).
+                </p>
+            </article>
+        </section>
+
+        <!-- =========================================================
+             ONGLET 2 : QUESTIONS INTERACTIVES
+             ========================================================= -->
+        <section id="view-quiz" class="view-section" aria-label="Questions interactives">
+            <!-- Sélecteur d'étape pour la question -->
+            <div class="stepper-grid" role="tablist" aria-label="Choisir l'étape de la question">
+                <button type="button" class="step-btn active" id="qtab-1" onclick="selectQuizStep(1)">
+                    <span class="s-num">Quest. 1</span>
+                    <span class="s-lbl">Étape 1</span>
+                </button>
+                <button type="button" class="step-btn" id="qtab-2" onclick="selectQuizStep(2)">
+                    <span class="s-num">Quest. 2</span>
+                    <span class="s-lbl">Étape 2</span>
+                </button>
+                <button type="button" class="step-btn" id="qtab-3" onclick="selectQuizStep(3)">
+                    <span class="s-num">Quest. 3</span>
+                    <span class="s-lbl">Étape 3</span>
+                </button>
+                <button type="button" class="step-btn" id="qtab-4" onclick="selectQuizStep(4)">
+                    <span class="s-num">Quest. 4</span>
+                    <span class="s-lbl">Étape 4</span>
+                </button>
+                <button type="button" class="step-btn" id="qtab-5" onclick="selectQuizStep(5)">
+                    <span class="s-num">Quest. 5</span>
+                    <span class="s-lbl">Étape 5</span>
+                </button>
+            </div>
+
+            <article class="card-box" aria-live="polite">
+                <div class="quiz-header">
+                    <span class="quiz-badge">❓ Question — Étape <span id="ui-quiz-step-num">1</span>/5</span>
+                    <span class="quiz-status-pill" id="ui-quiz-status">À vérifier</span>
+                </div>
+                <p class="quiz-question" id="ui-quiz-question">
+                    Pourquoi utilise-t-on deux tubes à essai (A et B) contenant le même sang frais au départ ?
+                </p>
+                <div class="quiz-options" id="ui-quiz-options"></div>
+                <div class="quiz-feedback" id="ui-quiz-feedback"></div>
+            </article>
+
+            <button type="button" class="btn-primary-action" onclick="returnToLearn()">
+                <span>⬅ Retourner à APPRENDRE (Étape <span id="ui-return-step">1</span>)</span>
+            </button>
+        </section>
+
+        <!-- =========================================================
+             ONGLET 3 : EXERCICES-JEUX
+             ========================================================= -->
+        <section id="view-game" class="view-section" aria-label="Exercices-jeux">
+            <div class="game-mode-tabs">
+                <button type="button" class="mode-tab-btn active" id="mode-sort" onclick="switchGameMode('sort')">
+                    🧪 Tri : Tube A vs Tube B
+                </button>
+                <button type="button" class="mode-tab-btn" id="mode-constituents" onclick="switchGameMode('constituents')">
+                    🔬 Défi : Constituants
+                </button>
+            </div>
+
+            <div class="card-box">
+                <div class="game-meta-row">
+                    <span class="quiz-badge" id="game-mode-title">Classement expérimental</span>
+                    <span class="game-chip" id="game-progress-chip">0 / 6 classés</span>
+                </div>
+                <p class="step-desc" id="game-mode-intro">
+                    Associez chaque observation ou propriété expérimentale au <strong>Tube A (Coagulation)</strong> ou au <strong>Tube B (Sédimentation + Oxalate)</strong>.
+                </p>
+                <div id="game-dynamic-area"></div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             ONGLET 4 : TRACE ÉCRITE
+             ========================================================= -->
+        <section id="view-notes" class="view-section" aria-label="Trace écrite">
+            <h2 class="notes-heading">Trace écrite — Les constituants du sang (SVT 4ème)</h2>
+
+            <article class="notes-block">
+                <h3>1. Expérience : Coagulation et Sédimentation (après 2 h)</h3>
+                <ul>
+                    <li><strong>Tube A (sang frais seul → Coagulation en 2 parties) :</strong> le <strong>sérum</strong> (liquide jaune clair en haut) et le <strong>caillot</strong> (masse solide rouge sombre en bas).</li>
+                    <li><strong>Tube B (sang + oxalate d'ammonium → Sédimentation en 3 parties) :</strong> l'anticoagulant empêche la coagulation ; on observe le <strong>plasma (55 %)</strong> en haut, les <strong>leucocytes et plaquettes (&lt; 1 %)</strong> au milieu, et les <strong>hématies (45 %)</strong> au fond.</li>
+                </ul>
+            </article>
+
+            <article class="notes-block">
+                <h3>2. À retenir</h3>
+                <p>Le sang est composé de cellules (<strong>hématies, leucocytes, plaquettes</strong>) qui baignent dans un liquide appelé <strong>plasma</strong>.</p>
+                <div class="notes-formula">
+                    Plasma = Sérum + Fibrinogène
+                </div>
+            </article>
+        </section>
+
+    </main>
+
+    <!-- BARRE DE NAVIGATION FIXE EN BAS (4 BOUTONS) -->
+    <nav class="bottom-nav" aria-label="Navigation principale">
+        <button type="button" class="bottom-tab-btn active" id="nav-learn" onclick="switchMainTab('learn')">
+            <span>📘</span>
+            <span>APPRENDRE</span>
+        </button>
+        <button type="button" class="bottom-tab-btn" id="nav-quiz" onclick="switchMainTab('quiz')">
+            <span>❓</span>
+            <span>QUESTIONS INTERACTIVES</span>
+        </button>
+        <button type="button" class="bottom-tab-btn" id="nav-game" onclick="switchMainTab('game')">
+            <span>🎮</span>
+            <span>EXERCICES-JEUX</span>
+        </button>
+        <button type="button" class="bottom-tab-btn" id="nav-notes" onclick="switchMainTab('notes')">
+            <span>✍️</span>
+            <span>TRACE ÉCRITE</span>
+        </button>
+    </nav>
+
+    <div id="toast-msg" class="toast-msg" role="status"></div>
+
+    <script>
+        /* =========================================================
+           DONNÉES PÉDAGOGIQUES EN 5 ÉTAPES EXACTES
+           ========================================================= */
+        const STEPS_DATA = {
+            1: {
+                doc: "Expérience : Séparation des constituants du sang",
+                time: "t = 0 min",
+                timeDone: false,
+                sub: "Mise en place des tubes",
+                title: "1. Ajout de sang frais dans les tubes A et B",
+                desc: "On dispose de deux tubes à essai propres A et B. On verse du sang frais dans les deux tubes : au départ, le sang apparaît comme un liquide rouge homogène.",
+                keyTitle: "Rôle du tube A :",
+                keyText: "Le tube A ne reçoit aucun réactif : il sert de témoin pour observer le comportement naturel du sang à l'air.",
+                keyColor: "#fb7185"
+            },
+            2: {
+                doc: "Expérience : Action d'un anticoagulant",
+                time: "t = 1 min",
+                timeDone: false,
+                sub: "Ajout d'oxalate d'ammonium dans B",
+                title: "2. Ajout d'oxalate d'ammonium dans le tube B",
+                desc: "On ajoute quelques gouttes d'oxalate d'ammonium uniquement dans le tube B (puis on agite doucement). L'oxalate d'ammonium est une substance anticoagulante qui empêche le sang de coaguler.",
+                keyTitle: "Difference expérimentale :",
+                keyText: "Tube A = sang seul (coagulable) ; Tube B = sang + oxalate d'ammonium (incoagulable).",
+                keyColor: "#38bdf8"
+            },
+            3: {
+                doc: "Expérience : Repos de 2 heures",
+                time: "Repos : 2 heures",
+                timeDone: false,
+                sub: "Action de la gravité et de la coagulation",
+                title: "3. Laisser reposer les deux tubes pendant 2 h",
+                desc: "On laisse les deux tubes A et B immobiles sur le portoir pendant 2 heures. Dans le tube A, le sang se prend en masse (coagulation). Dans le tube B, les éléments les plus lourds tombent lentement au fond sous l'effet de la pesanteur (sédimentation).",
+                keyTitle: "Condition essentielle :",
+                keyText: "Les tubes doivent rester parfaitement immobiles pendant les 2 heures pour permettre la séparation nette des phases.",
+                keyColor: "#f59e0b"
+            },
+            4: {
+                doc: "Observation après 2 heures de repos",
+                time: "t = 2 h (Résultats)",
+                timeDone: true,
+                sub: "Séparation en 2 parties (A) et 3 parties (B)",
+                title: "4. Résultats : Coagulation (A) et Sédimentation (B)",
+                desc: "Après 2 h : dans le tube A, le sang coagulé s'est séparé en 2 parties (le sérum liquide en haut et le caillot solide en bas). Dans le tube B, le sang sédimenté s'est séparé en 3 parties (le plasma, les leucocytes et plaquettes, et les hématies).",
+                keyTitle: "Observation clé :",
+                keyText: "2 parties dans le tube A (coagulation) contre 3 parties bien distinctes dans le tube B (sédimentation).",
+                keyColor: "#10b981"
+            },
+            5: {
+                doc: "Bilan comparatif : Tubes A et B après 2 h",
+                time: "t = 2 h (Bilan)",
+                timeDone: true,
+                sub: "Identification des constituants du sang",
+                title: "5. Analyse détaillée des parties obtenues",
+                desc: "Cliquez sur chacune des couches dans les tubes A et B pour comparer le sérum et le plasma, ainsi que la répartition des cellules sanguines (hématies, leucocytes et plaquettes).",
+                keyTitle: "À retenir (SVT 4ème) :",
+                keyText: "Plasma = Sérum + Fibrinogène (la protéine qui emprisonne les cellules pour former le caillot dans le tube A).",
+                keyColor: "#a855f7"
+            }
+        };
+
+        /* =========================================================
+           QUESTIONS INTERACTIVES SYNCHRONISÉES AUX 5 ÉTAPES
+           ========================================================= */
+        const STEP_QUIZZES = {
+            1: {
+                question: "Pourquoi utilise-t-on deux tubes à essai (A et B) contenant le même sang frais au départ ?",
+                options: [
+                    "Pour comparer l'évolution du sang sans réactif (témoin A) avec celle du sang traité (tube B).",
+                    "Pour chauffer le tube A et congeler le tube B.",
+                    "Parce qu'un seul tube ne suffit pas à contenir une goutte de sang."
+                ],
+                correctIndex: 0,
+                explanation: "Exact ! Le tube A sert de témoin sans ajout chimique pour être comparé au tube B."
+            },
+            2: {
+                question: "Quel est le rôle de l'oxalate d'ammonium ajouté dans le tube B ?",
+                options: [
+                    "Il colore les globules blancs en bleu vif.",
+                    "C'est un anticoagulant : il empêche le sang du tube B de coaguler.",
+                    "Il accélère la formation d'un caillot solide dans le tube B."
+                ],
+                correctIndex: 1,
+                explanation: "Bravo ! L'oxalate d'ammonium est un anticoagulant qui maintient le sang fluide afin qu'il puisse sédimenter."
+            },
+            3: {
+                question: "Que se passe-t-il pendant les 2 heures de repos dans le tube B rendu incoagulable ?",
+                options: [
+                    "Les constituants du sang se séparent selon leur masse (densité) : c'est la sédimentation.",
+                    "Tout le liquide s'évapore complètement du tube.",
+                    "Les globules rouges remontent flotter à la surface du tube."
+                ],
+                correctIndex: 0,
+                explanation: "Parfait ! Sous l'effet de la gravité, les cellules les plus denses (hématies) descendent au fond : c'est la sédimentation."
+            },
+            4: {
+                question: "Combien de parties obtient-on respectivement dans le tube A et dans le tube B après 2 h ?",
+                options: [
+                    "3 parties dans le tube A et 2 parties dans le tube B.",
+                    "2 parties dans le tube A (sérum + caillot) et 3 parties dans le tube B (plasma, leucocytes/plaquettes, hématies).",
+                    "Une seule phase rouge homogène dans les deux tubes."
+                ],
+                correctIndex: 1,
+                explanation: "Exact ! La coagulation (tube A) donne 2 parties (sérum et caillot) tandis que la sédimentation (tube B) donne 3 parties."
+            },
+            5: {
+                question: "Quelle est la principale différence entre le sérum (tube A) et le plasma (tube B) ?",
+                options: [
+                    "Le plasma contient encore le fibrinogène (protéine de coagulation), alors que le sérum en est dépourvu.",
+                    "Le sérum est solide alors que le plasma est un gaz.",
+                    "Le plasma est rouge vif et le sérum est noir."
+                ],
+                correctIndex: 0,
+                explanation: "Très bien ! Dans le tube A, le fibrinogène a servi à former le caillot ; le liquide restant est donc du plasma sans fibrinogène, appelé sérum."
+            }
+        };
+
+        /* =========================================================
+           BASE DE DONNÉES DES COUCHES SÉPARÉES (ÉTAPES 4 & 5)
+           ========================================================= */
+        const BLOOD_LAYERS = {
+            general: {
+                tag: "Tubes A & B",
+                title: "Bilan : Coagulation (2) vs Sédimentation (3)",
+                desc: "Cliquez sur une partie dans les tubes ou ci-dessus : <strong>Sérum</strong> et <strong>Caillot</strong> (Tube A) ou <strong>Plasma</strong>, <strong>Leucocytes/Plaquettes</strong> et <strong>Hématies</strong> (Tube B)."
+            },
+            serum: {
+                tag: "Tube A — Partie supérieure",
+                title: "1. Le Sérum (Tube A — Coagulation)",
+                desc: "Liquide jaune clair limpide surnageant au-dessus du caillot. C'est du <strong>plasma dépourvu de fibrinogène</strong> (car le fibrinogène s'est transformé en fibrine pour former le caillot)."
+            },
+            caillot: {
+                tag: "Tube A — Partie inférieure",
+                title: "2. Le Caillot sanguin (Tube A — Coagulation)",
+                desc: "Masse solide rouge sombre formée par un réseau de filaments de <strong>fibrine</strong> qui emprisonne les cellules sanguines (hématies, leucocytes et plaquettes)."
+            },
+            plasma: {
+                tag: "Tube B — Partie supérieure (55 %)",
+                title: "1. Le Plasma (Tube B — Sédimentation)",
+                desc: "Liquide jaunâtre représentant environ <strong>55 % du volume sanguin</strong>. Il contient de l'eau (90 %), des nutriments, des sels minéraux et le <strong>fibrinogène</strong> resté dissous grâce à l'oxalate d'ammonium."
+            },
+            leucocytes: {
+                tag: "Tube B — Couche intermédiaire (< 1 %)",
+                title: "2. Leucocytes et Plaquettes (Tube B)",
+                desc: "Fine couche blanchâtre (appelée couenne) située juste entre le plasma et les hématies. Elle regroupe les <strong>globules blancs (leucocytes)</strong> et les <strong>plaquettes sanguines</strong>."
+            },
+            hematies: {
+                tag: "Tube B — Partie inférieure (45 %)",
+                title: "3. Les Hématies (Tube B — Sédimentation)",
+                desc: "Couche rouge foncé déposée au fond du tube (~<strong>45 % du volume sanguin</strong>). Plus denses que le plasma et les leucocytes, les <strong>globules rouges (hématies)</strong> sédimentent au fond."
+            }
+        };
+
+        /* =========================================================
+           DONNÉES EXERCICES-JEUX (SANS MODIFIER LES FAITS SCIENTIFIQUES)
+           ========================================================= */
+        const SORT_CHALLENGES = [
+            { id: 0, text: "Reçoit quelques gouttes d'oxalate d'ammonium (anticoagulant).", answer: "B" },
+            { id: 1, text: "Sert de témoin sans ajout chimique et subit la coagulation.", answer: "A" },
+            { id: 2, text: "Se sépare en 2 parties après 2 h : sérum et caillot.", answer: "A" },
+            { id: 3, text: "Se sépare en 3 parties après 2 h : plasma, leucocytes/plaquettes et hématies.", answer: "B" },
+            { id: 4, text: "Contient du sérum (plasma sans fibrinogène) surnageant au-dessus d'une masse solide.", answer: "A" },
+            { id: 5, text: "Permet d'observer la sédimentation des hématies (~45 %) au fond.", answer: "B" }
+        ];
+
+        const CONSTITUENT_CHALLENGES = [
+            {
+                q: "Quelle couche représente environ 55 % du volume sanguin dans le tube B sédimenté ?",
+                options: ["Le plasma (liquide jaunâtre)", "Les hématies (globules rouges)", "Le caillot sanguin"],
+                correct: 0,
+                why: "Le plasma représente environ 55 % du volume sanguin dans le tube B."
+            },
+            {
+                q: "Quelle couche occupe environ 45 % au fond du tube B après sédimentation ?",
+                options: ["Le sérum", "Les hématies (globules rouges)", "Les leucocytes et plaquettes"],
+                correct: 1,
+                why: "Les hématies (globules rouges), plus denses, se déposent au fond (~45 %)."
+            },
+            {
+                q: "Où se situent les leucocytes et plaquettes (< 1 %) dans le tube B ?",
+                options: [
+                    "Dans une fine couche intermédiaire entre le plasma et les hématies",
+                    "Au-dessus du sérum dans le tube A",
+                    "Uniquement dans le caillot du tube A"
+                ],
+                correct: 0,
+                why: "Les leucocytes et plaquettes forment une fine couche intermédiaire (< 1 %) entre le plasma et les hématies."
+            },
+            {
+                q: "Qu'est-ce que le caillot du tube A ?",
+                options: [
+                    "Le liquide jaunâtre contenant le fibrinogène",
+                    "Une masse solide rouge sombre formée d'un réseau de fibrine emprisonnant les cellules sanguines",
+                    "L'oxalate d'ammonium solide"
+                ],
+                correct: 1,
+                why: "Le caillot est la masse solide rouge sombre due à la coagulation dans le tube A."
+            }
+        ];
+
+        /* =========================================================
+           ÉTAT GLOBAL
+           ========================================================= */
+        let currentMainTab = "learn";
+        let currentStep = 1;
+        let activeQuizStep = 1;
+        let userAnswers = {};
+        let isPlaying = false;
+        let autoTimer = null;
+        let stepAnimFrame = null;
+        let isPseudoFullscreen = false;
+
+        let gameMode = "sort";
+        let sortAnswers = {};
+        let constIndex = 0;
+        let constPicked = null;
+
+        function showToast(text) {
+            const toast = document.getElementById("toast-msg");
+            toast.textContent = text;
+            toast.classList.add("show");
+            setTimeout(() => toast.classList.remove("show"), 3200);
+        }
+
+        /* =========================================================
+           NAVIGATION PRINCIPALE (4 BOUTONS FIXES EN BAS)
+           ========================================================= */
+        function switchMainTab(tabName) {
+            currentMainTab = tabName;
+            document.querySelectorAll(".view-section").forEach(sec => sec.classList.remove("active"));
+            document.getElementById(`view-${tabName}`).classList.add("active");
+
+            document.querySelectorAll(".bottom-tab-btn").forEach(btn => btn.classList.remove("active"));
+            document.getElementById(`nav-${tabName}`).classList.add("active");
+
+            if (tabName === "quiz") {
+                activeQuizStep = currentStep;
+                renderStepQuiz();
+            } else if (tabName === "game") {
+                renderGameView();
+            }
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function returnToLearn() {
+            goToStep(activeQuizStep);
+            switchMainTab("learn");
+        }
+
+        /* =========================================================
+           PLEIN ÉCRAN
+           ========================================================= */
+        function getFullscreenElement() {
+            return document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement || null;
+        }
+
+        function setPseudoFullscreen(active) {
+            isPseudoFullscreen = active;
+            document.body.style.paddingTop = active ? "4px" : "";
+            updateFullscreenButton();
+        }
+
+        function toggleFullScreen() {
+            const docEl = document.documentElement;
+            const nativeFs = Boolean(getFullscreenElement());
+
+            if (!nativeFs && !isPseudoFullscreen) {
+                const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.mozRequestFullScreen || docEl.msRequestFullscreen;
+                if (req) {
+                    try {
+                        const promise = req.call(docEl);
+                        if (promise && typeof promise.catch === "function") {
+                            promise.catch(() => {
+                                setPseudoFullscreen(true);
+                                showToast("Mode plein écran activé.");
+                            });
+                        }
+                    } catch (e) {
+                        setPseudoFullscreen(true);
+                        showToast("Mode plein écran activé.");
+                    }
+                } else {
+                    setPseudoFullscreen(true);
+                    showToast("Mode plein écran activé.");
+                }
+            } else {
+                if (nativeFs) {
+                    const exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+                    if (exit) {
+                        try {
+                            const p = exit.call(document);
+                            if (p && typeof p.catch === "function") p.catch(() => {});
+                        } catch (e) {}
+                    }
+                }
+                if (isPseudoFullscreen) {
+                    setPseudoFullscreen(false);
+                }
+            }
+        }
+
+        function updateFullscreenButton() {
+            const isFs = Boolean(getFullscreenElement()) || isPseudoFullscreen;
+            const label = document.getElementById("fs-label");
+            label.textContent = isFs ? "Quitter" : "Écran";
+        }
+
+        document.addEventListener("fullscreenchange", updateFullscreenButton);
+        document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
+
+        /* =========================================================
+           ANIMATIONS DES ÉTAPES SUR LE SVG INTACT
+           ========================================================= */
+        function cancelStepAnimation() {
+            if (stepAnimFrame) {
+                cancelAnimationFrame(stepAnimFrame);
+                stepAnimFrame = null;
+            }
+        }
+
+        function setFreshLevel(fillRatio) {
+            const maxH = 175;
+            const currentH = Math.max(0, Math.min(maxH, maxH * fillRatio));
+            const currentY = 360 - currentH;
+
+            const tubeAFresh = document.getElementById("tubeA-fresh");
+            const tubeBFresh = document.getElementById("tubeB-fresh");
+            tubeAFresh.setAttribute("y", currentY.toFixed(1));
+            tubeAFresh.setAttribute("height", currentH.toFixed(1));
+            tubeBFresh.setAttribute("y", currentY.toFixed(1));
+            tubeBFresh.setAttribute("height", currentH.toFixed(1));
+
+            const streamA = document.getElementById("stream-blood-A");
+            const streamB = document.getElementById("stream-blood-B");
+            if (streamA && streamB) {
+                const targetY = Math.max(130, currentY + 2);
+                streamA.setAttribute("y2", targetY.toFixed(1));
+                streamB.setAttribute("y2", targetY.toFixed(1));
+            }
+        }
+
+        function animateStepProcess(stepNumber) {
+            cancelStepAnimation();
+
+            const tubeAFresh = document.getElementById("tubeA-fresh");
+            const tubeACoag = document.getElementById("tubeA-coagulated");
+            const tubeBFresh = document.getElementById("tubeB-fresh");
+            const tubeBSedim = document.getElementById("tubeB-sedimented");
+            const streamA = document.getElementById("stream-blood-A");
+            const streamB = document.getElementById("stream-blood-B");
+            const oxalateSwirl = document.getElementById("oxalate-swirl");
+
+            if (stepNumber === 1) {
+                tubeAFresh.style.opacity = "1";
+                tubeBFresh.style.opacity = "1";
+                tubeACoag.style.opacity = "0";
+                tubeBSedim.style.opacity = "0";
+                if (oxalateSwirl) oxalateSwirl.style.opacity = "0";
+                if (streamA) streamA.style.opacity = "1";
+                if (streamB) streamB.style.opacity = "1";
+
+                const duration = 2200;
+                const startTime = performance.now();
+
+                function tickFill(now) {
+                    const t = Math.min(1, (now - startTime) / duration);
+                    const eased = 1 - Math.pow(1 - t, 2);
+                    setFreshLevel(eased);
+
+                    if (t < 1 && currentStep === 1) {
+                        stepAnimFrame = requestAnimationFrame(tickFill);
+                    } else if (currentStep === 1) {
+                        if (streamA) streamA.style.opacity = "0";
+                        if (streamB) streamB.style.opacity = "0";
+                    }
+                }
+                stepAnimFrame = requestAnimationFrame(tickFill);
+
+            } else if (stepNumber === 2) {
+                setFreshLevel(1);
+                tubeAFresh.style.opacity = "1";
+                tubeBFresh.style.opacity = "1";
+                tubeACoag.style.opacity = "0";
+                tubeBSedim.style.opacity = "0";
+                if (oxalateSwirl) oxalateSwirl.style.opacity = "0.85";
+
+            } else if (stepNumber === 3) {
+                setFreshLevel(1);
+                if (oxalateSwirl) oxalateSwirl.style.opacity = "0";
+                tubeAFresh.style.opacity = "1";
+                tubeBFresh.style.opacity = "1";
+                tubeACoag.style.opacity = "0";
+                tubeBSedim.style.opacity = "0";
+
+                const duration = 3600;
+                const startTime = performance.now();
+                const minHand = document.getElementById("clock-min-hand");
+                const hourHand = document.getElementById("clock-hour-hand");
+                const clockLiveText = document.getElementById("clock-live-text");
+                const timeBadgeVal = document.getElementById("ui-time-val");
+
+                function tickSeparation(now) {
+                    const progress = Math.min(1, (now - startTime) / duration);
+                    const totalMinutes = Math.round(progress * 120);
+                    const hrs = Math.floor(totalMinutes / 60);
+                    const mins = totalMinutes % 60;
+                    const formattedTime = `${hrs} h ${mins < 10 ? "0" + mins : mins}`;
+
+                    if (clockLiveText) clockLiveText.textContent = `${formattedTime} / 2 h 00`;
+                    if (timeBadgeVal && currentStep === 3) timeBadgeVal.textContent = `Repos : ${formattedTime}`;
+
+                    if (minHand) minHand.setAttribute("transform", `rotate(${progress * 720} 410 245)`);
+                    if (hourHand) hourHand.setAttribute("transform", `rotate(${progress * 60} 410 245)`);
+
+                    tubeACoag.style.opacity = progress.toFixed(2);
+                    tubeBSedim.style.opacity = progress.toFixed(2);
+                    tubeAFresh.style.opacity = (1 - progress * 0.85).toFixed(2);
+                    tubeBFresh.style.opacity = (1 - progress * 0.85).toFixed(2);
+
+                    if (progress < 1 && currentStep === 3) {
+                        stepAnimFrame = requestAnimationFrame(tickSeparation);
+                    }
+                }
+                stepAnimFrame = requestAnimationFrame(tickSeparation);
+
+            } else {
+                setFreshLevel(1);
+                if (oxalateSwirl) oxalateSwirl.style.opacity = "0";
+                tubeAFresh.style.opacity = "0";
+                tubeBFresh.style.opacity = "0";
+                tubeACoag.style.opacity = "1";
+                tubeBSedim.style.opacity = "1";
+            }
+        }
+
+        function goToStep(stepNumber) {
+            currentStep = stepNumber;
+            renderStep();
+        }
+
+        function nextStep() {
+            currentStep = currentStep < 5 ? currentStep + 1 : 1;
+            renderStep();
+        }
+
+        function prevStep() {
+            if (currentStep > 1) {
+                currentStep--;
+                renderStep();
+            }
+        }
+
+        function resetApp() {
+            stopAutoPlay();
+            currentStep = 1;
+            userAnswers = {};
+            sortAnswers = {};
+            constIndex = 0;
+            constPicked = null;
+            updateScoreBadge();
+            selectBloodLayer("general");
+            renderStep();
+            if (currentMainTab === "quiz") {
+                activeQuizStep = 1;
+                renderStepQuiz();
+            } else if (currentMainTab === "game") {
+                renderGameView();
+            }
+        }
+
+        function toggleAutoPlay() {
+            if (isPlaying) stopAutoPlay();
+            else startAutoPlay();
+        }
+
+        function startAutoPlay() {
+            isPlaying = true;
+            const btn = document.getElementById("btn-play");
+            btn.classList.add("playing");
+            document.getElementById("play-label").textContent = "Pause";
+            document.getElementById("play-svg").innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+
+            autoTimer = setInterval(() => {
+                nextStep();
+            }, 4600);
+        }
+
+        function stopAutoPlay() {
+            isPlaying = false;
+            if (autoTimer) {
+                clearInterval(autoTimer);
+                autoTimer = null;
+            }
+            const btn = document.getElementById("btn-play");
+            btn.classList.remove("playing");
+            document.getElementById("play-label").textContent = "Lecture Auto";
+            document.getElementById("play-svg").innerHTML = '<path d="M8 5v14l11-7z"/>';
+        }
+
+        function renderStep() {
+            const data = STEPS_DATA[currentStep];
+
+            document.getElementById("doc-badge").textContent = data.doc;
+            document.getElementById("ui-time-val").textContent = data.time;
+            document.getElementById("timer-badge").classList.toggle("done", data.timeDone);
+
+            document.getElementById("ui-step-badge").textContent = `Étape ${currentStep} / 5`;
+            document.getElementById("ui-step-sub").textContent = data.sub;
+            document.getElementById("ui-step-title").textContent = data.title;
+            document.getElementById("ui-step-desc").textContent = data.desc;
+            document.getElementById("ui-key-title").textContent = data.keyTitle;
+            document.getElementById("ui-key-text").textContent = data.keyText;
+            document.getElementById("ui-key-box").style.borderLeftColor = data.keyColor;
+
+            for (let i = 1; i <= 5; i++) {
+                document.getElementById(`tab-${i}`).classList.toggle("active", i === currentStep);
+            }
+
+            document.getElementById("btn-prev").disabled = (currentStep === 1);
+
+            document.getElementById("action-step1").style.opacity = (currentStep === 1) ? "1" : "0";
+            document.getElementById("action-step2").style.opacity = (currentStep === 2) ? "1" : "0";
+            document.getElementById("action-step3").style.opacity = (currentStep === 3) ? "1" : "0";
+
+            animateStepProcess(currentStep);
+
+            const annotTubeA = document.getElementById("annot-tubeA");
+            const annotTubeB = document.getElementById("annot-tubeB");
+            const layerCardPanel = document.getElementById("layer-card-panel");
+            const layerHint = document.getElementById("layer-hint");
+
+            if (currentStep <= 3) {
+                annotTubeA.style.opacity = "0";
+                annotTubeB.style.opacity = "0";
+                layerCardPanel.classList.remove("visible");
+                layerHint.classList.remove("visible");
+            } else {
+                annotTubeA.style.opacity = "1";
+                annotTubeB.style.opacity = "1";
+                layerCardPanel.classList.add("visible");
+                layerHint.classList.add("visible");
+            }
+        }
+
+        /* =========================================================
+           INSPECTION DES COUCHES (ÉTAPES 4 & 5)
+           ========================================================= */
+        function selectBloodLayer(key) {
+            if (currentStep < 4 && key !== "general") {
+                goToStep(5);
+            } else if (currentStep === 4 && key !== "general") {
+                goToStep(5);
+            }
+
+            const info = BLOOD_LAYERS[key] || BLOOD_LAYERS.general;
+            document.getElementById("ui-layer-tag").textContent = info.tag;
+            document.getElementById("ui-layer-title").textContent = info.title;
+            document.getElementById("ui-layer-desc").innerHTML = info.desc;
+
+            document.querySelectorAll(".l-pill").forEach(btn => {
+                btn.classList.toggle("active", btn.dataset.layer === key);
+            });
+        }
+
+        /* =========================================================
+           ONGLET QUESTIONS INTERACTIVES
+           ========================================================= */
+        function updateScoreBadge() {
+            let score = 0;
+            for (let s = 1; s <= 5; s++) {
+                if (userAnswers[s] && userAnswers[s].isCorrect) {
+                    score++;
+                }
+            }
+            document.getElementById("ui-score-val").textContent = `${score} / 5`;
+        }
+
+        function selectQuizStep(stepNum) {
+            activeQuizStep = stepNum;
+            renderStepQuiz();
+        }
+
+        function answerStepQuiz(optionIndex) {
+            if (isPlaying) stopAutoPlay();
+            const quiz = STEP_QUIZZES[activeQuizStep];
+            const isCorrect = (optionIndex === quiz.correctIndex);
+            userAnswers[activeQuizStep] = {
+                selectedIndex: optionIndex,
+                isCorrect: isCorrect
+            };
+            updateScoreBadge();
+            renderStepQuiz();
+        }
+
+        function renderStepQuiz() {
+            for (let i = 1; i <= 5; i++) {
+                document.getElementById(`qtab-${i}`).classList.toggle("active", i === activeQuizStep);
+            }
+            document.getElementById("ui-return-step").textContent = activeQuizStep;
+
+            const quiz = STEP_QUIZZES[activeQuizStep];
+            const saved = userAnswers[activeQuizStep];
+            const letters = ["A", "B", "C"];
+
+            document.getElementById("ui-quiz-step-num").textContent = activeQuizStep;
+            document.getElementById("ui-quiz-question").textContent = quiz.question;
+
+            const statusPill = document.getElementById("ui-quiz-status");
+            const optionsContainer = document.getElementById("ui-quiz-options");
+            const feedbackBox = document.getElementById("ui-quiz-feedback");
+
+            optionsContainer.innerHTML = "";
+
+            quiz.options.forEach((optText, idx) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "quiz-opt-btn";
+
+                if (saved) {
+                    if (idx === quiz.correctIndex) btn.classList.add("correct");
+                    else if (idx === saved.selectedIndex && !saved.isCorrect) btn.classList.add("wrong");
+                }
+
+                btn.innerHTML = `<span class="opt-letter">${letters[idx]}</span><span>${optText}</span>`;
+                btn.onclick = () => answerStepQuiz(idx);
+                optionsContainer.appendChild(btn);
+            });
+
+            if (saved) {
+                if (saved.isCorrect) {
+                    statusPill.textContent = "✓ Validé";
+                    statusPill.className = "quiz-status-pill answered-ok";
+                    feedbackBox.className = "quiz-feedback visible ok";
+                    feedbackBox.textContent = `✓ ${quiz.explanation}`;
+                } else {
+                    statusPill.textContent = "✗ À revoir";
+                    statusPill.className = "quiz-status-pill answered-ko";
+                    feedbackBox.className = "quiz-feedback visible ko";
+                    feedbackBox.textContent = `✗ Réponse incorrecte. ${quiz.explanation}`;
+                }
+            } else {
+                statusPill.textContent = "À vérifier";
+                statusPill.className = "quiz-status-pill";
+                feedbackBox.className = "quiz-feedback";
+                feedbackBox.textContent = "";
+            }
+        }
+
+        /* =========================================================
+           ONGLET EXERCICES-JEUX
+           ========================================================= */
+        function switchGameMode(mode) {
+            gameMode = mode;
+            document.getElementById("mode-sort").classList.toggle("active", mode === "sort");
+            document.getElementById("mode-constituents").classList.toggle("active", mode === "constituents");
+            renderGameView();
+        }
+
+        function pickSortChoice(itemId, choice) {
+            sortAnswers[itemId] = choice;
+            renderGameView();
+        }
+
+        function pickConstOption(idx) {
+            constPicked = idx;
+            renderGameView();
+        }
+
+        function nextConstQuestion() {
+            constIndex = (constIndex + 1) % CONSTITUENT_CHALLENGES.length;
+            constPicked = null;
+            renderGameView();
+        }
+
+        function renderGameView() {
+            const area = document.getElementById("game-dynamic-area");
+            const titleEl = document.getElementById("game-mode-title");
+            const introEl = document.getElementById("game-mode-intro");
+            const chipEl = document.getElementById("game-progress-chip");
+
+            if (gameMode === "sort") {
+                titleEl.textContent = "Tri expérimental : Tube A vs Tube B";
+                introEl.innerHTML = "Classez chaque énoncé selon qu'il concerne le <strong>Tube A (Coagulation)</strong> ou le <strong>Tube B (Sédimentation + Oxalate)</strong>.";
+
+                let okCount = 0;
+                SORT_CHALLENGES.forEach(item => {
+                    if (sortAnswers[item.id] === item.answer) okCount++;
+                });
+                chipEl.textContent = `${okCount} / ${SORT_CHALLENGES.length} justes`;
+
+                area.innerHTML = SORT_CHALLENGES.map(item => {
+                    const picked = sortAnswers[item.id];
+                    const clsA = picked === "A" ? (item.answer === "A" ? "picked-ok" : "picked-ko") : (picked && item.answer === "A" ? "picked-ok" : "");
+                    const clsB = picked === "B" ? (item.answer === "B" ? "picked-ok" : "picked-ko") : (picked && item.answer === "B" ? "picked-ok" : "");
+                    return `
+                        <div class="sort-item-card">
+                            <div class="sort-statement">${item.text}</div>
+                            <div class="sort-choices">
+                                <button type="button" class="sort-btn ${clsA}" onclick="pickSortChoice(${item.id}, 'A')">Tube A (Coagulation)</button>
+                                <button type="button" class="sort-btn ${clsB}" onclick="pickSortChoice(${item.id}, 'B')">Tube B (Sédimentation)</button>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+            } else {
+                titleEl.textContent = "Défi : Constituants après 2 heures";
+                introEl.innerHTML = "Identifiez les couches obtenues après 2 heures de repos dans le tube A (sérum, caillot) et le tube B (plasma, leucocytes &amp; plaquettes, hématies).";
+                chipEl.textContent = `Question ${constIndex + 1} / ${CONSTITUENT_CHALLENGES.length}`;
+
+                const item = CONSTITUENT_CHALLENGES[constIndex];
+                const letters = ["A", "B", "C"];
+                const isRight = constPicked === item.correct;
+
+                area.innerHTML = `
+                    <div class="sort-item-card">
+                        <div class="sort-statement">${item.q}</div>
+                        <div class="quiz-options">
+                            ${item.options.map((opt, idx) => {
+                                let cls = "quiz-opt-btn";
+                                if (constPicked !== null) {
+                                    if (idx === item.correct) cls += " correct";
+                                    else if (idx === constPicked && !isRight) cls += " wrong";
+                                }
+                                return `
+                                    <button type="button" class="${cls}" onclick="pickConstOption(${idx})">
+                                        <span class="opt-letter">${letters[idx]}</span>
+                                        <span>${opt}</span>
+                                    </button>
+                                `;
+                            }).join("")}
+                        </div>
+                        ${constPicked !== null ? `
+                            <div class="quiz-feedback visible ${isRight ? "ok" : "ko"}">
+                                ${isRight ? "✓ " : "✗ "}${item.why}
+                            </div>
+                            <button type="button" class="btn-primary-action" onclick="nextConstQuestion()">
+                                <span>Question suivante ➔</span>
+                            </button>
+                        ` : ""}
+                    </div>
+                `;
+            }
+        }
+
+        /* =========================================================
+           RACCOURCIS CLAVIER (FLÈCHES GAUCHE / DROITE)
+           ========================================================= */
+        document.addEventListener("keydown", (e) => {
+            if (currentMainTab === "learn") {
+                if (e.key === "ArrowRight") nextStep();
+                else if (e.key === "ArrowLeft") prevStep();
+            }
+        });
+
+        // Initialisation au chargement
+        renderStep();
+        renderStepQuiz();
+        renderGameView();
+    </script>
+</body>
+</html>
