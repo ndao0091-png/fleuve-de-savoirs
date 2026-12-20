@@ -1,0 +1,2711 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>La Dérive des Continents et la Formation des Chaînes de Montagnes — Studio 3D SVT</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #eef2f6;
+      --bg-card: #ffffff;
+      --primary: #0f293a;
+      --primary-dark: #020617;
+      --primary-soft: #e0f2fe;
+      --green: #15803d;
+      --green-soft: #dcfce7;
+      --text-main: #0f172a;
+      --text-muted: #334155;
+      --border: #cbd5e1;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      font-size: 16px;
+      line-height: 1.5;
+      overflow-x: hidden;
+      max-width: 100vw;
+    }
+
+    body {
+      padding-bottom: 84px;
+    }
+
+    /* EN-TÊTE COMPACT MOBILE */
+    header.app-header {
+      background: linear-gradient(135deg, #020617 0%, #0f293a 52%, #1e3a8a 100%);
+      color: #ffffff;
+      padding: 10px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+    }
+
+    .app-title {
+      font-size: 0.94rem;
+      font-weight: 900;
+      line-height: 1.25;
+      letter-spacing: 0.01em;
+    }
+
+    .app-sub {
+      font-size: 0.76rem;
+      color: #bae6fd;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .hdr-btns {
+      display: flex;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .btn-mini {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1.5px solid rgba(255, 255, 255, 0.38);
+      color: #ffffff;
+      border-radius: 10px;
+      min-width: 48px;
+      min-height: 48px;
+      padding: 8px 11px;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-mini:active {
+      transform: scale(0.97);
+    }
+
+    /* RUBAN DES 8 SÉQUENCES */
+    .steps-bar {
+      background: #ffffff;
+      border-bottom: 1.5px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      max-width: 100vw;
+    }
+
+    .steps-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .step-tab {
+      flex-shrink: 0;
+      min-height: 48px;
+      padding: 8px 13px;
+      border-radius: 22px;
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      color: var(--text-muted);
+      font-size: 0.86rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .step-tab.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .step-tab.done {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: #86efac;
+    }
+
+    /* CONTENEUR PRINCIPAL PORTRAIT */
+    .container {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 10px 12px;
+      overflow-x: hidden;
+    }
+
+    .view-screen {
+      display: none;
+    }
+
+    .view-screen.active {
+      display: block;
+    }
+
+    .card-box {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      margin-bottom: 12px;
+      overflow-x: hidden;
+    }
+
+    .stage-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1.5px solid #f1f5f9;
+    }
+
+    .stage-title {
+      font-size: 0.98rem;
+      font-weight: 900;
+      color: var(--primary);
+      line-height: 1.3;
+    }
+
+    .nav-arrows {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .nav-arrow {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      min-width: 48px;
+      min-height: 48px;
+      padding: 8px 12px;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-arrow:disabled {
+      background: #cbd5e1;
+      color: #64748b;
+    }
+
+    /* LÉGENDE SCIENTIFIQUE OFFICIELLE */
+    .nutrient-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px 11px;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 9px 12px;
+      border-radius: 10px 10px 0 0;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+
+    .nutrient-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .nutrient-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* SCÈNE 3D & OVERLAYS */
+    .stage-wrapper {
+      position: relative;
+      width: 100%;
+      min-height: 360px;
+      height: 56vh;
+      max-height: 470px;
+      background: radial-gradient(circle at 50% 45%, #0f172a 0%, #020617 100%);
+      border-radius: 0 0 12px 12px;
+      border: 1.5px solid #1e293b;
+      overflow: hidden;
+    }
+
+    #webgl-canvas-host {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    #webgl-canvas-host:active {
+      cursor: grabbing;
+    }
+
+    #webgl-canvas-host canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    #overlay-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    #overlay-layer.interactive {
+      pointer-events: auto;
+      background: rgba(248, 250, 252, 0.98);
+      overflow-y: auto;
+      padding: 12px;
+    }
+
+    .live-gauge-hud {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 13;
+      background: rgba(2, 6, 23, 0.92);
+      color: #ffffff;
+      border: 1.5px solid #38bdf8;
+      border-radius: 10px;
+      padding: 7px 10px;
+      max-width: 46%;
+      pointer-events: none;
+      line-height: 1.25;
+    }
+
+    .tag-3d {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px solid #38bdf8;
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 0.75rem;
+      font-weight: 900;
+      max-width: 48vw;
+      white-space: normal;
+      text-align: center;
+      line-height: 1.22;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+
+    .tag-3d.blue { border-color: #38bdf8; color: #bae6fd; background: rgba(12, 74, 110, 0.92); }
+    .tag-3d.red { border-color: #ef4444; color: #fecaca; background: rgba(69, 10, 10, 0.92); }
+    .tag-3d.orange { border-color: #f97316; color: #ffedd5; background: rgba(67, 20, 7, 0.92); }
+    .tag-3d.yellow { border-color: #facc15; color: #fef08a; background: rgba(66, 32, 6, 0.92); }
+    .tag-3d.green { border-color: #22c55e; color: #bbf7d0; background: rgba(20, 83, 45, 0.92); }
+
+    body.hide-3d-annotations .tag-3d,
+    body.hide-3d-annotations .live-gauge-hud {
+      opacity: 0 !important;
+      visibility: hidden !important;
+    }
+
+    .camera-badge {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 14;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px solid #475569;
+      color: #f8fafc;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .zoom-controls {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .zoom-btn {
+      background: #0284c7;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      min-width: 48px;
+      min-height: 48px;
+      font-size: 1.2rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .scene-action-bar {
+      background: #f0f9ff;
+      border: 1.5px solid #7dd3fc;
+      border-radius: 11px;
+      padding: 11px 12px;
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .narration-box {
+      background: #0f172a;
+      color: #f8fafc;
+      border-left: 5px solid #38bdf8;
+      border-radius: 10px;
+      padding: 11px 13px;
+      margin-top: 10px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      font-style: italic;
+      line-height: 1.48;
+    }
+
+    .phase-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .phase-badge {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 900;
+    }
+
+    .short-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .pills-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .info-pill {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #1e293b;
+    }
+
+    .key-statement-box {
+      background: #f0fdf4;
+      border-left: 5px solid #22c55e;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #14532d;
+      line-height: 1.52;
+      margin-bottom: 10px;
+    }
+
+    .question-box {
+      background: #fffbeb;
+      border-left: 5px solid #f59e0b;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 1rem;
+      font-weight: 900;
+      color: #78350f;
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+
+    .option-btn {
+      width: 100%;
+      min-height: 50px;
+      text-align: left;
+      background: #f8fafc;
+      border: 2px solid #94a3b8;
+      color: #0f172a;
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      margin-bottom: 8px;
+      line-height: 1.45;
+    }
+
+    .option-btn.ok {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #14532d;
+    }
+
+    .option-btn.ko {
+      background: #fee2e2;
+      border-color: #dc2626;
+      color: #7f1d1d;
+    }
+
+    .feedback-ok {
+      background: #f0fdf4;
+      border: 2px solid #22c55e;
+      color: #14532d;
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1.5;
+      margin-top: 8px;
+    }
+
+    .feedback-ko {
+      background: #fef2f2;
+      border: 2px solid #ef4444;
+      color: #991b1b;
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1.5;
+      margin-top: 8px;
+    }
+
+    .btn-action {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 11px;
+      min-height: 50px;
+      padding: 11px 15px;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--primary);
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      min-height: 48px;
+      padding: 9px 13px;
+      font-size: 0.95rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      min-height: 44px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 0.82rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .chip-btn.selected-dark {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+
+    .chip-btn.selected-sky {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #0369a1;
+    }
+
+    .chip-btn.selected-amber {
+      background: #facc15;
+      color: #0f172a;
+      border-color: #eab308;
+    }
+
+    .chip-btn.selected-orange {
+      background: #ea580c;
+      color: #ffffff;
+      border-color: #c2410c;
+    }
+
+    .chip-btn.selected-emerald {
+      background: #34d399;
+      color: #0f172a;
+      border-color: #10b981;
+    }
+
+    .chip-btn.selected-red {
+      background: #dc2626;
+      color: #ffffff;
+      border-color: #b91c1c;
+    }
+
+    .chip-btn.selected-green {
+      background: #16a34a;
+      color: #ffffff;
+      border-color: #15803d;
+    }
+
+    .nav-footer-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1.5px solid #e2e8f0;
+    }
+
+    .synth-card {
+      border-radius: 11px;
+      border: 2px solid #cbd5e1;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .synth-card.dim {
+      background: #f1f5f9;
+      border-color: #e2e8f0;
+      color: #94a3b8;
+      opacity: 0.55;
+    }
+
+    .fiche-card {
+      border-radius: 13px;
+      padding: 14px 15px;
+      margin-bottom: 12px;
+      border: 2px solid;
+      background: #ffffff;
+    }
+
+    .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+    .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+    .fiche-amber { border-color: #d97706; background: #fffbeb; }
+
+    .fiche-title {
+      font-size: 1.05rem;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+
+    .fiche-green .fiche-title { color: #14532d; }
+    .fiche-blue .fiche-title { color: #0369a1; }
+    .fiche-amber .fiche-title { color: #92400e; }
+
+    .fiche-body {
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1.55;
+      color: #0f172a;
+    }
+
+    .fiche-body ul {
+      padding-left: 20px;
+      margin-top: 6px;
+    }
+
+    .fiche-body li + li {
+      margin-top: 6px;
+    }
+
+    /* BARRE FIXE INFÉRIEURE À 4 ONGLETS */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: #ffffff;
+      border-top: 2px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 5px 4px;
+      box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.12);
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-radius: 10px;
+      min-height: 54px;
+      padding: 6px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      color: #334155;
+      font-size: 0.72rem;
+      font-weight: 900;
+      line-height: 1.15;
+      text-align: center;
+    }
+
+    .tab-btn .ico {
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+
+    .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+    .tab-btn[data-tab="quiz"].active { background: #dbeafe; color: #1e3a8a; }
+    .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+    .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+    .toast {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      background: #0f172a;
+      color: #ffffff;
+      border: 2px solid #38bdf8;
+      border-radius: 10px;
+      padding: 9px 15px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      display: none;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    @media print {
+      header.app-header,
+      .steps-bar,
+      .bottom-nav,
+      .notes-actions {
+        display: none !important;
+      }
+      body {
+        padding-bottom: 0;
+        background: #ffffff;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- En-tête mobile compact -->
+  <header class="app-header" id="appHeader">
+    <div>
+      <div class="app-title">🌍 DÉRIVE DES CONTINENTS &amp; MONTAGNES — 3D SVT</div>
+      <div class="app-sub">Wegener • Plis &amp; Failles • Collision continentale</div>
+    </div>
+    <div class="hdr-btns">
+      <button type="button" class="btn-mini" id="btnFullscreen" title="Plein écran">⛶</button>
+      <button type="button" class="btn-mini" id="btnReset" title="Réinitialiser">↺</button>
+    </div>
+  </header>
+
+  <!-- Ruban horizontal des 8 séquences -->
+  <nav class="steps-bar" id="stepsBar" aria-label="Séquences de l'animation 3D">
+    <button type="button" class="step-tab active" data-step="0">1. Introduction</button>
+    <button type="button" class="step-tab" data-step="1">2. Théorie de Wegener</button>
+    <button type="button" class="step-tab" data-step="2">3. Déformations</button>
+    <button type="button" class="step-tab" data-step="3">4. Formation des plis</button>
+    <button type="button" class="step-tab" data-step="4">5. Formation des failles</button>
+    <button type="button" class="step-tab" data-step="5">6. Atelier &amp; Modèles</button>
+    <button type="button" class="step-tab" data-step="6">7. Chaîne de montagnes</button>
+    <button type="button" class="step-tab" data-step="7">8. Synthèse finale</button>
+  </nav>
+
+  <main class="container">
+
+    <!-- ONGLET 1 : APPRENDRE -->
+    <section class="view-screen active" id="view-learn">
+      <div class="card-box">
+        <div class="stage-top-bar">
+          <span class="stage-title" id="banner-title">SÉQUENCE 1 : INTRODUCTION GÉNÉRALE — LA DÉRIVE DES CONTINENTS ET LES CHAÎNES DE MONTAGNES</span>
+          <div class="nav-arrows">
+            <button type="button" class="nav-arrow" id="btnNavPrev" aria-label="Séquence précédente">⬅</button>
+            <button type="button" class="nav-arrow" id="btnNavNext" aria-label="Séquence suivante">➔</button>
+          </div>
+        </div>
+
+        <!-- Code couleur officiel -->
+        <div class="nutrient-legend" aria-label="Code couleur scientifique">
+          <span class="nutrient-item"><i class="nutrient-dot" style="background:#38bdf8;"></i>Plaques / Lithosphère</span>
+          <span class="nutrient-item"><i class="nutrient-dot" style="background:#ef4444;"></i>Contraintes / Fractures</span>
+          <span class="nutrient-item"><i class="nutrient-dot" style="background:#f97316;"></i>Strates / Relief</span>
+          <span class="nutrient-item"><i class="nutrient-dot" style="background:#facc15;"></i>Indices / Wegener</span>
+          <span class="nutrient-item"><i class="nutrient-dot" style="background:#22c55e;"></i>Synthèse / Bilan</span>
+        </div>
+
+        <!-- Scène 3D WebGL & Overlays -->
+        <div id="stage-wrapper" class="stage-wrapper">
+          <div id="webgl-canvas-host"></div>
+          <div id="overlay-layer"></div>
+          <div id="camera-badge" class="camera-badge">
+            <span>🖱️ Orbite • Zoom</span>
+            <div class="zoom-controls">
+              <button type="button" class="zoom-btn" title="Zoomer (+)" onclick="zoomCamera(-0.8)">+</button>
+              <button type="button" class="zoom-btn" title="Dézoomer (−)" onclick="zoomCamera(0.8)">−</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Commandes contextuelles de la séquence courante -->
+        <div id="scene-action-bar" class="scene-action-bar"></div>
+
+        <!-- Narration de la séquence -->
+        <div id="narration-text" class="narration-box"></div>
+      </div>
+
+      <!-- Bloc explicatif scientifique de la séquence (sans question) -->
+      <div class="card-box" id="learn-pedagogy-card">
+        <div class="phase-row">
+          <span id="phase-badge" class="phase-badge">INTRODUCTION GÉNÉRALE</span>
+          <span id="short-title" class="short-title">Globe terrestre 3D • « Les continents ont-ils toujours occupé la même position ? »</span>
+        </div>
+        <div id="scene-pills" class="pills-wrap"></div>
+        <div id="panel-content"></div>
+
+        <div class="nav-footer-row">
+          <button type="button" class="btn-outline" onclick="prevScene()">⬅ Précédent</button>
+          <button type="button" class="btn-action" onclick="nextScene()">Séquence suivante ➔</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ONGLET 2 : QUESTIONS INTERACTIVES -->
+    <section class="view-screen" id="view-quiz">
+      <div class="card-box">
+        <div class="stage-top-bar">
+          <span class="stage-title" id="quiz-active-scene-header">Questions Interactives — Séquence 1</span>
+          <button type="button" class="btn-outline" onclick="switchTab('learn')">⬅ Apprendre</button>
+        </div>
+
+        <div id="interactive-quiz-container"></div>
+
+        <button type="button" class="btn-action" style="margin-top:12px;" onclick="switchTab('learn')">
+          ⬅ Retour à APPRENDRE
+        </button>
+      </div>
+    </section>
+
+    <!-- ONGLET 3 : EXERCICES-JEUX -->
+    <section class="view-screen" id="view-game">
+      <div class="card-box">
+        <div class="stage-top-bar">
+          <span class="stage-title">🎯 DÉFI SVT : DÉRIVE, PLIS, FAILLES &amp; MONTAGNES</span>
+          <button type="button" class="btn-outline" onclick="switchTab('learn')">⬅ Apprendre</button>
+        </div>
+        <div id="game-evaluation-container"></div>
+      </div>
+
+      <div class="card-box">
+        <div class="stage-top-bar">
+          <span class="stage-title">Accès rapide aux 8 séquences 3D</span>
+        </div>
+        <div id="sequence-launchers-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </section>
+
+    <!-- ONGLET 4 : TRACE ÉCRITE -->
+    <section class="view-screen" id="view-notes">
+      <div id="summary-text">
+        <div class="fiche-card fiche-green">
+          <div class="fiche-title">📝 Trace écrite SVT : Dérive des continents, déformations et montagnes</div>
+          <div class="fiche-body">
+            <p><strong>À retenir :</strong> Les continents se déplacent au cours des temps géologiques : leurs mouvements déforment les roches (plis et failles) et forment les chaînes de montagnes par collision.</p>
+          </div>
+        </div>
+
+        <div class="fiche-card fiche-amber">
+          <div class="fiche-title">1. La théorie de la dérive des continents (Alfred Wegener, 1912)</div>
+          <div class="fiche-body">
+            <ul>
+              <li>Vers −300 Ma, les continents formaient un supercontinent unique, la <strong>Pangée</strong>, qui s'est ensuite fragmenté.</li>
+              <li>Trois arguments : <strong>géographique</strong> (emboîtement des côtes), <strong>pétrographique</strong> (continuité des roches et chaînes anciennes) et <strong>paléontologique</strong> (fossiles identiques : <em>Glossoptéris</em>, <em>Mésosaure</em>, <em>Lystrosaurus</em>, <em>Cynognathus</em>).</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="fiche-card fiche-blue">
+          <div class="fiche-title">2. Les déformations des roches : plis et failles</div>
+          <div class="fiche-body">
+            <ul>
+              <li><strong>Plis (déformation souple) :</strong> sous compression, les couches se courbent en voûte (<strong>anticlinal</strong>) et en creux (<strong>synclinal</strong>).</li>
+              <li><strong>Failles (déformation cassante) :</strong> fracture avec déplacement des blocs — <strong>faille normale</strong> (extension), <strong>faille inverse</strong> (compression) ou <strong>décrochement</strong> (cisaillement horizontal).</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="fiche-card fiche-green">
+          <div class="fiche-title">3. La formation des chaînes de montagnes</div>
+          <div class="fiche-body">
+            <ul>
+              <li>La <strong>collision de deux plaques continentales</strong> comprime, plisse et fracture les terrains, épaissit la croûte et soulève le relief (ex. : Alpes, Himalaya).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="notes-actions" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+        <button type="button" class="btn-outline" onclick="copySummary()">📋 Copier la trace écrite</button>
+        <button type="button" class="btn-action" onclick="window.print()">🖨️ PDF</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BARRE FIXE INFÉRIEURE À 4 ONGLETS -->
+  <nav class="bottom-nav" aria-label="Navigation principale">
+    <button type="button" class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>APPRENDRE</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>QUESTIONS INTERACTIVES</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>EXERCICES-JEUX</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>TRACE ÉCRITE</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURATION DES 8 SÉQUENCES DOCUMENTAIRES & NARRATIONS
+    // =========================================================================
+    const SCENES = [
+      {
+        id: 0,
+        tabLabel: "1. Introduction",
+        durationSec: 26,
+        banner: "SÉQUENCE 1 : INTRODUCTION GÉNÉRALE — LA DÉRIVE DES CONTINENTS ET LES CHAÎNES DE MONTAGNES",
+        phase: "INTRODUCTION GÉNÉRALE",
+        shortTitle: "Globe terrestre 3D • « Les continents ont-ils toujours occupé la même position ? »",
+        pills: ["Vue depuis l'espace", "Continents actuels", "Question déclenchante"],
+        narration: "La dérive des continents et la formation des chaînes de montagnes. En observant la Terre depuis l’espace, une question se pose : les continents ont-ils toujours occupé la même position ?"
+      },
+      {
+        id: 1,
+        tabLabel: "2. Théorie de Wegener",
+        durationSec: 34,
+        banner: "SÉQUENCE 2 : DÉCOUVERTE DE LA THÉORIE DE WEGENER — DE LA PANGÉE AUX CONTINENTS ACTUELS",
+        phase: "THÉORIE DE WEGENER (1912)",
+        shortTitle: "Pangée (-300 Ma) • Ajustement Afrique / Amérique du Sud • Fossiles & Géologie",
+        pills: ["Alfred Wegener (1912)", "Pangée & Frise -300 Ma", "Fossiles & Roche"],
+        narration: "En 1912, Alfred Wegener propose la théorie de la dérive des continents. L’ajustement des côtes, les fossiles identiques et les structures géologiques communes révèlent l’existence passée de la Pangée, fragmentée sur des centaines de millions d’années."
+      },
+      {
+        id: 2,
+        tabLabel: "3. Déformations",
+        durationSec: 26,
+        banner: "SÉQUENCE 3 : TRANSITION VERS LES DÉFORMATIONS DE LA CROÛTE TERRESTRE",
+        phase: "SOUS LA SURFACE",
+        shortTitle: "Strates sédimentaires horizontales • « Les mouvements des continents provoquent des déformations des roches. »",
+        pills: ["Couches horizontales", "Croûte terrestre", "Déformations des roches"],
+        narration: "Les mouvements des continents provoquent des déformations des roches. Plongeons sous la surface pour observer des couches rocheuses initialement horizontales."
+      },
+      {
+        id: 3,
+        tabLabel: "4. Formation des plis",
+        durationSec: 32,
+        banner: "SÉQUENCE 4 : FORMATION DES PLIS — ANTICLINAL, SYNCLINAL & COMPRESSION",
+        phase: "DÉFORMATION SOUPLE : PLIS",
+        shortTitle: "Compression latérale • Anticlinal & Synclinal • Coupe 3D & Terrain",
+        pills: ["Compression", "Anticlinal & Synclinal", "Comparaison terrain"],
+        narration: "Sous l’effet d’une compression latérale progressive, les couches sédimentaires se courbent de façon continue : les voûtes forment des anticlinaux et les creux des synclinaux, comme on l’observe sur le terrain."
+      },
+      {
+        id: 4,
+        tabLabel: "5. Formation des failles",
+        durationSec: 34,
+        banner: "SÉQUENCE 5 : FORMATION DES FAILLES — NORMALE, INVERSE & DÉCROCHEMENT",
+        phase: "DÉFORMATION CASSANTE : FAILLES",
+        shortTitle: "Fracture & déplacement des blocs • Faille normale • Faille inverse • Décrochement",
+        pills: ["Faille normale", "Faille inverse", "Décrochement"],
+        narration: "Lorsque les contraintes dépassent la résistance des roches, une fracture apparaît avec déplacement relatif des compartiments : faille normale en extension, faille inverse en compression et décrochement en cisaillement horizontal."
+      },
+      {
+        id: 5,
+        tabLabel: "6. Atelier & Modèles",
+        durationSec: 30,
+        banner: "SÉQUENCE 6 : MODÉLISATION PÉDAGOGIQUE DES PLIS ET FAILLES",
+        phase: "ATELIER & MODÉLISATION",
+        shortTitle: "Couches colorées (pâte à modeler / mousse) • Pli & Faille • Comparaison au réel",
+        pills: ["Maquette de classe", "Pli & Rupture", "Réalité géologique"],
+        narration: "En classe, des couches de pâte à modeler ou de mousse colorée permettent de modéliser la compression qui forme un pli ou la rupture qui crée une faille, en lien direct avec la nature."
+      },
+      {
+        id: 6,
+        tabLabel: "7. Chaîne de montagnes",
+        durationSec: 34,
+        banner: "SÉQUENCE 7 : FORMATION D'UNE CHAÎNE DE MONTAGNES — COLLISION CONTINENTALE",
+        phase: "OROGENÈSE & COLLISION",
+        shortTitle: "Convergence de plaques • Épaississement crustal • « Les chaînes de montagnes résultent de la collision des plaques lithosphériques. »",
+        pills: ["Collision continentale", "Plis & Failles", "Épaississement & Relief"],
+        narration: "Les chaînes de montagnes résultent de la collision des plaques lithosphériques. Le rapprochement et la compression intense plissent, fracturent et épaississent la croûte, soulevant un relief montagneux."
+      },
+      {
+        id: 7,
+        tabLabel: "8. Synthèse finale",
+        durationSec: 30,
+        banner: "SÉQUENCE 8 : SYNTHÈSE INTERACTIVE FINALE — CARTE MENTALE & NOTIONS ESSENTIELLES",
+        phase: "SYNTHÈSE GLOBALE",
+        shortTitle: "Carte mentale dynamique • 7 notions clés cochées",
+        pills: ["Carte mentale", "7 notions clés", "Bilan SVT"],
+        narration: "La dérive des continents et les mouvements des plaques exercent des compressions qui créent plis et failles et aboutissent à la formation des chaînes de montagnes."
+      }
+    ];
+
+    // =========================================================================
+    // 2. DONNÉES GÉOLOGIQUES DU GLOBE & FRISES DE WEGENER
+    // =========================================================================
+    const CONTINENT_POLYS = [
+      {
+        id: "am_nord",
+        name: "Amérique du Nord",
+        color: "#3f6212",
+        poly: [
+          [71.5, -156.5], [70.4, -143.0], [69.6, -133.0], [70.2, -124.0], [72.0, -112.0],
+          [74.5, -96.0], [71.8, -83.0], [66.5, -73.0], [62.5, -77.5], [58.5, -79.5],
+          [54.5, -82.5], [51.3, -80.5], [52.2, -68.0], [58.0, -62.0], [60.2, -64.5],
+          [54.5, -56.0], [47.5, -52.7], [45.0, -61.5], [43.5, -66.0], [40.7, -74.0],
+          [35.2, -75.5], [29.0, -81.0], [25.1, -80.4], [26.5, -82.2], [30.2, -84.2],
+          [29.2, -89.5], [29.7, -93.8], [26.0, -97.2], [22.2, -97.8], [19.2, -96.1],
+          [18.6, -91.5], [21.4, -87.0], [18.2, -88.0], [15.8, -85.8], [14.0, -83.2],
+          [9.4, -79.0], [8.2, -82.5], [12.0, -86.5], [14.8, -92.2], [16.5, -99.5],
+          [20.5, -105.3], [24.0, -107.5], [28.0, -111.0], [31.5, -114.5], [32.6, -117.2],
+          [34.4, -120.4], [37.8, -122.5], [41.8, -124.2], [46.3, -124.1], [48.4, -124.7],
+          [51.5, -128.0], [55.0, -131.5], [58.3, -135.8], [60.2, -144.0], [59.5, -151.5],
+          [55.5, -162.5], [58.8, -157.5], [61.0, -165.0], [65.6, -168.0], [68.9, -164.0]
+        ]
+      },
+      {
+        id: "groenland",
+        name: "Groenland",
+        color: "#cbd5e1",
+        poly: [
+          [83.5, -34.0], [81.6, -19.0], [77.0, -19.5], [72.5, -22.0], [69.0, -25.5],
+          [65.6, -37.5], [60.0, -44.2], [61.5, -49.0], [65.0, -52.5], [69.2, -51.0],
+          [72.5, -55.5], [76.2, -65.0], [79.5, -67.0], [81.8, -56.0], [82.8, -44.0]
+        ]
+      },
+      {
+        id: "am_sud",
+        name: "Amérique du Sud",
+        color: "#15803d",
+        poly: [
+          [12.2, -71.8], [10.6, -62.2], [8.5, -59.8], [5.8, -53.2], [2.2, -50.2],
+          [-0.8, -48.5], [-2.6, -44.3], [-4.8, -37.2], [-6.2, -35.0], [-10.5, -36.4],
+          [-13.0, -38.5], [-17.5, -39.2], [-21.5, -40.9], [-22.9, -43.2], [-25.5, -48.5],
+          [-31.8, -52.0], [-34.9, -54.8], [-38.0, -57.6], [-41.0, -63.0], [-45.0, -65.6],
+          [-49.5, -67.8], [-52.4, -68.5], [-54.8, -66.5], [-55.6, -67.5], [-53.2, -70.8],
+          [-48.5, -74.5], [-42.0, -73.8], [-36.8, -73.1], [-30.0, -71.4], [-22.0, -70.2],
+          [-16.5, -72.9], [-12.0, -77.1], [-6.5, -80.2], [-4.2, -81.2], [1.2, -79.2],
+          [5.5, -77.4], [9.5, -75.8]
+        ]
+      },
+      {
+        id: "afrique",
+        name: "Afrique",
+        color: "#ca8a04",
+        poly: [
+          [35.8, -5.8], [37.1, 9.8], [33.8, 11.6], [32.2, 20.1], [31.5, 25.2],
+          [31.3, 32.3], [27.0, 34.0], [21.5, 37.0], [15.6, 39.5], [12.5, 43.3],
+          [11.8, 51.2], [8.0, 49.8], [2.2, 45.4], [-2.5, 40.9], [-10.5, 40.5],
+          [-16.5, 39.2], [-23.8, 35.4], [-26.8, 32.9], [-30.5, 30.6], [-33.0, 27.9],
+          [-34.4, 20.0], [-33.9, 18.4], [-28.6, 16.4], [-22.8, 14.5], [-17.2, 11.8],
+          [-11.5, 13.8], [-6.0, 12.2], [-1.0, 8.8], [2.2, 9.8], [4.5, 7.5],
+          [6.3, 3.4], [4.8, -2.2], [4.4, -7.6], [7.5, -13.3], [10.5, -15.0],
+          [14.7, -17.4], [19.5, -16.5], [24.5, -14.8], [28.5, -12.5], [32.2, -9.5]
+        ]
+      },
+      {
+        id: "madagascar",
+        name: "Madagascar",
+        color: "#a16207",
+        poly: [
+          [-12.1, 49.2], [-15.5, 50.2], [-19.8, 49.0], [-24.9, 47.0],
+          [-25.1, 44.5], [-21.5, 43.5], [-16.2, 44.5], [-13.2, 48.3]
+        ]
+      },
+      {
+        id: "europe",
+        name: "Europe",
+        color: "#4d7c0f",
+        poly: [
+          [36.0, -5.6], [37.1, -8.9], [41.2, -8.8], [43.4, -9.2], [43.5, -1.8],
+          [46.2, -1.2], [48.2, -4.6], [49.7, -1.5], [51.0, 1.8], [53.6, 5.0],
+          [54.5, 8.8], [57.6, 10.0], [54.4, 12.2], [55.5, 14.3], [59.5, 18.0],
+          [63.5, 21.5], [65.8, 24.5], [70.2, 20.5], [71.1, 25.8], [70.3, 31.0],
+          [67.2, 41.5], [68.5, 55.0], [58.0, 58.0], [46.5, 48.0], [44.5, 39.5],
+          [46.2, 31.5], [44.8, 37.5], [41.0, 28.8], [40.2, 26.2], [38.0, 23.8],
+          [36.6, 22.4], [39.8, 19.8], [42.5, 18.0], [45.5, 13.7], [43.5, 16.5],
+          [40.4, 18.2], [38.0, 15.6], [41.2, 16.0], [43.8, 11.0], [44.3, 8.9],
+          [43.3, 5.4], [42.4, 3.2], [39.5, -0.3], [37.6, -0.8], [36.2, -5.3]
+        ]
+      },
+      {
+        id: "asie",
+        name: "Asie & Inde",
+        color: "#65a30d",
+        poly: [
+          [41.2, 29.0], [42.0, 41.5], [38.5, 48.8], [37.2, 53.8], [45.0, 58.5],
+          [55.0, 59.5], [66.5, 62.0], [69.5, 68.0], [72.5, 75.0], [75.5, 88.0],
+          [77.5, 104.0], [73.5, 118.0], [71.5, 136.0], [68.5, 158.0], [66.0, 171.0],
+          [64.5, 178.5], [60.0, 163.0], [55.0, 156.5], [51.5, 157.0], [53.5, 141.5],
+          [46.5, 138.5], [42.5, 131.0], [39.8, 124.2], [40.5, 121.5], [37.5, 122.3],
+          [35.2, 119.5], [31.5, 121.8], [28.0, 121.2], [24.8, 119.0], [22.2, 114.2],
+          [20.5, 110.2], [21.5, 108.2], [16.2, 108.2], [11.5, 109.2], [10.3, 107.0],
+          [8.6, 104.8], [10.2, 103.5], [13.2, 100.8], [6.2, 102.2], [1.3, 103.8],
+          [4.5, 100.5], [9.8, 98.5], [16.5, 97.6], [21.5, 92.2], [22.2, 89.2],
+          [21.2, 86.8], [17.5, 83.2], [13.1, 80.3], [8.1, 77.6], [11.8, 75.5],
+          [15.3, 73.8], [19.0, 72.8], [22.5, 69.2], [24.8, 66.8], [25.5, 58.0],
+          [29.8, 48.8], [26.8, 56.2], [24.2, 55.5], [22.5, 59.5], [16.5, 53.5],
+          [12.8, 45.0], [15.5, 42.6], [21.5, 39.0], [27.8, 34.0], [31.5, 34.5],
+          [36.5, 36.0], [36.8, 28.0]
+        ]
+      },
+      {
+        id: "japon",
+        name: "Japon",
+        color: "#4d7c0f",
+        poly: [
+          [31.4, 130.8], [33.5, 132.0], [34.5, 136.8], [35.2, 139.8], [38.2, 141.6],
+          [41.4, 141.4], [43.2, 145.2], [45.3, 141.8], [42.0, 140.1], [39.8, 139.8],
+          [37.3, 136.8], [35.5, 133.2], [33.8, 129.8], [31.5, 130.2]
+        ]
+      },
+      {
+        id: "australie",
+        name: "Australie",
+        color: "#b45309",
+        poly: [
+          [-12.2, 131.0], [-11.5, 136.5], [-15.2, 136.0], [-17.5, 140.8], [-12.5, 141.8],
+          [-10.8, 142.5], [-15.5, 145.3], [-20.5, 148.8], [-25.0, 152.5], [-28.2, 153.5],
+          [-34.0, 151.2], [-37.5, 149.8], [-38.8, 145.5], [-37.8, 140.2], [-35.2, 138.5],
+          [-32.5, 134.0], [-31.8, 129.0], [-34.5, 119.0], [-33.8, 115.0], [-31.8, 115.6],
+          [-26.0, 113.5], [-21.8, 114.2], [-18.0, 122.2], [-14.5, 125.8]
+        ]
+      },
+      {
+        id: "antarctique",
+        name: "Antarctique",
+        color: "#f8fafc",
+        poly: [
+          [-64.5, -62.5], [-66.5, -59.5], [-71.5, -61.0], [-74.5, -62.0], [-76.0, -45.0],
+          [-78.0, -35.0], [-75.5, -26.0], [-71.0, -14.0], [-69.5, 2.0], [-68.0, 28.0],
+          [-67.5, 52.0], [-66.5, 75.0], [-66.0, 98.0], [-66.2, 120.0], [-66.8, 142.0],
+          [-70.5, 166.0], [-74.0, 175.0], [-77.5, 166.0], [-82.0, 155.0], [-85.0, 175.0],
+          [-84.5, -150.0], [-78.5, -162.0], [-75.0, -138.0], [-73.5, -108.0], [-72.5, -86.0],
+          [-69.5, -74.0], [-66.5, -67.0]
+        ]
+      }
+    ];
+
+    const QUESTIONS = [
+      {
+        title: "1. Introduction générale",
+        statement: "En observant la Terre depuis l'espace, on distingue des continents et des océans. Question déclenchante : « Les continents ont-ils toujours occupé la même position ? »",
+        question: "Quelle hypothèse a été proposée pour expliquer la répartition actuelle des continents ?",
+        opts: [
+          "Les continents se sont déplacés lentement au cours des temps géologiques.",
+          "Les continents sont figés à la même place depuis l'origine de la Terre."
+        ],
+        correct: 0,
+        okMsg: "Exact ! L'observation des continents invite à rechercher les traces d'anciens déplacements.",
+        koMsg: "Réfléchis à la question déclenchante : les continents ont-ils toujours occupé la même position ?"
+      },
+      {
+        title: "2. Théorie de Wegener (1912)",
+        statement: "En 1912, Alfred Wegener propose la théorie de la dérive des continents (Pangée vers −300 Ma) en s'appuyant sur trois grands types d'arguments : géographique (emboîtement des côtes), pétrographique (continuité des roches et chaînes anciennes) et paléontologique (fossiles identiques d'espèces terrestres ou d'eau douce).",
+        question: "Quels arguments appuient la théorie de la dérive des continents d'Alfred Wegener ?",
+        opts: [
+          "Les arguments géographique, pétrographique et paléontologique.",
+          "La présence de nuages identiques au-dessus des océans."
+        ],
+        correct: 0,
+        okMsg: "Bravo ! Les arguments géographique, pétrographique et paléontologique convergent vers l'existence de la Pangée.",
+        koMsg: "Utilise les filtres « Géographique », « Pétrographique » et « Paléontologique » sur la carte."
+      },
+      {
+        title: "3. Transition vers les déformations",
+        statement: "« Les mouvements des continents provoquent des déformations des roches. » Sous la surface, des couches sédimentaires initialement horizontales subissent des forces tectoniques.",
+        question: "Que devient une couche rocheuse horizontale soumise aux mouvements des plaques ?",
+        opts: [
+          "Elle peut se courber ou se fracturer selon les contraintes et la nature des roches.",
+          "Elle disparaît instantanément sans laisser aucune trace."
+        ],
+        correct: 0,
+        okMsg: "Exact ! Les roches se déforment sous l'effet des contraintes tectoniques.",
+        koMsg: "Observe les strates sédimentaires horizontales en 3D."
+      },
+      {
+        title: "4. Formation des plis",
+        statement: "Sous l'effet d'une compression latérale, les couches sédimentaires se plissent : les voûtes convexes sont des anticlinaux et les creux concaves sont des synclinaux.",
+        question: "Comment nomme-t-on une déformation souple en voûte formée par compression ?",
+        opts: [
+          "Un anticlinal (tandis qu'un creux est un synclinal).",
+          "Un décrochement horizontal."
+        ],
+        correct: 0,
+        okMsg: "Parfait ! Anticlinal (voûte) et synclinal (creux) caractérisent les terrains plissés.",
+        koMsg: "Repère les étiquettes « Anticlinal » et « Synclinal » sur la coupe 3D."
+      },
+      {
+        title: "5. Formation des failles",
+        statement: "Une faille est une fracture des roches avec déplacement relatif des compartiments : faille normale (extension), faille inverse (compression) ou décrochement (cisaillement horizontal).",
+        question: "Quel type de faille correspond à un déplacement horizontal relatif des compartiments ?",
+        opts: [
+          "Un décrochement.",
+          "Un synclinal."
+        ],
+        correct: 0,
+        okMsg: "Exact ! Le décrochement traduit un coulissage horizontal de part et d'autre de la fracture.",
+        koMsg: "Teste les trois boutons « Faille normale », « Faille inverse » et « Décrochement »."
+      },
+      {
+        title: "6. Modélisation pédagogique",
+        statement: "En classe, des couches de pâte à modeler ou de mousse colorée permettent de reproduire un pli par compression ou une faille par rupture et déplacement.",
+        question: "Quel est l'intérêt d'une modélisation pédagogique en SVT ?",
+        opts: [
+          "Visualiser et comprendre un mécanisme géologique complexe à l'aide d'un modèle simplifié.",
+          "Remplacer définitivement l'observation des roches naturelles."
+        ],
+        correct: 0,
+        okMsg: "Très bien ! Le modèle aide à comprendre le mécanisme tout en restant comparé au réel.",
+        koMsg: "Alterne entre la maquette pédagogique et la comparaison au phénomène réel."
+      },
+      {
+        title: "7. Formation d'une chaîne de montagnes",
+        statement: "« Les chaînes de montagnes résultent de la collision des plaques lithosphériques. » La convergence provoque plis, failles, épaississement crustal et soulèvement du relief.",
+        question: "Quel phénomène est à l'origine de la formation d'une chaîne de montagnes de collision ?",
+        opts: [
+          "Le rapprochement et la collision de deux plaques lithosphériques continentales.",
+          "L'érosion des montagnes par la pluie uniquement."
+        ],
+        correct: 0,
+        okMsg: "Exact ! La collision continentale épaissit la croûte et soulève les chaînes de montagnes.",
+        koMsg: "Fais varier la convergence des deux plaques continentales en 3D."
+      },
+      {
+        title: "8. Synthèse interactive finale",
+        statement: "Dérive des continents → Mouvements des plaques → Compression → Plis et failles → Formation des montagnes.",
+        question: "Quelle suite logique résume le mieux la construction du relief montagneux étudié ?",
+        opts: [
+          "Déplacement des plaques → Contraintes / compression → Plis et failles → Formation des chaînes de montagnes.",
+          "Formation des montagnes → Disparition des plaques → Absence de déformations."
+        ],
+        correct: 0,
+        okMsg: "Félicitations ! Tu peux consulter la trace écrite ou lancer le Jeu d'Évaluation.",
+        koMsg: "Relis la carte mentale dynamique affichée dans la zone visuelle."
+      }
+    ];
+
+    // =========================================================================
+    // 3. ÉTAT GLOBAL DE L'APPLICATION
+    // =========================================================================
+    const state = {
+      currentScene: 0,
+      speed: 1.0,
+      soundEnabled: true,
+      annotationsVisible: true,
+      webglAvailable: false,
+
+      camYaw: -0.35,
+      camPitch: 0.22,
+      camDist: 5.2,
+      targetCamYaw: -0.35,
+      targetCamPitch: 0.22,
+      targetCamDist: 5.2,
+      isDragging: false,
+      prevX: 0,
+      prevY: 0,
+      pinchStartDist: 0,
+
+      s2PangaeaProgress: 0.0,
+      s2AutoDrift: true,
+      s2Focus: "all",
+
+      s4Compression: 0.78,
+      s4AutoFold: true,
+      s4ViewMode: "cut",
+
+      s5FaultType: "normal",
+      s5SlipAmount: 0.82,
+      s5AutoSlip: true,
+
+      s6ModelMode: "fold",
+      s6CompareReal: false,
+      s6Progress: 0.72,
+
+      s7Collision: 0.85,
+      s7AutoCollide: true,
+
+      s8Step: 7,
+
+      quizSceneIdx: 0,
+      quizAnsweredMap: {},
+      quizCorrectCount: 0
+    };
+
+    function initQuizCycle() {
+      state.quizSceneIdx = state.currentScene;
+      state.quizAnsweredMap = {};
+      state.quizCorrectCount = 0;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => { el.style.display = "none"; }, 2300);
+    }
+
+    // =========================================================================
+    // 4. AUDIO DISCRET & NARRATION
+    // =========================================================================
+    let audioCtx = null;
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTone(freq, dur = 0.12, type = "sine", vol = 0.04) {
+      if (!state.soundEnabled) return;
+      try {
+        ensureAudioContext();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur + 0.01);
+      } catch (e) {}
+    }
+
+    function playClick() { playTone(480, 0.06, "triangle", 0.035); }
+    function playDocumentaryChord() {
+      if (!state.soundEnabled) return;
+      playTone(130.81, 0.85, "sine", 0.024);
+      setTimeout(() => playTone(196.00, 0.85, "sine", 0.02), 80);
+      setTimeout(() => playTone(261.63, 0.95, "sine", 0.016), 160);
+    }
+
+    function speakCurrentNarration(force = false) {
+      if (force) playClick();
+      const text = SCENES[state.currentScene].narration;
+      const narEl = document.getElementById("narration-text");
+      if (narEl) narEl.textContent = `📖 Narration : « ${text} »`;
+    }
+
+    // =========================================================================
+    // 5. MOTEUR 3D THREE.JS (SCÈNES 3D POUR SÉQUENCES 1, 3, 4, 5, 6, 7)
+    // =========================================================================
+    let scene3D = null, camera3D = null, renderer3D = null;
+
+    let s1GlobeGroup = null, s1Atmosphere = null;
+    let s3StrataGroup = null;
+    let s4FoldGroup = null, s4FoldLayers = [], s4JawLeft = null, s4JawRight = null;
+    let s5FaultGroup = null, s5BlockA = null, s5BlockB = null, s5ArrowA = null, s5ArrowB = null;
+    let s6WorkshopGroup = null, s6FoamFoldLayers = [], s6FoamBlockA = null, s6FoamBlockB = null;
+    let s7MountainGroup = null, s7LeftPlate = null, s7RightPlate = null, s7MountainRange = null, s7DeepRoot = null;
+
+    function createEarthTexture() {
+      const w = 1536, h = 768;
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+
+      const oceanGrad = ctx.createLinearGradient(0, 0, 0, h);
+      oceanGrad.addColorStop(0, "#172554");
+      oceanGrad.addColorStop(0.25, "#0c4a6e");
+      oceanGrad.addColorStop(0.5, "#0369a1");
+      oceanGrad.addColorStop(0.75, "#0c4a6e");
+      oceanGrad.addColorStop(1, "#172554");
+      ctx.fillStyle = oceanGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = "rgba(251, 146, 60, 0.55)";
+      ctx.lineWidth = 6;
+      const ranges = [
+        [[8, -79], [-15, -76], [-32, -72], [-50, -74]],
+        [[36, 73], [29, 86], [27, 96]],
+        [[46, 6], [47, 11], [46, 15]]
+      ];
+      ranges.forEach(r => {
+        ctx.beginPath();
+        r.forEach(([lat, lon], i) => {
+          const px = ((lon + 180) / 360) * w;
+          const py = ((90 - lat) / 180) * h;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      });
+
+      CONTINENT_POLYS.forEach(c => {
+        ctx.beginPath();
+        c.poly.forEach(([lat, lon], i) => {
+          const px = ((lon + 180) / 360) * w;
+          const py = ((90 - lat) / 180) * h;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.closePath();
+
+        const landGrad = ctx.createLinearGradient(0, 0, 0, h);
+        landGrad.addColorStop(0, "#f8fafc");
+        landGrad.addColorStop(0.25, "#3f6212");
+        landGrad.addColorStop(0.48, "#ca8a04");
+        landGrad.addColorStop(0.56, "#15803d");
+        landGrad.addColorStop(0.76, "#a16207");
+        landGrad.addColorStop(1, "#f1f5f9");
+        ctx.fillStyle = landGrad;
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(186, 230, 253, 0.65)";
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      });
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    function createFoldedStrataMesh(width, height, depth, foldsAmp, colorHex, emissiveHex) {
+      const segX = 96;
+      const segY = 8;
+      const geom = new THREE.BoxGeometry(width, height, depth, segX, segY, 1);
+      const pos = geom.attributes.position;
+
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const nx = x / (width / 2);
+        const envelope = Math.sin(Math.acos(Math.max(-0.99, Math.min(0.99, nx))));
+        const wave = Math.sin(nx * Math.PI * 3.0) * foldsAmp * (0.35 + 0.65 * envelope);
+        const uplift = foldsAmp * 0.22 * envelope;
+        pos.setY(i, y + wave + uplift);
+      }
+
+      geom.computeVertexNormals();
+      return new THREE.Mesh(
+        geom,
+        new THREE.MeshPhongMaterial({
+          color: colorHex,
+          emissive: emissiveHex || 0x000000,
+          emissiveIntensity: 0.14,
+          shininess: 32,
+          side: THREE.DoubleSide
+        })
+      );
+    }
+
+    function init3DScene() {
+      const host = document.getElementById("webgl-canvas-host");
+      if (!host || typeof THREE === "undefined") {
+        state.webglAvailable = false;
+        return;
+      }
+
+      const w = host.clientWidth || 360;
+      const h = host.clientHeight || 380;
+
+      try {
+        scene3D = new THREE.Scene();
+        camera3D = new THREE.PerspectiveCamera(42, w / h, 0.1, 150);
+        camera3D.position.set(0, 0.3, state.camDist);
+
+        renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "default" });
+        renderer3D.setSize(w, h);
+        renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        host.appendChild(renderer3D.domElement);
+
+        const ambient = new THREE.AmbientLight(0x94a3b8, 0.92);
+        scene3D.add(ambient);
+
+        const sun = new THREE.DirectionalLight(0xffffff, 1.38);
+        sun.position.set(6, 6, 7);
+        scene3D.add(sun);
+
+        const rim = new THREE.DirectionalLight(0x38bdf8, 0.55);
+        rim.position.set(-6, -3, -5);
+        scene3D.add(rim);
+
+        const starGeom = new THREE.BufferGeometry();
+        const sCount = 800;
+        const sPos = new Float32Array(sCount * 3);
+        for (let i = 0; i < sCount; i++) {
+          const r = 24 + Math.random() * 20;
+          const th = Math.random() * Math.PI * 2;
+          const ph = Math.acos(2 * Math.random() - 1);
+          sPos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+          sPos[i * 3 + 1] = r * Math.cos(ph);
+          sPos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+        }
+        starGeom.setAttribute("position", new THREE.BufferAttribute(sPos, 3));
+        scene3D.add(new THREE.Points(starGeom, new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.09, transparent: true, opacity: 0.8 })));
+
+        buildScene1Globe();
+        buildScene3Strata();
+        buildScene4Folds();
+        buildScene5Faults();
+        buildScene6Workshop();
+        buildScene7Mountains();
+
+        setupPointerControls(host);
+
+        if (typeof ResizeObserver !== "undefined") {
+          const ro = new ResizeObserver(() => handleResize());
+          ro.observe(host);
+          const stage = document.getElementById("stage-wrapper");
+          if (stage) ro.observe(stage);
+        }
+        window.addEventListener("resize", handleResize);
+        setTimeout(handleResize, 50);
+        setTimeout(handleResize, 250);
+
+        state.webglAvailable = true;
+      } catch (e) {
+        state.webglAvailable = false;
+      }
+    }
+
+    function buildScene1Globe() {
+      s1GlobeGroup = new THREE.Group();
+      scene3D.add(s1GlobeGroup);
+
+      const earthTex = createEarthTexture();
+      const earth = new THREE.Mesh(
+        new THREE.SphereGeometry(1.62, 64, 48),
+        new THREE.MeshPhongMaterial({ map: earthTex, shininess: 32, specular: new THREE.Color(0x1e3a8a) })
+      );
+      s1GlobeGroup.add(earth);
+
+      s1Atmosphere = new THREE.Mesh(
+        new THREE.SphereGeometry(1.70, 48, 36),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.14, side: THREE.BackSide })
+      );
+      s1GlobeGroup.add(s1Atmosphere);
+    }
+
+    function buildScene3Strata() {
+      s3StrataGroup = new THREE.Group();
+      s3StrataGroup.visible = false;
+      scene3D.add(s3StrataGroup);
+
+      const colors = [0x38bdf8, 0xfacc15, 0xf97316, 0xb45309, 0x475569];
+      colors.forEach((col, idx) => {
+        const layer = new THREE.Mesh(
+          new THREE.BoxGeometry(4.8, 0.32, 2.2),
+          new THREE.MeshPhongMaterial({ color: col, shininess: 28 })
+        );
+        layer.position.set(0, -0.7 + idx * 0.34, 0);
+        s3StrataGroup.add(layer);
+      });
+    }
+
+    function buildScene4Folds() {
+      s4FoldGroup = new THREE.Group();
+      s4FoldGroup.visible = false;
+      scene3D.add(s4FoldGroup);
+
+      const jawGeom = new THREE.BoxGeometry(0.24, 2.1, 2.35);
+      const jawMat = new THREE.MeshPhongMaterial({ color: 0xef4444, emissive: 0x7f1d1d, emissiveIntensity: 0.35 });
+      s4JawLeft = new THREE.Mesh(jawGeom, jawMat);
+      s4JawRight = new THREE.Mesh(jawGeom, jawMat);
+      s4FoldGroup.add(s4JawLeft, s4JawRight);
+
+      rebuildFoldedLayers(state.s4Compression);
+    }
+
+    function rebuildFoldedLayers(ampFactor) {
+      if (!s4FoldGroup) return;
+      s4FoldLayers.forEach(m => s4FoldGroup.remove(m));
+      s4FoldLayers = [];
+
+      const colors = [0x38bdf8, 0xfacc15, 0xf97316, 0x22c55e, 0xd97706];
+      const width = 4.6 * (1 - ampFactor * 0.18);
+      const foldAmp = ampFactor * 0.56;
+
+      colors.forEach((col, idx) => {
+        const mesh = createFoldedStrataMesh(width, 0.24, 2.1, foldAmp, col, 0x0f172a);
+        mesh.position.set(0, -0.58 + idx * 0.26, 0);
+        s4FoldGroup.add(mesh);
+        s4FoldLayers.push(mesh);
+      });
+
+      if (s4JawLeft && s4JawRight) {
+        s4JawLeft.position.set(-width / 2 - 0.16, -0.05, 0);
+        s4JawRight.position.set(width / 2 + 0.16, -0.05, 0);
+      }
+    }
+
+    function buildScene5Faults() {
+      s5FaultGroup = new THREE.Group();
+      s5FaultGroup.visible = false;
+      scene3D.add(s5FaultGroup);
+
+      const makeCompartment = (isLeft) => {
+        const grp = new THREE.Group();
+        const colors = [0x38bdf8, 0xfacc15, 0xf97316, 0x22c55e];
+        colors.forEach((col, idx) => {
+          const m = new THREE.Mesh(
+            new THREE.BoxGeometry(2.15, 0.28, 2.1),
+            new THREE.MeshPhongMaterial({ color: col, shininess: 30 })
+          );
+          m.position.set(isLeft ? -1.12 : 1.12, -0.45 + idx * 0.29, 0);
+          grp.add(m);
+        });
+        return grp;
+      };
+
+      s5BlockA = makeCompartment(true);
+      s5BlockB = makeCompartment(false);
+      s5FaultGroup.add(s5BlockA, s5BlockB);
+
+      const arrowGeom = new THREE.ConeGeometry(0.11, 0.28, 12);
+      s5ArrowA = new THREE.Mesh(arrowGeom, new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+      s5ArrowB = new THREE.Mesh(arrowGeom, new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+      s5FaultGroup.add(s5ArrowA, s5ArrowB);
+    }
+
+    function buildScene6Workshop() {
+      s6WorkshopGroup = new THREE.Group();
+      s6WorkshopGroup.visible = false;
+      scene3D.add(s6WorkshopGroup);
+
+      const table = new THREE.Mesh(
+        new THREE.BoxGeometry(5.6, 0.18, 3.0),
+        new THREE.MeshPhongMaterial({ color: 0xd97706, shininess: 20 })
+      );
+      table.position.set(0, -1.18, 0);
+      s6WorkshopGroup.add(table);
+
+      rebuildWorkshopModel();
+    }
+
+    function rebuildWorkshopModel() {
+      if (!s6WorkshopGroup) return;
+      s6FoamFoldLayers.forEach(m => s6WorkshopGroup.remove(m));
+      s6FoamFoldLayers = [];
+      if (s6FoamBlockA) { s6WorkshopGroup.remove(s6FoamBlockA); s6FoamBlockA = null; }
+      if (s6FoamBlockB) { s6WorkshopGroup.remove(s6FoamBlockB); s6FoamBlockB = null; }
+
+      const foamColors = [0xec4899, 0xfacc15, 0x38bdf8, 0x4ade80];
+      if (state.s6ModelMode === "fold") {
+        const w = 3.8 * (1 - state.s6Progress * 0.2);
+        const amp = state.s6Progress * 0.45;
+        foamColors.forEach((col, idx) => {
+          const m = createFoldedStrataMesh(w, 0.22, 1.7, amp, col, 0x000000);
+          m.position.set(0, -0.78 + idx * 0.23, 0);
+          s6WorkshopGroup.add(m);
+          s6FoamFoldLayers.push(m);
+        });
+      } else {
+        s6FoamBlockA = new THREE.Group();
+        s6FoamBlockB = new THREE.Group();
+        foamColors.forEach((col, idx) => {
+          const a = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.24, 1.7), new THREE.MeshPhongMaterial({ color: col }));
+          a.position.set(-0.96, -0.78 + idx * 0.25, 0);
+          s6FoamBlockA.add(a);
+
+          const b = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.24, 1.7), new THREE.MeshPhongMaterial({ color: col }));
+          b.position.set(0.96, -0.78 + idx * 0.25, 0);
+          s6FoamBlockB.add(b);
+        });
+        s6WorkshopGroup.add(s6FoamBlockA, s6FoamBlockB);
+      }
+    }
+
+    function buildScene7Mountains() {
+      s7MountainGroup = new THREE.Group();
+      s7MountainGroup.visible = false;
+      scene3D.add(s7MountainGroup);
+
+      const mantle = new THREE.Mesh(
+        new THREE.BoxGeometry(5.6, 0.9, 2.4),
+        new THREE.MeshPhongMaterial({ color: 0x9a3412, emissive: 0x7c2d12, emissiveIntensity: 0.3 })
+      );
+      mantle.position.set(0, -1.05, 0);
+      s7MountainGroup.add(mantle);
+
+      s7LeftPlate = new THREE.Group();
+      const lLitho = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.34, 2.3), new THREE.MeshPhongMaterial({ color: 0x0284c7 }));
+      lLitho.position.set(-1.55, -0.42, 0);
+      const lCrust = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.22, 2.3), new THREE.MeshPhongMaterial({ color: 0x16a34a }));
+      lCrust.position.set(-1.55, -0.14, 0);
+      s7LeftPlate.add(lLitho, lCrust);
+      s7MountainGroup.add(s7LeftPlate);
+
+      s7RightPlate = new THREE.Group();
+      const rLitho = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.34, 2.3), new THREE.MeshPhongMaterial({ color: 0x38bdf8 }));
+      rLitho.position.set(1.55, -0.42, 0);
+      const rCrust = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.22, 2.3), new THREE.MeshPhongMaterial({ color: 0x22c55e }));
+      rCrust.position.set(1.55, -0.14, 0);
+      s7RightPlate.add(rLitho, rCrust);
+      s7MountainGroup.add(s7RightPlate);
+
+      s7MountainRange = new THREE.Group();
+      const peakSpecs = [
+        { x: -0.75, z: -0.35, r: 0.58, h: 1.05 },
+        { x: -0.25, z: 0.15, r: 0.72, h: 1.45 },
+        { x: 0.22, z: -0.2, r: 0.68, h: 1.55 },
+        { x: 0.68, z: 0.25, r: 0.56, h: 1.12 },
+        { x: 0.0, z: 0.55, r: 0.52, h: 0.95 }
+      ];
+      peakSpecs.forEach(p => {
+        const rockCone = new THREE.Mesh(
+          new THREE.ConeGeometry(p.r, p.h, 7),
+          new THREE.MeshPhongMaterial({ color: 0x64748b, flatShading: true })
+        );
+        rockCone.position.set(p.x, p.h / 2 - 0.05, p.z);
+        rockCone.rotation.y = p.x * 1.4;
+        s7MountainRange.add(rockCone);
+
+        const snowCap = new THREE.Mesh(
+          new THREE.ConeGeometry(p.r * 0.42, p.h * 0.36, 7),
+          new THREE.MeshPhongMaterial({ color: 0xf8fafc, flatShading: true })
+        );
+        snowCap.position.set(p.x, p.h * 0.82 - 0.05, p.z);
+        snowCap.rotation.y = p.x * 1.4;
+        s7MountainRange.add(snowCap);
+      });
+      s7MountainGroup.add(s7MountainRange);
+
+      s7DeepRoot = new THREE.Mesh(
+        new THREE.ConeGeometry(1.25, 0.95, 8),
+        new THREE.MeshPhongMaterial({ color: 0x475569, flatShading: true })
+      );
+      s7DeepRoot.rotation.x = Math.PI;
+      s7DeepRoot.position.set(0, -0.95, 0);
+      s7MountainGroup.add(s7DeepRoot);
+    }
+
+    function applyScene3DVisibility() {
+      const s = state.currentScene;
+      if (!s1GlobeGroup) return;
+
+      s1GlobeGroup.visible = (s === 0);
+      s3StrataGroup.visible = (s === 2);
+      s4FoldGroup.visible = (s === 3);
+      s5FaultGroup.visible = (s === 4);
+      s6WorkshopGroup.visible = (s === 5);
+      s7MountainGroup.visible = (s === 6);
+
+      if (s === 3) rebuildFoldedLayers(state.s4Compression);
+      if (s === 5) rebuildWorkshopModel();
+    }
+
+    function handleResize() {
+      const host = document.getElementById("webgl-canvas-host");
+      if (!host || !renderer3D || !camera3D) return;
+      const w = host.clientWidth || 360;
+      const h = host.clientHeight || 380;
+      if (w <= 0 || h <= 0) return;
+      camera3D.aspect = w / h;
+      camera3D.updateProjectionMatrix();
+      renderer3D.setSize(w, h);
+    }
+
+    function setupPointerControls(host) {
+      if (!host) return;
+      host.addEventListener("pointerdown", e => {
+        state.isDragging = true;
+        state.prevX = e.clientX;
+        state.prevY = e.clientY;
+      });
+
+      window.addEventListener("pointermove", e => {
+        if (!state.isDragging) return;
+        const dx = e.clientX - state.prevX;
+        const dy = e.clientY - state.prevY;
+        state.prevX = e.clientX;
+        state.prevY = e.clientY;
+        state.targetCamYaw -= dx * 0.008;
+        state.targetCamPitch = Math.max(-1.15, Math.min(1.15, state.targetCamPitch + dy * 0.008));
+      });
+
+      window.addEventListener("pointerup", () => {
+        state.isDragging = false;
+      });
+
+      host.addEventListener("touchstart", e => {
+        if (e.touches.length === 2) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          state.pinchStartDist = Math.hypot(dx, dy);
+        }
+      }, { passive: true });
+
+      host.addEventListener("touchmove", e => {
+        if (e.touches.length === 2 && state.pinchStartDist > 0) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          const ratio = state.pinchStartDist / Math.max(20, dist);
+          state.targetCamDist = Math.max(2.4, Math.min(9.5, state.targetCamDist * (0.94 + ratio * 0.06)));
+          state.pinchStartDist = dist;
+        }
+      }, { passive: true });
+
+      host.addEventListener("wheel", e => {
+        e.preventDefault();
+        zoomCamera(e.deltaY * 0.0025);
+      }, { passive: false });
+    }
+
+    function zoomCamera(delta) {
+      state.targetCamDist = Math.max(2.4, Math.min(9.5, state.targetCamDist + delta));
+    }
+
+    // =========================================================================
+    // 6. BOUCLE D'ANIMATION TEMPS RÉEL (60 FPS)
+    // =========================================================================
+    let lastTs = 0;
+    let simTime = 0;
+
+    function animateLoop(ts) {
+      if (!lastTs) lastTs = ts;
+      const rawDt = Math.min(0.08, (ts - lastTs) / 1000);
+      lastTs = ts;
+      const dt = rawDt * state.speed;
+      simTime += dt;
+
+      const s = state.currentScene;
+
+      if (state.webglAvailable && renderer3D && camera3D && scene3D) {
+        if (!state.isDragging && s === 0) {
+          state.targetCamYaw += dt * 0.18;
+        }
+
+        state.camYaw += (state.targetCamYaw - state.camYaw) * 0.08;
+        state.camPitch += (state.targetCamPitch - state.camPitch) * 0.08;
+        state.camDist += (state.targetCamDist - state.camDist) * 0.08;
+
+        camera3D.position.x = Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+        camera3D.position.y = Math.sin(state.camPitch) * state.camDist + 0.12;
+        camera3D.position.z = Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+        camera3D.lookAt(0, 0, 0);
+
+        if (s === 2 && s3StrataGroup && s3StrataGroup.visible) {
+          s3StrataGroup.position.y = Math.sin(simTime * 1.4) * 0.04;
+        }
+
+        if (s === 3 && s4FoldGroup && s4FoldGroup.visible && state.s4AutoFold) {
+          const pulse = 0.52 + 0.34 * (0.5 + 0.5 * Math.sin(simTime * 1.4));
+          if (Math.abs(pulse - state.s4Compression) > 0.04) {
+            state.s4Compression = pulse;
+            rebuildFoldedLayers(state.s4Compression);
+          }
+        }
+
+        if (s === 4 && s5FaultGroup && s5FaultGroup.visible) {
+          const slip = state.s5SlipAmount * (state.s5AutoSlip ? (0.55 + 0.45 * Math.sin(simTime * 1.8)) : 1.0);
+          s5BlockA.position.set(0, 0, 0);
+          s5BlockB.position.set(0, 0, 0);
+
+          if (state.s5FaultType === "normal") {
+            s5BlockA.position.x = -slip * 0.18;
+            s5BlockB.position.x = slip * 0.18;
+            s5BlockB.position.y = -slip * 0.34;
+            s5ArrowA.position.set(-1.3, 0.95, 1.15);
+            s5ArrowA.rotation.z = Math.PI / 2;
+            s5ArrowB.position.set(1.3, 0.95 - slip * 0.34, 1.15);
+            s5ArrowB.rotation.z = -Math.PI / 2;
+          } else if (state.s5FaultType === "reverse") {
+            s5BlockA.position.x = slip * 0.14;
+            s5BlockB.position.x = -slip * 0.14;
+            s5BlockB.position.y = slip * 0.32;
+            s5ArrowA.position.set(-1.35, 0.95, 1.15);
+            s5ArrowA.rotation.z = -Math.PI / 2;
+            s5ArrowB.position.set(1.35, 0.95 + slip * 0.32, 1.15);
+            s5ArrowB.rotation.z = Math.PI / 2;
+          } else {
+            s5BlockA.position.z = -slip * 0.35;
+            s5BlockB.position.z = slip * 0.35;
+            s5ArrowA.position.set(-1.12, 0.95, 1.15 - slip * 0.25);
+            s5ArrowA.rotation.x = -Math.PI / 2;
+            s5ArrowB.position.set(1.12, 0.95, 1.15 + slip * 0.25);
+            s5ArrowB.rotation.x = Math.PI / 2;
+          }
+        }
+
+        if (s === 5 && s6WorkshopGroup && s6WorkshopGroup.visible) {
+          if (state.s6ModelMode === "fault" && s6FoamBlockB) {
+            s6FoamBlockB.position.y = -0.22 * state.s6Progress;
+          }
+        }
+
+        if (s === 6 && s7MountainGroup && s7MountainGroup.visible) {
+          const c = state.s7Collision;
+          const gap = (1 - c) * 0.85;
+          s7LeftPlate.position.x = -gap;
+          s7RightPlate.position.x = gap;
+          const reliefScale = Math.max(0.15, c);
+          s7MountainRange.scale.set(1, reliefScale, 1);
+          s7DeepRoot.scale.set(1, reliefScale, 1);
+        }
+
+        renderer3D.render(scene3D, camera3D);
+      }
+
+      requestAnimationFrame(animateLoop);
+    }
+
+    // =========================================================================
+    // 7. CARTE WEGENER SVG & COMMANDES INTERACTIVES PAR SÉQUENCE
+    // =========================================================================
+    function renderWegenerMapSVG(p) {
+      const w = 780, h = 360;
+      const toX = lon => ((lon + 180) / 360) * w;
+      const toY = lat => ((90 - lat) / 180) * h;
+
+      const offsets = {
+        am_nord: [35.5, -4.0],
+        groenland: [26.5, -9.0],
+        am_sud: [27.5, 6.2],
+        afrique: [0.0, 0.0],
+        madagascar: [-3.8, 2.2],
+        europe: [8.5, -5.0],
+        asie: [-8.5, -3.5],
+        japon: [-38.0, -14.5],
+        australie: [-36.0, 14.5],
+        antarctique: [16.5, 16.5]
+      };
+
+      const pivotSud = { lat: 6.0, lon: -42.0 };
+      const angleSud = -0.22 * (1 - p);
+      const cosS = Math.cos(angleSud);
+      const sinS = Math.sin(angleSud);
+      const t = 1 - p;
+
+      const polysSvg = CONTINENT_POLYS.map(c => {
+        const [dLon, dLat] = offsets[c.id] || [0, 0];
+        const pts = c.poly.map(([lat, lon]) => {
+          let curLat = lat + dLat * t;
+          let curLon = lon + dLon * t;
+          if (c.id === "am_sud") {
+            const rLon = curLon - pivotSud.lon;
+            const rLat = curLat - pivotSud.lat;
+            curLon = pivotSud.lon + (rLon * cosS - rLat * sinS);
+            curLat = pivotSud.lat + (rLon * sinS + rLat * cosS);
+          }
+          const x = toX(curLon);
+          const y = toY(curLat);
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(" ");
+        const isGeoHighlight = state.s2Focus === "geo" && (c.id === "afrique" || c.id === "am_sud" || c.id === "am_nord" || c.id === "groenland");
+        return `
+          <polygon points="${pts}"
+                   fill="${c.color}"
+                   stroke="${isGeoHighlight ? '#facc15' : '#0f172a'}"
+                   stroke-width="${isGeoHighlight ? '2.8' : '1.25'}"
+                   opacity="${state.s2Focus === 'geo' && !isGeoHighlight ? '0.45' : '0.95'}" />
+        `;
+      }).join("");
+
+      const amSudTipLon = -35.0 + 27.5 * t;
+      const amSudTipLat = -5.0 + 6.2 * t;
+      const rTipLon = amSudTipLon - pivotSud.lon;
+      const rTipLat = amSudTipLat - pivotSud.lat;
+      const p1Lon = pivotSud.lon + (rTipLon * cosS - rTipLat * sinS);
+      const p1Lat = pivotSud.lat + (rTipLon * sinS + rTipLat * cosS);
+
+      const amSudMidLon = -40.9 + 27.5 * t;
+      const amSudMidLat = -21.5 + 6.2 * t;
+      const rMidLon = amSudMidLon - pivotSud.lon;
+      const rMidLat = amSudMidLat - pivotSud.lat;
+      const p2Lon = pivotSud.lon + (rMidLon * cosS - rMidLat * sinS);
+      const p2Lat = pivotSud.lat + (rMidLon * sinS + rMidLat * cosS);
+
+      const geoFitLine = state.s2Focus === "geo" ? `
+        <line x1="${toX(p1Lon).toFixed(1)}" y1="${toY(p1Lat).toFixed(1)}"
+              x2="${toX(9.2).toFixed(1)}" y2="${toY(1.2).toFixed(1)}"
+              stroke="#facc15" stroke-width="2.4" stroke-dasharray="6 4" />
+        <line x1="${toX(p2Lon).toFixed(1)}" y1="${toY(p2Lat).toFixed(1)}"
+              x2="${toX(14.5).toFixed(1)}" y2="${toY(-15.3).toFixed(1)}"
+              stroke="#facc15" stroke-width="2.4" stroke-dasharray="6 4" />
+      ` : "";
+
+      const rawPaleo = [
+        { name: "Glossoptéris (fougère)", lon: -52.0 + 27.5 * t, lat: -24.0 + 6.2 * t, col: "#facc15", isSouthAm: true },
+        { name: "Glossoptéris (fougère)", lon: 24.5, lat: -22.0, col: "#facc15", isSouthAm: false },
+        { name: "Mésosaure (reptile aquatique)", lon: -46.0 + 27.5 * t, lat: -15.0 + 6.2 * t, col: "#38bdf8", isSouthAm: true },
+        { name: "Mésosaure (reptile aquatique)", lon: 15.0, lat: -15.0, col: "#38bdf8", isSouthAm: false },
+        { name: "Lystrosaurus", lon: 25.5, lat: -10.0, col: "#ef4444", isSouthAm: false },
+        { name: "Cynognathus", lon: -56.0 + 27.5 * t, lat: -29.0 + 6.2 * t, col: "#22c55e", isSouthAm: true }
+      ];
+
+      const paleoMarkers = rawPaleo.map(m => {
+        if (!m.isSouthAm) return m;
+        const dL = m.lon - pivotSud.lon;
+        const dA = m.lat - pivotSud.lat;
+        return {
+          ...m,
+          lon: pivotSud.lon + (dL * cosS - dA * sinS),
+          lat: pivotSud.lat + (dL * sinS + dA * cosS)
+        };
+      });
+
+      const petroMarkers = [
+        { name: "Roches & chaînes anciennes (Appalaches)", lon: -74.0 + 35.5 * t, lat: 39.5 - 4.0 * t },
+        { name: "Roches & chaînes anciennes (Calédonides)", lon: 6.5 + 8.5 * t, lat: 60.5 - 5.0 * t }
+      ];
+
+      const showPaleo = state.s2Focus === "all" || state.s2Focus === "paleo";
+      const showPetro = state.s2Focus === "all" || state.s2Focus === "petro";
+
+      return `
+        <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:220px; border-radius:10px; border:1.5px solid #cbd5e1; background:#082f49; display:block;">
+          <rect x="0" y="0" width="${w}" height="${h}" fill="#082f49" />
+          <line x1="0" y1="${h / 2}" x2="${w}" y2="${h / 2}" stroke="#38bdf8" stroke-opacity="0.25" stroke-dasharray="5 5" />
+          ${polysSvg}
+          ${geoFitLine}
+          ${showPaleo ? paleoMarkers.map(m => `
+            <g transform="translate(${toX(m.lon).toFixed(1)}, ${toY(m.lat).toFixed(1)})">
+              <circle r="6" fill="${m.col}" stroke="#0f172a" stroke-width="1.6" />
+              <text y="-9" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800">${m.name.split(" ")[0]}</text>
+            </g>
+          `).join("") : ""}
+          ${showPetro ? petroMarkers.map(g => `
+            <g transform="translate(${toX(g.lon).toFixed(1)}, ${toY(g.lat).toFixed(1)})">
+              <rect x="-5.5" y="-5.5" width="11" height="11" rx="2" fill="#f97316" stroke="#ffffff" stroke-width="1.3" />
+              <text y="-10" text-anchor="middle" fill="#ffedd5" font-size="10" font-weight="800">Roche / Chaîne</text>
+            </g>
+          `).join("") : ""}
+        </svg>
+      `;
+    }
+
+    function renderOverlay() {
+      const overlay = document.getElementById("overlay-layer");
+      const actionBar = document.getElementById("scene-action-bar");
+      const narEl = document.getElementById("narration-text");
+      if (!overlay || !actionBar) return;
+
+      const s = state.currentScene;
+      if (narEl) narEl.textContent = `📖 Narration : « ${SCENES[s].narration} »`;
+
+      if (s === 1) {
+        overlay.className = "interactive";
+        const ageMa = Math.round(-300 * (1 - state.s2PangaeaProgress));
+        const periodLabel = state.s2PangaeaProgress < 0.25
+          ? "Pangée réunie (vers −300 Ma)"
+          : state.s2PangaeaProgress < 0.75
+            ? `Fragmentation en cours (${ageMa} Ma)`
+            : "Position actuelle des continents (0 Ma)";
+
+        overlay.innerHTML = `
+          <div style="background:#0f172a; color:#ffffff; border-radius:10px; padding:9px 11px; margin-bottom:8px;">
+            <div style="font-size:0.7rem; font-weight:900; color:#fde047; text-transform:uppercase;">Alfred Wegener • 1912 • Théorie de la dérive des continents</div>
+            <div style="font-size:0.88rem; font-weight:900;">${periodLabel}</div>
+          </div>
+
+          ${renderWegenerMapSVG(state.s2PangaeaProgress)}
+
+          <div style="background:#ffffff; border:1.5px solid #cbd5e1; border-radius:10px; padding:9px 11px; margin-top:8px; font-size:0.8rem; line-height:1.4; color:#0f172a;">
+            <div><strong>🗺️ Argument géographique :</strong> Complémentarité et emboîtement des tracés côtiers (notamment l'Afrique et l'Amérique du Sud).</div>
+            <div style="margin-top:4px;"><strong>🪨 Argument pétrographique :</strong> Continuité des roches et structures géologiques anciennes (chaînes de montagnes de même âge et nature pétrographique) de part et d'autre.</div>
+            <div style="margin-top:4px;"><strong>🦴 Argument paléontologique :</strong> Répartition de fossiles identiques d'espèces terrestres ou d'eau douce incapables de traverser un vaste océan (<em>Glossoptéris</em>, <em>Mésosaure</em>, <em>Lystrosaurus</em>, <em>Cynognathus</em>).</div>
+          </div>
+        `;
+
+        actionBar.innerHTML = `
+          <div style="display:flex; flex-wrap:wrap; gap:5px;">
+            <button type="button" class="chip-btn ${state.s2Focus === 'all' ? 'selected-sky' : ''}" onclick="state.s2Focus='all'; renderOverlay();">Tous les arguments</button>
+            <button type="button" class="chip-btn ${state.s2Focus === 'geo' ? 'selected-amber' : ''}" onclick="state.s2Focus='geo'; renderOverlay();">Géographique</button>
+            <button type="button" class="chip-btn ${state.s2Focus === 'petro' ? 'selected-orange' : ''}" onclick="state.s2Focus='petro'; renderOverlay();">Pétrographique</button>
+            <button type="button" class="chip-btn ${state.s2Focus === 'paleo' ? 'selected-emerald' : ''}" onclick="state.s2Focus='paleo'; renderOverlay();">Paléontologique</button>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <button type="button" class="chip-btn" onclick="state.s2PangaeaProgress=0; renderOverlay();">Reconstituer la Pangée</button>
+            <button type="button" class="chip-btn" onclick="state.s2PangaeaProgress=1; renderOverlay();">Position actuelle</button>
+          </div>
+          <label style="font-size:0.84rem; font-weight:900; color:#0f172a; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <span>Frise : −300 Ma ➔ 0 Ma</span>
+            <input type="range" min="0" max="1" step="0.02" value="${state.s2PangaeaProgress}" oninput="state.s2PangaeaProgress=parseFloat(this.value); renderOverlay();" />
+          </label>
+        `;
+        return;
+      }
+
+      if (s === 7) {
+        overlay.className = "interactive";
+        const st = state.s8Step;
+        const chainNodes = [
+          "Dérive des continents",
+          "Mouvements des plaques",
+          "Compression",
+          "Plis et failles",
+          "Formation des montagnes"
+        ];
+        const notions = [
+          "Théorie de Wegener",
+          "Dérive des continents",
+          "Pangée",
+          "Déformations des roches",
+          "Plis",
+          "Failles",
+          "Formation des chaînes de montagnes"
+        ];
+
+        overlay.innerHTML = `
+          <div style="background:#ffffff; border:1.5px solid #cbd5e1; border-radius:11px; padding:10px; margin-bottom:10px;">
+            <div style="font-size:0.74rem; font-weight:900; text-transform:uppercase; color:#475569; margin-bottom:6px;">Carte mentale dynamique du processus</div>
+            <div style="font-size:0.84rem; font-weight:900; color:#0c4a6e; line-height:1.5;">
+              ${chainNodes.join(" ➔ ")}
+            </div>
+          </div>
+          <div style="font-size:0.74rem; font-weight:900; text-transform:uppercase; color:#475569; margin-bottom:6px;">Notions essentielles acquises</div>
+          ${notions.map((n, idx) => {
+            const done = st >= (idx + 1);
+            return `
+              <div class="synth-card ${done ? '' : 'dim'}" style="${done ? 'background:#f0fdf4; border-color:#16a34a; color:#14532d;' : ''}">
+                <span>${done ? '✓' : '○'}</span> <strong>${n}</strong>
+              </div>
+            `;
+          }).join("")}
+        `;
+
+        actionBar.innerHTML = `
+          <button type="button" class="btn-action" onclick="state.s8Step = state.s8Step < 7 ? state.s8Step + 1 : 1; renderOverlay();">
+            ${st < 7 ? "➔ Révéler notion suivante (" + st + "/7)" : "↺ Rejouer la synthèse"}
+          </button>
+        `;
+        return;
+      }
+
+      if (state.webglAvailable) {
+        overlay.className = "";
+
+        if (s === 0) {
+          overlay.innerHTML = `
+            <div class="live-gauge-hud" style="border-color:#38bdf8;">
+              <div style="font-size:0.68rem; font-weight:900; color:#7dd3fc;">QUESTION DÉCLENCHANTE</div>
+              <div style="font-size:0.78rem; font-weight:900;">« Les continents ont-ils toujours occupé la même position ? »</div>
+            </div>
+            <div class="tag-3d blue" style="left:26%; top:24%;">La dérive des continents et les chaînes de montagnes</div>
+            <div class="tag-3d green" style="left:72%; top:72%;">Continents actuels • Globe 3D</div>
+          `;
+          actionBar.innerHTML = `
+            <div style="font-size:0.86rem; font-weight:900; color:#0f172a; text-align:center;">
+              « Les continents ont-ils toujours occupé la même position ? »
+            </div>
+          `;
+          return;
+        }
+
+        if (s === 2) {
+          overlay.innerHTML = `
+            <div class="live-gauge-hud" style="border-color:#f97316;">
+              <div style="font-size:0.68rem; font-weight:900; color:#fdba74;">OBSERVATION SOUS LA SURFACE</div>
+              <div style="font-size:0.78rem; font-weight:900;">Strates sédimentaires horizontales</div>
+            </div>
+            <div class="tag-3d orange" style="left:50%; top:24%;">« Les mouvements des continents provoquent des déformations des roches. »</div>
+          `;
+          actionBar.innerHTML = `
+            <div style="font-size:0.86rem; font-weight:900; color:#7c2d12; text-align:center;">
+              « Les mouvements des continents provoquent des déformations des roches. »
+            </div>
+          `;
+          return;
+        }
+
+        if (s === 3) {
+          overlay.innerHTML = `
+            <div class="live-gauge-hud" style="border-color:#facc15;">
+              <div style="font-size:0.68rem; font-weight:900; color:#fde047;">DÉFORMATION SOUPLE</div>
+              <div style="font-size:0.78rem; font-weight:900;">Compression : ${Math.round(state.s4Compression * 100)} %</div>
+              <div style="font-size:0.68rem; font-weight:800; color:#7dd3fc;">Mode : ${state.s4ViewMode === 'field' ? 'Comparaison terrain' : 'Coupe 3D'}</div>
+            </div>
+            <div class="tag-3d red" style="left:18%; top:50%;">Compression</div>
+            <div class="tag-3d yellow" style="left:38%; top:23%;">Anticlinal</div>
+            <div class="tag-3d blue" style="left:56%; top:74%;">Synclinal</div>
+            <div class="tag-3d green" style="left:74%; top:23%;">Pli</div>
+          `;
+          actionBar.innerHTML = `
+            <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:space-between;">
+              <button type="button" class="chip-btn" onclick="state.s4AutoFold=!state.s4AutoFold; renderOverlay();">
+                ${state.s4AutoFold ? "⏸ Auto" : "▶ Auto"}
+              </button>
+              <button type="button" class="chip-btn selected-sky" onclick="state.s4ViewMode = state.s4ViewMode === 'field' ? 'cut' : 'field'; renderOverlay();">
+                ${state.s4ViewMode === 'field' ? "🧊 Retour coupe 3D" : "🏔️ Comparer avec montagne plissée"}
+              </button>
+            </div>
+            <label style="font-size:0.84rem; font-weight:900; color:#0f172a; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+              <span>Compression : ${Math.round(state.s4Compression * 100)} %</span>
+              <input type="range" min="0" max="1" step="0.02" value="${state.s4Compression}" oninput="state.s4AutoFold=false; state.s4Compression=parseFloat(this.value); rebuildFoldedLayers(state.s4Compression); renderOverlay();" />
+            </label>
+            ${state.s4ViewMode === 'field' ? `
+              <div style="background:#fffbeb; border:1.5px solid #f59e0b; border-radius:9px; padding:8px 10px; font-size:0.8rem; font-weight:800; color:#78350f;">
+                <strong>Comparaison terrain (chaîne plissée) :</strong> Les couches rocheuses autrefois horizontales forment des voûtes (<strong>anticlinaux</strong>) et des creux (<strong>synclinaux</strong>) sous l'effet de la compression tectonique.
+              </div>
+            ` : ''}
+          `;
+          return;
+        }
+
+        if (s === 4) {
+          const faultLabels = {
+            normal: { title: "Faille normale (extension)", tag: "⬇️ Compartiment affaissé • Extension", col: "blue" },
+            reverse: { title: "Faille inverse (compression)", tag: "⬆️ Chevauchement • Compression", col: "red" },
+            strike: { title: "Décrochement (cisaillement)", tag: "⇄ Déplacement horizontal relatif", col: "yellow" }
+          };
+          const info = faultLabels[state.s5FaultType];
+
+          overlay.innerHTML = `
+            <div class="live-gauge-hud" style="border-color:#ef4444;">
+              <div style="font-size:0.68rem; font-weight:900; color:#fca5a5;">DÉFORMATION CASSANTE</div>
+              <div style="font-size:0.78rem; font-weight:900;">${info.title}</div>
+            </div>
+            <div class="tag-3d ${info.col}" style="left:50%; top:22%;">${info.tag}</div>
+          `;
+          actionBar.innerHTML = `
+            <div style="display:flex; flex-wrap:wrap; gap:5px;">
+              <button type="button" class="chip-btn ${state.s5FaultType === 'normal' ? 'selected-sky' : ''}" onclick="state.s5FaultType='normal'; renderOverlay();">Faille normale</button>
+              <button type="button" class="chip-btn ${state.s5FaultType === 'reverse' ? 'selected-red' : ''}" onclick="state.s5FaultType='reverse'; renderOverlay();">Faille inverse</button>
+              <button type="button" class="chip-btn ${state.s5FaultType === 'strike' ? 'selected-amber' : ''}" onclick="state.s5FaultType='strike'; renderOverlay();">Décrochement</button>
+              <button type="button" class="chip-btn" onclick="state.s5AutoSlip=!state.s5AutoSlip; renderOverlay();">
+                ${state.s5AutoSlip ? "⏸ Auto" : "▶ Auto"}
+              </button>
+            </div>
+          `;
+          return;
+        }
+
+        if (s === 5) {
+          overlay.innerHTML = `
+            <div class="live-gauge-hud" style="border-color:#22c55e;">
+              <div style="font-size:0.68rem; font-weight:900; color:#86efac;">ATELIER PÉDAGOGIQUE 3D</div>
+              <div style="font-size:0.78rem; font-weight:900;">${state.s6ModelMode === 'fold' ? 'Modèle : Pli (mousse / pâte)' : 'Modèle : Faille (rupture)'}</div>
+            </div>
+            <div class="tag-3d green" style="left:50%; top:22%;">
+              ${state.s6CompareReal ? 'Correspondance avec la structure géologique réelle' : 'Atelier pédagogique • Matériaux souples'}
+            </div>
+          `;
+          actionBar.innerHTML = `
+            <div style="display:flex; flex-wrap:wrap; gap:5px;">
+              <button type="button" class="chip-btn ${state.s6ModelMode === 'fold' ? 'selected-green' : ''}" onclick="state.s6ModelMode='fold'; rebuildWorkshopModel(); renderOverlay();">Modéliser un pli</button>
+              <button type="button" class="chip-btn ${state.s6ModelMode === 'fault' ? 'selected-green' : ''}" onclick="state.s6ModelMode='fault'; rebuildWorkshopModel(); renderOverlay();">Modéliser une faille</button>
+              <button type="button" class="chip-btn selected-sky" onclick="state.s6CompareReal=!state.s6CompareReal; renderOverlay();">
+                ${state.s6CompareReal ? "🧪 Maquette" : "🌍 Réel"}
+              </button>
+            </div>
+          `;
+          return;
+        }
+
+        if (s === 6) {
+          overlay.innerHTML = `
+            <div class="live-gauge-hud" style="border-color:#38bdf8;">
+              <div style="font-size:0.68rem; font-weight:900; color:#7dd3fc;">COLLISION CONTINENTALE</div>
+              <div style="font-size:0.78rem; font-weight:900;">Rapprochement : ${Math.round(state.s7Collision * 100)} %</div>
+            </div>
+            <div class="tag-3d red" style="left:22%; top:46%;">Convergence ➔</div>
+            <div class="tag-3d orange" style="left:50%; top:22%;">Chaîne de montagnes &amp; épaississement</div>
+            <div class="tag-3d red" style="left:78%; top:46%;">⬅ Convergence</div>
+          `;
+          actionBar.innerHTML = `
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <span style="font-size:0.84rem; font-weight:900; color:#0f172a;">« Les chaînes de montagnes résultent de la collision des plaques lithosphériques. »</span>
+              <button type="button" class="chip-btn" onclick="state.s7AutoCollide=!state.s7AutoCollide; renderOverlay();">
+                ${state.s7AutoCollide ? "⏸ Auto" : "▶ Auto"}
+              </button>
+            </div>
+            <label style="font-size:0.84rem; font-weight:900; color:#0f172a; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+              <span>Rapprochement : ${Math.round(state.s7Collision * 100)} %</span>
+              <input type="range" min="0" max="1" step="0.02" value="${state.s7Collision}" oninput="state.s7AutoCollide=false; state.s7Collision=parseFloat(this.value); renderOverlay();" />
+            </label>
+          `;
+          return;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 8. RENDU DU BLOC EXPLICATIF SUR APPRENDRE (SANS QUESTION)
+    // =========================================================================
+    function renderLearnPedagogy() {
+      const s = state.currentScene;
+      const meta = SCENES[s];
+      const qData = QUESTIONS[s];
+
+      document.getElementById("banner-title").textContent = meta.banner;
+      document.getElementById("phase-badge").textContent = meta.phase;
+      document.getElementById("short-title").textContent = meta.shortTitle;
+      document.getElementById("scene-pills").innerHTML = meta.pills
+        .map(p => `<span class="info-pill">${p}</span>`)
+        .join("");
+
+      document.getElementById("panel-content").innerHTML = `
+        <div class="key-statement-box">${qData.statement}</div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. ONGLET QUESTIONS INTERACTIVES (SYNCHRONISÉ AVEC LA SÉQUENCE ACTIVE)
+    // =========================================================================
+    function answerInteractiveQuiz(qIdx, optIdx) {
+      if (state.quizAnsweredMap[qIdx]) return;
+      const q = QUESTIONS[qIdx];
+      const isCorrect = (optIdx === q.correct);
+      state.quizAnsweredMap[qIdx] = { picked: optIdx, isCorrect };
+      if (isCorrect) state.quizCorrectCount += 1;
+      renderInteractiveQuizTab();
+    }
+
+    function nextInteractiveQuizQuestion() {
+      state.quizSceneIdx = (state.quizSceneIdx + 1) % QUESTIONS.length;
+      renderInteractiveQuizTab();
+    }
+
+    function renderInteractiveQuizTab() {
+      const container = document.getElementById("interactive-quiz-container");
+      const headerEl = document.getElementById("quiz-active-scene-header");
+      if (!container) return;
+
+      const qIdx = Math.max(0, Math.min(QUESTIONS.length - 1, state.quizSceneIdx));
+      const sceneMeta = SCENES[qIdx];
+      if (headerEl && sceneMeta) {
+        headerEl.textContent = `Questions — ${sceneMeta.tabLabel} (${sceneMeta.phase})`;
+      }
+
+      const q = QUESTIONS[qIdx];
+      const ansState = state.quizAnsweredMap[qIdx] || null;
+      const isAnswered = Boolean(ansState);
+      const answeredCount = Object.keys(state.quizAnsweredMap).length;
+
+      container.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; font-size:0.92rem; font-weight:900; color:#0f293a;">
+          <span>Séquence ${qIdx + 1} / ${QUESTIONS.length}</span>
+          <span>Score : ${state.quizCorrectCount} / ${answeredCount > 0 ? answeredCount : QUESTIONS.length}</span>
+        </div>
+
+        <div class="question-box">❓ ${q.question}</div>
+
+        ${q.opts.map((optText, oIdx) => {
+          let cls = "";
+          let icon = "○";
+          if (isAnswered) {
+            if (oIdx === q.correct) {
+              cls = "ok";
+              icon = "✅";
+            } else if (oIdx === ansState.picked) {
+              cls = "ko";
+              icon = "❌";
+            }
+          }
+          return `
+            <button type="button" class="option-btn ${cls}" ${isAnswered ? "disabled" : ""} onclick="answerInteractiveQuiz(${qIdx}, ${oIdx})">
+              ${icon} ${optText}
+            </button>
+          `;
+        }).join("")}
+
+        ${isAnswered ? `
+          <div class="${ansState.isCorrect ? "feedback-ok" : "feedback-ko"}">
+            ${ansState.isCorrect ? "✅ " + q.okMsg : "❌ " + q.koMsg}
+          </div>
+          <button type="button" class="btn-action" style="margin-top:10px;" onclick="nextInteractiveQuizQuestion()">
+            Question de la séquence suivante ➔
+          </button>
+        ` : ""}
+      `;
+    }
+
+    // =========================================================================
+    // 10. ONGLET EXERCICES-JEUX (5 MISSIONS SVT + ACCÈS AUX 8 SÉQUENCES)
+    // =========================================================================
+    const GAME_CHALLENGES = [
+      {
+        badge: "Mission 1 • Alfred Wegener",
+        question: "En quelle année Alfred Wegener a-t-il proposé la théorie de la dérive des continents et quel supercontinent regroupait les terres émergées ?",
+        options: [
+          "En 1912 • La Pangée",
+          "En 1543 • La Gondwana seul",
+          "En 1985 • La Panthalassa",
+          "En 1800 • L'Eurasie"
+        ],
+        correctIndex: 0,
+        feedback: "En 1912, Wegener défend l'idée que les continents formaient autrefois un supercontinent unique : la Pangée."
+      },
+      {
+        badge: "Mission 2 • Indices de dérive",
+        question: "Quel indice appuie la réunion passée de l'Amérique du Sud et de l'Afrique ?",
+        options: [
+          "La complémentarité géométrique, des fossiles identiques (Glossoptéris, Mésosaure) et des structures géologiques semblables",
+          "La présence de volcans actifs identiques sur chaque côte",
+          "La fonte des glaces polaires chaque été",
+          "La rotation quotidienne de la Terre"
+        ],
+        correctIndex: 0,
+        feedback: "La concordance des contours, des fossiles et des terrains géologiques constitue le socle des preuves de Wegener."
+      },
+      {
+        badge: "Mission 3 • Plis",
+        question: "Comment appelle-t-on le pli convexe (en voûte) formé par compression de couches rocheuses ?",
+        options: [
+          "Un anticlinal",
+          "Un synclinal",
+          "Un décrochement",
+          "Une faille normale"
+        ],
+        correctIndex: 0,
+        feedback: "L'anticlinal forme une voûte convexe, tandis que le synclinal forme un creux concave."
+      },
+      {
+        badge: "Mission 4 • Failles",
+        question: "Quelle faille se caractérise par un déplacement relatif horizontal de deux compartiments ?",
+        options: [
+          "Un décrochement",
+          "Un anticlinal",
+          "Une strate horizontale",
+          "Un relief d'érosion"
+        ],
+        correctIndex: 0,
+        feedback: "Un décrochement correspond à un cisaillement latéral de part et d'autre d'une fracture."
+      },
+      {
+        badge: "Mission 5 • Chaînes de montagnes",
+        question: "Comment se forme une chaîne de montagnes comme les Alpes ou l'Himalaya ?",
+        options: [
+          "Par la convergence et la collision de plaques lithosphériques entraînant compression, plis, failles et épaississement crustal",
+          "Par un simple affaissement du fond océanique sans collision",
+          "Par l'accumulation de sable apporté par le vent",
+          "Par le refroidissement de l'atmosphère"
+        ],
+        correctIndex: 0,
+        feedback: "La collision des plaques lithosphériques comprime, plisse et fracture les roches, épaississant la croûte et élevant le relief."
+      }
+    ];
+
+    const gameEval = {
+      idx: 0,
+      score: 0,
+      streak: 0,
+      answered: false,
+      picked: null,
+      finished: false
+    };
+
+    function answerGameMission(optIdx) {
+      if (gameEval.answered || gameEval.finished) return;
+      const current = GAME_CHALLENGES[gameEval.idx];
+      gameEval.answered = true;
+      gameEval.picked = optIdx;
+
+      if (optIdx === current.correctIndex) {
+        gameEval.streak += 1;
+        const comboBonus = gameEval.streak > 1 ? (gameEval.streak - 1) * 25 : 0;
+        gameEval.score += 100 + comboBonus;
+      } else {
+        gameEval.streak = 0;
+      }
+      renderGameTab();
+    }
+
+    function nextGameMission() {
+      if (gameEval.idx < GAME_CHALLENGES.length - 1) {
+        gameEval.idx += 1;
+        gameEval.answered = false;
+        gameEval.picked = null;
+      } else {
+        gameEval.finished = true;
+      }
+      renderGameTab();
+    }
+
+    function restartGameMissions() {
+      gameEval.idx = 0;
+      gameEval.score = 0;
+      gameEval.streak = 0;
+      gameEval.answered = false;
+      gameEval.picked = null;
+      gameEval.finished = false;
+      renderGameTab();
+    }
+
+    function renderGameTab() {
+      const container = document.getElementById("game-evaluation-container");
+      const launchers = document.getElementById("sequence-launchers-list");
+      if (!container || !launchers) return;
+
+      if (gameEval.finished) {
+        container.innerHTML = `
+          <div class="feedback-ok" style="text-align:center;">
+            <div style="font-size:1.05rem; font-weight:900; margin-bottom:4px;">🏆 Évaluation terminée</div>
+            <div style="margin-bottom:10px;">Score final : <strong>${gameEval.score} points</strong></div>
+            <button type="button" class="btn-action" onclick="restartGameMissions()">🔁 Rejouer</button>
+          </div>
+        `;
+      } else {
+        const q = GAME_CHALLENGES[gameEval.idx];
+        const isOk = gameEval.answered && gameEval.picked === q.correctIndex;
+        container.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; font-size:0.9rem; font-weight:900; color:#9a3412;">
+            <span>${q.badge}</span>
+            <span>⭐ ${gameEval.score} pts • 🔥 ${gameEval.streak}</span>
+          </div>
+          <div class="question-box">❓ ${q.question}</div>
+          ${q.options.map((opt, idx) => {
+            let cls = "";
+            if (gameEval.answered) {
+              if (idx === q.correctIndex) cls = "ok";
+              else if (idx === gameEval.picked) cls = "ko";
+            }
+            const letter = ["A", "B", "C", "D"][idx];
+            return `
+              <button type="button" class="option-btn ${cls}" ${gameEval.answered ? "disabled" : ""} onclick="answerGameMission(${idx})">
+                <strong>${letter}.</strong> ${opt}
+              </button>
+            `;
+          }).join("")}
+          ${gameEval.answered ? `
+            <div class="${isOk ? "feedback-ok" : "feedback-ko"}">
+              ${isOk ? "✅ Bonne réponse ! " : "❌ À retenir : "} ${q.feedback}
+            </div>
+            <button type="button" class="btn-action" style="margin-top:10px;" onclick="nextGameMission()">
+              ${gameEval.idx < GAME_CHALLENGES.length - 1 ? "Mission suivante ➔" : "Afficher mon bilan 🏆"}
+            </button>
+          ` : ""}
+        `;
+      }
+
+      launchers.innerHTML = SCENES.map((sc, i) => `
+        <button type="button" class="btn-outline" style="justify-content:flex-start; text-align:left;" onclick="switchTab('learn'); goToScene(${i});">
+          ${sc.tabLabel} — ${sc.phase}
+        </button>
+      `).join("");
+    }
+
+    // =========================================================================
+    // 11. NAVIGATION, PLEIN ÉCRAN, RÉINITIALISATION & TRACE ÉCRITE
+    // =========================================================================
+    function goToScene(idx) {
+      state.currentScene = Math.max(0, Math.min(SCENES.length - 1, idx));
+      state.quizSceneIdx = state.currentScene;
+      const s = state.currentScene;
+
+      document.querySelectorAll(".step-tab").forEach(tab => {
+        const tIdx = Number(tab.dataset.step);
+        tab.classList.remove("active");
+        if (tIdx < s) tab.classList.add("done");
+        if (tIdx === s) tab.classList.add("active");
+      });
+
+      document.getElementById("btnNavPrev").disabled = (s === 0);
+      document.getElementById("btnNavNext").disabled = (s === SCENES.length - 1);
+
+      applyScene3DVisibility();
+      const is3DScene = state.webglAvailable && (s === 0 || (s >= 2 && s <= 6));
+      document.getElementById("camera-badge").style.display = is3DScene ? "flex" : "none";
+
+      if (s === 0) {
+        state.targetCamYaw = -0.35;
+        state.targetCamPitch = 0.22;
+        state.targetCamDist = 5.2;
+      } else if (s === 2) {
+        state.targetCamYaw = 0.22;
+        state.targetCamPitch = 0.26;
+        state.targetCamDist = 5.6;
+      } else if (s === 3 || s === 4 || s === 5) {
+        state.targetCamYaw = 0.26;
+        state.targetCamPitch = 0.25;
+        state.targetCamDist = 5.5;
+      } else if (s === 6) {
+        state.targetCamYaw = 0.30;
+        state.targetCamPitch = 0.26;
+        state.targetCamDist = 5.8;
+      }
+
+      playDocumentaryChord();
+      speakCurrentNarration(false);
+      renderLearnPedagogy();
+      renderOverlay();
+      renderInteractiveQuizTab();
+      requestAnimationFrame(handleResize);
+    }
+
+    function nextScene() { goToScene(state.currentScene + 1); }
+    function prevScene() { goToScene(state.currentScene - 1); }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+      document.querySelectorAll(".view-screen").forEach(sc => sc.classList.remove("active"));
+      document.getElementById("view-" + tabName).classList.add("active");
+
+      const isNotes = (tabName === "notes");
+      document.getElementById("appHeader").style.display = isNotes ? "none" : "flex";
+      document.getElementById("stepsBar").style.display = isNotes ? "none" : "flex";
+
+      if (tabName === "learn") {
+        applyScene3DVisibility();
+        renderOverlay();
+        requestAnimationFrame(() => {
+          handleResize();
+          renderOverlay();
+        });
+      } else if (tabName === "quiz") {
+        state.quizSceneIdx = state.currentScene;
+        renderInteractiveQuizTab();
+      } else if (tabName === "game") {
+        renderGameTab();
+      }
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    document.querySelectorAll(".step-tab").forEach(t => {
+      t.onclick = () => goToScene(Number(t.dataset.step));
+    });
+    document.getElementById("btnNavPrev").onclick = () => prevScene();
+    document.getElementById("btnNavNext").onclick = () => nextScene();
+
+    document.getElementById("btnReset").onclick = () => {
+      state.s2PangaeaProgress = 0.0;
+      state.s2AutoDrift = true;
+      state.s2Focus = "all";
+      state.s4Compression = 0.78;
+      state.s4AutoFold = true;
+      state.s4ViewMode = "cut";
+      state.s5FaultType = "normal";
+      state.s5SlipAmount = 0.82;
+      state.s5AutoSlip = true;
+      state.s6ModelMode = "fold";
+      state.s6CompareReal = false;
+      state.s6Progress = 0.72;
+      state.s7Collision = 0.85;
+      state.s7AutoCollide = true;
+      state.s8Step = 7;
+      state.targetCamYaw = -0.35;
+      state.targetCamPitch = 0.22;
+      state.targetCamDist = 5.2;
+
+      goToScene(0);
+      initQuizCycle();
+      renderInteractiveQuizTab();
+      restartGameMissions();
+      showToast("Animation réinitialisée.");
+    };
+
+    document.getElementById("btnFullscreen").onclick = () => {
+      const el = document.documentElement;
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        const req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (req) {
+          try {
+            const p = req.call(el);
+            if (p && p.catch) p.catch(() => {});
+          } catch (e) {}
+        }
+      } else {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) {
+          try {
+            const p = exit.call(document);
+            if (p && p.catch) p.catch(() => {});
+          } catch (e) {}
+        }
+      }
+      setTimeout(handleResize, 120);
+    };
+
+    function copySummary() {
+      const el = document.getElementById("summary-text");
+      if (!el) return;
+      const ta = document.createElement("textarea");
+      ta.value = el.innerText.trim();
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Trace écrite SVT copiée dans le presse-papiers.");
+      } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    window.onload = function () {
+      initQuizCycle();
+      init3DScene();
+      goToScene(0);
+      renderInteractiveQuizTab();
+      renderGameTab();
+      requestAnimationFrame(animateLoop);
+    };
+  </script>
+</body>
+</html>
