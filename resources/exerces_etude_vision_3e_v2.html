@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ÉTUDE DE LA VISION – M. NDAO (3e Sénégal)</title>
+  <style>
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --primary: #0f4c81;
+      --primary-dark: #093256;
+      --primary-light: #e0f2fe;
+      --text-main: #0f172a;
+      --text-muted: #334155;
+      --border: #cbd5e1;
+      --ok-bg: #dcfce7;
+      --ok-border: #16a34a;
+      --ok-text: #14532d;
+      --err-bg: #fee2e2;
+      --err-border: #dc2626;
+      --err-text: #991b1b;
+      --warn-bg: #fef3c7;
+      --warn-border: #d97706;
+      --warn-text: #78350f;
+      --radius: 16px;
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 20px;
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    body.pseudo-fullscreen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow-y: auto;
+      z-index: 9999;
+      background: var(--bg-page);
+    }
+
+    header.app-header {
+      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+      color: #ffffff;
+      padding: 18px 20px;
+      box-shadow: 0 4px 14px rgba(9, 50, 86, 0.25);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-inner { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .titre-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .app-title { margin: 0; font-size: clamp(23px, 3vw, 31px); font-weight: 900; }
+    .app-subtitle {
+      font-size: 17px; font-weight: 700;
+      background: rgba(255, 255, 255, 0.16);
+      padding: 5px 14px; border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .hud-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .pill {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 12px; font-size: 18px; font-weight: 800;
+      background: rgba(255, 255, 255, 0.15); color: #ffffff;
+      border: 2px solid rgba(255, 255, 255, 0.3); user-select: none;
+    }
+    .pill-note { background: #fef08a; color: #713f12; border-color: #eab308; }
+    button.btn-hud { cursor: pointer; transition: transform 0.12s ease; }
+    button.btn-hud:hover { transform: translateY(-1px); }
+    .btn-son { background: #0f766e; border-color: #5eead4; }
+    .btn-son.coupe { background: #475569; border-color: #cbd5e1; }
+    .btn-fullscreen { background: #0284c7; border-color: #bae6fd; }
+    .btn-reset { background: #b91c1c; border-color: #fecaca; }
+
+    .confirm-reset-bar {
+      background: #fef2f2; color: #7f1d1d; border: 3px solid #dc2626;
+      border-radius: 14px; padding: 14px 18px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 12px; font-weight: 800;
+    }
+
+    main.container { max-width: 1180px; margin: 22px auto 60px; padding: 0 16px; }
+
+    .parties-nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .partie-btn {
+      background: var(--bg-card); color: var(--text-main); border: 3px solid var(--border);
+      border-radius: var(--radius); padding: 16px 20px; text-align: left; cursor: pointer;
+      box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 6px;
+    }
+    .partie-btn.active { background: var(--primary); color: #ffffff; border-color: var(--primary-dark); }
+    .partie-btn-titre { font-size: 22px; font-weight: 900; }
+    .partie-btn-meta { font-size: 17px; font-weight: 700; opacity: 0.92; }
+
+    .exo-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+    .exo-tab {
+      flex: 1 1 165px; padding: 11px 12px; font-size: 17px; font-weight: 800;
+      border-radius: 13px; border: 3px solid var(--border); background: #ffffff;
+      color: var(--text-main); cursor: pointer; text-align: center;
+    }
+    .exo-tab.active { background: var(--primary-light); border-color: var(--primary); color: var(--primary-dark); }
+    .exo-tab.reussi { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
+    .exo-tab.partiel { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-text); }
+
+    .exo-card { background: var(--bg-card); border: 2px solid var(--border); border-radius: 20px; padding: 24px; box-shadow: var(--shadow); }
+    .carte-entete {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding-bottom: 16px; margin-bottom: 20px; border-bottom: 3px solid #e2e8f0;
+    }
+    .carte-titre { margin: 0; font-size: clamp(22px, 2.8vw, 29px); font-weight: 900; color: var(--primary-dark); }
+    .badge-bareme {
+      background: var(--primary-light); color: var(--primary-dark); border: 2px solid var(--primary);
+      padding: 7px 15px; border-radius: 999px; font-size: 19px; font-weight: 900;
+    }
+
+    .consigne-box {
+      background: #f8fafc; border-left: 6px solid var(--primary);
+      padding: 15px 20px; border-radius: 12px; margin-bottom: 20px; font-weight: 700;
+    }
+
+    .banniere-bravo {
+      background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+      border: 3px solid #16a34a; color: #14532d; border-radius: 14px;
+      padding: 14px 20px; margin-bottom: 20px; font-weight: 900;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    }
+
+    .q-bloc { background: #ffffff; border: 2px solid #cbd5e1; border-radius: 16px; padding: 18px; margin-bottom: 18px; }
+    .q-titre { font-size: 21px; font-weight: 800; margin: 0 0 12px; }
+    .etape-label {
+      display: inline-block; background: #e0e7ff; color: #1e3a8a; border: 2px solid #6366f1;
+      font-size: 17px; font-weight: 900; padding: 4px 12px; border-radius: 8px; margin: 10px 0 8px;
+    }
+
+    .options-list { display: flex; flex-direction: column; gap: 10px; }
+    .vf-row { display: grid; grid-template-columns: repeat(2, minmax(120px, 1fr)); gap: 12px; max-width: 440px; }
+
+    button.opt-btn {
+      width: 100%; text-align: left; padding: 14px 16px; font-size: 19px; font-weight: 700;
+      color: var(--text-main); background: #f8fafc; border: 3px solid #cbd5e1; border-radius: 14px;
+      cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    button.opt-btn.center { justify-content: center; font-weight: 900; }
+    button.opt-btn:hover:not(:disabled) { border-color: var(--primary); background: #f0f9ff; }
+    button.opt-btn.selected { background: #dbeafe; border-color: #2563eb; color: #1e3a8a; }
+    button.opt-btn.correct { background: var(--ok-bg) !important; border-color: var(--ok-border) !important; color: var(--ok-text) !important; font-weight: 900; }
+    button.opt-btn.wrong { background: var(--err-bg) !important; border-color: var(--err-border) !important; color: var(--err-text) !important; font-weight: 900; }
+
+    select.methodo-select {
+      width: 100%; appearance: none; padding: 14px 48px 14px 16px; font-size: 19px; font-weight: 800;
+      color: var(--text-main); background-color: #f8fafc; border: 3px solid #94a3b8; border-radius: 14px;
+      cursor: pointer; margin-bottom: 10px;
+    }
+    select.methodo-select.selected { background-color: #dbeafe; border-color: #2563eb; color: #1e3a8a; }
+    select.methodo-select.correct { background-color: #dcfce7 !important; border-color: #16a34a !important; color: #166534 !important; }
+    select.methodo-select.wrong { background-color: #fee2e2 !important; border-color: #dc2626 !important; color: #991b1b !important; }
+
+    .assoc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .assoc-item {
+      width: 100%; text-align: left; padding: 13px 15px; margin-bottom: 10px; font-size: 18px; font-weight: 700;
+      border-radius: 14px; border: 3px solid #cbd5e1; background: #f8fafc; cursor: pointer;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .assoc-item.active-notion { background: #fef08a; border-color: #ca8a04; color: #713f12; }
+    .assoc-item.paired { background: #e0f2fe; border-color: #0284c7; color: #0c4a6e; }
+    .assoc-item.correct { background: var(--ok-bg) !important; border-color: var(--ok-border) !important; color: var(--ok-text) !important; }
+    .assoc-item.wrong { background: var(--err-bg) !important; border-color: var(--err-border) !important; color: var(--err-text) !important; }
+
+    .texte-scientifique {
+      background: #f8fafc; border: 2px solid #cbd5e1; border-radius: 16px;
+      padding: 20px; font-size: 21px; line-height: 1.9; margin-bottom: 16px;
+    }
+    .mot-cible {
+      display: inline-block; padding: 2px 11px; margin: 2px 3px; border-radius: 10px; font-weight: 900;
+      cursor: pointer; border: 3px solid #d97706; background: #fef3c7; color: #78350f;
+    }
+    .mot-cible.en-cours { outline: 4px solid #2563eb; }
+    .mot-cible.remplace { background: #dbeafe; border-color: #2563eb; color: #1e3a8a; }
+    .mot-cible.correct { background: var(--ok-bg) !important; border-color: var(--ok-border) !important; color: var(--ok-text) !important; }
+    .mot-cible.wrong { background: var(--err-bg) !important; border-color: var(--err-border) !important; color: var(--err-text) !important; }
+
+    .tiroir-mots { background: #eff6ff; border: 3px solid #3b82f6; border-radius: 14px; padding: 14px; margin-bottom: 16px; }
+    .mots-choix-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .btn-mot-choix {
+      padding: 10px 16px; font-size: 18px; font-weight: 800; border-radius: 12px;
+      border: 2px solid #2563eb; background: #ffffff; color: #1e3a8a; cursor: pointer;
+    }
+
+    .doc-box { background: #f8fafc; border: 3px solid #94a3b8; border-radius: 16px; padding: 16px; margin-bottom: 20px; }
+    .doc-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .doc-titre { font-size: 20px; font-weight: 900; color: var(--primary-dark); margin: 0; }
+    .btn-zoom { padding: 8px 14px; font-size: 17px; font-weight: 800; border-radius: 10px; border: 2px solid var(--primary); background: #fff; color: var(--primary-dark); cursor: pointer; }
+    .svg-wrapper { width: 100%; overflow-x: auto; background: #fff; border: 2px solid #cbd5e1; border-radius: 12px; padding: 8px; cursor: zoom-in; }
+    .svg-wrapper.zoomed { cursor: zoom-out; }
+    .svg-wrapper svg { width: 100%; height: auto; display: block; border-radius: 8px; }
+    .svg-wrapper.zoomed svg { min-width: 980px; }
+    svg text.halo { paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; font-weight: 800; }
+    svg text.halo-dark { paint-order: stroke; stroke: #0f172a; stroke-width: 3.5px; stroke-linejoin: round; font-weight: 800; }
+
+    table.svt-table { width: 100%; border-collapse: collapse; margin-top: 12px; background: #fff; font-size: 18px; }
+    table.svt-table th, table.svt-table td { border: 2px solid #94a3b8; padding: 10px 12px; text-align: center; font-weight: 700; }
+    table.svt-table th { background: var(--primary); color: #fff; font-weight: 900; }
+
+    .actions-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    button.btn-action { padding: 12px 20px; font-size: 18px; font-weight: 900; border-radius: 13px; border: 3px solid transparent; cursor: pointer; }
+    button.btn-action:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-verifier { background: var(--primary); color: #fff; border-color: var(--primary-dark); }
+    .btn-aide { background: #fef3c7; color: #78350f; border-color: #f59e0b; }
+    .btn-corrige { background: #f3e8ff; color: #581c87; border-color: #9333ea; }
+
+    .feedback-box { margin-top: 12px; padding: 14px 18px; border-radius: 13px; border: 3px solid; font-size: 18px; font-weight: 700; }
+    .feedback-box.ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
+    .feedback-box.err { background: var(--err-bg); border-color: var(--err-border); color: var(--err-text); }
+    .aide-panel { margin-top: 12px; background: #fffbeb; border: 3px solid #f59e0b; border-radius: 13px; padding: 14px 18px; color: #78350f; }
+    .corrige-panel { margin-top: 12px; background: #faf5ff; border: 3px solid #9333ea; border-radius: 13px; padding: 16px 18px; color: #3b0764; font-weight: 700; }
+
+    .nav-bas { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 22px; padding-top: 16px; border-top: 3px solid #e2e8f0; }
+    .btn-nav { padding: 13px 20px; font-size: 18px; font-weight: 900; border-radius: 13px; border: 3px solid var(--primary); background: #fff; color: var(--primary-dark); cursor: pointer; }
+    .btn-nav:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .bilan-card { margin-top: 24px; background: #fff; border: 3px solid var(--primary); border-radius: 20px; padding: 22px; box-shadow: var(--shadow); }
+    .bilan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+    .bilan-stat { background: #f8fafc; border: 2px solid #cbd5e1; border-radius: 14px; padding: 14px; text-align: center; }
+    .bilan-val { font-size: 26px; font-weight: 900; color: var(--primary-dark); }
+    .bilan-lbl { font-size: 17px; font-weight: 700; color: var(--text-muted); }
+
+    @media (max-width: 600px) {
+      html, body { font-size: 16px; }
+      header.app-header { position: static; padding: 12px; }
+      .hud-bar { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+      .exo-tabs { display: grid; grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="titre-row">
+        <h1 class="app-title">👁️ ÉTUDE DE LA VISION</h1>
+        <span class="app-subtitle">Prof. M. NDAO • Classe de Troisième • Sénégal</span>
+      </div>
+      <div class="hud-bar">
+        <span class="pill" id="hud-score">Score : 0 / 100 pts</span>
+        <span class="pill" id="hud-pct">Réussite : 0 %</span>
+        <span class="pill pill-note" id="hud-note">Note : 0,0 / 20</span>
+        <button type="button" class="pill btn-hud btn-son" id="btn-son">🔊 Son : ON</button>
+        <button type="button" class="pill btn-hud btn-fullscreen" id="btn-fullscreen">⛶ Plein écran</button>
+        <button type="button" class="pill btn-hud btn-reset" id="btn-reset-ask">↺ Réinitialiser tout</button>
+      </div>
+      <div id="confirm-reset-zone" style="display:none;" class="confirm-reset-bar" role="alert">
+        <span>⚠️ Effacer toutes les réponses et recommencer depuis le début ?</span>
+        <div style="display:flex;gap:10px;">
+          <button type="button" class="btn-action btn-verifier" id="btn-reset-yes" style="background:#dc2626;border-color:#7f1d1d;">Oui, tout effacer</button>
+          <button type="button" class="btn-action" id="btn-reset-no" style="background:#fff;color:#0f172a;border-color:#64748b;">Annuler</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="parties-nav">
+      <button type="button" class="partie-btn active" id="tab-partie-1">
+        <span class="partie-btn-titre">1. Maîtrise des connaissances</span>
+        <span class="partie-btn-meta" id="meta-p1">10 exercices • Score : 0 / 40 pts</span>
+      </button>
+      <button type="button" class="partie-btn" id="tab-partie-2">
+        <span class="partie-btn-titre">2. Compétences méthodologiques</span>
+        <span class="partie-btn-meta" id="meta-p2">10 exercices (50 questions) • Score : 0 / 60 pts</span>
+      </button>
+    </nav>
+
+    <div class="exo-tabs" id="exo-tabs"></div>
+    <section class="exo-card" id="zone-exercice" aria-live="polite"></section>
+
+    <section class="bilan-card">
+      <h2 style="margin:0;font-size:23px;font-weight:900;color:var(--primary-dark);">📊 Bilan global de ton évaluation</h2>
+      <div class="bilan-grid">
+        <div class="bilan-stat"><div class="bilan-val" id="bilan-p1">0 / 40 pts</div><div class="bilan-lbl">Maîtrise des connaissances</div></div>
+        <div class="bilan-stat"><div class="bilan-val" id="bilan-p2">0 / 60 pts</div><div class="bilan-lbl">Compétences méthodologiques</div></div>
+        <div class="bilan-stat"><div class="bilan-val" id="bilan-note">0,0 / 20</div><div class="bilan-lbl">Note finale estimée</div></div>
+        <div class="bilan-stat"><div class="bilan-val" id="bilan-done">0 / 20</div><div class="bilan-lbl">Exercices réussis</div></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const CLE_STOCKAGE = 'svt_3e_vision_senegal_v2';
+      let memoireSecours = null;
+      function lireStockage() {
+        try { const r = localStorage.getItem(CLE_STOCKAGE); return r ? JSON.parse(r) : null; } catch (e) { return memoireSecours; }
+      }
+      function ecrireStockage(o) {
+        memoireSecours = o;
+        try { localStorage.setItem(CLE_STOCKAGE, JSON.stringify(o)); } catch (e) {}
+      }
+      function supprimerStockage() {
+        memoireSecours = null;
+        try { localStorage.removeItem(CLE_STOCKAGE); } catch (e) {}
+      }
+
+      let audioCtx = null;
+      function playTone(freqs, type, dur, vol) {
+        if (!etat || !etat.sonActif) return;
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') audioCtx.resume().catch(function () {});
+          const now = audioCtx.currentTime;
+          freqs.forEach(function (f, i) {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(f, now + i * 0.11);
+            g.gain.setValueAtTime(vol, now + i * 0.11);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + dur);
+            osc.connect(g); g.connect(audioCtx.destination);
+            osc.start(now + i * 0.11); osc.stop(now + i * 0.11 + dur + 0.02);
+          });
+        } catch (e) {}
+      }
+      const playClick = function () { playTone([620], 'sine', 0.05, 0.12); };
+      const playError = function () { playTone([250, 195], 'triangle', 0.13, 0.15); };
+      const playVictory = function () { playTone([523.25, 659.25, 783.99, 1046.5], 'triangle', 0.18, 0.2); };
+
+      const EX_LISTE = {
+        1: [
+          { id: 'e1_1', tab: '1. QCM', titre: 'Exercice 1 : QCM scientifiques', max: 4 },
+          { id: 'e1_2', tab: '2. Multi-choix', titre: 'Exercice 2 : Choix multiples', max: 4 },
+          { id: 'e1_3', tab: '3. Vrai/Faux', titre: 'Exercice 3 : Vrai ou Faux', max: 4 },
+          { id: 'e1_4', tab: '4. Texte', titre: 'Exercice 4 : Texte à compléter', max: 4 },
+          { id: 'e1_5', tab: '5. Structures', titre: 'Exercice 5 : Structures et fonctions', max: 4 },
+          { id: 'e1_6', tab: '6. Classement', titre: 'Exercice 6 : Membranes et milieux', max: 4 },
+          { id: 'e1_7', tab: '7. Légendage', titre: 'Exercice 7 : Légendage de l’œil', max: 4 },
+          { id: 'e1_8', tab: '8. Phénomènes', titre: 'Exercice 8 : Accommodation & pupille', max: 4 },
+          { id: 'e1_9', tab: '9. Anomalies', titre: 'Exercice 9 : Anomalies de vision', max: 4 },
+          { id: 'e1_10', tab: '10. Lentilles', titre: 'Exercice 10 : Correction & cas', max: 4 }
+        ],
+        2: [
+          { id: 'e2_1', tab: '1. Anatomie', titre: 'Exercice 1 : Organisation de l’œil', max: 6 },
+          { id: 'e2_2', tab: '2. Accommodation', titre: 'Exercice 2 : L’accommodation', max: 6 },
+          { id: 'e2_3', tab: '3. Pupille', titre: 'Exercice 3 : La diaphragmatation', max: 6 },
+          { id: 'e2_4', tab: '4. Punctum PP', titre: 'Exercice 4 : Le punctum proximum', max: 6 },
+          { id: 'e2_5', tab: '5. Image rétine', titre: 'Exercice 5 : Formation de l’image', max: 6 },
+          { id: 'e2_6', tab: '6. Myopie', titre: 'Exercice 6 : La myopie', max: 6 },
+          { id: 'e2_7', tab: '7. Hypermétropie', titre: 'Exercice 7 : L’hypermétropie', max: 6 },
+          { id: 'e2_8', tab: '8. Presbytie', titre: 'Exercice 8 : La presbytie', max: 6 },
+          { id: 'e2_9', tab: '9. Comparaison', titre: 'Exercice 9 : Comparaison des anomalies', max: 6 },
+          { id: 'e2_10', tab: '10. Synthèse', titre: 'Exercice 10 : Diagnostic intégré', max: 6 }
+        ]
+      };
+
+      const QCM_1_1 = [
+        { q: '1. Quelle membrane interne porte les photorécepteurs sensibles à la lumière ?', opts: ['La rétine', 'La sclérotique', 'La choroïde'], ans: 0, corrige: 'La rétine reçoit l’image et élabore le message nerveux visuel.' },
+        { q: '2. Quel milieu transparent est une lentille biconvexe souple ?', opts: ['Le cristallin', 'L’humeur aqueuse', 'La cornée'], ans: 0, corrige: 'Le cristallin modifie sa courbure lors de l’accommodation.' },
+        { q: '3. Quelle structure transmet le message nerveux vers le cerveau ?', opts: ['Le nerf optique', 'L’iris', 'L’humeur vitrée'], ans: 0, corrige: 'Le nerf optique relie la rétine au cortex visuel.' }
+      ];
+
+      const MULTI_1_2 = [
+        { q: 'Coche les propositions exactes concernant les milieux transparents de l’œil :', opts: ['Cornée', 'Humeur aqueuse', 'Cristallin', 'Humeur vitrée', 'Choroïde'], ans: [0, 1, 2, 3], corrige: 'Les 4 milieux transparents sont la cornée, l’humeur aqueuse, le cristallin et l’humeur vitrée ; la choroïde est une membrane.' }
+      ];
+
+      const VF_1_3 = [
+        { a: '1. L’image formée sur la rétine est réelle, inversée et plus petite que l’objet.', val: true, corrige: 'VRAI : L’œil fonctionne comme un système optique qui forme une image renversée sur la rétine.' },
+        { a: '2. En vision de près, le cristallin s’aplatit.', val: false, corrige: 'FAUX : En vision de près, le cristallin se bombe (accommodation).' },
+        { a: '3. La myopie se corrige avec une lentille divergente.', val: true, corrige: 'VRAI : La lentille divergente repousse l’image vers la rétine.' }
+      ];
+
+      const MOTS_1_4 = [
+        { id: 'm1', faux: 'sclérotique', juste: 'rétine', choix: ['rétine', 'cornée', 'choroïde'] },
+        { id: 'm2', faux: 's’aplatit', juste: 'se bombe', choix: ['se bombe', 'disparaît', 'durcit'] },
+        { id: 'm3', faux: 'divergence', juste: 'convergence', choix: ['convergence', 'réflexion', 'absorption'] }
+      ];
+
+      const ASSOC_1_5 = [
+        { id: 'iris', notion: 'Iris', def: 'Régule le diamètre de la pupille (diaphragmatation)' },
+        { id: 'retine', notion: 'Rétine', def: 'Siège de la formation de l’image' },
+        { id: 'nerf', notion: 'Nerf optique', def: 'Conduit le message nerveux vers l’aire visuelle' }
+      ];
+
+      const CLASSE_1_6 = [
+        { id: 'sclerotique', label: 'Sclérotique', cat: 'Membrane' },
+        { id: 'choroide', label: 'Choroïde', cat: 'Membrane' },
+        { id: 'cristallin', label: 'Cristallin', cat: 'Milieu transparent' },
+        { id: 'humeur_vitree', label: 'Humeur vitrée', cat: 'Milieu transparent' }
+      ];
+
+      const ORDRE_1_10 = [
+        'Lumière traverse cornée, humeur aqueuse, cristallin et humeur vitrée',
+        'Formation d’une image inversée sur la rétine',
+        'Naissance et conduction du message nerveux par le nerf optique',
+        'Traitement au niveau de l’aire visuelle cérébrale'
+      ];
+
+      /* =====================================================================
+         ILLUSTRATIONS SVG ANATOMIQUES ET OPTIQUES HAUTE DÉFINITION & RÉALISTES
+         ===================================================================== */
+      function svgOeil(repere) {
+        return `<svg viewBox="0 0 880 390" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="bgOeil" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f8fafc"/>
+              <stop offset="100%" stop-color="#e2e8f0"/>
+            </linearGradient>
+            <radialGradient id="vitreousGrad" cx="45%" cy="45%" r="58%">
+              <stop offset="0%" stop-color="#f0f9ff" stop-opacity="0.95"/>
+              <stop offset="70%" stop-color="#bae6fd" stop-opacity="0.72"/>
+              <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0.88"/>
+            </radialGradient>
+            <radialGradient id="aqueousGrad" cx="35%" cy="50%" r="70%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+              <stop offset="100%" stop-color="#bae6fd" stop-opacity="0.6"/>
+            </radialGradient>
+            <radialGradient id="lensGrad" cx="38%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="55%" stop-color="#e0f2fe"/>
+              <stop offset="100%" stop-color="#38bdf8"/>
+            </radialGradient>
+            <linearGradient id="scleraGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f8fafc"/>
+              <stop offset="50%" stop-color="#e2e8f0"/>
+              <stop offset="100%" stop-color="#cbd5e1"/>
+            </linearGradient>
+            <linearGradient id="choroidGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#7f1d1d"/>
+              <stop offset="50%" stop-color="#991b1b"/>
+              <stop offset="100%" stop-color="#450a0a"/>
+            </linearGradient>
+            <linearGradient id="retinaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fde047"/>
+              <stop offset="50%" stop-color="#f59e0b"/>
+              <stop offset="100%" stop-color="#d97706"/>
+            </linearGradient>
+            <linearGradient id="irisGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#451a03"/>
+              <stop offset="45%" stop-color="#78350f"/>
+              <stop offset="100%" stop-color="#92400e"/>
+            </linearGradient>
+            <linearGradient id="nerveGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fef08a"/>
+              <stop offset="50%" stop-color="#facc15"/>
+              <stop offset="100%" stop-color="#ca8a04"/>
+            </linearGradient>
+            <filter id="softShadow" x="-10%" y="-10%" width="125%" height="125%">
+              <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.18"/>
+            </filter>
+          </defs>
+
+          <rect width="880" height="390" fill="url(#bgOeil)" rx="12"/>
+          <text x="24" y="34" font-size="19" fill="#0f4c81" class="halo">${repere || 'Coupe sagittale réaliste de l’œil humain'}</text>
+
+          <!-- Muscles oculomoteurs sup. et inf. -->
+          <path d="M 330 68 Q 410 42 545 55 L 545 72 Q 410 60 330 82 Z" fill="#b91c1c" opacity="0.72"/>
+          <path d="M 330 322 Q 410 348 545 335 L 545 318 Q 410 330 330 308 Z" fill="#b91c1c" opacity="0.72"/>
+
+          <!-- Nerf optique (avec gaine et vaisseaux) -->
+          <g filter="url(#softShadow)">
+            <path d="M 555 158 L 800 135 L 806 205 L 555 198 Z" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+            <path d="M 552 164 L 802 143 L 805 197 L 552 192 Z" fill="url(#nerveGrad)"/>
+            <line x1="556" y1="172" x2="798" y2="155" stroke="#a16207" stroke-width="1.5" opacity="0.6"/>
+            <line x1="556" y1="181" x2="798" y2="170" stroke="#a16207" stroke-width="1.5" opacity="0.6"/>
+            <line x1="556" y1="189" x2="798" y2="185" stroke="#a16207" stroke-width="1.5" opacity="0.6"/>
+          </g>
+
+          <!-- Globe oculaire externe (Sclérotique) -->
+          <g filter="url(#softShadow)">
+            <path d="M 245 100 C 295 45, 515 45, 560 155 L 560 202 C 515 340, 295 340, 245 288 C 190 230, 190 155, 245 100 Z"
+                  fill="url(#scleraGrad)" stroke="#475569" stroke-width="4"/>
+          </g>
+
+          <!-- Choroïde (membrane vasculaire sombre) -->
+          <path d="M 255 110 C 302 60, 505 60, 548 160 L 548 197 C 505 324, 302 324, 255 278 C 208 228, 208 160, 255 110 Z"
+                fill="url(#choroidGrad)"/>
+
+          <!-- Rétine (membrane interne nerveuse) -->
+          <path d="M 262 118 C 307 72, 496 72, 539 164 L 539 193 C 496 312, 307 312, 262 270 C 220 226, 220 164, 262 118 Z"
+                fill="url(#retinaGrad)"/>
+
+          <!-- Corps vitré (Humeur vitrée) -->
+          <path d="M 268 126 C 312 81, 488 81, 530 167 L 530 190 C 488 302, 312 302, 268 262 C 258 242, 258 148, 268 126 Z"
+                fill="url(#vitreousGrad)"/>
+
+          <!-- Fins vaisseaux sanguins sur la rétine -->
+          <g fill="none" stroke="#b91c1c" stroke-width="1.6" opacity="0.55" stroke-linecap="round">
+            <path d="M 526 178 Q 485 150 435 125 T 370 102"/>
+            <path d="M 526 178 Q 485 215 430 245 T 365 272"/>
+            <path d="M 480 148 Q 455 162 438 158"/>
+            <path d="M 480 218 Q 455 202 438 205"/>
+          </g>
+
+          <!-- Chambre antérieure (Humeur aqueuse) et Cornée bombée -->
+          <path d="M 244 102 C 165 135, 165 253, 244 286 C 232 235, 232 153, 244 102 Z"
+                fill="url(#aqueousGrad)" stroke="#0284c7" stroke-width="2.5"/>
+          <!-- Cornée externe transparente avec reflet -->
+          <path d="M 244 102 C 156 135, 156 253, 244 286"
+                fill="none" stroke="#7dd3fc" stroke-width="7" stroke-linecap="round"/>
+          <path d="M 235 112 C 168 142, 168 246, 235 276"
+                fill="none" stroke="#ffffff" stroke-width="2.5" opacity="0.85" stroke-linecap="round"/>
+
+          <!-- Corps ciliaire et ligaments suspenseurs -->
+          <path d="M 244 102 Q 268 110 278 130 L 258 140 Q 248 122 242 114 Z" fill="#7f1d1d"/>
+          <path d="M 244 286 Q 268 278 278 258 L 258 248 Q 248 266 242 274 Z" fill="#7f1d1d"/>
+          <g stroke="#cbd5e1" stroke-width="1.5">
+            <line x1="270" y1="133" x2="262" y2="148"/><line x1="275" y1="136" x2="268" y2="152"/>
+            <line x1="270" y1="255" x2="262" y2="240"/><line x1="275" y1="252" x2="268" y2="236"/>
+          </g>
+
+          <!-- Cristallin (lentille biconvexe réaliste avec reflet) -->
+          <ellipse cx="268" cy="194" rx="22" ry="50" fill="url(#lensGrad)" stroke="#0284c7" stroke-width="2.5"/>
+          <path d="M 256 158 Q 262 194 256 228" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.8" stroke-linecap="round"/>
+
+          <!-- Iris (supérieur et inférieur délimitant la pupille) -->
+          <path d="M 235 108 L 244 166 L 232 166 L 222 116 Z" fill="url(#irisGrad)" stroke="#292524" stroke-width="1.5"/>
+          <path d="M 235 280 L 244 222 L 232 222 L 222 272 Z" fill="url(#irisGrad)" stroke="#292524" stroke-width="1.5"/>
+
+          <!-- Rayons lumineux discrets montrant le passage dans la pupille -->
+          <g stroke="#eab308" stroke-width="2" stroke-dasharray="6,4" opacity="0.7">
+            <line x1="75" y1="176" x2="268" y2="176"/>
+            <line x1="75" y1="212" x2="268" y2="212"/>
+            <line x1="268" y1="176" x2="530" y2="194"/>
+            <line x1="268" y1="212" x2="530" y2="194"/>
+          </g>
+
+          <!-- Repères interactifs A, B, C, D -->
+          <g filter="url(#softShadow)">
+            <circle cx="176" cy="194" r="16" fill="#dc2626" stroke="#fff" stroke-width="2.5"/>
+            <text x="170" y="200" fill="#fff" font-size="16" font-weight="900">A</text>
+
+            <circle cx="238" cy="135" r="16" fill="#dc2626" stroke="#fff" stroke-width="2.5"/>
+            <text x="232" y="141" fill="#fff" font-size="16" font-weight="900">B</text>
+
+            <circle cx="536" cy="194" r="16" fill="#dc2626" stroke="#fff" stroke-width="2.5"/>
+            <text x="530" y="200" fill="#fff" font-size="16" font-weight="900">C</text>
+
+            <circle cx="678" cy="176" r="16" fill="#dc2626" stroke="#fff" stroke-width="2.5"/>
+            <text x="672" y="182" fill="#fff" font-size="16" font-weight="900">D</text>
+          </g>
+
+          <!-- Légendes générales lisibles -->
+          <text x="24" y="362" font-size="15" fill="#334155" class="halo">Lumière → Cornée (A) → Humeur aqueuse → Pupille / Iris (B) → Cristallin → Humeur vitrée → Rétine (C) → Nerf optique (D)</text>
+          <text x="605" y="128" font-size="15" fill="#78350f" class="halo">Nerf optique</text>
+          <text x="355" y="38" font-size="15" fill="#0f172a" class="halo">Sclérotique • Choroïde • Rétine</text>
+        </svg>`;
+      }
+
+      function svgOptique(mode) {
+        const isMyopie = mode === 'myopie';
+        const isHyper = mode === 'hypermetropie';
+        const focusX = isMyopie ? 465 : isHyper ? 660 : 570;
+        const focusColor = (isMyopie || isHyper) ? '#dc2626' : '#16a34a';
+        const titre = isMyopie
+          ? 'Œil myope — Image formée EN AVANT de la rétine (correction : lentille divergente)'
+          : isHyper
+            ? 'Œil hypermétrope — Image formée EN ARRIÈRE de la rétine (correction : lentille convergente)'
+            : 'Œil emmétrope (normal) — Mise au point nette sur la rétine';
+        const labelFoyer = isMyopie ? 'Foyer (avant la rétine)' : isHyper ? 'Foyer (derrière la rétine)' : 'Image nette (rétine)';
+
+        const rxGlobe = isMyopie ? 195 : isHyper ? 168 : 182;
+        const lensRx = isMyopie ? 24 : isHyper ? 14 : 18;
+        const backX = 388 + rxGlobe;
+
+        return `<svg viewBox="0 0 880 310" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="vitOpt" cx="45%" cy="45%" r="60%">
+              <stop offset="0%" stop-color="#f0f9ff"/>
+              <stop offset="100%" stop-color="#bae6fd"/>
+            </radialGradient>
+            <radialGradient id="lensOpt" cx="35%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="100%" stop-color="#38bdf8"/>
+            </radialGradient>
+          </defs>
+          <rect width="880" height="310" fill="#f8fafc" rx="12"/>
+          <text x="24" y="34" font-size="18" fill="#0f4c81" class="halo">${titre}</text>
+
+          <!-- Axe optique -->
+          <line x1="25" y1="168" x2="840" y2="168" stroke="#94a3b8" stroke-width="2" stroke-dasharray="8,6"/>
+
+          <!-- Nerf optique -->
+          <path d="M ${backX - 10} 152 L 820 144 L 824 192 L ${backX - 10} 184 Z" fill="#fde047" stroke="#ca8a04" stroke-width="2"/>
+
+          <!-- Globe oculaire (3 couches) -->
+          <ellipse cx="388" cy="168" rx="${rxGlobe}" ry="102" fill="#e2e8f0" stroke="#334155" stroke-width="5"/>
+          <ellipse cx="388" cy="168" rx="${rxGlobe - 8}" ry="94" fill="#991b1b"/>
+          <ellipse cx="388" cy="168" rx="${rxGlobe - 14}" ry="88" fill="#f59e0b"/>
+          <ellipse cx="388" cy="168" rx="${rxGlobe - 20}" ry="82" fill="url(#vitOpt)"/>
+
+          <!-- Cornée -->
+          <path d="M ${388 - rxGlobe + 24} 104 C ${388 - rxGlobe - 26} 135, ${388 - rxGlobe - 26} 201, ${388 - rxGlobe + 24} 232"
+                fill="#e0f2fe" fill-opacity="0.7" stroke="#0284c7" stroke-width="5"/>
+
+          <!-- Cristallin -->
+          <ellipse cx="268" cy="168" rx="${lensRx}" ry="48" fill="url(#lensOpt)" stroke="#0369a1" stroke-width="2.5"/>
+
+          <!-- Iris -->
+          <rect x="242" y="106" width="10" height="36" rx="4" fill="#78350f"/>
+          <rect x="242" y="194" width="10" height="36" rx="4" fill="#78350f"/>
+
+          <!-- Rayons lumineux incidents (parallèles) -->
+          <line x1="40" y1="138" x2="268" y2="138" stroke="#eab308" stroke-width="3.5"/>
+          <line x1="40" y1="198" x2="268" y2="198" stroke="#eab308" stroke-width="3.5"/>
+          <!-- Flèches sur les rayons -->
+          <polygon points="120,138 106,131 106,145" fill="#ca8a04"/>
+          <polygon points="120,198 106,191 106,205" fill="#ca8a04"/>
+
+          <!-- Rayons réfractés convergeant vers le foyer -->
+          <line x1="268" y1="138" x2="${focusX}" y2="168" stroke="${focusColor}" stroke-width="3.5"/>
+          <line x1="268" y1="198" x2="${focusX}" y2="168" stroke="${focusColor}" stroke-width="3.5"/>
+
+          <!-- Point focal -->
+          <circle cx="${focusX}" cy="168" r="9" fill="${focusColor}" stroke="#fff" stroke-width="2"/>
+          <text x="${Math.min(focusX - 58, 650)}" y="114" font-size="16" fill="${focusColor}" class="halo">${labelFoyer}</text>
+          <line x1="${focusX}" y1="122" x2="${focusX}" y2="156" stroke="${focusColor}" stroke-width="2" stroke-dasharray="4,3"/>
+
+          <!-- Légende rétine -->
+          <text x="${backX - 42}" y="286" font-size="15" fill="#b45309" class="halo">Rétine</text>
+        </svg>`;
+      }
+
+      function svgPupille() {
+        return `<svg viewBox="0 0 880 300" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="irisRealistic" cx="50%" cy="50%" r="50%">
+              <stop offset="30%" stop-color="#92400e"/>
+              <stop offset="65%" stop-color="#0284c7"/>
+              <stop offset="92%" stop-color="#075985"/>
+              <stop offset="100%" stop-color="#0c4a6e"/>
+            </radialGradient>
+            <radialGradient id="scleraFront" cx="50%" cy="50%" r="55%">
+              <stop offset="60%" stop-color="#ffffff"/>
+              <stop offset="100%" stop-color="#cbd5e1"/>
+            </radialGradient>
+          </defs>
+          <rect width="880" height="300" fill="#f8fafc" rx="12"/>
+
+          <!-- ŒIL 1 : FORTE LUMIÈRE (Myosis) -->
+          <g transform="translate(0, 10)">
+            <text x="108" y="32" font-size="19" fill="#0f4c81" class="halo">Forte lumière (Pupille rétrécie : 2,5 mm)</text>
+            <!-- Sclérotique en forme d'amande -->
+            <path d="M 75 155 Q 225 60 375 155 Q 225 250 75 155 Z" fill="url(#scleraFront)" stroke="#475569" stroke-width="4"/>
+            <!-- Iris -->
+            <circle cx="225" cy="155" r="68" fill="url(#irisRealistic)" stroke="#0c4a6e" stroke-width="3"/>
+            <!-- Pupille contractée -->
+            <circle cx="225" cy="155" r="18" fill="#020617"/>
+            <!-- Reflet lumineux réaliste -->
+            <ellipse cx="204" cy="134" rx="12" ry="8" fill="#ffffff" opacity="0.88" transform="rotate(-25 204 134)"/>
+            <circle cx="242" cy="172" r="4" fill="#ffffff" opacity="0.65"/>
+            <!-- Icône Soleil -->
+            <circle cx="385" cy="78" r="14" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+          </g>
+
+          <!-- ŒIL 2 : FAIBLE LUMIÈRE (Mydriase) -->
+          <g transform="translate(440, 10)">
+            <text x="102" y="32" font-size="19" fill="#0f4c81" class="halo">Faible lumière (Pupille dilatée : 7,0 mm)</text>
+            <!-- Sclérotique en forme d'amande -->
+            <path d="M 75 155 Q 225 60 375 155 Q 225 250 75 155 Z" fill="url(#scleraFront)" stroke="#475569" stroke-width="4"/>
+            <!-- Iris -->
+            <circle cx="225" cy="155" r="68" fill="url(#irisRealistic)" stroke="#0c4a6e" stroke-width="3"/>
+            <!-- Pupille dilatée -->
+            <circle cx="225" cy="155" r="46" fill="#020617"/>
+            <!-- Reflet lumineux réaliste -->
+            <ellipse cx="202" cy="132" rx="14" ry="9" fill="#ffffff" opacity="0.88" transform="rotate(-25 202 132)"/>
+            <circle cx="246" cy="176" r="4.5" fill="#ffffff" opacity="0.6"/>
+            <!-- Icône Lune -->
+            <path d="M 382 65 A 14 14 0 1 0 398 86 A 11 11 0 1 1 382 65 Z" fill="#64748b"/>
+          </g>
+
+          <text x="200" y="274" font-size="16" fill="#334155" class="halo">Rôle de l’iris : réguler la quantité de lumière entrant dans l’œil (diaphragmatation)</text>
+        </svg>`;
+      }
+
+      function svgGraphPP() {
+        return `<svg viewBox="0 0 880 320" xmlns="http://www.w3.org/2000/svg">
+          <rect width="880" height="320" fill="#ffffff" rx="12"/>
+          <text x="115" y="34" font-size="19" fill="#0f4c81" class="halo">Évolution du Punctum Proximum (PP) en fonction de l’âge</text>
+
+          <!-- Grille -->
+          <g stroke="#e2e8f0" stroke-width="1.5">
+            <line x1="100" y1="250" x2="820" y2="250"/>
+            <line x1="100" y1="210" x2="820" y2="210"/>
+            <line x1="100" y1="170" x2="820" y2="170"/>
+            <line x1="100" y1="130" x2="820" y2="130"/>
+            <line x1="100" y1="90" x2="820" y2="90"/>
+            <line x1="100" y1="50" x2="820" y2="50"/>
+          </g>
+
+          <!-- Axes -->
+          <line x1="100" y1="250" x2="830" y2="250" stroke="#0f172a" stroke-width="3"/>
+          <line x1="100" y1="45" x2="100" y2="250" stroke="#0f172a" stroke-width="3"/>
+
+          <!-- Labels Y (PP en cm) -->
+          <g font-size="14" fill="#334155" text-anchor="end">
+            <text x="90" y="255">0</text>
+            <text x="90" y="215">20</text>
+            <text x="90" y="175">40</text>
+            <text x="90" y="135">60</text>
+            <text x="90" y="95">80</text>
+            <text x="90" y="55">100</text>
+          </g>
+          <text x="26" y="160" font-size="15" fill="#0f172a" font-weight="800" transform="rotate(-90 26 160)">PP (cm)</text>
+
+          <!-- Zone remplie sous la courbe -->
+          <polygon points="150,250 150,234 290,226 450,206 610,170 760,70 760,250" fill="#bae6fd" opacity="0.45"/>
+
+          <!-- Courbe principale -->
+          <polyline fill="none" stroke="#0f4c81" stroke-width="5" stroke-linejoin="round"
+                    points="150,234 290,226 450,206 610,170 760,70"/>
+
+          <!-- Points de mesure -->
+          <g fill="#dc2626" stroke="#ffffff" stroke-width="2.5">
+            <circle cx="150" cy="234" r="7"/>
+            <circle cx="290" cy="226" r="7"/>
+            <circle cx="450" cy="206" r="7"/>
+            <circle cx="610" cy="170" r="7"/>
+            <circle cx="760" cy="70" r="7"/>
+          </g>
+
+          <!-- Étiquettes des valeurs -->
+          <g font-size="14" fill="#0f172a" font-weight="800" text-anchor="middle">
+            <text x="150" y="220">8 cm</text>
+            <text x="290" y="212">12 cm</text>
+            <text x="450" y="192">22 cm</text>
+            <text x="610" y="156">40 cm</text>
+            <text x="760" y="56">90 cm</text>
+          </g>
+
+          <!-- Labels X (Âge) -->
+          <g font-size="15" fill="#334155" font-weight="800" text-anchor="middle">
+            <text x="150" y="276">10 ans</text>
+            <text x="290" y="276">20 ans</text>
+            <text x="450" y="276">35 ans</text>
+            <text x="610" y="276">45 ans</text>
+            <text x="760" y="276">60 ans</text>
+          </g>
+          <text x="450" y="304" font-size="16" fill="#0f172a" font-weight="800" text-anchor="middle">Âge de l’individu (années)</text>
+        </svg>`;
+      }
+
+      const DOCS_2 = {
+        e2_1: { titre: 'Document 1 : Coupe anatomique réaliste de l’œil', svg: svgOeil('Repères A, B, C, D'), table: null },
+        e2_2: { titre: 'Document 2 : Accommodation (vision de loin / de près)', svg: svgOptique('normal'), table: [['Vision de loin', 'Cristallin peu bombé', 'Image nette sur la rétine'], ['Vision de près', 'Cristallin bombé', 'Image nette sur la rétine']] },
+        e2_3: { titre: 'Document 3 : Diaphragmatation de la pupille', svg: svgPupille(), table: [['Éclairement fort', 'Diamètre pupillaire : 2,5 mm'], ['Éclairement faible', 'Diamètre pupillaire : 7,0 mm']] },
+        e2_4: { titre: 'Document 4 : Courbe du PP selon l’âge', svg: svgGraphPP(), table: [['Âge', '10 ans', '20 ans', '35 ans', '45 ans', '60 ans'], ['PP (cm)', '8', '12', '22', '40', '90']] },
+        e2_5: { titre: 'Document 5 : Trajet de la lumière', svg: svgOeil('Milieux transparents traversés'), table: null },
+        e2_6: { titre: 'Document 6 : Œil myope', svg: svgOptique('myopie'), table: null },
+        e2_7: { titre: 'Document 7 : Œil hypermétrope', svg: svgOptique('hypermetropie'), table: null },
+        e2_8: { titre: 'Document 8 : Presbytie et âge', svg: svgGraphPP(), table: [['45 ans', 'PP = 40 cm'], ['60 ans', 'PP = 90 cm']] },
+        e2_9: { titre: 'Document 9 : Profils comparés', svg: svgOptique('normal'), table: [['Élève X', 'Flou de loin', 'Myopie'], ['Élève Y', 'Flou de près', 'Hypermétropie']] },
+        e2_10: { titre: 'Document 10 : Diagnostic intégré', svg: svgOptique('myopie'), table: [['Cas 1', 'Image avant rétine', 'Lentille divergente'], ['Cas 2', 'PP reculé à 80 cm', 'Lentille convergente']] }
+      };
+
+      const EX_METHODO = {};
+      Object.keys(EX_LISTE[2]).forEach(function (k) {
+        const ex = EX_LISTE[2][k];
+        EX_METHODO[ex.id] = {
+          contexte: 'Exploite le document ci-dessous selon la démarche scientifique du programme de 3e au Sénégal.',
+          qs: [
+            { q: '1. Identifier le document et le phénomène étudié.', e1: ['Étude anatomique ou optique de l’œil', 'Étude de la tectonique des plaques'], ans1: 0, e2: ['Permet de relier structure et fonction visuelle', 'Sans lien avec la vision'], ans2: 0, indices: ['Lis le titre du document.', 'Repère les structures de l’œil.', 'Relie au chapitre de la vision.'], corrige: 'Le document illustre un aspect précis du fonctionnement ou d’une anomalie de l’œil.' },
+            { q: '2. Relever les informations ou données clés.', e1: ['Les repères/valeurs varient selon la condition', 'Aucune donnée exploitable'], ans1: 0, e2: ['Les mesures confirment l’observation', 'Contradiction totale'], ans2: 0, indices: ['Compare les deux situations.', 'Note les unités.', 'Vérifie l’écart.'], corrige: 'Les données relevées montrent une variation nette et cohérente.' },
+            { q: '3. Comparer les situations observées.', e1: ['Différence nette entre les deux états', 'Identité absolue'], ans1: 0, e2: ['Mise en évidence du mécanisme actif', 'Absence de régulation'], ans2: 0, indices: ['Regarde la gauche et la droite.', 'Compare l’épaisseur ou le foyer.', 'Déduis le changement.'], corrige: 'La comparaison met en évidence l’adaptation ou l’anomalie.' },
+            { q: '4. Analyser et expliquer l’observation.', e1: ['Le trajet lumineux ou la courbure est modifié', 'La lumière ne traverse plus l’œil'], ans1: 0, e2: ['La mise au point sur la rétine est changée', 'Aucun effet optique'], ans2: 0, indices: ['Relie au cristallin ou à la rétine.', 'Rappelle le rôle de l’iris.', 'Vérifie la position du foyer.'], corrige: 'L’explication repose sur la convergence ou la position de l’image.' },
+            { q: '5. Conclure et proposer la correction si besoin.', e1: ['Conclusion conforme au programme de 3e', 'Conclusion hors programme'], ans1: 0, e2: ['Lentille adaptée (divergente ou convergente)', 'Aucune correction possible'], ans2: 0, indices: ['Myopie → divergente.', 'Hypermétropie / presbytie → convergente.', 'Formule une phrase claire.'], corrige: 'Conclusion validée : diagnostic exact et correction adaptée.' }
+          ]
+        };
+      });
+
+      function creerEtat() {
+        const etatsP1 = {};
+        EX_LISTE[1].forEach(function (e) { etatsP1[e.id] = { tentatives: 0, resolu: false, pts: 0, aideOuverte: false, corrigeOuvert: false }; });
+        const etatsP2 = {};
+        EX_LISTE[2].forEach(function (e) {
+          etatsP2[e.id] = EX_METHODO[e.id].qs.map(function () { return { tentatives: 0, resolu: false, pts: 0, aideOuverte: false, corrigeOuvert: false }; });
+        });
+        return {
+          partie: 1, exoActif: 'e1_1', sonActif: true,
+          etatsP1: etatsP1, etatsP2: etatsP2,
+          rep1_1: {}, rep1_2: {}, rep1_3: {}, remp1_4: {}, motSel1_4: null,
+          notionSel1_5: null, liens1_5: {}, rep1_6: {}, rep1_7: {}, rep1_8: {}, rep1_9: {},
+          ordre1_10: ORDRE_1_10.slice().reverse(),
+          rep2: {}, zoomDocs: {}
+        };
+      }
+
+      let etat = lireStockage() || creerEtat();
+      function sauvegarder() { ecrireStockage(etat); }
+
+      function peutAide(st) { return st.tentatives === 1 && !st.resolu; }
+      function peutCorrige(st) { return st.tentatives >= 2 && !st.resolu; }
+
+      function scoreExo(id) {
+        if (id.indexOf('e1_') === 0) return etat.etatsP1[id].pts || 0;
+        return etat.etatsP2[id].reduce(function (a, q) { return a + (q.pts || 0); }, 0);
+      }
+      function reussiExo(id) {
+        if (id.indexOf('e1_') === 0) return Boolean(etat.etatsP1[id].resolu);
+        return etat.etatsP2[id].every(function (q) { return Boolean(q.resolu); });
+      }
+      function tenteExo(id) {
+        if (id.indexOf('e1_') === 0) return etat.etatsP1[id].tentatives > 0;
+        return etat.etatsP2[id].some(function (q) { return q.tentatives > 0; });
+      }
+
+      function hud() {
+        const s1 = Math.round(EX_LISTE[1].reduce(function (a, e) { return a + scoreExo(e.id); }, 0) * 10) / 10;
+        const s2 = Math.round(EX_LISTE[2].reduce(function (a, e) { return a + scoreExo(e.id); }, 0) * 10) / 10;
+        const tot = Math.round((s1 + s2) * 10) / 10;
+        const done = EX_LISTE[1].concat(EX_LISTE[2]).filter(function (e) { return reussiExo(e.id); }).length;
+        document.getElementById('hud-score').textContent = 'Score : ' + tot + ' / 100 pts';
+        document.getElementById('hud-pct').textContent = 'Réussite : ' + Math.round(tot) + ' %';
+        document.getElementById('hud-note').textContent = 'Note : ' + ((tot / 100) * 20).toFixed(1).replace('.', ',') + ' / 20';
+        document.getElementById('meta-p1').textContent = '10 exercices • Score : ' + s1 + ' / 40 pts';
+        document.getElementById('meta-p2').textContent = '10 exercices (50 questions) • Score : ' + s2 + ' / 60 pts';
+        document.getElementById('bilan-p1').textContent = s1 + ' / 40 pts';
+        document.getElementById('bilan-p2').textContent = s2 + ' / 60 pts';
+        document.getElementById('bilan-note').textContent = ((tot / 100) * 20).toFixed(1).replace('.', ',') + ' / 20';
+        document.getElementById('bilan-done').textContent = done + ' / 20';
+        const btnSon = document.getElementById('btn-son');
+        btnSon.textContent = etat.sonActif ? '🔊 Son : ON' : '🔇 Son : OFF';
+        btnSon.classList.toggle('coupe', !etat.sonActif);
+      }
+
+      function barreP1(id, corrigeTexte) {
+        const st = etat.etatsP1[id];
+        const bloque = st.resolu || st.tentatives >= 2;
+        let fb = '';
+        if (st.tentatives > 0) {
+          fb = st.resolu
+            ? '<div class="feedback-box ok">✅ Bravo ! Exercice validé (+' + st.pts + ' pts).</div>'
+            : '<div class="feedback-box err">❌ Vérification ' + st.tentatives + '/2 : certaines réponses sont incorrectes.</div>';
+        }
+        return '<div class="actions-row">' +
+          '<button type="button" class="btn-action btn-verifier" data-act="ver-p1" data-id="' + id + '"' + (bloque ? ' disabled' : '') + '>✔ Vérifier</button>' +
+          '<button type="button" class="btn-action btn-aide" data-act="aide-p1" data-id="' + id + '"' + (!peutAide(st) ? ' disabled' : '') + '>💡 Aide</button>' +
+          '<button type="button" class="btn-action btn-corrige" data-act="cor-p1" data-id="' + id + '"' + (!peutCorrige(st) ? ' disabled' : '') + '>📖 Corrigé</button>' +
+          '</div>' + fb +
+          (st.aideOuverte ? '<div class="aide-panel"><strong>Indices :</strong><ul><li>Relis la notion du cours.</li><li>Élimine les propositions hors programme.</li><li>Vérifie la cohérence optique.</li></ul></div>' : '') +
+          (st.corrigeOuvert ? '<div class="corrige-panel">' + corrigeTexte + '</div>' : '');
+      }
+
+      function rendreP1(id) {
+        const v = etat.etatsP1[id].tentatives > 0;
+        if (id === 'e1_1') {
+          return QCM_1_1.map(function (q, i) {
+            return '<div class="q-bloc"><div class="q-titre">' + q.q + '</div><div class="options-list">' +
+              q.opts.map(function (o, oi) {
+                const sel = etat.rep1_1[i] === oi;
+                let c = 'opt-btn' + (sel ? ' selected' : '');
+                if (v && sel) c += oi === q.ans ? ' correct' : ' wrong';
+                return '<button type="button" class="' + c + '" data-act="qcm1" data-q="' + i + '" data-o="' + oi + '">' + o + '</button>';
+              }).join('') + '</div></div>';
+          }).join('') + barreP1(id, QCM_1_1.map(function (x) { return '<p>' + x.corrige + '</p>'; }).join(''));
+        }
+        if (id === 'e1_2') {
+          const m = MULTI_1_2[0];
+          const cur = etat.rep1_2.sel || [];
+          return '<div class="q-bloc"><div class="q-titre">' + m.q + '</div><div class="options-list">' +
+            m.opts.map(function (o, i) {
+              const sel = cur.indexOf(i) !== -1;
+              let c = 'opt-btn' + (sel ? ' selected' : '');
+              if (v && sel) c += m.ans.indexOf(i) !== -1 ? ' correct' : ' wrong';
+              return '<button type="button" class="' + c + '" data-act="multi1" data-o="' + i + '">' + o + '</button>';
+            }).join('') + '</div></div>' + barreP1(id, '<p>' + m.corrige + '</p>');
+        }
+        if (id === 'e1_3') {
+          return VF_1_3.map(function (it, i) {
+            return '<div class="q-bloc"><div class="q-titre">' + it.a + '</div><div class="vf-row">' +
+              [true, false].map(function (val) {
+                const sel = etat.rep1_3[i] === val;
+                let c = 'opt-btn center' + (sel ? ' selected' : '');
+                if (v && sel) c += val === it.val ? ' correct' : ' wrong';
+                return '<button type="button" class="' + c + '" data-act="vf1" data-q="' + i + '" data-v="' + (val ? '1' : '0') + '">' + (val ? 'VRAI' : 'FAUX') + '</button>';
+              }).join('') + '</div></div>';
+          }).join('') + barreP1(id, VF_1_3.map(function (x) { return '<p>' + x.corrige + '</p>'; }).join(''));
+        }
+        if (id === 'e1_4') {
+          function sp(idx) {
+            const m = MOTS_1_4[idx];
+            const val = etat.remp1_4[m.id] || m.faux;
+            let c = 'mot-cible' + (etat.motSel1_4 === idx ? ' en-cours' : etat.remp1_4[m.id] ? ' remplace' : '');
+            if (v) c += etat.remp1_4[m.id] === m.juste ? ' correct' : ' wrong';
+            return '<button type="button" class="' + c + '" data-act="selm4" data-i="' + idx + '">' + val + '</button>';
+          }
+          let tiroir = '';
+          if (etat.motSel1_4 !== null) {
+            const m = MOTS_1_4[etat.motSel1_4];
+            tiroir = '<div class="tiroir-mots"><strong>Remplacer par :</strong><div class="mots-choix-grid">' +
+              m.choix.map(function (ch) { return '<button type="button" class="btn-mot-choix" data-act="choisirm4" data-v="' + ch + '">' + ch + '</button>'; }).join('') +
+              '</div></div>';
+          }
+          return '<div class="texte-scientifique">L’image se forme sur la ' + sp(0) + '. En vision de près, le cristallin ' + sp(1) + ' par ' + sp(2) + '.</div>' +
+            tiroir + barreP1(id, '<p>rétine • se bombe • convergence.</p>');
+        }
+        if (id === 'e1_5') {
+          return '<div class="assoc-grid"><div>' +
+            ASSOC_1_5.map(function (a) {
+              const ok = v && etat.liens1_5[a.id] === a.id;
+              const bad = v && etat.liens1_5[a.id] && etat.liens1_5[a.id] !== a.id;
+              return '<button type="button" class="assoc-item' + (etat.notionSel1_5 === a.id ? ' active-notion' : '') + (ok ? ' correct' : bad ? ' wrong' : '') + '" data-act="n5" data-id="' + a.id + '">' + a.notion + '</button>';
+            }).join('') + '</div><div>' +
+            ASSOC_1_5.map(function (a) {
+              const linked = Object.keys(etat.liens1_5).find(function (k) { return etat.liens1_5[k] === a.id; });
+              return '<button type="button" class="assoc-item' + (linked ? ' paired' : '') + '" data-act="d5" data-id="' + a.id + '">' + a.def + (linked ? ' <small>(' + linked + ')</small>' : '') + '</button>';
+            }).join('') + '</div></div>' + barreP1(id, '<p>Iris → pupille ; Rétine → image ; Nerf optique → message visuel.</p>');
+        }
+        if (id === 'e1_6') {
+          return CLASSE_1_6.map(function (item) {
+            const cur = etat.rep1_6[item.id] || '';
+            let c = 'methodo-select';
+            if (v) c += cur === item.cat ? ' correct' : ' wrong';
+            return '<div class="q-bloc"><div class="q-titre">' + item.label + '</div><select class="' + c + '" data-cls6="' + item.id + '">' +
+              '<option value="">-- Choisir --</option><option value="Membrane"' + (cur === 'Membrane' ? ' selected' : '') + '>Membrane</option>' +
+              '<option value="Milieu transparent"' + (cur === 'Milieu transparent' ? ' selected' : '') + '>Milieu transparent</option></select></div>';
+          }).join('') + barreP1(id, '<p>Sclérotique & Choroïde : membranes ; Cristallin & Humeur vitrée : milieux transparents.</p>');
+        }
+        if (id === 'e1_7') {
+          const reps = ['Cornée', 'Iris / Pupille', 'Rétine', 'Nerf optique'];
+          return '<div class="doc-box">' + svgOeil('Repères A, B, C, D') + '</div>' +
+            ['A', 'B', 'C', 'D'].map(function (k) {
+              const cur = etat.rep1_7[k] || '';
+              const ans = { A: 'Cornée', B: 'Iris / Pupille', C: 'Rétine', D: 'Nerf optique' }[k];
+              let c = 'methodo-select';
+              if (v) c += cur === ans ? ' correct' : ' wrong';
+              return '<div class="q-bloc"><div class="q-titre">Repère ' + k + '</div><select class="' + c + '" data-leg7="' + k + '">' +
+                '<option value="">-- Légende --</option>' + reps.map(function (r) { return '<option value="' + r + '"' + (cur === r ? ' selected' : '') + '>' + r + '</option>'; }).join('') +
+                '</select></div>';
+            }).join('') + barreP1(id, '<p>A : Cornée ; B : Iris/Pupille ; C : Rétine ; D : Nerf optique.</p>');
+        }
+        if (id === 'e1_8') {
+          const qs = [
+            { q: 'En vision de près, le cristallin :', opts: ['se bombe', 's’aplatit'], ans: 0 },
+            { q: 'En forte lumière, la pupille :', opts: ['se rétrécit', 'se dilate'], ans: 0 }
+          ];
+          return qs.map(function (q, i) {
+            return '<div class="q-bloc"><div class="q-titre">' + q.q + '</div><div class="vf-row">' +
+              q.opts.map(function (o, oi) {
+                const sel = etat.rep1_8[i] === oi;
+                let c = 'opt-btn center' + (sel ? ' selected' : '');
+                if (v && sel) c += oi === q.ans ? ' correct' : ' wrong';
+                return '<button type="button" class="' + c + '" data-act="q8" data-q="' + i + '" data-o="' + oi + '">' + o + '</button>';
+              }).join('') + '</div></div>';
+          }).join('') + barreP1(id, '<p>Accommodation = bombement ; forte lumière = rétrécissement.</p>');
+        }
+        if (id === 'e1_9') {
+          const qs = [
+            { q: 'Image formée en avant de la rétine :', opts: ['Myopie', 'Hypermétropie'], ans: 0 },
+            { q: 'Image formée en arrière de la rétine :', opts: ['Hypermétropie', 'Myopie'], ans: 0 }
+          ];
+          return qs.map(function (q, i) {
+            return '<div class="q-bloc"><div class="q-titre">' + q.q + '</div><div class="vf-row">' +
+              q.opts.map(function (o, oi) {
+                const sel = etat.rep1_9[i] === oi;
+                let c = 'opt-btn center' + (sel ? ' selected' : '');
+                if (v && sel) c += oi === q.ans ? ' correct' : ' wrong';
+                return '<button type="button" class="' + c + '" data-act="q9" data-q="' + i + '" data-o="' + oi + '">' + o + '</button>';
+              }).join('') + '</div></div>';
+          }).join('') + barreP1(id, '<p>Myopie : avant la rétine ; Hypermétropie : arrière de la rétine.</p>');
+        }
+        return '<div class="options-list">' + etat.ordre1_10.map(function (et, i) {
+          return '<div class="opt-btn"><span><strong>' + (i + 1) + '.</strong> ' + et + '</span>' +
+            (i > 0 ? '<button type="button" class="btn-zoom" data-act="up10" data-i="' + i + '">↑ Monter</button>' : '') + '</div>';
+        }).join('') + '</div>' + barreP1(id, '<p>1. Milieux transparents → 2. Rétine → 3. Nerf optique → 4. Aire visuelle.</p>');
+      }
+
+      function rendreP2(id) {
+        const doc = DOCS_2[id];
+        const zoomed = Boolean(etat.zoomDocs[id]);
+        let html = '<div class="consigne-box">' + EX_METHODO[id].contexte + '</div><div class="doc-box">' +
+          '<div class="doc-header"><h3 class="doc-titre">' + doc.titre + '</h3>' +
+          '<button type="button" class="btn-zoom" data-act="zoom" data-id="' + id + '">' + (zoomed ? 'Réduire' : 'Agrandir') + '</button></div>' +
+          '<div class="svg-wrapper' + (zoomed ? ' zoomed' : '') + '" data-act="zoom" data-id="' + id + '">' + doc.svg + '</div>';
+        if (doc.table) {
+          html += '<table class="svt-table"><tbody>' + doc.table.map(function (r) {
+            return '<tr>' + r.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>';
+          }).join('') + '</tbody></table>';
+        }
+        html += '</div>';
+
+        EX_METHODO[id].qs.forEach(function (q, qi) {
+          const st = etat.etatsP2[id][qi];
+          const rQ = (etat.rep2[id] && etat.rep2[id][qi]) || {};
+          const bloque = st.resolu || st.tentatives >= 2;
+          const v = st.tentatives > 0;
+          let c1 = 'methodo-select', c2 = 'methodo-select';
+          if (v) {
+            c1 += rQ.e1 === q.ans1 ? ' correct' : ' wrong';
+            c2 += rQ.e2 === q.ans2 ? ' correct' : ' wrong';
+          }
+          html += '<div class="q-bloc"><div class="q-titre">' + q.q + ' (' + st.pts + ' / 1,2 pt)</div>' +
+            '<div class="etape-label">Étape 1 — Observation</div>' +
+            '<select class="' + c1 + '" data-p2sel="1" data-id="' + id + '" data-q="' + qi + '" data-et="e1"' + (bloque ? ' disabled' : '') + '>' +
+            '<option value="">-- Choisir --</option>' + q.e1.map(function (o, oi) { return '<option value="' + oi + '"' + (rQ.e1 === oi ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select>' +
+            '<div class="etape-label">Étape 2 — Interprétation</div>' +
+            '<select class="' + c2 + '" data-p2sel="1" data-id="' + id + '" data-q="' + qi + '" data-et="e2"' + (bloque ? ' disabled' : '') + '>' +
+            '<option value="">-- Choisir --</option>' + q.e2.map(function (o, oi) { return '<option value="' + oi + '"' + (rQ.e2 === oi ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select>' +
+            '<div class="actions-row">' +
+            '<button type="button" class="btn-action btn-verifier" data-act="ver-p2" data-id="' + id + '" data-q="' + qi + '"' + (bloque ? ' disabled' : '') + '>✔ Vérifier</button>' +
+            '<button type="button" class="btn-action btn-aide" data-act="aide-p2" data-id="' + id + '" data-q="' + qi + '"' + (!peutAide(st) ? ' disabled' : '') + '>💡 Aide</button>' +
+            '<button type="button" class="btn-action btn-corrige" data-act="cor-p2" data-id="' + id + '" data-q="' + qi + '"' + (!peutCorrige(st) ? ' disabled' : '') + '>📖 Corrigé</button>' +
+            '</div>' +
+            (st.aideOuverte ? '<div class="aide-panel"><ul>' + q.indices.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>' : '') +
+            (st.corrigeOuvert ? '<div class="corrige-panel">' + q.corrige + '</div>' : '') + '</div>';
+        });
+        return html;
+      }
+
+      function afficher() {
+        document.getElementById('tab-partie-1').classList.toggle('active', etat.partie === 1);
+        document.getElementById('tab-partie-2').classList.toggle('active', etat.partie === 2);
+        const liste = EX_LISTE[etat.partie];
+        document.getElementById('exo-tabs').innerHTML = liste.map(function (e) {
+          let c = 'exo-tab' + (etat.exoActif === e.id ? ' active' : '');
+          if (reussiExo(e.id)) c += ' reussi';
+          else if (tenteExo(e.id)) c += ' partiel';
+          return '<button type="button" class="' + c + '" data-act="tab" data-id="' + e.id + '">' + e.tab + '</button>';
+        }).join('');
+
+        const meta = liste.find(function (e) { return e.id === etat.exoActif; }) || liste[0];
+        etat.exoActif = meta.id;
+        const tous = EX_LISTE[1].concat(EX_LISTE[2]);
+        const pos = tous.findIndex(function (e) { return e.id === meta.id; });
+
+        document.getElementById('zone-exercice').innerHTML =
+          '<div class="carte-entete"><h2 class="carte-titre">' + meta.titre + '</h2><span class="badge-bareme">' + scoreExo(meta.id) + ' / ' + meta.max + ' pts</span></div>' +
+          (reussiExo(meta.id) ? '<div class="banniere-bravo">🎉 Exercice réussi !</div>' : '') +
+          (etat.partie === 1 ? rendreP1(meta.id) : rendreP2(meta.id)) +
+          '<div class="nav-bas">' +
+          '<button type="button" class="btn-nav" data-act="nav" data-d="-1"' + (pos <= 0 ? ' disabled' : '') + '>← Précédent</button>' +
+          '<button type="button" class="btn-nav" data-act="nav" data-d="1"' + (pos >= tous.length - 1 ? ' disabled' : '') + '>Suivant →</button></div>';
+        hud();
+      }
+
+      function evalUnite(st, maxPts, ratio) {
+        if (ratio === 1) {
+          st.resolu = true;
+          const coeff = st.tentatives === 1 ? 1 : (st.aideOuverte ? 0.5 : 0.7);
+          st.pts = Math.round(maxPts * coeff * 10) / 10;
+        } else {
+          st.resolu = false;
+          st.pts = 0;
+        }
+      }
+
+      function verifierP1(id) {
+        const st = etat.etatsP1[id];
+        if (st.resolu || st.tentatives >= 2) return;
+        st.tentatives += 1;
+        let ok = false;
+        if (id === 'e1_1') ok = QCM_1_1.every(function (q, i) { return etat.rep1_1[i] === q.ans; });
+        else if (id === 'e1_2') {
+          const s = (etat.rep1_2.sel || []).slice().sort().join(',');
+          ok = s === MULTI_1_2[0].ans.slice().sort().join(',');
+        } else if (id === 'e1_3') ok = VF_1_3.every(function (q, i) { return etat.rep1_3[i] === q.val; });
+        else if (id === 'e1_4') ok = MOTS_1_4.every(function (m) { return etat.remp1_4[m.id] === m.juste; });
+        else if (id === 'e1_5') ok = ASSOC_1_5.every(function (a) { return etat.liens1_5[a.id] === a.id; });
+        else if (id === 'e1_6') ok = CLASSE_1_6.every(function (c) { return etat.rep1_6[c.id] === c.cat; });
+        else if (id === 'e1_7') ok = etat.rep1_7.A === 'Cornée' && etat.rep1_7.B === 'Iris / Pupille' && etat.rep1_7.C === 'Rétine' && etat.rep1_7.D === 'Nerf optique';
+        else if (id === 'e1_8') ok = etat.rep1_8[0] === 0 && etat.rep1_8[1] === 0;
+        else if (id === 'e1_9') ok = etat.rep1_9[0] === 0 && etat.rep1_9[1] === 0;
+        else ok = etat.ordre1_10.every(function (v, i) { return v === ORDRE_1_10[i]; });
+
+        evalUnite(st, 4, ok ? 1 : 0);
+        if (ok) playVictory(); else playError();
+        sauvegarder(); afficher();
+      }
+
+      document.getElementById('tab-partie-1').addEventListener('click', function () { playClick(); etat.partie = 1; etat.exoActif = 'e1_1'; sauvegarder(); afficher(); });
+      document.getElementById('tab-partie-2').addEventListener('click', function () { playClick(); etat.partie = 2; etat.exoActif = 'e2_1'; sauvegarder(); afficher(); });
+      document.getElementById('exo-tabs').addEventListener('click', function (e) {
+        const b = e.target.closest('[data-act="tab"]'); if (!b) return;
+        playClick(); etat.exoActif = b.getAttribute('data-id'); sauvegarder(); afficher();
+      });
+
+      document.getElementById('zone-exercice').addEventListener('click', function (e) {
+        const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+        const act = b.getAttribute('data-act'); playClick();
+        if (act === 'nav') {
+          const tous = EX_LISTE[1].concat(EX_LISTE[2]);
+          const next = tous[tous.findIndex(function (x) { return x.id === etat.exoActif; }) + parseInt(b.getAttribute('data-d'), 10)];
+          if (next) { etat.partie = next.id.indexOf('e1_') === 0 ? 1 : 2; etat.exoActif = next.id; sauvegarder(); afficher(); }
+        } else if (act === 'zoom') { etat.zoomDocs[b.getAttribute('data-id')] = !etat.zoomDocs[b.getAttribute('data-id')]; afficher(); }
+        else if (act === 'qcm1') { etat.rep1_1[+b.getAttribute('data-q')] = +b.getAttribute('data-o'); sauvegarder(); afficher(); }
+        else if (act === 'multi1') {
+          const o = +b.getAttribute('data-o'); const arr = etat.rep1_2.sel || [];
+          const i = arr.indexOf(o); if (i === -1) arr.push(o); else arr.splice(i, 1);
+          etat.rep1_2.sel = arr; sauvegarder(); afficher();
+        } else if (act === 'vf1') { etat.rep1_3[+b.getAttribute('data-q')] = b.getAttribute('data-v') === '1'; sauvegarder(); afficher(); }
+        else if (act === 'selm4') { etat.motSel1_4 = +b.getAttribute('data-i'); afficher(); }
+        else if (act === 'choisirm4') { etat.remp1_4[MOTS_1_4[etat.motSel1_4].id] = b.getAttribute('data-v'); etat.motSel1_4 = null; sauvegarder(); afficher(); }
+        else if (act === 'n5') { etat.notionSel1_5 = b.getAttribute('data-id'); afficher(); }
+        else if (act === 'd5') { if (etat.notionSel1_5) { etat.liens1_5[etat.notionSel1_5] = b.getAttribute('data-id'); etat.notionSel1_5 = null; sauvegarder(); afficher(); } }
+        else if (act === 'q8') { etat.rep1_8[+b.getAttribute('data-q')] = +b.getAttribute('data-o'); sauvegarder(); afficher(); }
+        else if (act === 'q9') { etat.rep1_9[+b.getAttribute('data-q')] = +b.getAttribute('data-o'); sauvegarder(); afficher(); }
+        else if (act === 'up10') { const i = +b.getAttribute('data-i'); const t = etat.ordre1_10[i]; etat.ordre1_10[i] = etat.ordre1_10[i - 1]; etat.ordre1_10[i - 1] = t; sauvegarder(); afficher(); }
+        else if (act === 'ver-p1') verifierP1(b.getAttribute('data-id'));
+        else if (act === 'aide-p1') { etat.etatsP1[b.getAttribute('data-id')].aideOuverte = true; sauvegarder(); afficher(); }
+        else if (act === 'cor-p1') { etat.etatsP1[b.getAttribute('data-id')].corrigeOuvert = true; sauvegarder(); afficher(); }
+        else if (act === 'ver-p2') {
+          const id = b.getAttribute('data-id'); const qi = +b.getAttribute('data-q');
+          const st = etat.etatsP2[id][qi]; if (st.resolu || st.tentatives >= 2) return;
+          st.tentatives += 1;
+          const q = EX_METHODO[id].qs[qi]; const r = (etat.rep2[id] && etat.rep2[id][qi]) || {};
+          const ok = r.e1 === q.ans1 && r.e2 === q.ans2;
+          evalUnite(st, 1.2, ok ? 1 : 0);
+          if (ok) playVictory(); else playError();
+          sauvegarder(); afficher();
+        } else if (act === 'aide-p2') { etat.etatsP2[b.getAttribute('data-id')][+b.getAttribute('data-q')].aideOuverte = true; sauvegarder(); afficher(); }
+        else if (act === 'cor-p2') { etat.etatsP2[b.getAttribute('data-id')][+b.getAttribute('data-q')].corrigeOuvert = true; sauvegarder(); afficher(); }
+      });
+
+      document.getElementById('zone-exercice').addEventListener('change', function (e) {
+        const s = e.target; playClick();
+        if (s.getAttribute('data-cls6')) etat.rep1_6[s.getAttribute('data-cls6')] = s.value;
+        else if (s.getAttribute('data-leg7')) etat.rep1_7[s.getAttribute('data-leg7')] = s.value;
+        else if (s.getAttribute('data-p2sel')) {
+          const id = s.getAttribute('data-id'); const qi = +s.getAttribute('data-q');
+          if (!etat.rep2[id]) etat.rep2[id] = {};
+          if (!etat.rep2[id][qi]) etat.rep2[id][qi] = {};
+          etat.rep2[id][qi][s.getAttribute('data-et')] = s.value === '' ? undefined : +s.value;
+        }
+        sauvegarder(); afficher();
+      });
+
+      document.getElementById('btn-son').addEventListener('click', function () { etat.sonActif = !etat.sonActif; sauvegarder(); hud(); });
+      document.getElementById('btn-fullscreen').addEventListener('click', function () {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(function () { document.body.classList.toggle('pseudo-fullscreen'); });
+        } else if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(function () {});
+        } else {
+          document.body.classList.toggle('pseudo-fullscreen');
+        }
+      });
+      document.getElementById('btn-reset-ask').addEventListener('click', function () { document.getElementById('confirm-reset-zone').style.display = 'flex'; });
+      document.getElementById('btn-reset-no').addEventListener('click', function () { document.getElementById('confirm-reset-zone').style.display = 'none'; });
+      document.getElementById('btn-reset-yes').addEventListener('click', function () {
+        const son = etat.sonActif; supprimerStockage(); etat = creerEtat(); etat.sonActif = son;
+        document.getElementById('confirm-reset-zone').style.display = 'none'; sauvegarder(); afficher();
+      });
+
+      afficher();
+    })();
+  </script>
+</body>
+</html>
