@@ -1,0 +1,2009 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Réalisation et observation d'un frottis sanguin — SVT 4ème | BST de Podor</title>
+<style>
+  /* =========================================================================
+     1. VARIABLES & RÉINITIALISATION MOBILE-FIRST (ZÉRO DÉPENDANCE EXTERNE)
+     ========================================================================= */
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --blood: #e11d48;
+    --blood-dark: #881337;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --green: #16a34a;
+    --blue: #0284c7;
+    --amber: #d97706;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 76px;
+  }
+
+  /* =========================================================================
+     2. EN-TÊTE COMPACT & BARRE DE PROGRESSION DES 5 ÉTAPES
+     ========================================================================= */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 10px 12px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.22);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.94rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.72rem;
+    color: #bae6fd;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+    min-height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 7px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scene-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .scene-pill.active {
+    background: var(--blood);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(225, 29, 72, 0.28);
+  }
+
+  .scene-pill.done {
+    border-color: var(--green);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: #e2e8f0;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 20%;
+    background: linear-gradient(90deg, #e11d48, #0284c7, #16a34a);
+    transition: width 0.25s ease;
+  }
+
+  /* =========================================================================
+     3. CONTENEUR PRINCIPAL & RECTANGLE VISUEL AGRANDI BORD À BORD
+     ========================================================================= */
+  .container {
+    width: 100%;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 8px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .stage-card {
+    width: 100%;
+    background: #ffffff;
+    border-top: 1.5px solid var(--border);
+    border-bottom: 1.5px solid var(--border);
+    border-radius: 0;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+  }
+
+  @media (min-width: 768px) {
+    .container {
+      padding: 10px 12px;
+    }
+    .stage-card {
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+    }
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 7px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stage-title {
+    font-size: 0.8rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .zoom-pill {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    background: #ffe4e6;
+    border: 1px solid #fb7185;
+    color: #9f1239;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 900;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .zoom-pill.visible {
+    display: inline-flex;
+  }
+
+  .ping-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #e11d48;
+    animation: pulseDot 1.5s infinite;
+  }
+
+  @keyframes pulseDot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.45); opacity: 0.5; }
+  }
+
+  /* RECTANGLE VISUEL AGRANDI POUR UNE LISIBILITÉ MAXIMALE SUR MOBILE */
+  .stage-viewport {
+    position: relative;
+    width: 100%;
+    height: 405px;
+    background: radial-gradient(circle at 50% 45%, #0f172a 0%, #050811 100%);
+    overflow: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: pan-x pan-y;
+  }
+
+  @media (min-width: 640px) {
+    .stage-viewport {
+      height: 500px;
+    }
+  }
+
+  #svg-zoom-box {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform-origin: center center;
+    transition: transform 0.2s ease;
+  }
+
+  svg#animation-svg {
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    display: block;
+  }
+
+  .camera-controls {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 15;
+    display: flex;
+    gap: 5px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.45);
+    border-radius: 9px;
+    padding: 4px 7px;
+    align-items: center;
+  }
+
+  .zoom-btn {
+    background: #1e293b;
+    color: #ffffff;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 6px;
+    width: 28px;
+    height: 28px;
+    font-size: 0.95rem;
+    font-weight: 900;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .zoom-btn:active {
+    background: var(--blood);
+  }
+
+  .stage-hint {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid rgba(251, 113, 133, 0.55);
+    color: #ffe4e6;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    display: none;
+    white-space: nowrap;
+    max-width: 94%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    z-index: 14;
+    pointer-events: none;
+  }
+
+  .stage-hint.visible {
+    display: block;
+  }
+
+  /* =========================================================================
+     4. BARRE DE MANIPULATION SOUS L'IMAGE (CONTRÔLES DIRECTS)
+     ========================================================================= */
+  .stage-manip-bar {
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .manip-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .manip-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 9px;
+    padding: 8px 12px;
+    min-height: 40px;
+    font-size: 0.8rem;
+    font-weight: 900;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: background 0.15s ease;
+  }
+
+  .manip-btn:disabled {
+    background: #cbd5e1;
+    color: #64748b;
+    cursor: not-allowed;
+  }
+
+  .manip-btn.play {
+    background: var(--blood);
+    box-shadow: 0 2px 8px rgba(225, 29, 72, 0.28);
+  }
+
+  .manip-btn.play.playing {
+    background: var(--amber);
+    color: #ffffff;
+  }
+
+  .manip-btn.reset {
+    background: #e2e8f0;
+    color: #0f172a;
+    padding: 8px 10px;
+  }
+
+  .cell-quick-bar {
+    display: none;
+    flex-wrap: wrap;
+    gap: 5px;
+    justify-content: center;
+  }
+
+  .cell-quick-bar.visible {
+    display: flex;
+  }
+
+  .c-pill {
+    background: #ffffff;
+    border: 1.5px solid #94a3b8;
+    color: #0f172a;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .c-pill.active {
+    background: var(--blood);
+    border-color: var(--blood);
+    color: #ffffff;
+  }
+
+  /* =========================================================================
+     5. CARTES PÉDAGOGIQUES (APPRENDRE, QUESTIONS, JEUX, TRACE ÉCRITE)
+     ========================================================================= */
+  .view-panel {
+    display: none;
+    padding: 0 10px;
+  }
+
+  .view-panel.active {
+    display: block;
+  }
+
+  @media (min-width: 768px) {
+    .view-panel {
+      padding: 0;
+    }
+  }
+
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-phase {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.72rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .card-h2 {
+    font-size: 1.04rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 7px;
+    line-height: 1.3;
+  }
+
+  .step-desc-text {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #1e293b;
+    line-height: 1.5;
+    margin-bottom: 9px;
+  }
+
+  .key-box {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #0c4a6e;
+    line-height: 1.45;
+  }
+
+  .cytology-box {
+    margin-top: 10px;
+    background: #fff1f2;
+    border: 1.5px solid #fda4af;
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+
+  .cytology-title {
+    font-size: 0.92rem;
+    font-weight: 900;
+    color: #9f1239;
+    margin-bottom: 4px;
+  }
+
+  .cytology-desc {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #1e293b;
+    line-height: 1.45;
+    margin-bottom: 8px;
+  }
+
+  .cytology-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .cyto-stat {
+    background: #ffffff;
+    border: 1px solid #fecdd3;
+    border-radius: 8px;
+    padding: 6px 8px;
+  }
+
+  .cyto-stat span {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 800;
+    color: #64748b;
+    text-transform: uppercase;
+  }
+
+  .cyto-stat strong {
+    font-size: 0.8rem;
+    font-weight: 900;
+    color: #0f172a;
+  }
+
+  /* QUESTIONS & JEUX */
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: #78350f;
+    margin-bottom: 10px;
+    line-height: 1.45;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #94a3b8;
+    border-radius: 10px;
+    padding: 11px 12px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 8px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+
+  .opt-btn.ok {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+    font-weight: 800;
+  }
+
+  .opt-btn.ko {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+  }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 0.86rem;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+
+  .fb-ok {
+    background: #f0fdf4;
+    border: 1.5px solid #22c55e;
+    color: #14532d;
+  }
+
+  .fb-ko {
+    background: #fef2f2;
+    border: 1.5px solid #ef4444;
+    color: #991b1b;
+  }
+
+  .toggle-chip {
+    background: #f8fafc;
+    border: 1.5px solid #94a3b8;
+    border-radius: 9px;
+    padding: 9px 6px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .toggle-chip.active {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+  }
+
+  /* TRACE ÉCRITE RÉSUMÉE (GRANDE TYPOGRAPHIE GRASSE) */
+  .fiche-card {
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 10px;
+    border: 1.5px solid;
+    background: #ffffff;
+  }
+
+  .fiche-red {
+    border-color: #e11d48;
+    background: #fff1f2;
+  }
+
+  .fiche-blue {
+    border-color: #0284c7;
+    background: #f0f9ff;
+  }
+
+  .fiche-title {
+    font-size: 1.05rem;
+    font-weight: 900;
+    margin-bottom: 8px;
+  }
+
+  .fiche-red .fiche-title { color: #9f1239; }
+  .fiche-blue .fiche-title { color: #0369a1; }
+
+  .fiche-body {
+    font-size: 1.02rem;
+    font-weight: 800;
+    line-height: 1.55;
+    color: #0f172a;
+  }
+
+  .fiche-body ul {
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .export-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .btn-export {
+    border: none;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 0.88rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  /* =========================================================================
+     6. BARRE DE NAVIGATION INFÉRIEURE (4 ONGLETS)
+     ========================================================================= */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .tab-btn .ico {
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+
+  .tab-btn.active {
+    font-weight: 900;
+  }
+
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast {
+    position: fixed;
+    top: 60px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: #0f293a;
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    display: none;
+  }
+
+  /* =========================================================================
+     7. AJUSTEMENT STRICT DU PLEIN ÉCRAN (TOUT VISIBLE SANS DÉFILEMENT)
+     ========================================================================= */
+  html.is-fullscreen, body.is-fullscreen {
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+
+  body.is-fullscreen .app-header {
+    padding: 6px 12px;
+  }
+
+  body.is-fullscreen .scene-strip {
+    padding: 4px 8px;
+  }
+
+  body.is-fullscreen .scene-pill {
+    padding: 4px 10px;
+    font-size: 0.72rem;
+  }
+
+  body.is-fullscreen .container {
+    height: calc(100dvh - 88px - 56px);
+    padding: 4px 0;
+    gap: 5px;
+    justify-content: space-between;
+  }
+
+  body.is-fullscreen .stage-card {
+    flex: 0 0 62%;
+    min-height: 250px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  body.is-fullscreen .stage-top-bar {
+    padding: 4px 10px;
+    flex-shrink: 0;
+  }
+
+  body.is-fullscreen .stage-viewport {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 170px;
+  }
+
+  body.is-fullscreen .stage-manip-bar {
+    padding: 5px 8px;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  body.is-fullscreen .manip-btn {
+    min-height: 34px;
+    padding: 5px 9px;
+    font-size: 0.74rem;
+  }
+
+  body.is-fullscreen .c-pill {
+    padding: 3px 7px;
+    font-size: 0.7rem;
+  }
+
+  body.is-fullscreen .view-panel.active {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 8px;
+  }
+
+  body.is-fullscreen #view-learn .card {
+    padding: 7px 10px;
+  }
+
+  body.is-fullscreen #view-learn .badge-phase {
+    margin-bottom: 2px;
+    padding: 2px 6px;
+    font-size: 0.66rem;
+  }
+
+  body.is-fullscreen #view-learn .card-h2 {
+    font-size: 0.9rem;
+    margin-bottom: 3px;
+  }
+
+  body.is-fullscreen #view-learn .step-desc-text {
+    font-size: 0.78rem;
+    line-height: 1.32;
+    margin-bottom: 5px;
+  }
+
+  body.is-fullscreen #view-learn .key-box {
+    padding: 5px 8px;
+    font-size: 0.76rem;
+    line-height: 1.3;
+  }
+
+  body.is-fullscreen #view-learn .cytology-box {
+    margin-top: 5px;
+    padding: 6px 8px;
+  }
+
+  body.is-fullscreen #view-learn .cytology-desc {
+    font-size: 0.75rem;
+    line-height: 1.28;
+    margin-bottom: 4px;
+  }
+
+  body.is-fullscreen #view-learn .cytology-grid {
+    display: none;
+  }
+
+  body.is-fullscreen .bottom-nav {
+    padding: 3px 4px;
+  }
+
+  body.is-fullscreen .tab-btn {
+    padding: 4px 2px;
+  }
+
+  /* =========================================================================
+     8. ANIMATIONS SVG INTERACTIVES
+     ========================================================================= */
+  .smooth-svg {
+    transition: all 0.65s cubic-bezier(0.34, 1.25, 0.64, 1);
+  }
+
+  .fade-svg {
+    transition: opacity 0.55s ease;
+  }
+
+  .cell-interactive {
+    cursor: pointer;
+    transition: filter 0.25s ease;
+  }
+
+  .cell-interactive:hover {
+    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.7));
+  }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .stage-card, .bottom-nav, .export-row {
+      display: none !important;
+    }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- EN-TÊTE COMPACT -->
+  <header class="app-header">
+    <div>
+      <div class="app-title">🔬 FROTTIS SANGUIN — SVT 4<sup>ème</sup></div>
+      <div class="app-sub">Réalisation &amp; observation microscopique (× 2000)</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="btn-mini" onclick="toggleAutoPlay()">▶ Auto</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <!-- RUBAN HORIZONTAL DES 5 ÉTAPES -->
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <!-- CONTENEUR PRINCIPAL -->
+  <main class="container">
+
+    <!-- RECTANGLE VISUEL AGRANDI + BARRE DE MANIPULATION SOUS L'IMAGE -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">Doc 1 : Réalisation d'un frottis sanguin (5 étapes)</span>
+        <div class="zoom-pill" id="zoom-badge">
+          <span class="ping-dot"></span>
+          <span>Microscope × 2000</span>
+        </div>
+      </div>
+
+      <div id="stage-viewport" class="stage-viewport">
+        <div class="stage-hint" id="microscope-hint">
+          💡 Touchez une cellule ou le plasma dans l'objectif
+        </div>
+
+        <div id="svg-zoom-box">
+          <svg id="animation-svg" viewBox="105 85 635 280" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <!-- Dégradé verre -->
+              <linearGradient id="glassSurface" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.48"/>
+                <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.22"/>
+                <stop offset="100%" stop-color="#e0f2fe" stop-opacity="0.38"/>
+              </linearGradient>
+
+              <!-- Dégradé lamelle inclinée -->
+              <linearGradient id="lamelleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.62"/>
+                <stop offset="100%" stop-color="#0284c7" stop-opacity="0.32"/>
+              </linearGradient>
+
+              <!-- Dégradé goutte de sang -->
+              <radialGradient id="bloodDropGrad" cx="38%" cy="35%" r="65%">
+                <stop offset="0%" stop-color="#ff6b6b"/>
+                <stop offset="65%" stop-color="#e11d48"/>
+                <stop offset="100%" stop-color="#881337"/>
+              </radialGradient>
+
+              <!-- Dégradé bande de frottis sanguin étalée -->
+              <linearGradient id="smearBandGrad" x1="100%" y1="0%" x2="0%" y2="0%">
+                <stop offset="0%" stop-color="#be123c" stop-opacity="0.88"/>
+                <stop offset="40%" stop-color="#e11d48" stop-opacity="0.68"/>
+                <stop offset="80%" stop-color="#fb7185" stop-opacity="0.42"/>
+                <stop offset="100%" stop-color="#fecdd3" stop-opacity="0.18"/>
+              </linearGradient>
+
+              <!-- Dégradé Hématie (biconcave) -->
+              <radialGradient id="rbcGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#fda4af"/>
+                <stop offset="42%" stop-color="#f43f5e"/>
+                <stop offset="82%" stop-color="#be123c"/>
+                <stop offset="100%" stop-color="#881337"/>
+              </radialGradient>
+
+              <!-- Dégradé Noyau violet (coloration MGG) -->
+              <radialGradient id="nucleusPurple" cx="38%" cy="38%" r="62%">
+                <stop offset="0%" stop-color="#c084fc"/>
+                <stop offset="65%" stop-color="#7e22ce"/>
+                <stop offset="100%" stop-color="#3b0764"/>
+              </radialGradient>
+
+              <!-- Flèches directionnelles -->
+              <marker id="arrowBlueLeft" markerWidth="10" markerHeight="10" refX="2" refY="5" orient="auto">
+                <polygon points="10 0, 0 5, 10 10" fill="#38bdf8"/>
+              </marker>
+              <marker id="arrowBlueDown" markerWidth="10" markerHeight="10" refX="5" refY="8" orient="auto">
+                <polygon points="0 0, 5 10, 10 0" fill="#38bdf8"/>
+              </marker>
+              <marker id="arrowRedDown" markerWidth="8" markerHeight="8" refX="4" refY="7" orient="auto">
+                <polygon points="0 0, 4 8, 8 0" fill="#fb7185"/>
+              </marker>
+            </defs>
+
+            <!-- =========================================================
+                 GROUPE 1 : PROTOCOLE EXPÉRIMENTAL (ÉTAPES 1 À 4)
+                 ========================================================= -->
+            <g id="protocol-stage" class="fade-svg">
+              <!-- Ombre portée sous la lame -->
+              <ellipse cx="410" cy="338" rx="345" ry="34" fill="#020617" opacity="0.72"/>
+
+              <!-- LAME DE VERRE PORTE-OBJET (Perspective isométrique) -->
+              <g id="glass-slide">
+                <polygon points="120,255 630,255 695,300 185,300" fill="url(#glassSurface)" stroke="#7dd3fc" stroke-width="2" stroke-opacity="0.75"/>
+                <polygon points="185,300 695,300 695,306 185,306" fill="#0284c7" opacity="0.55"/>
+                <polygon points="120,255 185,300 185,306 120,261" fill="#0369a1" opacity="0.75"/>
+
+                <!-- Légende Lame de verre -->
+                <g id="annot-lame">
+                  <line x1="210" y1="215" x2="255" y2="268" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4,3"/>
+                  <circle cx="255" cy="268" r="3.5" fill="#94a3b8"/>
+                  <text x="202" y="208" fill="#e2e8f0" font-size="14" font-weight="700" text-anchor="end">Lame de verre</text>
+                </g>
+              </g>
+
+              <!-- BANDE DE FROTTIS SANGUIN ÉTALÉ (ÉTAPES 3 ET 4) -->
+              <polygon id="blood-smear-band" points="535,256 535,256 600,300 600,300" fill="url(#smearBandGrad)" opacity="0" class="smooth-svg"/>
+
+              <!-- GOUTTE DE SANG DÉPOSÉE (ÉTAPE 1) -->
+              <g id="blood-drop-group" class="smooth-svg">
+                <ellipse cx="552" cy="278" rx="24" ry="13" fill="url(#bloodDropGrad)"/>
+                <path d="M552,256 C562,256 576,271 552,286 C528,271 542,256 552,256 Z" fill="url(#bloodDropGrad)"/>
+                <g id="annot-sang">
+                  <line x1="552" y1="205" x2="552" y2="250" stroke="#fb7185" stroke-width="1.8" marker-end="url(#arrowRedDown)"/>
+                  <text x="552" y="195" fill="#fb7185" font-size="14" font-weight="800" text-anchor="middle">Goutte de sang</text>
+                </g>
+              </g>
+
+              <!-- MÉNISQUE DE SANG ÉTALÉ PAR CAPILLARITÉ LE LONG DE L'ARÊTE (ÉTAPE 2) -->
+              <polygon id="capillary-meniscus" points="531,255 596,300 605,300 540,255" fill="#be123c" stroke="#fb7185" stroke-width="1" opacity="0" class="smooth-svg"/>
+
+              <!-- LAMELLE INCLINÉE À 45° (ÉTAPES 1, 2, 3) -->
+              <g id="angled-lamelle" transform="translate(65, 0)" class="smooth-svg">
+                <polygon points="535,255 600,175 665,220 600,300" fill="url(#lamelleGrad)" stroke="#38bdf8" stroke-width="2.5"/>
+                <line x1="535" y1="255" x2="600" y2="300" stroke="#e0f2fe" stroke-width="3"/>
+                <g id="annot-lamelle">
+                  <line x1="635" y1="195" x2="660" y2="145" stroke="#38bdf8" stroke-width="1.6"/>
+                  <circle cx="635" cy="195" r="3.5" fill="#38bdf8"/>
+                  <text x="665" y="140" fill="#38bdf8" font-size="13.5" font-weight="800" text-anchor="start">Lamelle (45°)</text>
+                  <text x="665" y="156" fill="#bae6fd" font-size="11" font-weight="600" text-anchor="start">Arête parallèle</text>
+                </g>
+              </g>
+
+              <!-- LAMELLE POSÉE À PLAT SUR LE FROTTIS (ÉTAPE 4) -->
+              <g id="flat-lamelle" opacity="0" class="smooth-svg">
+                <polygon points="235,254 545,254 610,300 300,300" fill="url(#lamelleGrad)" stroke="#38bdf8" stroke-width="2.2"/>
+                <polygon points="300,300 610,300 610,303 300,303" fill="#0284c7" opacity="0.7"/>
+                <g>
+                  <line x1="422" y1="276" x2="422" y2="195" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="4,3"/>
+                  <circle cx="422" cy="276" r="4" fill="#38bdf8"/>
+                  <text x="422" y="184" fill="#38bdf8" font-size="14" font-weight="800" text-anchor="middle">Lamelle déposée à plat sur le frottis</text>
+                </g>
+              </g>
+
+              <!-- FLÈCHE DYNAMIQUE D'ACTION -->
+              <g id="step-arrow-group" opacity="0" class="fade-svg">
+                <path id="step-arrow-path" d="M 620,155 L 560,155" stroke="#38bdf8" stroke-width="3.5" marker-end="url(#arrowBlueLeft)"/>
+                <rect id="step-arrow-bg" x="485" y="122" width="210" height="24" rx="6" fill="#0f172a" fill-opacity="0.88" stroke="#38bdf8" stroke-width="1"/>
+                <text id="step-arrow-label" x="590" y="138" fill="#7dd3fc" font-size="12.5" font-weight="700" text-anchor="middle">Recul au contact</text>
+              </g>
+            </g>
+
+            <!-- =========================================================
+                 GROUPE 2 : OBSERVATION MICROSCOPIQUE x2000 (ÉTAPE 5)
+                 ========================================================= -->
+            <g id="microscope-stage" opacity="0" class="fade-svg" style="pointer-events: none;">
+              <!-- Fond extérieur sombre de l'oculaire -->
+              <path d="M 0,0 L 820,0 L 820,440 L 0,440 Z M 410,220 m -202,0 a 202,202 0 1,0 404,0 a 202,202 0 1,0 -404,0" fill="#030712" fill-rule="evenodd"/>
+
+              <!-- Champ lumineux du microscope (Plasma jaunâtre) -->
+              <circle id="cell-plasma" cx="410" cy="220" r="198" fill="#fef08a" fill-opacity="0.24" stroke="#38bdf8" stroke-width="4" class="cell-interactive" onclick="selectBloodElement('plasma')"/>
+
+              <!-- 1. HÉMATIES (Globules rouges sans noyau, disques biconcaves) -->
+              <g id="group-hematie" class="cell-interactive" onclick="selectBloodElement('hematie')">
+                <g transform="translate(310,142)"><circle r="22" fill="url(#rbcGrad)"/><circle r="9" fill="#ffe4e6" opacity="0.38"/></g>
+                <g transform="translate(375,112)"><circle r="23" fill="url(#rbcGrad)"/><circle r="9" fill="#ffe4e6" opacity="0.38"/></g>
+                <g transform="translate(445,120)"><circle r="21" fill="url(#rbcGrad)"/><circle r="8" fill="#ffe4e6" opacity="0.38"/></g>
+                <g transform="translate(510,152)"><circle r="23" fill="url(#rbcGrad)"/><circle r="9" fill="#ffe4e6" opacity="0.38"/></g>
+                <g transform="translate(262,190)"><circle r="22" fill="url(#rbcGrad)"/><circle r="9" fill="#ffe4e6" opacity="0.38"/></g>
+                <g transform="translate(552,212)"><circle r="22" fill="url(#rbcGrad)"/><circle r="8" fill="#ffe4e6" opacity="0.38"/></g>
+                <g transform="translate(268,258)"><circle r="23" fill="url(#rbcGrad)"/><circle r="9" fill="#ffe4e6" opacity="0.38"/></g>
+                <g transform="translate(538,280)"><circle r="22" fill="url(#rbcGrad)"/><circle r="8" fill="#ffe4e6" opacity="0.38"/></g>
+                <g transform="translate(322,315)"><circle r="22" fill="url(#rbcGrad)"/><circle r="9" fill="#ffe4e6" opacity="0.38"/></g>
+                <g transform="translate(390,335)"><circle r="24" fill="url(#rbcGrad)"/><circle r="10" fill="#ffe4e6" opacity="0.38"/></g>
+                <g transform="translate(462,322)"><circle r="22" fill="url(#rbcGrad)"/><circle r="9" fill="#ffe4e6" opacity="0.38"/></g>
+                <text x="262" y="158" fill="#fecdd3" font-size="11.5" font-weight="700" text-anchor="middle">Hématies</text>
+              </g>
+
+              <!-- 2. PLAQUETTES SANGUINES (Globulins - petits fragments) -->
+              <g id="group-plaquette" class="cell-interactive" onclick="selectBloodElement('plaquette')">
+                <ellipse cx="352" cy="178" rx="6" ry="3.5" fill="#8b5cf6" transform="rotate(20 352 178)"/>
+                <ellipse cx="482" cy="182" rx="6.5" ry="4" fill="#7c3aed" transform="rotate(-18 482 182)"/>
+                <ellipse cx="305" cy="232" rx="5.5" ry="3.5" fill="#8b5cf6" transform="rotate(40 305 232)"/>
+                <ellipse cx="508" cy="246" rx="6.5" ry="3.5" fill="#7c3aed" transform="rotate(12 508 246)"/>
+                <ellipse cx="412" cy="285" rx="6" ry="4" fill="#8b5cf6" transform="rotate(-25 412 285)"/>
+                <text x="488" y="168" fill="#ddd6fe" font-size="11" font-weight="700" text-anchor="middle">Plaquettes</text>
+              </g>
+
+              <!-- 3. LYMPHOCYTE (Globule blanc à grand noyau simple) -->
+              <g id="group-lymphocyte" class="cell-interactive" onclick="selectBloodElement('lymphocyte')">
+                <circle cx="338" cy="226" r="33" fill="#c084fc" fill-opacity="0.42" stroke="#a855f7" stroke-width="2.2"/>
+                <circle cx="336" cy="225" r="25" fill="url(#nucleusPurple)"/>
+                <circle id="ring-lymphocyte" cx="338" cy="226" r="37" fill="none" stroke="#38bdf8" stroke-width="2.5" opacity="0"/>
+                <text x="338" y="183" fill="#f3e8ff" font-size="11.5" font-weight="800" text-anchor="middle">Lymphocyte</text>
+              </g>
+
+              <!-- 4. PHAGOCYTE / POLYNUCLÉAIRE (Globule blanc à noyau multilobé) -->
+              <g id="group-phagocyte" class="cell-interactive" onclick="selectBloodElement('phagocyte')">
+                <circle cx="452" cy="230" r="39" fill="#e9d5ff" fill-opacity="0.48" stroke="#c084fc" stroke-width="2.2"/>
+                <circle cx="430" cy="208" r="1.6" fill="#7e22ce"/>
+                <circle cx="468" cy="216" r="1.6" fill="#7e22ce"/>
+                <circle cx="440" cy="256" r="1.6" fill="#7e22ce"/>
+                <circle cx="472" cy="246" r="1.6" fill="#7e22ce"/>
+                <g fill="url(#nucleusPurple)">
+                  <path d="M 432,213 C 418,223 424,244 440,238 C 450,233 445,218 432,213 Z"/>
+                  <path d="M 443,237 C 449,255 470,255 468,239 C 466,227 449,229 443,237 Z"/>
+                  <path d="M 451,215 C 462,204 478,217 467,230 C 457,233 446,223 451,215 Z"/>
+                </g>
+                <circle id="ring-phagocyte" cx="452" cy="230" r="43" fill="none" stroke="#38bdf8" stroke-width="2.5" opacity="0"/>
+                <text x="452" y="183" fill="#f3e8ff" font-size="11.5" font-weight="800" text-anchor="middle">Phagocyte</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Contrôles de zoom sur le schéma SVG -->
+        <div class="camera-controls">
+          <span style="font-size:0.7rem; font-weight:800; color:#cbd5e1;">Zoom</span>
+          <button type="button" class="zoom-btn" onclick="zoomSvg(0.25)" aria-label="Zoomer">+</button>
+          <button type="button" class="zoom-btn" onclick="zoomSvg(-0.25)" aria-label="Dézoomer">−</button>
+          <button type="button" class="zoom-btn" style="width:auto; padding:0 7px; font-size:0.72rem;" onclick="resetSvgZoom()">↺</button>
+        </div>
+      </div>
+
+      <!-- BARRE DE MANIPULATION DIRECTE SOUS L'IMAGE -->
+      <div class="stage-manip-bar">
+        <div class="manip-row">
+          <button type="button" id="btn-prev" class="manip-btn" onclick="prevStep()" disabled>⬅ Préc.</button>
+          <button type="button" id="btn-play-main" class="manip-btn play" onclick="toggleAutoPlay()">▶ Lecture Auto</button>
+          <button type="button" id="btn-next" class="manip-btn" onclick="nextStep()">Suiv. ➔</button>
+          <button type="button" class="manip-btn reset" onclick="resetApp()" title="Réinitialiser">↺</button>
+        </div>
+
+        <!-- Boutons rapides d'exploration cytologique (visibles à l'étape 5) -->
+        <div id="cell-quick-bar" class="cell-quick-bar">
+          <button type="button" class="c-pill" data-cell="hematie" onclick="selectBloodElement('hematie')">Hématies</button>
+          <button type="button" class="c-pill" data-cell="lymphocyte" onclick="selectBloodElement('lymphocyte')">Lymphocytes</button>
+          <button type="button" class="c-pill" data-cell="phagocyte" onclick="selectBloodElement('phagocyte')">Phagocytes</button>
+          <button type="button" class="c-pill" data-cell="plaquette" onclick="selectBloodElement('plaquette')">Plaquettes</button>
+          <button type="button" class="c-pill" data-cell="plasma" onclick="selectBloodElement('plasma')">Plasma</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ONGLET 1 : APPRENDRE -->
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+    </section>
+
+    <!-- ONGLET 2 : QUESTIONS -->
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <!-- ONGLET 3 : JEUX -->
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <!-- ONGLET 4 : TRACE ÉCRITE -->
+    <section id="view-notes" class="view-panel">
+      <div class="fiche-card fiche-red">
+        <div class="fiche-title">🧪 1. Réalisation d'un frottis sanguin (4 étapes)</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>1. Dépôt &amp; 45° :</strong> déposer une petite goutte de sang sur une lame propre et placer une lamelle inclinée à 45°.</li>
+            <li><strong>2. Capillarité :</strong> reculer la lamelle au contact de la goutte ; le sang s'étale le long de son arête inférieure.</li>
+            <li><strong>3. Étalement :</strong> glisser régulièrement la lamelle vers la gauche pour étirer une fine couche de sang (monocouche).</li>
+            <li><strong>4. Recouvrement :</strong> poser la lamelle à plat sur le frottis avant l'observation au microscope.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">🔬 2. Les constituants du sang au microscope (× 2000)</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Le plasma :</strong> liquide jaunâtre (55 %) dans lequel baignent les cellules sanguines.</li>
+            <li><strong>Les hématies (globules rouges) :</strong> cellules sans noyau en forme de disque biconcave qui transportent O₂ et CO₂.</li>
+            <li><strong>Les leucocytes (globules blancs) :</strong> <em>lymphocytes</em> (grand noyau simple) et <em>phagocytes</em> (noyau multilobé) assurant la défense de l'organisme.</li>
+            <li><strong>Les plaquettes sanguines :</strong> petits fragments sans noyau indispensables à la coagulation du sang.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button type="button" class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier le cours</button>
+        <button type="button" class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Enregistrer PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- BARRE DE NAVIGATION INFÉRIEURE -->
+  <nav class="bottom-nav">
+    <button type="button" class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>Apprendre</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>Questions</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>Jeux</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  /* =========================================================================
+     DONNÉES PÉDAGOGIQUES DES 5 ÉTAPES (FIDÈLES À INDEX_2.HTML)
+     ========================================================================= */
+  const STEPS_DATA = {
+    1: {
+      tabLabel: "1. Dépôt & 45°",
+      doc: "Doc 1 : Réalisation d'un frottis sanguin (5 étapes)",
+      sub: "Préparation initiale",
+      title: "1. Dépôt & positionnement de la lamelle",
+      desc: "Déposer une petite goutte de sang à l'extrémité droite d'une lame de verre propre. Positionner une lamelle inclinée à 45° devant la goutte, avec toute son arête inférieure parallèle à la largeur de la lame.",
+      keyTitle: "Alignement géométrique :",
+      keyText: "Toute l'arête inférieure de la lamelle s'aligne parallèlement à la largeur de la lame sans encore toucher le sang.",
+      keyColor: "#0284c7",
+      isMicroscope: false
+    },
+    2: {
+      tabLabel: "2. Capillarité",
+      doc: "Doc 1 : Réalisation d'un frottis sanguin (5 étapes)",
+      sub: "Mise en contact par capillarité",
+      title: "2. Recul de la lamelle et capillarité",
+      desc: "Faire reculer doucement la lamelle inclinée jusqu'à mettre toute son arête inférieure en contact avec la goutte de sang. Le sang s'étale immédiatement par capillarité sur toute la longueur de ce bord droit.",
+      keyTitle: "Phénomène de capillarité :",
+      keyText: "Le sang forme un ménisque régulier sur toute la largeur de l'arête inférieure de la lamelle.",
+      keyColor: "#0891b2",
+      isMicroscope: false
+    },
+    3: {
+      tabLabel: "3. Étalement",
+      doc: "Doc 1 : Réalisation d'un frottis sanguin (5 étapes)",
+      sub: "Étalement en couche mince",
+      title: "3. Glissement et étalement du frottis",
+      desc: "Faire glisser la lamelle inclinée vers la gauche d'un mouvement fluide et régulier. Elle étire derrière toute la largeur de son arête une fine bande homogène de frottis sanguin.",
+      keyTitle: "Geste expérimental :",
+      keyText: "Le sang est tiré derrière la lamelle (et non poussé) afin d'obtenir une monocouche cellulaire sans écraser les cellules.",
+      keyColor: "#16a34a",
+      isMicroscope: false
+    },
+    4: {
+      tabLabel: "4. Recouvrement",
+      doc: "Doc 1 : Réalisation d'un frottis sanguin (5 étapes)",
+      sub: "Protection de la préparation",
+      title: "4. Recouvrement du frottis sanguin",
+      desc: "Déposer la lamelle délicatement à plat directement sur le frottis sanguin étalé. Ce recouvrement protège la préparation avant de la placer sur la platine du microscope.",
+      keyTitle: "Finition de la lame :",
+      keyText: "La lamelle repose à plat sur la fine pellicule de sang étalée ; la lame est prête pour l'observation.",
+      keyColor: "#9333ea",
+      isMicroscope: false
+    },
+    5: {
+      tabLabel: "5. Microscope",
+      doc: "Doc 2 : Observation au Microscope Optique (× 2000)",
+      sub: "Identification des cellules sanguines",
+      title: "5. Observation au microscope (× 2000)",
+      desc: "Au microscope optique (× 2000), on distingue le plasma liquide et les éléments figurés du sang : hématies sans noyau, lymphocytes à grand noyau simple, phagocytes à noyau multilobé et plaquettes.",
+      keyTitle: "Exploration interactive :",
+      keyText: "Cliquez sur chaque élément dans l'objectif ou sur les boutons sous l'image pour afficher sa fiche.",
+      keyColor: "#e11d48",
+      isMicroscope: true
+    }
+  };
+
+  /* =========================================================================
+     QUESTIONS INTERACTIVES SYNCHRONISÉES AUX 5 ÉTAPES (SVT 4ème)
+     ========================================================================= */
+  const STEP_QUIZZES = {
+    1: {
+      question: "Pourquoi dépose-t-on une petite goutte de sang avec une lamelle inclinée à 45° ?",
+      options: [
+        "Pour obtenir un étalement très fin permettant le passage de la lumière au microscope.",
+        "Pour mélanger le sang avec de l'eau distillée avant de le chauffer.",
+        "Pour écraser tous les globules rouges contre la lame de verre."
+      ],
+      correctIndex: 0,
+      explanation: "Exact ! Une petite goutte et une inclinaison à 45° permettent d'étaler le sang en une fine couche transparente (monocouche) observable au microscope."
+    },
+    2: {
+      question: "Comment le sang se répartit-il sur toute la largeur de l'arête de la lamelle ?",
+      options: [
+        "Par évaporation rapide au contact de l'air.",
+        "Par capillarité dès que l'arête inférieure touche la goutte de sang.",
+        "En secouant énergiquement la lame de droite à gauche."
+      ],
+      correctIndex: 1,
+      explanation: "Bravo ! Par phénomène de capillarité, le sang s'étale instantanément le long de toute l'arête inférieure de la lamelle."
+    },
+    3: {
+      question: "Dans quel sens et comment doit-on déplacer la lamelle pour réaliser le frottis ?",
+      options: [
+        "En poussant fortement la goutte vers la droite en appuyant verticalement.",
+        "En effectuant des cercles rapides au centre de la lame.",
+        "En glissant régulièrement vers la gauche pour tirer une fine bande derrière la lamelle."
+      ],
+      correctIndex: 2,
+      explanation: "Parfait ! On tire le sang derrière la lamelle d'un geste régulier vers la gauche afin d'étirer les cellules sans les détruire."
+    },
+    4: {
+      question: "Quel est le rôle du dépôt à plat de la lamelle sur le frottis sanguin étalé ?",
+      options: [
+        "Protéger la préparation et aplanir le frottis avant l'observation microscopique.",
+        "Colorer artificiellement le plasma en vert fluorescent.",
+        "Aspirer tout le liquide pour ne garder que la lame vide."
+      ],
+      correctIndex: 0,
+      explanation: "Exact ! Le recouvrement par la lamelle protège l'échantillon (et l'objectif du microscope) tout en assurant une épaisseur uniforme."
+    },
+    5: {
+      question: "À l'observation au microscope (×2000), comment reconnaît-on un phagocyte d'une hématie ?",
+      options: [
+        "Le phagocyte est rouge vif et dépourvu de noyau.",
+        "Le phagocyte possède un noyau à plusieurs lobes, alors que l'hématie n'a pas de noyau.",
+        "L'hématie est beaucoup plus grande que le phagocyte et possède trois noyaux."
+      ],
+      correctIndex: 1,
+      explanation: "Très bien ! Les hématies sont anucléées (sans noyau), tandis que les phagocytes (polynucléaires) possèdent un noyau multilobé."
+    }
+  };
+
+  /* =========================================================================
+     BASE DE DONNÉES CYTOLOGIQUE (ÉTAPE 5)
+     ========================================================================= */
+  const BLOOD_ELEMENTS = {
+    general: {
+      tag: "Vue globale",
+      title: "Les constituants du sang humain",
+      desc: "Cliquez sur un élément dans l'objectif ou sur les boutons sous l'image : <strong>hématies</strong>, <strong>lymphocytes</strong>, <strong>phagocytes</strong>, <strong>plaquettes</strong> ou <strong>plasma</strong>.",
+      nucleus: "Variable selon la cellule",
+      role: "Transport, défense & coagulation"
+    },
+    hematie: {
+      tag: "Globules rouges",
+      title: "Hématies (Globules rouges)",
+      desc: "Cellules les plus nombreuses du sang (~5 millions/mm³), en forme de disque biconcave rouge, <strong>dépourvues de noyau</strong> (anucléées).",
+      nucleus: "Absence de noyau (anucléée)",
+      role: "Transport de l'O₂ et du CO₂ (hémoglobine)"
+    },
+    lymphocyte: {
+      tag: "Leucocyte mononucléaire",
+      title: "Lymphocyte (Globule blanc)",
+      desc: "Globule blanc sphérique caractérisé par un <strong>grand noyau simple</strong> arrondi occupant presque tout le volume de la cellule.",
+      nucleus: "Noyau simple volumineux",
+      role: "Défense immunitaire spécifique (anticorps)"
+    },
+    phagocyte: {
+      tag: "Leucocyte polynucléaire",
+      title: "Phagocyte (Polynucléaire)",
+      desc: "Globule blanc de grande taille présentant un <strong>noyau à plusieurs lobes</strong> reliés entre eux et un cytoplasme granuleux.",
+      nucleus: "Noyau multilobé (plusieurs lobes)",
+      role: "Phagocytose (ingestion des microbes)"
+    },
+    plaquette: {
+      tag: "Globulins",
+      title: "Plaquettes sanguines",
+      desc: "Très petits fragments cellulaires sans noyau dispersés dans le plasma entre les globules rouges.",
+      nucleus: "Fragments sans noyau",
+      role: "Coagulation du sang (arrêt des saignements)"
+    },
+    plasma: {
+      tag: "Milieu liquide (55 %)",
+      title: "Plasma sanguin",
+      desc: "Liquide jaunâtre composé à 90 % d'eau dans lequel baignent toutes les cellules sanguines et sont dissous nutriments et déchets.",
+      nucleus: "Liquide extracellulaire",
+      role: "Transport des nutriments, hormones et déchets"
+    }
+  };
+
+  /* =========================================================================
+     DÉFI EN 5 MISSIONS (ONGLET JEUX)
+     ========================================================================= */
+  const GAME_MISSIONS = [
+    {
+      badge: "Mission 1 • Angle d'étalement",
+      question: "Quel angle doit former la lamelle avec la lame de verre avant d'étaler la goutte de sang ?",
+      options: ["Un angle de 90° (vertical)", "Un angle de 45°", "Un angle de 180° (à plat dès le départ)", "Un angle de 5°"],
+      correctIndex: 1,
+      feedback: "La lamelle est inclinée à 45° avec toute son arête inférieure parallèle à la largeur de la lame."
+    },
+    {
+      badge: "Mission 2 • Phénomène physique",
+      question: "Par quel phénomène le sang s'étale-t-il le long de toute l'arête de la lamelle dès le contact ?",
+      options: ["Par centrifugation", "Par capillarité", "Par ébullition", "Par décantation"],
+      correctIndex: 1,
+      feedback: "Dès que l'arête inférieure touche la goutte, le sang s'étale par capillarité sur toute sa largeur."
+    },
+    {
+      badge: "Mission 3 • Identification (× 2000)",
+      question: "Quelle cellule sanguine est dépourvue de noyau (anucléée) et en forme de disque biconcave ?",
+      options: ["Le lymphocyte", "Le phagocyte", "L'hématie (globule rouge)", "La cellule musculaire"],
+      correctIndex: 2,
+      feedback: "Les hématies sont dépourvues de noyau et assurent le transport du dioxygène et du dioxyde de carbone."
+    },
+    {
+      badge: "Mission 4 • Noyau multilobé",
+      question: "Quel globule blanc possède un noyau à plusieurs lobes et ingère les microbes par phagocytose ?",
+      options: ["Le phagocyte (polynucléaire)", "L'hématie", "La plaquette sanguine", "Le plasma"],
+      correctIndex: 0,
+      feedback: "Le phagocyte possède un noyau multilobé et un cytoplasme granuleux."
+    },
+    {
+      badge: "Mission 5 • Coagulation du sang",
+      question: "Quel constituant du sang correspond à de petits fragments cellulaires sans noyau intervenant dans la coagulation ?",
+      options: ["Les lymphocytes", "Les plaquettes sanguines", "Les hématies", "Les phagocytes"],
+      correctIndex: 1,
+      feedback: "Les plaquettes sanguines (globulins) participent à l'arrêt des saignements et à la coagulation."
+    }
+  ];
+
+  /* =========================================================================
+     ÉTAT GLOBAL & SYNTHÈSE SONORE WEB AUDIO
+     ========================================================================= */
+  const state = {
+    currentStep: 1,
+    activeTab: "learn",
+    autoPlay: false,
+    soundEnabled: true,
+    svgZoom: 1.0,
+    selectedCell: "general",
+    userAnswers: {}
+  };
+
+  let autoTimer = null;
+  let audioCtx = null;
+
+  function playTone(freq, dur = 0.09, type = "sine", vol = 0.04) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
+
+  function playClick() { playTone(460, 0.05, "triangle", 0.035); }
+  function playSuccess() {
+    playTone(523.25, 0.1, "triangle", 0.055);
+    setTimeout(() => playTone(659.25, 0.13, "triangle", 0.055), 85);
+  }
+  function playError() { playTone(210, 0.15, "sawtooth", 0.045); }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2200);
+  }
+
+  /* =========================================================================
+     GESTION DU MODE PLEIN ÉCRAN (SANS DÉFILEMENT SUR SMARTPHONE)
+     ========================================================================= */
+  function isFullScreenActive() {
+    return Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.documentElement.classList.contains("is-fullscreen")
+    );
+  }
+
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active);
+    document.body.classList.toggle("is-fullscreen", active);
+    const btn = document.getElementById("btn-fullscreen");
+    if (btn) {
+      btn.textContent = active ? "🗗" : "⛶";
+      btn.classList.toggle("active", active);
+    }
+  }
+
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(root);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.add("is-fullscreen");
+              document.body.classList.add("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.add("is-fullscreen");
+      document.body.classList.add("is-fullscreen");
+      syncFullScreenUI();
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          const p = exit.call(document);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.remove("is-fullscreen");
+              document.body.classList.remove("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+      syncFullScreenUI();
+    }
+  }
+
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+  document.addEventListener("webkitfullscreenchange", syncFullScreenUI);
+
+  /* =========================================================================
+     ZOOM SUR LA SCÈNE SVG
+     ========================================================================= */
+  function zoomSvg(delta) {
+    playClick();
+    state.svgZoom = Math.max(1.0, Math.min(2.4, state.svgZoom + delta));
+    const box = document.getElementById("svg-zoom-box");
+    if (box) box.style.transform = `scale(${state.svgZoom.toFixed(2)})`;
+  }
+
+  function resetSvgZoom() {
+    playClick();
+    state.svgZoom = 1.0;
+    const box = document.getElementById("svg-zoom-box");
+    const vp = document.getElementById("stage-viewport");
+    if (box) box.style.transform = "scale(1)";
+    if (vp) vp.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+  }
+
+  /* =========================================================================
+     NAVIGATION ENTRE LES 5 ÉTAPES & ANIMATION SVG
+     ========================================================================= */
+  function renderSceneStrip() {
+    const strip = document.getElementById("scene-strip");
+    strip.innerHTML = [1, 2, 3, 4, 5].map(num => {
+      const sc = STEPS_DATA[num];
+      const isSolved = Boolean(state.userAnswers[num] && state.userAnswers[num].isCorrect);
+      return `
+        <button type="button" class="scene-pill ${num === state.currentStep ? "active" : ""} ${isSolved ? "done" : ""}" onclick="goToStep(${num})">
+          ${sc.tabLabel} ${isSolved ? "✓" : ""}
+        </button>
+      `;
+    }).join("");
+    const activePill = strip.children[state.currentStep - 1];
+    if (activePill) activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }
+
+  function goToStep(stepNum, keepAuto = false) {
+    if (!keepAuto) playClick();
+    state.currentStep = Math.max(1, Math.min(5, stepNum));
+    const data = STEPS_DATA[state.currentStep];
+
+    document.getElementById("stage-title").textContent = data.doc;
+    document.getElementById("btn-prev").disabled = (state.currentStep === 1);
+    document.getElementById("btn-next").disabled = (state.currentStep === 5);
+    document.getElementById("progress-fill").style.width = `${(state.currentStep / 5) * 100}%`;
+
+    const animSvg = document.getElementById("animation-svg");
+    const protocolStage = document.getElementById("protocol-stage");
+    const microscopeStage = document.getElementById("microscope-stage");
+    const zoomBadge = document.getElementById("zoom-badge");
+    const microHint = document.getElementById("microscope-hint");
+    const cellQuickBar = document.getElementById("cell-quick-bar");
+
+    const angledLamelle = document.getElementById("angled-lamelle");
+    const flatLamelle = document.getElementById("flat-lamelle");
+    const bloodDrop = document.getElementById("blood-drop-group");
+    const capillaryMeniscus = document.getElementById("capillary-meniscus");
+    const smearBand = document.getElementById("blood-smear-band");
+    const arrowGroup = document.getElementById("step-arrow-group");
+    const arrowPath = document.getElementById("step-arrow-path");
+    const arrowBg = document.getElementById("step-arrow-bg");
+    const arrowLabel = document.getElementById("step-arrow-label");
+
+    if (data.isMicroscope) {
+      if (animSvg) animSvg.setAttribute("viewBox", "202 15 416 410");
+      protocolStage.style.opacity = "0";
+      microscopeStage.style.opacity = "1";
+      microscopeStage.style.pointerEvents = "auto";
+      zoomBadge.classList.add("visible");
+      microHint.classList.add("visible");
+      cellQuickBar.classList.add("visible");
+    } else {
+      if (animSvg) animSvg.setAttribute("viewBox", "105 85 635 280");
+      protocolStage.style.opacity = "1";
+      microscopeStage.style.opacity = "0";
+      microscopeStage.style.pointerEvents = "none";
+      zoomBadge.classList.remove("visible");
+      microHint.classList.remove("visible");
+      cellQuickBar.classList.remove("visible");
+
+      if (state.currentStep === 1) {
+        angledLamelle.style.opacity = "1";
+        angledLamelle.setAttribute("transform", "translate(65, 0)");
+        flatLamelle.style.opacity = "0";
+        bloodDrop.style.opacity = "1";
+        capillaryMeniscus.style.opacity = "0";
+        smearBand.style.opacity = "0";
+        smearBand.setAttribute("points", "535,256 535,256 600,300 600,300");
+        arrowGroup.style.opacity = "0";
+      } else if (state.currentStep === 2) {
+        angledLamelle.style.opacity = "1";
+        angledLamelle.setAttribute("transform", "translate(0, 0)");
+        flatLamelle.style.opacity = "0";
+        bloodDrop.style.opacity = "0.25";
+        capillaryMeniscus.style.opacity = "1";
+        smearBand.style.opacity = "0";
+        smearBand.setAttribute("points", "535,256 535,256 600,300 600,300");
+
+        arrowGroup.style.opacity = "1";
+        arrowPath.setAttribute("d", "M 635,155 L 570,155");
+        arrowPath.setAttribute("marker-end", "url(#arrowBlueLeft)");
+        arrowBg.setAttribute("x", "485");
+        arrowBg.setAttribute("y", "122");
+        arrowBg.setAttribute("width", "225");
+        arrowLabel.setAttribute("x", "597");
+        arrowLabel.setAttribute("y", "138");
+        arrowLabel.textContent = "Contact & étalement par capillarité";
+      } else if (state.currentStep === 3) {
+        angledLamelle.style.opacity = "1";
+        angledLamelle.setAttribute("transform", "translate(-290, 0)");
+        flatLamelle.style.opacity = "0";
+        bloodDrop.style.opacity = "0";
+        capillaryMeniscus.style.opacity = "0.35";
+        smearBand.style.opacity = "1";
+        smearBand.setAttribute("points", "245,256 535,256 600,300 310,300");
+
+        arrowGroup.style.opacity = "1";
+        arrowPath.setAttribute("d", "M 515,155 L 270,155");
+        arrowPath.setAttribute("marker-end", "url(#arrowBlueLeft)");
+        arrowBg.setAttribute("x", "285");
+        arrowBg.setAttribute("y", "122");
+        arrowBg.setAttribute("width", "215");
+        arrowLabel.setAttribute("x", "392");
+        arrowLabel.setAttribute("y", "138");
+        arrowLabel.textContent = "Glissement régulier vers la gauche";
+      } else if (state.currentStep === 4) {
+        angledLamelle.style.opacity = "0";
+        flatLamelle.style.opacity = "1";
+        bloodDrop.style.opacity = "0";
+        capillaryMeniscus.style.opacity = "0";
+        smearBand.style.opacity = "0.92";
+        smearBand.setAttribute("points", "245,256 535,256 600,300 310,300");
+
+        arrowGroup.style.opacity = "1";
+        arrowPath.setAttribute("d", "M 422,122 L 422,166");
+        arrowPath.setAttribute("marker-end", "url(#arrowBlueDown)");
+        arrowBg.setAttribute("x", "302");
+        arrowBg.setAttribute("y", "92");
+        arrowBg.setAttribute("width", "240");
+        arrowLabel.setAttribute("x", "422");
+        arrowLabel.setAttribute("y", "108");
+        arrowLabel.textContent = "Dépôt à plat sur le frottis étalé";
+      }
+    }
+
+    renderSceneStrip();
+    renderLearnCard();
+    renderQuizCard();
+  }
+
+  function prevStep() {
+    if (state.currentStep > 1) goToStep(state.currentStep - 1);
+  }
+
+  function nextStep() {
+    if (state.currentStep < 5) goToStep(state.currentStep + 1);
+    else if (state.autoPlay) goToStep(1, true);
+  }
+
+  function resetApp() {
+    stopAutoPlay();
+    state.selectedCell = "general";
+    resetSvgZoom();
+    updateCellHighlights();
+    goToStep(1);
+  }
+
+  function toggleAutoPlay() {
+    playClick();
+    if (state.autoPlay) stopAutoPlay();
+    else startAutoPlay();
+  }
+
+  function startAutoPlay() {
+    state.autoPlay = true;
+    const btnTop = document.getElementById("btn-auto");
+    const btnMain = document.getElementById("btn-play-main");
+    if (btnTop) { btnTop.textContent = "⏸ Pause"; btnTop.classList.add("active"); }
+    if (btnMain) { btnMain.textContent = "⏸ Pause"; btnMain.classList.add("playing"); }
+
+    autoTimer = setInterval(() => {
+      const next = state.currentStep < 5 ? state.currentStep + 1 : 1;
+      goToStep(next, true);
+    }, 3800);
+  }
+
+  function stopAutoPlay() {
+    state.autoPlay = false;
+    if (autoTimer) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+    }
+    const btnTop = document.getElementById("btn-auto");
+    const btnMain = document.getElementById("btn-play-main");
+    if (btnTop) { btnTop.textContent = "▶ Auto"; btnTop.classList.remove("active"); }
+    if (btnMain) { btnMain.textContent = "▶ Lecture Auto"; btnMain.classList.remove("playing"); }
+  }
+
+  /* =========================================================================
+     SÉLECTION D'UN CONSTITUANT DANS L'OBJECTIF (ÉTAPE 5)
+     ========================================================================= */
+  function selectBloodElement(key) {
+    if (state.currentStep !== 5 && key !== "general") {
+      goToStep(5);
+    }
+    playClick();
+    state.selectedCell = key;
+    updateCellHighlights();
+    renderLearnCard();
+  }
+
+  function updateCellHighlights() {
+    document.querySelectorAll(".c-pill").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.cell === state.selectedCell);
+    });
+    const ringLympho = document.getElementById("ring-lymphocyte");
+    const ringPhago = document.getElementById("ring-phagocyte");
+    if (ringLympho) ringLympho.style.opacity = (state.selectedCell === "lymphocyte") ? "1" : "0";
+    if (ringPhago) ringPhago.style.opacity = (state.selectedCell === "phagocyte") ? "1" : "0";
+  }
+
+  /* =========================================================================
+     ONGLET 1 : APPRENDRE (SANS QUESTION MÉLANGÉE)
+     ========================================================================= */
+  function renderLearnCard() {
+    const s = state.currentStep;
+    const data = STEPS_DATA[s];
+    let cytoHtml = "";
+
+    if (s === 5) {
+      const info = BLOOD_ELEMENTS[state.selectedCell] || BLOOD_ELEMENTS.general;
+      cytoHtml = `
+        <div class="cytology-box">
+          <div class="cytology-title">🔬 ${info.title} (${info.tag})</div>
+          <div class="cytology-desc">${info.desc}</div>
+          <div class="cytology-grid">
+            <div class="cyto-stat">
+              <span>Aspect / Noyau</span>
+              <strong>${info.nucleus}</strong>
+            </div>
+            <div class="cyto-stat">
+              <span>Rôle principal</span>
+              <strong>${info.role}</strong>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    document.getElementById("learn-card").innerHTML = `
+      <span class="badge-phase">Étape ${s} / 5 • ${data.sub}</span>
+      <h2 class="card-h2">${data.title}</h2>
+      <p class="step-desc-text">${data.desc}</p>
+      <div class="key-box" style="border-left-color:${data.keyColor};">
+        <strong>${data.keyTitle}</strong> ${data.keyText}
+      </div>
+      ${cytoHtml}
+    `;
+  }
+
+  /* =========================================================================
+     ONGLET 2 : QUESTIONS INTERACTIVES PAR ÉTAPE
+     ========================================================================= */
+  function answerStepQuiz(optIdx) {
+    if (state.autoPlay) stopAutoPlay();
+    const s = state.currentStep;
+    const q = STEP_QUIZZES[s];
+    const isCorrect = (optIdx === q.correctIndex);
+    state.userAnswers[s] = { selectedIndex: optIdx, isCorrect };
+    if (isCorrect) playSuccess();
+    else playError();
+    renderSceneStrip();
+    renderQuizCard();
+  }
+
+  function renderQuizCard() {
+    const s = state.currentStep;
+    const data = STEPS_DATA[s];
+    const q = STEP_QUIZZES[s];
+    const saved = state.userAnswers[s];
+    const totalSolved = Object.values(state.userAnswers).filter(v => v && v.isCorrect).length;
+
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
+        <span class="badge-phase" style="margin:0;">Question • Étape ${s} / 5</span>
+        <span style="font-size:0.8rem; font-weight:900; color:#16a34a;">🎯 Score : ${totalSolved} / 5</span>
+      </div>
+      <div style="font-size:0.82rem; font-weight:800; color:#475569; margin-bottom:8px;">${data.title}</div>
+      <div class="question-prompt">❓ ${q.question}</div>
+      ${q.options.map((opt, idx) => {
+        let cls = "opt-btn";
+        let ico = "○";
+        if (saved) {
+          if (idx === q.correctIndex) { cls += " ok"; ico = "✅"; }
+          else if (idx === saved.selectedIndex && !saved.isCorrect) { cls += " ko"; ico = "❌"; }
+        }
+        return `<button type="button" class="${cls}" onclick="answerStepQuiz(${idx})">${ico} ${opt}</button>`;
+      }).join("")}
+      ${saved ? `
+        <div class="fb-box ${saved.isCorrect ? "fb-ok" : "fb-ko"}">
+          ${saved.isCorrect ? "✅ " + q.explanation : "⚠️ Réponse incorrecte. " + q.explanation}
+        </div>
+      ` : ""}
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px;">
+        <button type="button" class="toggle-chip" onclick="prevStep()" ${s === 1 ? 'disabled style="opacity:0.45;"' : ""}>⬅ Précédente</button>
+        <button type="button" class="toggle-chip active" onclick="switchTab('learn')">👁️ Voir scène</button>
+        <button type="button" class="toggle-chip" onclick="nextStep()" ${s === 5 ? 'disabled style="opacity:0.45;"' : ""}>Suivante ➔</button>
+      </div>
+    `;
+  }
+
+  /* =========================================================================
+     ONGLET 3 : JEUX (DÉFI EN 5 MISSIONS)
+     ========================================================================= */
+  const game = { idx: 0, score: 0, streak: 0, answered: false, picked: null, finished: false };
+
+  function answerGame(idx) {
+    if (game.answered || game.finished) return;
+    const m = GAME_MISSIONS[game.idx];
+    game.answered = true;
+    game.picked = idx;
+    if (idx === m.correctIndex) {
+      game.streak++;
+      game.score += 100 + (game.streak > 1 ? (game.streak - 1) * 25 : 0);
+      playSuccess();
+    } else {
+      game.streak = 0;
+      playError();
+    }
+    renderGameCard();
+  }
+
+  function nextGameStep() {
+    playClick();
+    if (game.idx < GAME_MISSIONS.length - 1) {
+      game.idx++;
+      game.answered = false;
+      game.picked = null;
+    } else {
+      game.finished = true;
+    }
+    renderGameCard();
+  }
+
+  function restartGame() {
+    playClick();
+    game.idx = 0; game.score = 0; game.streak = 0; game.answered = false; game.picked = null; game.finished = false;
+    renderGameCard();
+  }
+
+  function renderGameCard() {
+    const card = document.getElementById("game-card");
+    const hud = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #e2e8f0;">
+        <span style="font-size:0.82rem; font-weight:900; color:#0f293a;">🎯 Mission ${Math.min(game.idx + 1, 5)} / 5</span>
+        <div style="display:flex; gap:6px;">
+          <span style="background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:6px; font-size:0.76rem; font-weight:900;">⭐ ${game.score} pts</span>
+          <span style="background:#dcfce7; color:#14532d; padding:3px 8px; border-radius:6px; font-size:0.76rem; font-weight:900;">🔥 Série ${game.streak}</span>
+        </div>
+      </div>
+    `;
+
+    if (game.finished) {
+      const rank = game.score >= 450 ? "🏆 Expert du frottis sanguin !" : (game.score >= 300 ? "🎖️ Observateur confirmé SVT !" : "📘 Apprenti biologiste");
+      card.innerHTML = `
+        ${hud}
+        <div style="text-align:center; padding:12px 4px;">
+          <h3 style="font-size:1.1rem; font-weight:900; color:#0f293a; margin-bottom:6px;">${rank}</h3>
+          <p style="font-size:0.9rem; color:#334155; font-weight:700; margin-bottom:14px;">Score final : <strong>${game.score} points</strong></p>
+          <button type="button" class="btn-export" style="background:#0f293a; color:#ffffff; width:100%;" onclick="restartGame()">🔁 Rejouer le défi</button>
+        </div>
+      `;
+      return;
+    }
+
+    const m = GAME_MISSIONS[game.idx];
+    const isOk = game.answered && game.picked === m.correctIndex;
+
+    card.innerHTML = `
+      ${hud}
+      <span class="badge-phase">${m.badge}</span>
+      <h3 style="font-size:0.96rem; font-weight:900; color:#0f172a; margin-bottom:10px; line-height:1.4;">${m.question}</h3>
+      ${m.options.map((opt, idx) => {
+        let cls = "opt-btn";
+        if (game.answered) {
+          if (idx === m.correctIndex) cls += " ok";
+          else if (idx === game.picked) cls += " ko";
+        }
+        return `<button type="button" class="${cls}" ${game.answered ? "disabled" : ""} onclick="answerGame(${idx})"><strong>${["A","B","C","D"][idx]}.</strong> ${opt}</button>`;
+      }).join("")}
+      ${game.answered ? `
+        <div class="fb-box ${isOk ? "fb-ok" : "fb-ko"}">
+          ${isOk ? "✅ Bonne réponse ! " : "❌ À retenir : "} ${m.feedback}
+        </div>
+        <button type="button" class="btn-export" style="background:#0f293a; color:#ffffff; width:100%; margin-top:10px;" onclick="nextGameStep()">
+          ${game.idx < GAME_MISSIONS.length - 1 ? "Mission suivante ➔" : "Voir mon résultat 🏆"}
+        </button>
+      ` : ""}
+    `;
+  }
+
+  /* =========================================================================
+     ONGLETS INFÉRIEURS & COPIE DU COURS
+     ========================================================================= */
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    const header = document.querySelector(".app-header");
+    const strip = document.getElementById("scene-strip");
+    const prog = document.querySelector(".progress-bar");
+    if (header) header.style.display = isNotes ? "none" : "flex";
+    if (strip) strip.style.display = isNotes ? "none" : "flex";
+    if (prog) prog.style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText
+      .replace("📋 Copier le cours", "")
+      .replace("🖨️ Enregistrer PDF", "")
+      .trim();
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      playSuccess();
+      showToast("Trace écrite copiée !");
+    } catch (e) {
+      showToast("Impossible de copier automatiquement.");
+    }
+    document.body.removeChild(ta);
+  }
+
+  /* =========================================================================
+     RACCOURCIS CLAVIER & INITIALISATION IMMÉDIATE
+     ========================================================================= */
+  document.addEventListener("keydown", (e) => {
+    if (state.activeTab === "learn") {
+      if (e.key === "ArrowRight") nextStep();
+      else if (e.key === "ArrowLeft") prevStep();
+    }
+  });
+
+  function initApp() {
+    renderGameCard();
+    updateCellHighlights();
+    goToStep(1, true);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initApp);
+  } else {
+    initApp();
+  }
+</script>
+</body>
+</html>
