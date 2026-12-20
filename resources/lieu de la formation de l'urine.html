@@ -1,0 +1,3072 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>L'Organisation du Néphron (Tube Urinifère) — SVT 3D • M. NDAO (BST de Podor)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-deep: #050b14;
+      --bg-panel: #0a1526;
+      --bg-card: #10203a;
+      --bg-card-alt: #162b4d;
+      --border: #1e3a63;
+      --border-glow: #38bdf8;
+      --ink: #f8fafc;
+      --ink-muted: #cbd5e1;
+      --accent: #38bdf8;
+      --accent-strong: #0284c7;
+      --ok: #22c55e;
+      --ok-bg: rgba(34, 197, 94, 0.16);
+      --ko: #f87171;
+      --ko-bg: rgba(248, 113, 113, 0.16);
+      --gold: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      background: var(--bg-deep);
+      color: var(--ink);
+      font-size: 16px;
+      line-height: 1.45;
+      min-height: 100%;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+
+    body {
+      padding-bottom: 92px;
+    }
+
+    /* En-tête fixe */
+    .topbar {
+      background: linear-gradient(135deg, #040914 0%, #0b1930 55%, #0f2942 100%);
+      border-bottom: 1.5px solid var(--border);
+      padding: 10px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+    }
+
+    .topbar-title {
+      font-size: 1.06rem;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .topbar-sub {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #7dd3fc;
+      margin-top: 2px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .top-btn {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1.5px solid rgba(56, 189, 248, 0.38);
+      color: #f8fafc;
+      border-radius: 10px;
+      min-height: 40px;
+      padding: 6px 10px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .top-btn:hover {
+      background: rgba(56, 189, 248, 0.25);
+    }
+
+    .top-btn.active {
+      background: #0284c7;
+      border-color: #7dd3fc;
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+    }
+
+    /* Ruban horizontal des 15 Scènes */
+    .scene-strip {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .scene-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .scene-pill {
+      flex-shrink: 0;
+      background: var(--bg-card);
+      color: var(--ink-muted);
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: 7px 14px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+
+    .scene-pill.active {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      color: #ffffff;
+      border-color: #7dd3fc;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+    }
+
+    .scene-pill.solved {
+      border-color: var(--ok);
+    }
+
+    .progress-bar {
+      height: 4px;
+      background: #0f172a;
+      width: 100%;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 6.7%;
+      background: linear-gradient(90deg, #ef4444, #38bdf8, #eab308, #22c55e);
+      transition: width 0.25s ease;
+    }
+
+    .main-container {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Légende scientifique médicale */
+    .legend-bar {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px 14px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #e2e8f0;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    /* Carte de visualisation 3D */
+    .stage-card {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5);
+    }
+
+    .stage-head {
+      background: #081222;
+      border-bottom: 1px solid var(--border);
+      padding: 9px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stage-title {
+      font-size: 0.94rem;
+      font-weight: 900;
+      color: #7dd3fc;
+      text-transform: uppercase;
+      line-height: 1.25;
+    }
+
+    .stage-arrows {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .arrow-btn {
+      background: #0284c7;
+      color: #ffffff;
+      border: 1px solid #7dd3fc;
+      border-radius: 8px;
+      padding: 6px 13px;
+      font-size: 0.94rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .arrow-btn:disabled {
+      background: #1e293b;
+      border-color: #334155;
+      color: #64748b;
+      cursor: default;
+    }
+
+    .viewport-wrap {
+      position: relative;
+      width: 100%;
+      height: 400px;
+      background: radial-gradient(circle at 50% 40%, #142748 0%, #070e1b 74%, #030711 100%);
+      overflow: hidden;
+    }
+
+    @media (min-width: 640px) {
+      .viewport-wrap {
+        height: 485px;
+      }
+    }
+
+    #canvas-host,
+    #fallback-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    #fallback-canvas {
+      display: none;
+    }
+
+    #fallback-canvas.active {
+      display: block;
+    }
+
+    #labels-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .label-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(6, 13, 24, 0.92);
+      border: 1.8px solid #38bdf8;
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 3px 9px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .label-pin.blood { border-color: #ef4444; }
+    .label-pin.filtrate { border-color: #38bdf8; }
+    .label-pin.tubule { border-color: #eab308; }
+    .label-pin.zone { border-color: #94a3b8; background: rgba(15, 23, 42, 0.78); font-size: 0.72rem; color: #cbd5e1; }
+
+    .label-pin.highlight {
+      background: #0284c7;
+      border-color: #fde047;
+      color: #ffffff;
+      transform: translate(-50%, -50%) scale(1.08);
+      z-index: 15;
+    }
+
+    .cam-bar {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      z-index: 14;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      background: rgba(11, 22, 40, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 5px 9px;
+    }
+
+    .cam-btn {
+      background: #0284c7;
+      color: #ffffff;
+      border: none;
+      border-radius: 7px;
+      min-width: 32px;
+      min-height: 32px;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .flow-banner {
+      background: #081222;
+      border-top: 1px solid var(--border);
+      padding: 8px 12px;
+      font-size: 0.81rem;
+      font-weight: 800;
+      color: #fde047;
+      text-align: center;
+      letter-spacing: 0.01em;
+    }
+
+    /* Cartes d'exploration guidée */
+    .card {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .toggle-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .toggle-btn {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      min-height: 44px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+
+    .toggle-btn.active {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: var(--ok);
+      color: #86efac;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      font-size: 0.78rem;
+      font-weight: 900;
+      padding: 3px 10px;
+      border-radius: 7px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .card-title {
+      font-size: 1.12rem;
+      font-weight: 900;
+      color: #ffffff;
+      margin-bottom: 8px;
+      line-height: 1.3;
+    }
+
+    .info-callout {
+      background: var(--bg-card);
+      border-left: 4px solid var(--accent);
+      border-radius: 9px;
+      padding: 11px 14px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #f1f5f9;
+      line-height: 1.48;
+      margin-bottom: 12px;
+    }
+
+    .scene-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .cta-pill-btn {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      color: #ffffff;
+      border: 1.5px solid #7dd3fc;
+      border-radius: 10px;
+      min-height: 44px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 900;
+      cursor: pointer;
+      flex: 1 1 auto;
+    }
+
+    .cta-pill-btn.secondary {
+      background: rgba(251, 191, 36, 0.16);
+      border-color: #fbbf24;
+      color: #fef08a;
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    /* Onglets défilables sur toutes les tailles d'écran (normal & plein écran) */
+    html.compact-mode,
+    body.compact-mode {
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+      height: auto !important;
+      min-height: 100vh !important;
+      max-height: none !important;
+      padding-bottom: 92px !important;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+
+    .compact-card {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      height: auto;
+      max-height: none;
+      min-height: calc(100vh - 186px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      overflow: visible;
+    }
+
+    .tab-scroll-body {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+
+    .compact-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .compact-tag {
+      font-size: 0.88rem;
+      font-weight: 900;
+      color: #7dd3fc;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 8px;
+    }
+
+    .compact-score {
+      font-size: 0.94rem;
+      font-weight: 900;
+      color: #4ade80;
+    }
+
+    .quiz-prompt {
+      background: rgba(251, 191, 36, 0.14);
+      border-left: 4px solid var(--gold);
+      border-radius: 9px;
+      padding: 10px 13px;
+      font-size: 1.04rem;
+      font-weight: 900;
+      color: #fef08a;
+      line-height: 1.35;
+    }
+
+    .quiz-opts {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quiz-opt {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-card);
+      border: 1.6px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      min-height: 46px;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: #f8fafc;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .quiz-opt:hover { border-color: var(--accent); }
+    .quiz-opt.ok { background: var(--ok-bg); border-color: var(--ok); color: #86efac; }
+    .quiz-opt.ko { background: var(--ko-bg); border-color: var(--ko); color: #fecaca; }
+
+    .feedback-box {
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      line-height: 1.35;
+    }
+
+    .feedback-box.ok { background: var(--ok-bg); border: 1.5px solid var(--ok); color: #86efac; }
+    .feedback-box.ko { background: var(--ko-bg); border: 1.5px solid var(--ko); color: #fecaca; }
+    .feedback-box.neutral { background: var(--bg-card); border: 1px solid var(--border); color: var(--ink-muted); }
+
+    .footer-nav-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .nav-action-btn {
+      border: none;
+      border-radius: 10px;
+      min-height: 42px;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    /* Activité Scène 14 : Labellisation des 11 structures du néphron */
+    .game-layout {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 12px;
+      flex: 1 1 auto;
+      min-height: 360px;
+      overflow: visible;
+    }
+
+    @media (max-width: 720px) {
+      .game-layout {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto;
+        min-height: auto;
+      }
+    }
+
+    .diagram-box {
+      position: relative;
+      background: radial-gradient(circle at 50% 45%, #132544 0%, #070e1b 100%);
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+      min-height: 310px;
+      height: 310px;
+    }
+
+    @media (min-width: 721px) {
+      .diagram-box {
+        min-height: 380px;
+        height: 380px;
+      }
+    }
+
+    #game-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .pin-target {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(6, 13, 24, 0.92);
+      border: 2px solid #94a3b8;
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 2px 7px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .pin-target.selected {
+      border-color: #fde047;
+      background: #0284c7;
+      transform: translate(-50%, -50%) scale(1.1);
+      box-shadow: 0 0 12px rgba(253, 224, 71, 0.55);
+      z-index: 5;
+    }
+
+    .pin-target.solved {
+      border-color: var(--ok);
+      background: #14532d;
+      color: #86efac;
+    }
+
+    .bank-box {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      overflow: visible;
+    }
+
+    .bank-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+    }
+
+    .bank-btn {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 5px 7px;
+      min-height: 34px;
+      font-size: 0.79rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .bank-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--bg-card-alt);
+    }
+
+    .bank-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    /* Mini-jeu 2 (Scène 12 + Scène 13) : Ordre du trajet du filtrat & Tri Sang vs Urine */
+    .order-slots {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .order-slot {
+      background: var(--bg-card);
+      border: 1.5px dashed var(--border);
+      border-radius: 9px;
+      padding: 7px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
+
+    .order-slot.filled {
+      border-style: solid;
+      border-color: var(--ok);
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+    }
+
+    .classify-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 7px;
+    }
+
+    .classify-row {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .classify-row.ok { border-color: var(--ok); background: rgba(34, 197, 94, 0.12); }
+    .classify-row.ko { border-color: var(--ko); background: rgba(248, 113, 113, 0.12); }
+
+    .classify-name {
+      font-size: 0.9rem;
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    .classify-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    .cls-btn {
+      border-radius: 8px;
+      padding: 6px 9px;
+      min-height: 36px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      cursor: pointer;
+      border: 1.5px solid var(--border);
+      background: #081222;
+      color: #cbd5e1;
+    }
+
+    .cls-btn.blood.picked { background: rgba(239, 68, 68, 0.25); border-color: #ef4444; color: #fecaca; }
+    .cls-btn.urine.picked { background: rgba(250, 204, 21, 0.25); border-color: #fde047; color: #fef08a; }
+
+    /* Trace écrite */
+    #notes-card.compact-card {
+      overflow: visible;
+      padding-bottom: 14px;
+    }
+
+    .notes-scroll-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      touch-action: pan-y;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 2px;
+      padding-bottom: 8px;
+    }
+
+    .notes-scroll-body::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .notes-scroll-body::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.35);
+      border-radius: 999px;
+    }
+
+    .notes-mode-btn {
+      border: 1.5px solid var(--border);
+      background: var(--bg-card);
+      color: #7dd3fc;
+      border-radius: 8px;
+      padding: 5px 12px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .notes-mode-btn.active {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #7dd3fc;
+    }
+
+    .notes-heading {
+      font-size: 1.12rem;
+      font-weight: 900;
+      color: #7dd3fc;
+    }
+
+    .notes-highlight {
+      background: var(--bg-card);
+      border-left: 5px solid var(--accent);
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.45;
+    }
+
+    .notes-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    /* Barre de navigation inférieure fixe */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 55;
+      background: #040914;
+      border-top: 1.5px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 6px;
+      gap: 4px;
+      box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.65);
+    }
+
+    .nav-tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      min-height: 54px;
+      padding: 5px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      color: #94a3b8;
+      font-size: 0.76rem;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .nav-tab-btn .ico {
+      font-size: 1.22rem;
+      line-height: 1;
+    }
+
+    .nav-tab-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+    }
+
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      background: #0284c7;
+      color: #ffffff;
+      border: 1.5px solid #fde047;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 0.92rem;
+      font-weight: 900;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+      display: none;
+    }
+
+    /* Plein écran fluide avec défilement vertical débloqué sur toutes les pages */
+    html.is-fullscreen, body.is-fullscreen {
+      width: 100%;
+      min-height: 100vh;
+      height: auto !important;
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      padding-bottom: 96px !important;
+    }
+
+    html.is-fullscreen.compact-mode, body.is-fullscreen.compact-mode {
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+      height: auto !important;
+      min-height: 100vh !important;
+      max-height: none !important;
+      padding-bottom: 96px !important;
+    }
+
+    body.is-fullscreen .viewport-wrap {
+      height: 52vh;
+      min-height: 320px;
+      max-height: 540px;
+    }
+
+    @media print {
+      .topbar, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav {
+        display: none !important;
+      }
+      body { background: #ffffff; color: #0f172a; padding-bottom: 0; }
+      .view-section { display: none !important; }
+      #view-notes { display: block !important; }
+      .compact-card, #notes-card.compact-card, .notes-scroll-body { height: auto !important; max-height: none !important; overflow: visible !important; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; }
+      .notes-heading, .notes-highlight, .notes-list { color: #0f172a !important; background: #f8fafc !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div>
+      <div class="topbar-title">🔬 ORGANISATION DU NÉPHRON — SVT 3D</div>
+      <div class="topbar-sub">M. NDAO • BST de Podor</div>
+    </div>
+    <div class="topbar-actions">
+      <button id="btn-fullscreen" class="top-btn" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="top-btn" onclick="toggleAutoPlay()">▶ Auto</button>
+      <button id="btn-spin" class="top-btn" onclick="toggleSpin360()">↻ 360°</button>
+    </div>
+  </header>
+
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main id="main-container" class="main-container">
+    <!-- Légende scientifique médicale -->
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="swatch" style="background:#ef4444;"></i>Artérioles (afférente / efférente)</span>
+      <span class="legend-item"><i class="swatch" style="background:#991b1b;"></i>Glomérule</span>
+      <span class="legend-item"><i class="swatch" style="background:linear-gradient(90deg,#ef4444,#2563eb);"></i>Capillaires péritubulaires</span>
+      <span class="legend-item"><i class="swatch" style="background:#fef08a;"></i>Capsule de Bowman</span>
+      <span class="legend-item"><i class="swatch" style="background:#38bdf8;"></i>Filtrat glomérulaire</span>
+      <span class="legend-item"><i class="swatch" style="background:#eab308;"></i>Tube urinifère</span>
+      <span class="legend-item"><i class="swatch" style="background:#f5f5dc;"></i>Tube collecteur &amp; Urine</span>
+    </div>
+
+    <!-- Scène 3D / Repli 2D haute précision -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-head">
+        <span id="stage-title" class="stage-title">SCÈNE 1 — QUESTION DÉCLENCHEUSE</span>
+        <div class="stage-arrows">
+          <button id="btn-prev" class="arrow-btn" onclick="prevScene()">⬅</button>
+          <button id="btn-next" class="arrow-btn" onclick="nextScene()">➔</button>
+        </div>
+      </div>
+
+      <div class="viewport-wrap">
+        <div id="canvas-host"></div>
+        <canvas id="fallback-canvas"></canvas>
+        <div id="labels-overlay"></div>
+
+        <div class="cam-bar">
+          <span style="font-size:0.8rem; font-weight:800; color:#cbd5e1;">Zoom</span>
+          <button class="cam-btn" onclick="zoomCamera(-1.2)" aria-label="Zoomer">+</button>
+          <button class="cam-btn" onclick="zoomCamera(1.2)" aria-label="Dézoomer">−</button>
+          <button class="cam-btn" style="width:auto; padding:0 9px; font-size:0.82rem;" onclick="resetCamera()">↺</button>
+        </div>
+      </div>
+
+      <div id="flow-banner" class="flow-banner">
+        Sang : Artériole afférente ➔ Glomérule ➔ Artériole efférente ➔ Capillaires péritubulaires | Filtrat : Capsule ➔ TCP ➔ Anse de Henlé ➔ TCD ➔ Tube collecteur
+      </div>
+    </section>
+
+    <!-- 1. ONGLET NÉPHRON 3D -->
+    <section id="view-anatomy" class="view-section active">
+      <div class="card">
+        <div class="toggle-grid">
+          <button id="btn-capillaries" class="toggle-btn active" onclick="toggleCapillaries()">🩸 Capillaires péritubulaires</button>
+          <button id="btn-flow" class="toggle-btn active" onclick="toggleFlowParticles()">💧 Flux sang &amp; filtrat</button>
+          <button id="btn-cut" class="toggle-btn active" onclick="toggleCapsuleCut()">🔍 Coupe capsule</button>
+          <button id="btn-labels" class="toggle-btn active" onclick="toggleLabels()">🏷️ Étiquettes 3D</button>
+        </div>
+
+        <span id="anat-badge" class="badge">Observation guidée</span>
+        <h2 id="anat-heading" class="card-title">SCÈNE 1 — QUESTION DÉCLENCHEUSE</h2>
+        <div id="anat-summary" class="info-callout">
+          « Comment le rein transforme-t-il le sang en urine ? » Plongeons à l'échelle microscopique jusqu'à atteindre l'unité structurale et fonctionnelle du rein : le néphron.
+        </div>
+
+        <div class="scene-cta-row">
+          <button class="cta-pill-btn" onclick="switchTab('quiz')">❓ Répondre à la question de cette scène</button>
+          <button id="btn-scene-activity" class="cta-pill-btn secondary" style="display:none;" onclick="openCurrentSceneActivity()">🎯 Ouvrir l'activité interactive</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ONGLET QUESTIONS -->
+    <section id="view-quiz" class="view-section">
+      <div id="quiz-card" class="compact-card"></div>
+    </section>
+
+    <!-- 3. ONGLET ACTIVITÉS & JEUX -->
+    <section id="view-activities" class="view-section">
+      <div id="activities-card" class="compact-card"></div>
+    </section>
+
+    <!-- 4. ONGLET TRACE ÉCRITE -->
+    <section id="view-notes" class="view-section">
+      <div id="notes-card" class="compact-card"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-tab-btn active" data-tab="anatomy" onclick="switchTab('anatomy')">
+      <span class="ico">🔬</span>
+      <span>NÉPHRON 3D</span>
+    </button>
+    <button class="nav-tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">❓</span>
+      <span>QUESTIONS</span>
+    </button>
+    <button class="nav-tab-btn" data-tab="activities" onclick="switchTab('activities')">
+      <span class="ico">🎯</span>
+      <span>ACTIVITÉS &amp; JEUX</span>
+    </button>
+    <button class="nav-tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">📝</span>
+      <span>TRACE ÉCRITE</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. DONNÉES PÉDAGOGIQUES (15 SCÈNES + QUIZ + MINI-JEUX + TRACE ÉCRITE)
+    // =========================================================================
+    const SCENES = [
+      {
+        id: 1,
+        pill: "Scène 1 : Accroche",
+        title: "SCÈNE 1 — QUESTION DÉCLENCHEUSE",
+        kicker: "SITUATION PROBLÈME • PLONGÉE MICROSCOPIQUE DANS LE REIN",
+        main: "Du sang à l'urine : le néphron",
+        sub: "Chaque rein renferme environ un million de néphrons",
+        summary: "« Comment le rein transforme-t-il le sang en urine ? » Une goutte de sang progresse jusqu'au cœur du rein : découvrons l'usine microscopique responsable de la formation de l'urine, le néphron (ou tube urinifère).",
+        notesKey: "Le néphron (ou tube urinifère) est l'unité structurale et fonctionnelle microscopique du rein : chaque rein en contient environ un million.",
+        notesBullets: [
+          "Assure la filtration du sang et l'élaboration progressive de l'urine.",
+          "S'étend entre le cortex rénal (superficiel) et la médulla rénale (profonde)."
+        ],
+        focus: "intro",
+        spin: false,
+        showCapillaries: true,
+        showFlow: true,
+        capsuleCut: true,
+        hideLabels: true,
+        cam: { yaw: 0.22, pitch: 0.1, dist: 14.5, target: [0.2, -0.3, 0] },
+        question: {
+          prompt: "Scène 1 • À l'observation de cette unité microscopique du rein, le néphron présente-t-il une organisation simple ou complexe ?",
+          options: [
+            "Un simple sac vide sans aucun vaisseau sanguin",
+            "Une organisation complexe associant un peloton vasculaire et un long tube sinueux entouré de capillaires",
+            "Une ligne droite unique sans aucune courbure"
+          ],
+          correct: 1,
+          ok: "Exact ! Le néphron possède une organisation remarquablement complexe associant étroitement vaisseaux sanguins et tube urinifère.",
+          ko: "Observe bien l'ensemble : un peloton de capillaires, une capsule, un tube très sinueux formant une longue boucle et un réseau capillaire autour."
+        }
+      },
+      {
+        id: 2,
+        pill: "Scène 2 : Néphron 3D",
+        title: "SCÈNE 2 — DÉCOUVERTE DU NÉPHRON ENTIER",
+        kicker: "EXPLORATION LIBRE 360° • OBSERVATION SANS LÉGENDES",
+        main: "Découverte du néphron entier",
+        sub: "Rotation 360° • Repérage des grandes régions",
+        summary: "Observe le néphron entier en rotation lente à 360°. Les noms restent volontairement cachés pour te permettre de distinguer ses grandes régions anatomiques et sa double composante vasculaire et tubulaire.",
+        notesKey: "Le néphron comprend deux grands ensembles fonctionnels : le corpuscule rénal (filtration) et le tube urinifère (réabsorption et collecte).",
+        notesBullets: [
+          "Un pôle vasculaire et filtrant situé dans le cortex rénal.",
+          "Un long tubule contourné et en boucle rejoignant un tube collecteur."
+        ],
+        focus: "whole",
+        spin: true,
+        showCapillaries: true,
+        showFlow: true,
+        capsuleCut: true,
+        hideLabels: true,
+        cam: { yaw: 0.28, pitch: 0.12, dist: 13.5, target: [0.2, -0.35, 0] },
+        question: {
+          prompt: "Scène 2 • Combien de grandes parties fonctionnelles peux-tu distinguer dans un néphron ?",
+          options: [
+            "Une seule sphère isolée sans conduit",
+            "Cinq poumons miniatures alignés",
+            "Deux grandes parties : le corpuscule rénal (sphérique) et le tube urinifère (allongé et sinueux)"
+          ],
+          correct: 2,
+          ok: "Bravo ! On distingue le corpuscule rénal (sphérique, dans le cortex) et le long tube urinifère entouré de capillaires.",
+          ko: "Repère la structure sphérique en haut à gauche (corpuscule rénal) prolongée par un long conduit sinueux (tube urinifère)."
+        }
+      },
+      {
+        id: 3,
+        pill: "Scène 3 : Corpuscule",
+        title: "SCÈNE 3 — LE CORPUSCULE RÉNAL",
+        kicker: "CORTEX RÉNAL • ARTÉRIOLES • GLOMÉRULE • CAPSULE DE BOWMAN",
+        main: "Le corpuscule rénal",
+        sub: "Ouverture en coupe révélant le glomérule interne",
+        summary: "Zoom sur le corpuscule rénal logé dans le cortex : il associe un peloton de capillaires sanguins (le glomérule) alimenté par l'artériole afférente, drainé par l'artériole efférente et entouré par la capsule de Bowman.",
+        notesKey: "Le corpuscule rénal (dans le cortex) est formé du glomérule (peloton capillaire) enveloppé par la capsule de Bowman.",
+        notesBullets: [
+          "Deux artérioles au pôle vasculaire : l'artériole afférente (entrée) et l'artériole efférente (sortie).",
+          "La capsule de Bowman s'ouvre au pôle urinaire sur le tube contourné proximal."
+        ],
+        focus: "corpuscle",
+        spin: false,
+        showCapillaries: false,
+        showFlow: true,
+        capsuleCut: true,
+        hideLabels: false,
+        cam: { yaw: 0.12, pitch: 0.08, dist: 5.4, target: [-2.35, 2.35, 0] },
+        question: {
+          prompt: "Scène 3 • Quelle partie du corpuscule rénal reçoit directement le sang arrivant de la circulation rénale ?",
+          options: [
+            "L'artériole afférente puis le glomérule",
+            "Le tube collecteur",
+            "L'anse de Henlé"
+          ],
+          correct: 0,
+          ok: "Parfait ! Le sang arrive directement par l'artériole afférente et pénètre dans le peloton capillaire du glomérule.",
+          ko: "Regarde le vaisseau rouge le plus large qui arrive dans le corpuscule : c'est l'artériole afférente."
+        }
+      },
+      {
+        id: 4,
+        pill: "Scène 4 : Art. afférente",
+        title: "SCÈNE 4 — L'ARTÉRIOLE AFFÉRENTE",
+        kicker: "ARRIVÉE DU SANG À FILTRER • CALIBRE LARGE",
+        main: "L'artériole afférente",
+        sub: "Apport du sang sous pression vers le glomérule",
+        summary: "« L'artériole afférente apporte le sang à filtrer. » Son diamètre est nettement plus large que celui de l'artériole efférente, ce qui maintient une pression élevée indispensable à la filtration dans le glomérule.",
+        notesKey: "L'artériole afférente (rouge vif, large calibre) amène le sang à filtrer jusqu'au glomérule.",
+        notesBullets: [
+          "Son calibre supérieur à l'artériole efférente crée la pression de filtration.",
+          "Transporte le sang encore chargé de déchets métaboliques (urée)."
+        ],
+        focus: "afferent",
+        spin: false,
+        showCapillaries: false,
+        showFlow: true,
+        capsuleCut: true,
+        hideLabels: false,
+        cam: { yaw: 0.1, pitch: 0.08, dist: 5.2, target: [-2.6, 2.55, 0] },
+        question: {
+          prompt: "Scène 4 • Le sang entre-t-il ou sort-il du corpuscule rénal par l'artériole afférente ?",
+          options: [
+            "Il sort du corpuscule rénal vers les veines",
+            "Il descend directement dans le tube collecteur",
+            "Il entre dans le corpuscule rénal (direction du glomérule)"
+          ],
+          correct: 2,
+          ok: "Exact ! « Afférent » signifie qui apporte vers l'organe : le sang entre dans le corpuscule par l'artériole afférente.",
+          ko: "Suis le mouvement des particules rouges : le sang entre dans le corpuscule par l'artériole afférente."
+        }
+      },
+      {
+        id: 5,
+        pill: "Scène 5 : Glomérule",
+        title: "SCÈNE 5 — LE GLOMÉRULE & LA FILTRATION GLOMÉRULAIRE",
+        kicker: "PELOTON CAPILLAIRE • PASSAGE DE L'EAU ET DES PETITES MOLÉCULES",
+        main: "Le glomérule (filtration)",
+        sub: "Particules filtrées traversant la paroi capillaire",
+        summary: "Au cœur du corpuscule, le glomérule est un peloton de capillaires très fins et perméables. Sous l'effet de la pression sanguine, l'eau et les petites molécules (glucose, sels minéraux, urée) traversent sa paroi : c'est la filtration glomérulaire.",
+        notesKey: "La filtration glomérulaire se produit dans le glomérule : l'eau et les petites molécules traversent la paroi des capillaires (les cellules sanguines et grosses protéines restent dans le sang).",
+        notesBullets: [
+          "Filtration sélective selon la taille des molécules.",
+          "Le liquide obtenu constitue l'urine primitive (filtrat glomérulaire)."
+        ],
+        focus: "glomerulus",
+        spin: false,
+        showCapillaries: false,
+        showFlow: true,
+        capsuleCut: true,
+        hideLabels: false,
+        cam: { yaw: 0.08, pitch: 0.06, dist: 4.6, target: [-2.35, 2.35, 0] },
+        question: {
+          prompt: "Scène 5 • Dans quelle structure précise se produit la filtration du sang ?",
+          options: [
+            "Dans le tube collecteur",
+            "Dans le glomérule (à travers la paroi de ses capillaires)",
+            "Dans l'artériole efférente uniquement"
+          ],
+          correct: 1,
+          ok: "Bravo ! La filtration du sang a lieu au niveau du glomérule.",
+          ko: "Observe les gouttelettes bleues qui traversent les parois du peloton rouge : la filtration se produit dans le glomérule."
+        }
+      },
+      {
+        id: 6,
+        pill: "Scène 6 : Capsule Bowman",
+        title: "SCÈNE 6 — LA CAPSULE DE BOWMAN",
+        kicker: "ENVELOPPE À DOUBLE FEUILLET • RECUEIL DU FILTRAT GLOMÉRULAIRE",
+        main: "La capsule de Bowman",
+        sub: "Accumulation du filtrat glomérulaire (bleu lumineux)",
+        summary: "« La capsule de Bowman recueille le filtrat issu du sang. » En forme de coupe à double paroi autour du glomérule, elle collecte ce filtrat (urine primitive) et le dirige vers l'entrée du tube contourné proximal.",
+        notesKey: "La capsule de Bowman entoure le glomérule et recueille le filtrat glomérulaire (urine primitive) avant son passage dans le tube urinifère.",
+        notesBullets: [
+          "Structure creuse jaune clair translucide coiffant le glomérule.",
+          "L'espace capsulaire collecte l'urine primitive."
+        ],
+        focus: "bowman",
+        spin: false,
+        showCapillaries: false,
+        showFlow: true,
+        capsuleCut: true,
+        hideLabels: false,
+        cam: { yaw: 0.1, pitch: 0.06, dist: 5.0, target: [-2.25, 2.25, 0] },
+        question: {
+          prompt: "Scène 6 • Que recueille la capsule de Bowman autour du glomérule ?",
+          options: [
+            "Le filtrat glomérulaire (urine primitive) issu de la filtration du sang",
+            "Les globules rouges et les plaquettes sanguines",
+            "Uniquement du dioxygène gazeux"
+          ],
+          correct: 0,
+          ok: "Exact ! La capsule de Bowman recueille le filtrat glomérulaire issu du plasma sanguin.",
+          ko: "Regarde le liquide bleu lumineux qui s'accumule dans la capsule : c'est le filtrat glomérulaire."
+        }
+      },
+      {
+        id: 7,
+        pill: "Scène 7 : Art. efférente",
+        title: "SCÈNE 7 — L'ARTÉRIOLE EFFÉRENTE & CAPILLAIRES PÉRITUBULAIRES",
+        kicker: "SORTIE DU GLOMÉRULE ➔ RÉSEAU CAPILLAIRE PÉRITUBULAIRE",
+        main: "Artériole efférente & capillaires",
+        sub: "Transition rouge → bleu autour du tube urinifère",
+        summary: "Le sang non filtré quitte le glomérule par l'artériole efférente (plus étroite), puis se ramifie en un dense réseau de capillaires péritubulaires qui enlacent tout le tube urinifère pour réaliser les échanges.",
+        notesKey: "L'artériole efférente évacue le sang du glomérule et se ramifie en capillaires péritubulaires tout autour du tube urinifère.",
+        notesBullets: [
+          "Les capillaires passent du rouge au bleu au cours des échanges avec le tubule.",
+          "Permettent de récupérer les substances utiles réabsorbées par le tube."
+        ],
+        focus: "peritubular",
+        spin: false,
+        showCapillaries: true,
+        showFlow: true,
+        capsuleCut: true,
+        hideLabels: false,
+        cam: { yaw: 0.14, pitch: 0.08, dist: 9.2, target: [-0.8, 1.35, 0] },
+        question: {
+          prompt: "Scène 7 • Pourquoi les capillaires péritubulaires entourent-ils étroitement le tube urinifère ?",
+          options: [
+            "Pour empêcher toute circulation d'eau dans le rein",
+            "Pour stocker définitivement l'urine avant la miction",
+            "Pour permettre les échanges (réabsorption des substances utiles dans le sang et sécrétion de déchets)"
+          ],
+          correct: 2,
+          ok: "Parfait ! Ce réseau capillaire récupère dans le sang les substances utiles (eau, glucose, sels) réabsorbées depuis le tube.",
+          ko: "Les capillaires péritubulaires entourent le tube afin de récupérer dans le sang les substances utiles réabsorbées."
+        }
+      },
+      {
+        id: 8,
+        pill: "Scène 8 : Tube proximal",
+        title: "SCÈNE 8 — LE TUBE CONTOURNÉ PROXIMAL (TCP)",
+        kicker: "CORTEX RÉNAL • RÉABSORPTION TUBULAIRE INTENSE",
+        main: "Tube contourné proximal",
+        sub: "Réabsorption du glucose, des sels minéraux et de l'eau",
+        summary: "Situé dans le cortex juste après la capsule de Bowman, le tube contourné proximal est le siège d'une réabsorption massive : la quasi-totalité du glucose, une grande partie de l'eau et des sels minéraux repassent vers les capillaires péritubulaires.",
+        notesKey: "Dans le tube contourné proximal, les substances utiles à l'organisme (glucose, eau, sels minéraux) sont réabsorbées vers le sang des capillaires péritubulaires.",
+        notesBullets: [
+          "100 % du glucose filtré est normalement réabsorbé chez un individu sain.",
+          "Les déchets (urée, créatinine) restent concentrés dans le filtrat."
+        ],
+        focus: "proximal",
+        spin: false,
+        showCapillaries: true,
+        showFlow: true,
+        capsuleCut: true,
+        hideLabels: false,
+        cam: { yaw: 0.12, pitch: 0.08, dist: 6.4, target: [-1.1, 1.85, 0] },
+        question: {
+          prompt: "Scène 8 • Au niveau du tube contourné proximal, les substances utiles (glucose, eau...) sont-elles conservées ou éliminées ?",
+          options: [
+            "Elles sont toutes éliminées dans l'urine définitive",
+            "Elles sont conservées (réabsorbées vers le sang des capillaires péritubulaires)",
+            "Elles sont détruites par la capsule de Bowman"
+          ],
+          correct: 1,
+          ok: "Exact ! Les substances utiles sont réabsorbées vers le sang et donc conservées par l'organisme.",
+          ko: "Observe les échanges lumineux du tube vers les capillaires : les substances utiles sont réabsorbées (conservées dans le sang)."
+        }
+      },
+      {
+        id: 9,
+        pill: "Scène 9 : Anse de Henlé",
+        title: "SCÈNE 9 — L'ANSE DE HENLÉ",
+        kicker: "MÉDULLA RÉNALE • BRANCHE DESCENDANTE • COURBURE • BRANCHE ASCENDANTE",
+        main: "L'anse de Henlé",
+        sub: "Boucle en épingle à cheveux plongeant dans la médulla",
+        summary: "Le filtrat plonge profondément dans la médulla rénale le long de l'anse de Henlé : il descend par la branche descendante fine, passe la courbure en épingle à cheveux, puis remonte par la branche ascendante plus épaisse.",
+        notesKey: "L'anse de Henlé forme une boucle en épingle à cheveux dans la médulla (branche descendante fine, courbure, branche ascendante épaisse) permettant la concentration de l'urine.",
+        notesBullets: [
+          "Branche descendante : perméable à l'eau (concentration du filtrat).",
+          "Branche ascendante : imperméable à l'eau mais transporte activement des sels."
+        ],
+        focus: "henle",
+        spin: false,
+        showCapillaries: true,
+        showFlow: true,
+        capsuleCut: true,
+        hideLabels: false,
+        cam: { yaw: 0.1, pitch: -0.04, dist: 7.4, target: [-0.25, -1.85, 0] },
+        question: {
+          prompt: "Scène 9 • Quelle structure du néphron forme une longue boucle en épingle à cheveux dans la médulla ?",
+          options: [
+            "L'anse de Henlé (avec sa branche descendante et sa branche ascendante)",
+            "La capsule de Bowman",
+            "Le glomérule"
+          ],
+          correct: 0,
+          ok: "Bravo ! C'est l'anse de Henlé qui plonge en épingle à cheveux dans la médulla rénale.",
+          ko: "Observe la boucle profonde en U : il s'agit de l'anse de Henlé."
+        }
+      },
+      {
+        id: 10,
+        pill: "Scène 10 : Tube distal",
+        title: "SCÈNE 10 — LE TUBE CONTOURNÉ DISTAL (TCD)",
+        kicker: "RETOUR DANS LE CORTEX • AJUSTEMENT FINAL DES ÉCHANGES",
+        main: "Tube contourné distal",
+        sub: "Échanges complémentaires d'eau et d'ions",
+        summary: "De retour dans le cortex rénal, le filtrat traverse le tube contourné distal où se déroulent des échanges complémentaires (réabsorption ajustée d'eau et d'ions minéraux, sécrétion de certains déchets) avant l'entrée dans le tube collecteur.",
+        notesKey: "Le tube contourné distal (dans le cortex) réalise l'ajustement final de la composition du filtrat en eau et en ions minéraux.",
+        notesBullets: [
+          "Relie la branche ascendante de l'anse de Henlé au tube collecteur.",
+          "Participe à la régulation fine de l'équilibre hydrique et minéral."
+        ],
+        focus: "distal",
+        spin: false,
+        showCapillaries: true,
+        showFlow: true,
+        capsuleCut: true,
+        hideLabels: false,
+        cam: { yaw: 0.12, pitch: 0.08, dist: 6.4, target: [0.85, 1.85, 0] },
+        question: {
+          prompt: "Scène 10 • À l'entrée du tube contourné distal, le filtrat est-il déjà de l'urine définitive ?",
+          options: [
+            "Oui, sa composition est totalement figée dès la sortie du glomérule",
+            "Non, il redevient du sang rouge dans le tube distal",
+            "Non, il subit encore des échanges complémentaires dans le tube distal et le tube collecteur"
+          ],
+          correct: 2,
+          ok: "Exact ! Des réabsorptions et sécrétions complémentaires ont encore lieu dans le tube contourné distal puis le tube collecteur.",
+          ko: "Pas encore : le tube contourné distal et le tube collecteur réalisent les derniers ajustements avant d'obtenir l'urine définitive."
+        }
+      },
+      {
+        id: 11,
+        pill: "Scène 11 : Collecteur",
+        title: "SCÈNE 11 — LE TUBE COLLECTEUR",
+        kicker: "CONVERGENCE DE PLUSIEURS NÉPHRONS • URINE DÉFINITIVE",
+        main: "Le tube collecteur",
+        sub: "Collecte de l'urine de plusieurs néphrons voisins",
+        summary: "Le tube contourné distal se jette dans le tube collecteur (beige clair), un conduit vertical qui traverse le cortex et la médulla en recueillant l'urine élaborée par plusieurs néphrons voisins avant de la déverser au sommet d'une pyramide rénale.",
+        notesKey: "Le tube collecteur reçoit l'urine de plusieurs néphrons voisins et l'achemine jusqu'au sommet d'une pyramide rénale (papille) vers les calices.",
+        notesBullets: [
+          "Conduit commun à plusieurs tubes contournés distaux.",
+          "Achemine l'urine définitive (jaune) vers les calices et le bassinet."
+        ],
+        focus: "collector",
+        spin: false,
+        showCapillaries: false,
+        showFlow: true,
+        capsuleCut: true,
+        hideLabels: false,
+        cam: { yaw: 0.1, pitch: 0.04, dist: 11.2, target: [1.85, -0.35, 0] },
+        question: {
+          prompt: "Scène 11 • Pourquoi ce conduit vertical porte-t-il le nom de « tube collecteur » ?",
+          options: [
+            "Parce qu'il collecte le sang de l'artère rénale",
+            "Parce qu'il collecte l'urine provenant de plusieurs néphrons voisins",
+            "Parce qu'il entoure directement le glomérule"
+          ],
+          correct: 1,
+          ok: "Parfait ! Plusieurs néphrons déversent leur urine dans un même tube collecteur.",
+          ko: "Observe les embranchements latéraux : plusieurs néphrons rejoignent ce même conduit pour y déverser leur urine."
+        }
+      },
+      {
+        id: 12,
+        pill: "Scène 12 : Trajet filtrat",
+        title: "SCÈNE 12 — TRAJET COMPLET DU FILTRAT DANS LE NÉPHRON",
+        kicker: "CAPSULE DE BOWMAN ➔ TCP ➔ ANSE DE HENLÉ ➔ TCD ➔ TUBE COLLECTEUR",
+        main: "Parcours complet du filtrat",
+        sub: "Suivi lumineux de la transformation en urine",
+        summary: "Suis le trajet continu du filtrat glomérulaire jusqu'à l'urine définitive : Capsule de Bowman → Tube contourné proximal → Anse de Henlé (branche descendante puis ascendante) → Tube contourné distal → Tube collecteur.",
+        notesKey: "Trajet du filtrat : Capsule de Bowman → Tube contourné proximal → Anse de Henlé → Tube contourné distal → Tube collecteur.",
+        notesBullets: [
+          "Au fil de ce parcours, le filtrat s'appauvrit en substances utiles (réabsorbées) et se concentre en déchets (urine).",
+          "Chaque segment illumine son passage."
+        ],
+        focus: "filtratePath",
+        spin: false,
+        showCapillaries: false,
+        showFlow: true,
+        capsuleCut: true,
+        hideLabels: false,
+        activityTab: "order",
+        cam: { yaw: 0.08, pitch: 0.05, dist: 12.6, target: [0.2, -0.35, 0] },
+        question: {
+          prompt: "Scène 12 • Quel est l'ordre chronologique exact du trajet du filtrat dans le néphron ?",
+          options: [
+            "Capsule de Bowman → Tube contourné proximal → Anse de Henlé → Tube contourné distal → Tube collecteur",
+            "Tube collecteur → Tube contourné distal → Anse de Henlé → Tube contourné proximal → Capsule de Bowman",
+            "Glomérule → Artériole efférente → Anse de Henlé → Capsule de Bowman"
+          ],
+          correct: 0,
+          ok: "Bravo ! Tu peux aussi t'entraîner à reconstituer cet ordre dans l'onglet « ACTIVITÉS & JEUX » !",
+          ko: "Le filtrat part de la capsule de Bowman, traverse le tube proximal, l'anse de Henlé, le tube distal et rejoint le tube collecteur."
+        }
+      },
+      {
+        id: 13,
+        pill: "Scène 13 : Sang vs Filtrat",
+        title: "SCÈNE 13 — RELATION ENTRE LE SANG ET LE TUBE URINIFÈRE",
+        kicker: "COMPARTIMENT SANGUIN (ROUGE/BLEU) VS COMPARTIMENT URINAIRE (BLEU CLAIR/JAUNE)",
+        main: "Deux circuits distincts et proches",
+        sub: "Échanges à travers les parois sans mélange direct",
+        summary: "Compare simultanément la circulation du sang (artériole afférente → glomérule → artériole efférente → capillaires péritubulaires) et celle du filtrat dans le tube urinifère : ils circulent dans des conduits séparés mais très proches pour permettre les échanges.",
+        notesKey: "Le sang et le filtrat circulent dans des conduits distincts (vaisseaux sanguins d'un côté, tube urinifère de l'autre) : les échanges se font à travers leurs parois fines.",
+        notesBullets: [
+          "Aucun mélange direct entre sang et urine.",
+          "La proximité des capillaires péritubulaires permet la réabsorption."
+        ],
+        focus: "relation",
+        spin: false,
+        showCapillaries: true,
+        showFlow: true,
+        capsuleCut: true,
+        hideLabels: false,
+        activityTab: "order",
+        cam: { yaw: 0.08, pitch: 0.05, dist: 12.6, target: [0.2, -0.35, 0] },
+        question: {
+          prompt: "Scène 13 • Le sang et le filtrat circulent-ils dans les mêmes conduits ?",
+          options: [
+            "Oui, le sang se mélange directement à l'urine dans le tube collecteur",
+            "Non, il n'y a aucun vaisseau sanguin autour du tube urinifère",
+            "Non, ils circulent dans des conduits séparés et échangent des substances à travers leurs parois"
+          ],
+          correct: 2,
+          ok: "Exact ! Le sang reste dans les vaisseaux et le filtrat dans le tube urinifère : les échanges traversent leurs parois.",
+          ko: "Les deux circuits sont séparés : vaisseaux sanguins (artérioles, glomérule, capillaires) et tube urinifère (capsule et tubules)."
+        }
+      },
+      {
+        id: 14,
+        pill: "Scène 14 : Labellisation",
+        title: "SCÈNE 14 — ACTIVITÉ DE LABELLISATION DU NÉPHRON",
+        kicker: "ÉVALUATION INTERACTIVE • IDENTIFIER LES 11 STRUCTURES DU NÉPHRON",
+        main: "Schéma muet du néphron",
+        sub: "Place les 11 légendes scientifiques",
+        summary: "Observe le néphron sans légendes et teste tes acquis : identifie l'artériole afférente, le glomérule, la capsule de Bowman, l'artériole efférente, les capillaires péritubulaires, le tube contourné proximal, les branches descendante et ascendante, l'anse de Henlé, le tube contourné distal et le tube collecteur.",
+        notesKey: "11 structures anatomiques à maîtriser sur le schéma d'un néphron.",
+        notesBullets: [
+          "Corpuscule : artériole afférente, glomérule, capsule de Bowman, artériole efférente.",
+          "Tubule & vaisseaux : capillaires péritubulaires, TCP, anse de Henlé (2 branches), TCD, tube collecteur."
+        ],
+        focus: "labelQuiz",
+        spin: false,
+        showCapillaries: true,
+        showFlow: false,
+        capsuleCut: true,
+        hideLabels: true,
+        activityTab: "label",
+        cam: { yaw: 0.04, pitch: 0.04, dist: 12.6, target: [0.2, -0.35, 0] },
+        question: {
+          prompt: "Scène 14 • Comment distingue-t-on visuellement l'artériole afférente de l'artériole efférente sur un schéma ?",
+          options: [
+            "L'artériole afférente est reliée directement au tube collecteur",
+            "L'artériole afférente a un diamètre plus large que l'artériole efférente",
+            "L'artériole efférente forme une boucle jusqu'au fond de la médulla"
+          ],
+          correct: 1,
+          ok: "Parfait ! Ouvre maintenant l'onglet « ACTIVITÉS & JEUX » pour placer les 11 légendes sur le néphron !",
+          ko: "L'artériole afférente (qui amène le sang) possède un calibre plus large que l'artériole efférente (qui évacue le sang)."
+        }
+      },
+      {
+        id: 15,
+        pill: "Scène 15 : Synthèse",
+        title: "SCÈNE 15 — SYNTHÈSE FINALE DE L'ORGANISATION DU NÉPHRON",
+        kicker: "DOUBLE CIRCULATION SIMULTANÉE • SANG & FILTRAT",
+        main: "Synthèse finale complète",
+        sub: "L'usine microscopique du rein en action",
+        summary: "« Le néphron est la véritable usine microscopique du rein. C'est grâce à son organisation remarquable que le sang est filtré et que l'urine est produite. » Observe simultanément le trajet du sang et le trajet du filtrat.",
+        notesKey: "Bilan : Filtration (glomérule) → Réabsorption (tubule & capillaires péritubulaires) → Collecte de l'urine (tube collecteur).",
+        notesBullets: [
+          "Trajet du sang : Artériole afférente → Glomérule → Artériole efférente → Capillaires péritubulaires.",
+          "Trajet du filtrat : Capsule de Bowman → Tube contourné proximal → Anse de Henlé → Tube contourné distal → Tube collecteur."
+        ],
+        focus: "synthesis",
+        spin: false,
+        showCapillaries: true,
+        showFlow: true,
+        capsuleCut: true,
+        hideLabels: false,
+        cam: { yaw: 0.06, pitch: 0.05, dist: 13.0, target: [0.2, -0.35, 0] },
+        question: {
+          prompt: "Scène 15 • Quelles sont les deux grandes étapes successives de la formation de l'urine dans le néphron ?",
+          options: [
+            "La filtration glomérulaire dans le corpuscule, puis la réabsorption tubulaire le long du tube urinifère",
+            "La digestion dans l'anse de Henlé, puis l'oxygénation dans la capsule de Bowman",
+            "Le stockage dans le glomérule, puis le retour dans l'artériole afférente"
+          ],
+          correct: 0,
+          ok: "Félicitations ! Tu maîtrises parfaitement l'organisation et le fonctionnement du néphron.",
+          ko: "La formation de l'urine repose d'abord sur la filtration glomérulaire (corpuscule), puis sur la réabsorption tubulaire (tube urinifère)."
+        }
+      }
+    ];
+
+    // 11 repères de labellisation (Scène 14)
+    const NEPHRON_TARGETS = [
+      { id: "art_aff", label: "Artériole afférente", x: 14, y: 14, info: "Vaisseau rouge vif de large calibre apportant le sang à filtrer au glomérule." },
+      { id: "glomerule", label: "Glomérule", x: 25, y: 24, info: "Peloton de capillaires sanguins où se produit la filtration glomérulaire." },
+      { id: "bowman", label: "Capsule de Bowman", x: 16, y: 34, info: "Enveloppe jaune clair translucide qui recueille le filtrat glomérulaire." },
+      { id: "art_eff", label: "Artériole efférente", x: 35, y: 14, info: "Vaisseau rouge plus étroit évacuant le sang hors du glomérule vers les capillaires." },
+      { id: "tcp", label: "Tube contourné proximal", x: 43, y: 27, info: "Premier segment sinueux dans le cortex assurant la réabsorption des substances utiles." },
+      { id: "capillaires", label: "Capillaires péritubulaires", x: 54, y: 43, info: "Réseau capillaire entourant le tube urinifère pour récupérer l'eau et les nutriments réabsorbés." },
+      { id: "br_desc", label: "Branche descendante", x: 38, y: 64, info: "Segment fin de l'anse de Henlé descendant vers la profondeur de la médulla." },
+      { id: "anse_henle", label: "Anse de Henlé", x: 48, y: 89, info: "Boucle en épingle à cheveux plongeant dans la médulla rénale." },
+      { id: "br_asc", label: "Branche ascendante", x: 59, y: 64, info: "Segment plus épais de l'anse de Henlé remontant vers le cortex." },
+      { id: "tcd", label: "Tube contourné distal", x: 68, y: 24, info: "Segment sinueux cortical réalisant les ajustements complémentaires du filtrat." },
+      { id: "collecteur", label: "Tube collecteur", x: 85, y: 52, info: "Conduit vertical beige clair recueillant l'urine de plusieurs néphrons voisins." }
+    ];
+
+    // Étapes ordonnées du filtrat (Scène 12)
+    const FILTRATE_STEPS = [
+      { id: "s1", label: "1. Capsule de Bowman" },
+      { id: "s2", label: "2. Tube contourné proximal" },
+      { id: "s3", label: "3. Anse de Henlé" },
+      { id: "s4", label: "4. Tube contourné distal" },
+      { id: "s5", label: "5. Tube collecteur" }
+    ];
+
+    // Classification Sang vs Tube urinifère (Scène 13)
+    const COMPARTMENT_ITEMS = [
+      { id: "c1", label: "Artériole afférente", group: "blood" },
+      { id: "c2", label: "Capsule de Bowman", group: "urine" },
+      { id: "c3", label: "Glomérule", group: "blood" },
+      { id: "c4", label: "Tube contourné proximal", group: "urine" },
+      { id: "c5", label: "Capillaires péritubulaires", group: "blood" },
+      { id: "c6", label: "Anse de Henlé & Tube collecteur", group: "urine" }
+    ];
+
+    // =========================================================================
+    // 2. ÉTAT GLOBAL DE L'APPLICATION
+    // =========================================================================
+    function makeVec3(x, y, z) {
+      if (typeof THREE !== "undefined" && THREE.Vector3) {
+        return new THREE.Vector3(x, y, z);
+      }
+      return {
+        x, y, z,
+        set(nx, ny, nz) { this.x = nx; this.y = ny; this.z = nz; return this; },
+        lerp(v, a) {
+          this.x += (v.x - this.x) * a;
+          this.y += (v.y - this.y) * a;
+          this.z += (v.z - this.z) * a;
+          return this;
+        }
+      };
+    }
+
+    const state = {
+      activeSceneId: 1,
+      activeTab: "anatomy",
+      activeSubActivity: "label",
+      showCapillaries: true,
+      showFlow: true,
+      capsuleCut: true,
+      showLabels: true,
+      autoPlay: false,
+      spin360: false,
+      webglReady: false,
+      notesFullMode: false,
+
+      quizAnswers: {},
+      quizSolved: {},
+
+      selectedPinId: "art_aff",
+      gamePlaced: {},
+      gameFeedback: null,
+
+      orderPicked: [],
+      compartmentAnswers: {},
+
+      yaw: 0.22,
+      pitch: 0.1,
+      dist: 14.5,
+      targetYaw: 0.22,
+      targetPitch: 0.1,
+      targetDist: 14.5,
+      center: makeVec3(0.2, -0.3, 0),
+      targetCenter: makeVec3(0.2, -0.3, 0),
+      dragging: false,
+      lastX: 0,
+      lastY: 0
+    };
+
+    // =========================================================================
+    // 3. EFFETS SONORES WEB AUDIO & NOTIFICATIONS
+    // =========================================================================
+    let actx = null;
+    function tone(freq, dur = 0.08, type = "triangle", vol = 0.04) {
+      try {
+        if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === "suspended") actx.resume();
+        const o = actx.createOscillator();
+        const g = actx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, actx.currentTime);
+        g.gain.setValueAtTime(0.001, actx.currentTime);
+        g.gain.linearRampToValueAtTime(vol, actx.currentTime + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+        o.connect(g);
+        g.connect(actx.destination);
+        o.start();
+        o.stop(actx.currentTime + dur + 0.01);
+      } catch (e) {}
+    }
+
+    function clickSound() { tone(520, 0.05, "triangle", 0.035); }
+    function okSound() {
+      tone(523.25, 0.1, "triangle", 0.05);
+      setTimeout(() => tone(659.25, 0.13, "triangle", 0.05), 85);
+    }
+    function koSound() { tone(210, 0.14, "sawtooth", 0.04); }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      if (!t) return;
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => { t.style.display = "none"; }, 2200);
+    }
+
+    // =========================================================================
+    // 4. PLEIN ÉCRAN & CONTRÔLES CAMÉRA
+    // =========================================================================
+    function isFullScreenActive() {
+      return Boolean(
+        document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        document.documentElement.classList.contains("is-fullscreen")
+      );
+    }
+
+    function syncFullScreenUI() {
+      const active = isFullScreenActive();
+      document.documentElement.classList.toggle("is-fullscreen", active);
+      document.body.classList.toggle("is-fullscreen", active);
+      const btn = document.getElementById("btn-fullscreen");
+      if (btn) {
+        btn.textContent = active ? "🗗" : "⛶";
+        btn.classList.toggle("active", active);
+      }
+      setTimeout(resizeViewports, 60);
+    }
+
+    function toggleFullScreen() {
+      clickSound();
+      const rootEl = document.documentElement;
+      if (!isFullScreenActive()) {
+        const req = rootEl.requestFullscreen || rootEl.webkitRequestFullscreen;
+        if (req) {
+          try {
+            const p = req.call(rootEl);
+            if (p && typeof p.catch === "function") {
+              p.catch(() => {
+                rootEl.classList.add("is-fullscreen");
+                document.body.classList.add("is-fullscreen");
+                syncFullScreenUI();
+              });
+              return;
+            }
+          } catch (e) {}
+        }
+        rootEl.classList.add("is-fullscreen");
+        document.body.classList.add("is-fullscreen");
+        syncFullScreenUI();
+      } else {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+          try {
+            const p = exit.call(document);
+            if (p && typeof p.catch === "function") {
+              p.catch(() => {
+                rootEl.classList.remove("is-fullscreen");
+                document.body.classList.remove("is-fullscreen");
+                syncFullScreenUI();
+              });
+              return;
+            }
+          } catch (e) {}
+        }
+        rootEl.classList.remove("is-fullscreen");
+        document.body.classList.remove("is-fullscreen");
+        syncFullScreenUI();
+      }
+    }
+
+    document.addEventListener("fullscreenchange", syncFullScreenUI);
+    document.addEventListener("webkitfullscreenchange", syncFullScreenUI);
+
+    function toggleSpin360() {
+      state.spin360 = !state.spin360;
+      document.getElementById("btn-spin").classList.toggle("active", state.spin360);
+      clickSound();
+    }
+
+    function toggleAutoPlay() {
+      state.autoPlay = !state.autoPlay;
+      const btn = document.getElementById("btn-auto");
+      btn.classList.toggle("active", state.autoPlay);
+      btn.textContent = state.autoPlay ? "⏸ Auto" : "▶ Auto";
+      clickSound();
+    }
+
+    function zoomCamera(delta) {
+      clickSound();
+      state.targetDist = Math.max(3.8, Math.min(20, state.targetDist + delta));
+    }
+
+    function resetCamera() {
+      clickSound();
+      const sc = SCENES.find(s => s.id === state.activeSceneId) || SCENES[0];
+      state.targetYaw = sc.cam.yaw;
+      state.targetPitch = sc.cam.pitch;
+      state.targetDist = sc.cam.dist;
+      state.targetCenter.set(sc.cam.target[0], sc.cam.target[1], sc.cam.target[2]);
+    }
+
+    // =========================================================================
+    // 5. MOTEUR 3D BIOLOGIQUE DU NÉPHRON (THREE.JS r128)
+    // =========================================================================
+    let scene = null, camera = null, renderer = null;
+    let nephronRoot = null, bgZonesGroup = null, corpuscleGroup = null;
+    let tubuleGroup = null, capillariesGroup = null, collectorGroup = null;
+    let flowParticlesGroup = null, neighborNephronsGroup = null;
+
+    let afferentMesh = null, efferentMesh = null, glomerulusGroup = null;
+    let bowmanBackMesh = null, bowmanFrontMesh = null, filtratePoolMesh = null;
+    let tcpMesh = null, henleDescMesh = null, henleLoopMesh = null, henleAscMesh = null, tcdMesh = null;
+    let collectorMesh = null;
+
+    const capillaryMeshes = [];
+    const bloodParticles = [];
+    const filtrationParticles = [];
+    const filtrateParticles = [];
+    const reabsorptionParticles = [];
+    const labelPins3D = [];
+    let animPhase = 0;
+
+    function buildTube(pts, radius, hex, segs = 40, radSegs = 12, roughness = 0.34, transparent = false, opacity = 1.0) {
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const geom = new THREE.TubeGeometry(curve, segs, radius, radSegs, false);
+      const mat = new THREE.MeshStandardMaterial({
+        color: hex,
+        roughness: roughness,
+        metalness: 0.05,
+        transparent: transparent,
+        opacity: opacity,
+        emissive: 0x000000
+      });
+      return { mesh: new THREE.Mesh(geom, mat), curve };
+    }
+
+    function init3D() {
+      const host = document.getElementById("canvas-host");
+      const fb = document.getElementById("fallback-canvas");
+      if (!host || typeof THREE === "undefined") {
+        state.webglReady = false;
+        if (fb) fb.classList.add("active");
+        createLabels();
+        drawFallback2D();
+        return;
+      }
+
+      const w = host.clientWidth || 360;
+      const h = host.clientHeight || 400;
+
+      try {
+        const testCanvas = document.createElement("canvas");
+        const gl = testCanvas.getContext("webgl2") || testCanvas.getContext("webgl") || testCanvas.getContext("experimental-webgl");
+        if (!gl) throw new Error("WebGL non disponible");
+
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(40, Math.max(1, w) / Math.max(1, h), 0.1, 140);
+        camera.position.set(0, 0.2, state.dist);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(Math.max(1, w), Math.max(1, h));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        host.innerHTML = "";
+        host.appendChild(renderer.domElement);
+
+        // Éclairage scientifique de laboratoire médical
+        scene.add(new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 1.15));
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.3);
+        keyLight.position.set(6, 10, 12);
+        scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.72);
+        rimLight.position.set(-8, 4, -8);
+        scene.add(rimLight);
+
+        const fillLight = new THREE.PointLight(0xfef08a, 0.48, 25);
+        fillLight.position.set(0, -2, 7);
+        scene.add(fillLight);
+
+        nephronRoot = new THREE.Group();
+        scene.add(nephronRoot);
+
+        bgZonesGroup = new THREE.Group();
+        corpuscleGroup = new THREE.Group();
+        tubuleGroup = new THREE.Group();
+        capillariesGroup = new THREE.Group();
+        collectorGroup = new THREE.Group();
+        flowParticlesGroup = new THREE.Group();
+        neighborNephronsGroup = new THREE.Group();
+
+        nephronRoot.add(bgZonesGroup);
+        nephronRoot.add(corpuscleGroup);
+        nephronRoot.add(tubuleGroup);
+        nephronRoot.add(capillariesGroup);
+        nephronRoot.add(collectorGroup);
+        nephronRoot.add(flowParticlesGroup);
+        nephronRoot.add(neighborNephronsGroup);
+
+        buildNephron3D();
+        createLabels();
+
+        if (fb) fb.classList.remove("active");
+        state.webglReady = true;
+      } catch (e) {
+        state.webglReady = false;
+        if (fb) fb.classList.add("active");
+        createLabels();
+        drawFallback2D();
+      }
+    }
+
+    function buildNephron3D() {
+      // 1. Zones anatomiques d'arrière-plan : Cortex rénal (haut) et Médulla rénale (bas)
+      const cortexPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(11.5, 4.4),
+        new THREE.MeshBasicMaterial({ color: 0xd97706, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false })
+      );
+      cortexPlane.position.set(0.1, 2.25, -1.6);
+      bgZonesGroup.add(cortexPlane);
+
+      const medullaPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(11.5, 5.2),
+        new THREE.MeshBasicMaterial({ color: 0x991b1b, transparent: true, opacity: 0.11, side: THREE.DoubleSide, depthWrite: false })
+      );
+      medullaPlane.position.set(0.1, -2.55, -1.6);
+      bgZonesGroup.add(medullaPlane);
+
+      // Ligne de jonction cortico-médullaire
+      const junctionLine = buildTube([
+        new THREE.Vector3(-5.5, 0.05, -1.55),
+        new THREE.Vector3(5.7, 0.05, -1.55)
+      ], 0.025, 0x38bdf8, 8, 6, 0.5, true, 0.35);
+      bgZonesGroup.add(junctionLine.mesh);
+
+      // 2. CORPUSCULE RÉNAL (situé dans le cortex en (-2.35, 2.35, 0))
+      const corpCenter = new THREE.Vector3(-2.35, 2.35, 0);
+
+      // Artériole afférente (rouge vif #ef4444, calibre large 0.17)
+      const affTube = buildTube([
+        new THREE.Vector3(-4.4, 3.25, 0.15),
+        new THREE.Vector3(-3.55, 2.88, 0.1),
+        new THREE.Vector3(-2.95, 2.58, 0.05)
+      ], 0.17, 0xef4444, 24, 14, 0.28);
+      afferentMesh = affTube.mesh;
+      corpuscleGroup.add(afferentMesh);
+
+      // Artériole efférente (rouge #dc2626, calibre nettement plus étroit 0.105)
+      const effTube = buildTube([
+        new THREE.Vector3(-2.85, 2.15, 0.12),
+        new THREE.Vector3(-3.35, 1.65, 0.25),
+        new THREE.Vector3(-2.45, 1.35, 0.35),
+        new THREE.Vector3(-1.35, 1.45, 0.38)
+      ], 0.105, 0xdc2626, 26, 12, 0.28);
+      efferentMesh = effTube.mesh;
+      corpuscleGroup.add(efferentMesh);
+
+      // Glomérule (peloton capillaire tortueux rouge foncé #991b1b au cœur du corpuscule)
+      glomerulusGroup = new THREE.Group();
+      glomerulusGroup.position.copy(corpCenter);
+      corpuscleGroup.add(glomerulusGroup);
+
+      const glomLoops = [
+        [new THREE.Vector3(-0.55, 0.2, 0.04), new THREE.Vector3(-0.12, 0.45, 0.22), new THREE.Vector3(0.38, 0.25, 0.05), new THREE.Vector3(0.28, -0.25, -0.18), new THREE.Vector3(-0.45, -0.18, 0.1)],
+        [new THREE.Vector3(-0.48, 0.15, -0.05), new THREE.Vector3(0.05, 0.38, -0.24), new THREE.Vector3(0.42, 0.0, -0.08), new THREE.Vector3(0.05, -0.42, 0.15), new THREE.Vector3(-0.42, -0.12, 0.08)],
+        [new THREE.Vector3(-0.35, 0.28, 0.12), new THREE.Vector3(0.18, 0.15, 0.28), new THREE.Vector3(0.22, -0.22, 0.16), new THREE.Vector3(-0.25, -0.32, -0.12), new THREE.Vector3(-0.38, 0.0, 0.0)]
+      ];
+      glomLoops.forEach(loopPts => {
+        const gTube = buildTube(loopPts, 0.082, 0x991b1b, 32, 10, 0.32);
+        glomerulusGroup.add(gTube.mesh);
+      });
+
+      // Capsule de Bowman (jaune clair translucide #fef08a entourant le glomérule)
+      const bowmanBackGeom = new THREE.SphereGeometry(0.92, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.62);
+      bowmanBackMesh = new THREE.Mesh(
+        bowmanBackGeom,
+        new THREE.MeshPhysicalMaterial({
+          color: 0xfef08a,
+          roughness: 0.22,
+          transparent: true,
+          opacity: 0.48,
+          side: THREE.DoubleSide
+        })
+      );
+      bowmanBackMesh.position.copy(corpCenter);
+      bowmanBackMesh.rotation.x = Math.PI * 0.5;
+      bowmanBackMesh.rotation.z = -Math.PI * 0.35;
+      corpuscleGroup.add(bowmanBackMesh);
+
+      bowmanFrontMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.94, 28, 22),
+        new THREE.MeshPhysicalMaterial({
+          color: 0xfef08a,
+          roughness: 0.2,
+          transparent: true,
+          opacity: 0.24
+        })
+      );
+      bowmanFrontMesh.position.copy(corpCenter);
+      corpuscleGroup.add(bowmanFrontMesh);
+
+      // Filtrat glomérulaire dans l'espace capsulaire (bleu lumineux #38bdf8)
+      filtratePoolMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.76, 24, 20),
+        new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0.32
+        })
+      );
+      filtratePoolMesh.position.copy(corpCenter);
+      corpuscleGroup.add(filtratePoolMesh);
+
+      // 3. TUBE URINIFÈRE (jaune doré #eab308)
+      // 3a. Tube contourné proximal (TCP - sinueux dans le cortex)
+      const tcpPts = [
+        new THREE.Vector3(-1.55, 2.15, 0.0),
+        new THREE.Vector3(-1.05, 2.75, 0.22),
+        new THREE.Vector3(-0.45, 2.05, -0.18),
+        new THREE.Vector3(0.05, 2.72, 0.16),
+        new THREE.Vector3(0.35, 1.85, -0.12),
+        new THREE.Vector3(-0.35, 1.25, 0.08),
+        new THREE.Vector3(-0.72, 0.35, 0.0)
+      ];
+      const tcpTube = buildTube(tcpPts, 0.155, 0xeab308, 48, 14, 0.32);
+      tcpMesh = tcpTube.mesh;
+      tubuleGroup.add(tcpMesh);
+
+      // 3b. Branche descendante de l'anse de Henlé (fine, plongeant dans la médulla)
+      const descPts = [
+        new THREE.Vector3(-0.72, 0.35, 0.0),
+        new THREE.Vector3(-0.72, -1.45, 0.0),
+        new THREE.Vector3(-0.72, -3.45, 0.0)
+      ];
+      const descTube = buildTube(descPts, 0.088, 0xfacc15, 24, 12, 0.32);
+      henleDescMesh = descTube.mesh;
+      tubuleGroup.add(henleDescMesh);
+
+      // 3c. Courbure en épingle à cheveux de l'anse de Henlé
+      const loopPts = [
+        new THREE.Vector3(-0.72, -3.45, 0.0),
+        new THREE.Vector3(-0.62, -4.18, 0.0),
+        new THREE.Vector3(-0.18, -4.42, 0.0),
+        new THREE.Vector3(0.26, -4.18, 0.0),
+        new THREE.Vector3(0.36, -3.45, 0.0)
+      ];
+      const loopTube = buildTube(loopPts, 0.105, 0xeab308, 24, 12, 0.32);
+      henleLoopMesh = loopTube.mesh;
+      tubuleGroup.add(henleLoopMesh);
+
+      // 3d. Branche ascendante de l'anse de Henlé (plus épaisse, remontant vers le cortex)
+      const ascPts = [
+        new THREE.Vector3(0.36, -3.45, 0.0),
+        new THREE.Vector3(0.36, -1.45, 0.0),
+        new THREE.Vector3(0.36, 0.45, 0.0)
+      ];
+      const ascTube = buildTube(ascPts, 0.145, 0xeab308, 24, 12, 0.32);
+      henleAscMesh = ascTube.mesh;
+      tubuleGroup.add(henleAscMesh);
+
+      // 3e. Tube contourné distal (TCD - sinueux dans le cortex)
+      const tcdPts = [
+        new THREE.Vector3(0.36, 0.45, 0.0),
+        new THREE.Vector3(0.85, 1.35, 0.2),
+        new THREE.Vector3(1.25, 2.35, -0.16),
+        new THREE.Vector3(1.78, 1.75, 0.18),
+        new THREE.Vector3(2.25, 2.35, -0.08),
+        new THREE.Vector3(2.92, 2.05, 0.0)
+      ];
+      const tcdTube = buildTube(tcdPts, 0.145, 0xfacc15, 44, 14, 0.32);
+      tcdMesh = tcdTube.mesh;
+      tubuleGroup.add(tcdMesh);
+
+      // 4. TUBE COLLECTEUR (beige clair #f5f5dc vertical traversant cortex et médulla)
+      const colPts = [
+        new THREE.Vector3(2.95, 3.35, 0.0),
+        new THREE.Vector3(2.95, 1.2, 0.0),
+        new THREE.Vector3(2.95, -1.6, 0.0),
+        new THREE.Vector3(2.95, -4.45, 0.0)
+      ];
+      const colTube = buildTube(colPts, 0.22, 0xf5f5dc, 32, 14, 0.36);
+      collectorMesh = colTube.mesh;
+      collectorGroup.add(collectorMesh);
+
+      // Abouchements latéraux de néphrons voisins sur le tube collecteur (mis en valeur en Scène 11)
+      const branchHeights = [2.85, 0.95, -0.85, -2.55];
+      branchHeights.forEach((by, bIdx) => {
+        const sideDir = (bIdx % 2 === 0) ? 1 : -1;
+        const stub = buildTube([
+          new THREE.Vector3(2.95 + sideDir * 0.95, by + 0.35, sideDir * 0.15),
+          new THREE.Vector3(2.95 + sideDir * 0.45, by + 0.12, sideDir * 0.08),
+          new THREE.Vector3(2.95, by, 0.0)
+        ], 0.11, 0xfacc15, 16, 10, 0.34);
+        neighborNephronsGroup.add(stub.mesh);
+      });
+
+      // 5. RÉSEAU CAPILLAIRE PÉRITUBULAIRE (transition progressive rouge #ef4444 -> violet -> bleu #2563eb)
+      const periPaths = [
+        { pts: [new THREE.Vector3(-1.35, 1.45, 0.38), new THREE.Vector3(-0.75, 2.35, 0.45), new THREE.Vector3(0.05, 2.25, 0.42), new THREE.Vector3(0.65, 1.65, 0.38)], color: 0xef4444 },
+        { pts: [new THREE.Vector3(-1.35, 1.45, 0.38), new THREE.Vector3(-1.05, 0.25, 0.32), new THREE.Vector3(-0.98, -2.15, 0.28), new THREE.Vector3(-0.55, -4.55, 0.25)], color: 0xdc2626 },
+        { pts: [new THREE.Vector3(-0.55, -4.55, 0.25), new THREE.Vector3(0.15, -4.58, 0.25), new THREE.Vector3(0.62, -2.35, 0.28), new THREE.Vector3(0.68, 0.35, 0.32)], color: 0x7c3aed },
+        { pts: [new THREE.Vector3(0.68, 0.35, 0.32), new THREE.Vector3(1.15, 1.85, 0.38), new THREE.Vector3(1.95, 2.05, 0.36), new THREE.Vector3(2.35, 0.65, 0.32)], color: 0x2563eb },
+        { pts: [new THREE.Vector3(-0.95, -1.2, 0.28), new THREE.Vector3(-0.18, -1.35, 0.34), new THREE.Vector3(0.62, -1.15, 0.28)], color: 0x9333ea },
+        { pts: [new THREE.Vector3(-0.95, -2.8, 0.28), new THREE.Vector3(-0.18, -2.95, 0.34), new THREE.Vector3(0.62, -2.75, 0.28)], color: 0x3b82f6 }
+      ];
+
+      capillaryMeshes.length = 0;
+      periPaths.forEach((cfg, idx) => {
+        const cTube = buildTube(cfg.pts, 0.055, cfg.color, 28, 10, 0.3);
+        capillariesGroup.add(cTube.mesh);
+        capillaryMeshes.push(cTube.mesh);
+
+        const dotColor = idx < 2 ? 0xfca5a5 : 0x93c5fd;
+        for (let p = 0; p < 3; p++) {
+          const bDot = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), new THREE.MeshBasicMaterial({ color: dotColor }));
+          flowParticlesGroup.add(bDot);
+          bloodParticles.push({ mesh: bDot, curve: cTube.curve, t: p / 3, speed: 0.42 });
+        }
+      });
+
+      // Particules sanguines dans l'artériole afférente et efférente
+      for (let i = 0; i < 4; i++) {
+        const pAff = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        flowParticlesGroup.add(pAff);
+        bloodParticles.push({ mesh: pAff, curve: affTube.curve, t: i / 4, speed: 0.55 });
+
+        const pEff = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfca5a5 }));
+        flowParticlesGroup.add(pEff);
+        bloodParticles.push({ mesh: pEff, curve: effTube.curve, t: i / 4, speed: 0.5 });
+      }
+
+      // Particules de filtration traversant le glomérule vers la capsule de Bowman
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2;
+        const fDot = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+        flowParticlesGroup.add(fDot);
+        filtrationParticles.push({
+          mesh: fDot,
+          center: corpCenter,
+          angle: ang,
+          phase: i / 8
+        });
+      }
+
+      // Particules lumineuses du filtrat suivant tout le tube urinifère jusqu'au tube collecteur
+      const fullFiltrateCurve = new THREE.CatmullRomCurve3([
+        ...tcpPts,
+        ...descPts.slice(1),
+        ...loopPts.slice(1),
+        ...ascPts.slice(1),
+        ...tcdPts.slice(1)
+      ]);
+
+      for (let i = 0; i < 10; i++) {
+        const flDot = new THREE.Mesh(new THREE.SphereGeometry(0.078, 10, 10), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+        flowParticlesGroup.add(flDot);
+        filtrateParticles.push({ mesh: flDot, curve: fullFiltrateCurve, t: i / 10, speed: 0.24 });
+      }
+
+      // Particules d'urine dans le tube collecteur (jaune fluorescent discret #fde047)
+      for (let i = 0; i < 5; i++) {
+        const uDot = new THREE.Mesh(new THREE.SphereGeometry(0.088, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+        flowParticlesGroup.add(uDot);
+        filtrateParticles.push({ mesh: uDot, curve: colTube.curve, t: i / 5, speed: 0.35 });
+      }
+
+      // Particules lumineuses de réabsorption tubulaire (TCP & TCD -> capillaires péritubulaires)
+      const reabsCurves = [
+        new THREE.CatmullRomCurve3([new THREE.Vector3(-0.85, 2.35, 0.1), new THREE.Vector3(-0.82, 2.35, 0.42)]),
+        new THREE.CatmullRomCurve3([new THREE.Vector3(0.05, 2.25, 0.05), new THREE.Vector3(0.05, 2.25, 0.42)]),
+        new THREE.CatmullRomCurve3([new THREE.Vector3(1.25, 2.05, 0.05), new THREE.Vector3(1.25, 1.95, 0.38)])
+      ];
+      reabsCurves.forEach((rc, idx) => {
+        const rDot = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
+        flowParticlesGroup.add(rDot);
+        reabsorptionParticles.push({ mesh: rDot, curve: rc, t: idx / 3, speed: 0.7 });
+      });
+    }
+
+    function createLabels() {
+      const layer = document.getElementById("labels-overlay");
+      if (!layer) return;
+      layer.innerHTML = "";
+      labelPins3D.length = 0;
+
+      const defs = [
+        { id: "zone_cortex", text: "CORTEX RÉNAL", kind: "zone", pos: makeVec3(-4.5, 3.9, -1.4), scenes: [3, 7, 8, 10, 13, 15] },
+        { id: "zone_medulla", text: "MÉDULLA RÉNALE", kind: "zone", pos: makeVec3(-4.5, -3.9, -1.4), scenes: [9, 11, 13, 15] },
+        { id: "art_aff", text: "Artériole afférente", kind: "blood", pos: makeVec3(-3.9, 3.45, 0.2), scenes: [3, 4, 5, 13, 15] },
+        { id: "glomerule", text: "Glomérule", kind: "blood", pos: makeVec3(-2.35, 2.95, 0.35), scenes: [3, 5, 6, 13, 15] },
+        { id: "bowman", text: "Capsule de Bowman", kind: "filtrate", pos: makeVec3(-2.55, 1.35, 0.35), scenes: [3, 6, 12, 13, 15] },
+        { id: "art_eff", text: "Artériole efférente", kind: "blood", pos: makeVec3(-2.45, 0.85, 0.4), scenes: [3, 7, 13, 15] },
+        { id: "tcp", text: "Tube contourné proximal", kind: "tubule", pos: makeVec3(-0.35, 3.05, 0.25), scenes: [8, 12, 13, 15] },
+        { id: "capillaires", text: "Capillaires péritubulaires", kind: "blood", pos: makeVec3(-1.55, -0.75, 0.4), scenes: [7, 8, 13, 15] },
+        { id: "br_desc", text: "Branche descendante", kind: "tubule", pos: makeVec3(-1.48, -2.4, 0.1), scenes: [9, 12, 15] },
+        { id: "anse_henle", text: "Anse de Henlé", kind: "tubule", pos: makeVec3(-0.18, -4.85, 0.1), scenes: [9, 12, 13, 15] },
+        { id: "br_asc", text: "Branche ascendante", kind: "tubule", pos: makeVec3(1.18, -2.4, 0.1), scenes: [9, 12, 15] },
+        { id: "tcd", text: "Tube contourné distal", kind: "tubule", pos: makeVec3(1.65, 2.78, 0.2), scenes: [10, 12, 13, 15] },
+        { id: "collecteur", text: "Tube collecteur", kind: "tubule", pos: makeVec3(3.75, -1.1, 0.1), scenes: [11, 12, 13, 15] }
+      ];
+
+      defs.forEach(d => {
+        const el = document.createElement("div");
+        el.className = `label-pin ${d.kind}`;
+        el.textContent = d.text;
+        layer.appendChild(el);
+        labelPins3D.push({ ...d, el });
+      });
+    }
+
+    function applySceneVisualFocus() {
+      const sc = SCENES.find(s => s.id === state.activeSceneId) || SCENES[0];
+      const f = sc.focus;
+
+      if (capillariesGroup) capillariesGroup.visible = state.showCapillaries;
+      if (flowParticlesGroup) flowParticlesGroup.visible = state.showFlow;
+      if (bowmanFrontMesh) bowmanFrontMesh.visible = !state.capsuleCut;
+      if (neighborNephronsGroup) neighborNephronsGroup.visible = (f === "collector" || f === "synthesis");
+
+      if (!state.webglReady) {
+        drawFallback2D();
+        return;
+      }
+
+      const pulse = 0.5 + 0.5 * Math.sin(animPhase * 4);
+      const seqStep = Math.floor(animPhase * 1.4) % 5;
+
+      if (afferentMesh) afferentMesh.material.emissive.setHex((f === "afferent" || f === "corpuscle") ? 0x991b1b : 0x000000);
+      if (efferentMesh) efferentMesh.material.emissive.setHex((f === "peritubular" || f === "corpuscle") ? 0x991b1b : 0x000000);
+
+      if (glomerulusGroup) {
+        glomerulusGroup.children.forEach(c => {
+          if (c.material) c.material.emissive.setHex((f === "glomerulus" || f === "corpuscle") ? 0xbe123c : 0x000000);
+        });
+      }
+
+      if (filtratePoolMesh) {
+        filtratePoolMesh.visible = (f === "bowman" || f === "glomerulus" || f === "corpuscle" || f === "synthesis");
+        filtratePoolMesh.material.opacity = f === "bowman" ? (0.35 + 0.25 * pulse) : 0.28;
+      }
+
+      if (tcpMesh) {
+        const lit = (f === "proximal") || (f === "filtratePath" && seqStep === 1);
+        tcpMesh.material.emissive.setHex(lit ? 0x854d0e : 0x000000);
+      }
+      if (henleDescMesh && henleLoopMesh && henleAscMesh) {
+        const lit = (f === "henle") || (f === "filtratePath" && seqStep === 2);
+        const em = lit ? 0x854d0e : 0x000000;
+        henleDescMesh.material.emissive.setHex(em);
+        henleLoopMesh.material.emissive.setHex(em);
+        henleAscMesh.material.emissive.setHex(em);
+      }
+      if (tcdMesh) {
+        const lit = (f === "distal") || (f === "filtratePath" && seqStep === 3);
+        tcdMesh.material.emissive.setHex(lit ? 0x854d0e : 0x000000);
+      }
+      if (collectorMesh) {
+        const lit = (f === "collector") || (f === "filtratePath" && seqStep === 4);
+        collectorMesh.material.emissive.setHex(lit ? 0x713f12 : 0x000000);
+      }
+
+      reabsorptionParticles.forEach(p => {
+        p.mesh.visible = state.showFlow && (f === "proximal" || f === "distal" || f === "peritubular" || f === "synthesis");
+      });
+    }
+
+    function projectPins3D() {
+      const layer = document.getElementById("labels-overlay");
+      if (!layer) return;
+      const w = layer.clientWidth || 360;
+      const h = layer.clientHeight || 400;
+      const sc = SCENES.find(s => s.id === state.activeSceneId) || SCENES[0];
+
+      labelPins3D.forEach(p => {
+        const visibleInScene = state.showLabels && !sc.hideLabels && p.scenes.includes(state.activeSceneId);
+        if (!visibleInScene) {
+          p.el.style.opacity = "0";
+          return;
+        }
+
+        const isFocused = (
+          (sc.focus === "afferent" && p.id === "art_aff") ||
+          (sc.focus === "glomerulus" && p.id === "glomerule") ||
+          (sc.focus === "bowman" && p.id === "bowman") ||
+          (sc.focus === "peritubular" && (p.id === "art_eff" || p.id === "capillaires")) ||
+          (sc.focus === "proximal" && p.id === "tcp") ||
+          (sc.focus === "henle" && (p.id === "anse_henle" || p.id === "br_desc" || p.id === "br_asc")) ||
+          (sc.focus === "distal" && p.id === "tcd") ||
+          (sc.focus === "collector" && p.id === "collecteur")
+        );
+        p.el.classList.toggle("highlight", isFocused);
+
+        if (state.webglReady && camera && typeof THREE !== "undefined") {
+          const v = new THREE.Vector3(p.pos.x, p.pos.y, p.pos.z).project(camera);
+          if (v.z > 1) {
+            p.el.style.opacity = "0";
+            return;
+          }
+          p.el.style.left = `${((v.x * 0.5 + 0.5) * w).toFixed(1)}px`;
+          p.el.style.top = `${((-v.y * 0.5 + 0.5) * h).toFixed(1)}px`;
+          p.el.style.opacity = "1";
+        } else {
+          const px = Math.max(55, Math.min(w - 55, w * 0.5 + (p.pos.x / 5.2) * (w * 0.42)));
+          const py = Math.max(24, Math.min(h - 24, h * 0.48 - (p.pos.y / 4.8) * (h * 0.42)));
+          p.el.style.left = `${px.toFixed(1)}px`;
+          p.el.style.top = `${py.toFixed(1)}px`;
+          p.el.style.opacity = "1";
+        }
+      });
+    }
+
+    // Repli Canvas 2D haute précision du néphron (servant aussi au schéma muet de la Scène 14)
+    function renderNephron2DOnCanvas(canvas, options = {}) {
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      const w = canvas.width || 400;
+      const h = canvas.height || 360;
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w * 0.5;
+      const cy = h * 0.48;
+      const s = Math.min(w, h) / 360;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(s, s);
+
+      // Fond Cortex (haut) & Médulla (bas)
+      ctx.fillStyle = "rgba(217, 119, 6, 0.12)";
+      ctx.fillRect(-175, -165, 350, 155);
+      ctx.fillStyle = "rgba(153, 27, 27, 0.16)";
+      ctx.fillRect(-175, -10, 350, 185);
+
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(-170, -10);
+      ctx.lineTo(170, -10);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Tube collecteur vertical (beige clair #f5f5dc)
+      ctx.strokeStyle = "#f5f5dc";
+      ctx.lineWidth = 14;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(118, -135);
+      ctx.lineTo(118, 155);
+      ctx.stroke();
+
+      // Tube urinifère (jaune doré #eab308) : TCP -> Branche descendante -> Anse de Henlé -> Branche ascendante -> TCD
+      ctx.strokeStyle = "#eab308";
+      ctx.lineWidth = 9.5;
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(-68, -92);
+      ctx.bezierCurveTo(-45, -125, -20, -65, 0, -110);
+      ctx.bezierCurveTo(18, -75, -25, -45, -28, -10);
+      ctx.stroke();
+
+      // Branche descendante fine
+      ctx.lineWidth = 5.5;
+      ctx.beginPath();
+      ctx.moveTo(-28, -10);
+      ctx.lineTo(-28, 115);
+      ctx.stroke();
+
+      // Courbure anse de Henlé + Branche ascendante
+      ctx.lineWidth = 8.5;
+      ctx.beginPath();
+      ctx.moveTo(-28, 115);
+      ctx.quadraticCurveTo(-8, 148, 12, 115);
+      ctx.lineTo(12, -10);
+      ctx.bezierCurveTo(28, -55, 55, -115, 78, -75);
+      ctx.quadraticCurveTo(96, -102, 116, -85);
+      ctx.stroke();
+
+      // Capillaires péritubulaires (rouge -> bleu)
+      if (options.showCapillaries !== false) {
+        const grad = ctx.createLinearGradient(-45, -50, 85, 80);
+        grad.addColorStop(0, "#ef4444");
+        grad.addColorStop(0.5, "#8b5cf6");
+        grad.addColorStop(1, "#2563eb");
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(-115, -62);
+        ctx.quadraticCurveTo(-55, -55, -38, 15);
+        ctx.lineTo(-38, 125);
+        ctx.quadraticCurveTo(-8, 160, 22, 125);
+        ctx.lineTo(22, 10);
+        ctx.quadraticCurveTo(55, -55, 92, -30);
+        ctx.stroke();
+      }
+
+      // Capsule de Bowman (jaune clair translucide)
+      ctx.fillStyle = "rgba(254, 240, 138, 0.38)";
+      ctx.strokeStyle = "#fef08a";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(-95, -88, 30, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Artériole afférente (rouge vif large)
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(-162, -122);
+      ctx.lineTo(-114, -98);
+      ctx.stroke();
+
+      // Artériole efférente (rouge plus étroite)
+      ctx.strokeStyle = "#dc2626";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(-112, -76);
+      ctx.lineTo(-125, -55);
+      ctx.lineTo(-90, -52);
+      ctx.stroke();
+
+      // Glomérule (peloton capillaire rouge foncé)
+      ctx.fillStyle = "#991b1b";
+      ctx.beginPath();
+      ctx.arc(-95, -88, 18, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Particules animées si activées
+      if (options.showFlow !== false) {
+        const t = (animPhase * 0.5) % 1;
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath();
+        ctx.arc(-28, -10 + 125 * t, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#fde047";
+        ctx.beginPath();
+        ctx.arc(118, -125 + 270 * t, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawFallback2D() {
+      const fb = document.getElementById("fallback-canvas");
+      if (!fb || !fb.classList.contains("active")) return;
+      renderNephron2DOnCanvas(fb, {
+        showCapillaries: state.showCapillaries,
+        showFlow: state.showFlow
+      });
+    }
+
+    function bindPointerControls(host) {
+      let pinch = 0;
+      host.addEventListener("pointerdown", e => {
+        state.dragging = true;
+        state.lastX = e.clientX;
+        state.lastY = e.clientY;
+      });
+      window.addEventListener("pointermove", e => {
+        if (!state.dragging) return;
+        state.targetYaw -= (e.clientX - state.lastX) * 0.0085;
+        state.targetPitch = Math.max(-1.1, Math.min(1.1, state.targetPitch + (e.clientY - state.lastY) * 0.007));
+        state.lastX = e.clientX;
+        state.lastY = e.clientY;
+      });
+      window.addEventListener("pointerup", () => { state.dragging = false; });
+
+      host.addEventListener("touchstart", e => {
+        if (e.touches.length === 2) {
+          pinch = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        }
+      }, { passive: true });
+
+      host.addEventListener("touchmove", e => {
+        if (e.touches.length === 2 && pinch > 0) {
+          e.preventDefault();
+          const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          state.targetDist = Math.max(3.8, Math.min(20, state.targetDist + (pinch - nd) * 0.025));
+          pinch = nd;
+        }
+      }, { passive: false });
+    }
+
+    function resizeViewports() {
+      const host = document.getElementById("canvas-host");
+      const fb = document.getElementById("fallback-canvas");
+      if (host && renderer && camera) {
+        const w = host.clientWidth;
+        const h = host.clientHeight;
+        if (w > 0 && h > 0) {
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        }
+      }
+      if (fb && fb.parentElement) {
+        fb.width = fb.parentElement.clientWidth || 360;
+        fb.height = fb.parentElement.clientHeight || 400;
+        drawFallback2D();
+      }
+      const gc = document.getElementById("game-canvas");
+      if (gc && gc.parentElement) {
+        gc.width = gc.parentElement.clientWidth || 360;
+        gc.height = gc.parentElement.clientHeight || 310;
+        renderNephron2DOnCanvas(gc, { showCapillaries: true, showFlow: false });
+      }
+    }
+
+    let lastFrame = 0;
+    function renderLoop(ts) {
+      const now = typeof ts === "number" ? ts : performance.now();
+      if (!lastFrame) lastFrame = now;
+      const dt = Math.min(0.08, Math.max(0.001, (now - lastFrame) / 1000));
+      lastFrame = now;
+      animPhase += dt;
+
+      if (state.autoPlay) {
+        const idx = SCENES.findIndex(s => s.id === state.activeSceneId);
+        if (Math.floor(now / 6000) !== Math.floor((now - dt * 1000) / 6000)) {
+          const nextIdx = (idx + 1) % SCENES.length;
+          selectScene(SCENES[nextIdx].id, true);
+        }
+      }
+
+      if (state.spin360) {
+        state.targetYaw += dt * 0.65;
+      }
+
+      state.yaw += (state.targetYaw - state.yaw) * 0.12;
+      state.pitch += (state.targetPitch - state.pitch) * 0.12;
+      state.dist += (state.targetDist - state.dist) * 0.12;
+      if (state.center && state.targetCenter && typeof state.center.lerp === "function") {
+        state.center.lerp(state.targetCenter, 0.12);
+      }
+
+      if (state.webglReady && renderer && camera && scene) {
+        applySceneVisualFocus();
+
+        camera.position.x = state.center.x + Math.sin(state.yaw) * Math.cos(state.pitch) * state.dist;
+        camera.position.y = state.center.y + Math.sin(state.pitch) * state.dist;
+        camera.position.z = state.center.z + Math.cos(state.yaw) * Math.cos(state.pitch) * state.dist;
+        camera.lookAt(state.center.x, state.center.y, state.center.z);
+
+        bloodParticles.forEach(p => {
+          p.t = (p.t + dt * p.speed) % 1;
+          p.mesh.position.copy(p.curve.getPointAt(p.t));
+        });
+
+        filtrationParticles.forEach(fp => {
+          fp.phase = (fp.phase + dt * 0.75) % 1;
+          const r = 0.25 + fp.phase * 0.56;
+          fp.mesh.position.set(
+            fp.center.x + Math.cos(fp.angle) * r,
+            fp.center.y + Math.sin(fp.angle) * r,
+            fp.center.z + Math.sin(fp.phase * Math.PI) * 0.22
+          );
+        });
+
+        filtrateParticles.forEach(p => {
+          p.t = (p.t + dt * p.speed) % 1;
+          p.mesh.position.copy(p.curve.getPointAt(p.t));
+        });
+
+        reabsorptionParticles.forEach(p => {
+          p.t = (p.t + dt * p.speed) % 1;
+          p.mesh.position.copy(p.curve.getPointAt(p.t));
+        });
+
+        renderer.render(scene, camera);
+      } else {
+        drawFallback2D();
+      }
+
+      projectPins3D();
+      requestAnimationFrame(renderLoop);
+    }
+
+    // =========================================================================
+    // 6. NAVIGATION ENTRE LES 15 SCÈNES & CONTRÔLES VISUELS
+    // =========================================================================
+    function renderSceneStrip() {
+      const strip = document.getElementById("scene-strip");
+      strip.innerHTML = SCENES.map(sc => {
+        const solved = Boolean(state.quizSolved[sc.id]);
+        return `<button class="scene-pill ${sc.id === state.activeSceneId ? 'active' : ''} ${solved ? 'solved' : ''}" onclick="selectScene(${sc.id})">${sc.pill}${solved ? ' ✓' : ''}</button>`;
+      }).join("");
+
+      const idx = SCENES.findIndex(s => s.id === state.activeSceneId);
+      document.getElementById("progress-fill").style.width = `${(((idx + 1) / SCENES.length) * 100).toFixed(1)}%`;
+      document.getElementById("btn-prev").disabled = (idx <= 0);
+      document.getElementById("btn-next").disabled = (idx >= SCENES.length - 1);
+
+      const pill = strip.children[idx];
+      if (pill) pill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
+
+    function selectScene(sceneId, silent = false) {
+      if (!silent) clickSound();
+      const sc = SCENES.find(s => s.id === sceneId) || SCENES[0];
+      state.activeSceneId = sc.id;
+      state.spin360 = Boolean(sc.spin);
+      state.showCapillaries = Boolean(sc.showCapillaries);
+      state.showFlow = Boolean(sc.showFlow);
+      state.capsuleCut = Boolean(sc.capsuleCut);
+
+      document.getElementById("btn-spin").classList.toggle("active", state.spin360);
+      document.getElementById("btn-capillaries").classList.toggle("active", state.showCapillaries);
+      document.getElementById("btn-flow").classList.toggle("active", state.showFlow);
+      document.getElementById("btn-cut").classList.toggle("active", state.capsuleCut);
+
+      state.targetYaw = sc.cam.yaw;
+      state.targetPitch = sc.cam.pitch;
+      state.targetDist = sc.cam.dist;
+      state.targetCenter.set(sc.cam.target[0], sc.cam.target[1], sc.cam.target[2]);
+
+      document.getElementById("stage-title").textContent = sc.title;
+      document.getElementById("anat-heading").textContent = sc.title;
+      document.getElementById("anat-summary").textContent = sc.summary;
+
+      const actBtn = document.getElementById("btn-scene-activity");
+      if (actBtn) {
+        if (sc.activityTab) {
+          actBtn.style.display = "inline-block";
+          actBtn.textContent = sc.activityTab === "label"
+            ? "🎯 Activité : Légender les 11 structures"
+            : "🎯 Exercice : Ordre du trajet & 2 circuits";
+        } else {
+          actBtn.style.display = "none";
+        }
+      }
+
+      renderSceneStrip();
+      applySceneVisualFocus();
+      renderQuizTab();
+      renderNotesTab();
+    }
+
+    function openCurrentSceneActivity() {
+      const sc = SCENES.find(s => s.id === state.activeSceneId) || SCENES[0];
+      if (sc.activityTab) {
+        state.activeSubActivity = sc.activityTab;
+      }
+      switchTab("activities");
+    }
+
+    function prevScene() {
+      const idx = SCENES.findIndex(s => s.id === state.activeSceneId);
+      if (idx > 0) selectScene(SCENES[idx - 1].id);
+    }
+
+    function nextScene() {
+      const idx = SCENES.findIndex(s => s.id === state.activeSceneId);
+      if (idx < SCENES.length - 1) selectScene(SCENES[idx + 1].id);
+    }
+
+    function toggleCapillaries() {
+      clickSound();
+      state.showCapillaries = !state.showCapillaries;
+      document.getElementById("btn-capillaries").classList.toggle("active", state.showCapillaries);
+      applySceneVisualFocus();
+    }
+
+    function toggleFlowParticles() {
+      clickSound();
+      state.showFlow = !state.showFlow;
+      document.getElementById("btn-flow").classList.toggle("active", state.showFlow);
+      applySceneVisualFocus();
+    }
+
+    function toggleCapsuleCut() {
+      clickSound();
+      state.capsuleCut = !state.capsuleCut;
+      document.getElementById("btn-cut").classList.toggle("active", state.capsuleCut);
+      applySceneVisualFocus();
+    }
+
+    function toggleLabels() {
+      clickSound();
+      state.showLabels = !state.showLabels;
+      document.getElementById("btn-labels").classList.toggle("active", state.showLabels);
+    }
+
+    // =========================================================================
+    // 7. ONGLET QUESTIONS (1 QUESTION INTERACTIVE PAR SCÈNE)
+    // =========================================================================
+    function answerSceneQuestion(sceneId, optIdx) {
+      const sc = SCENES.find(s => s.id === sceneId) || SCENES[0];
+      state.quizAnswers[sceneId] = optIdx;
+      if (optIdx === sc.question.correct) {
+        state.quizSolved[sceneId] = true;
+        okSound();
+      } else {
+        koSound();
+      }
+      renderSceneStrip();
+      renderQuizTab();
+    }
+
+    function renderQuizTab() {
+      const card = document.getElementById("quiz-card");
+      if (!card) return;
+      const sc = SCENES.find(s => s.id === state.activeSceneId) || SCENES[0];
+      const q = sc.question;
+      const picked = state.quizAnswers[sc.id];
+      const hasAnswered = picked !== undefined;
+      const isRight = picked === q.correct;
+      const totalSolved = Object.keys(state.quizSolved).length;
+      const idx = SCENES.findIndex(s => s.id === sc.id);
+
+      card.innerHTML = `
+        <div class="compact-header">
+          <span class="compact-tag">${sc.pill} • Question interactive</span>
+          <span class="compact-score">✅ ${totalSolved} / ${SCENES.length}</span>
+        </div>
+
+        <div class="tab-scroll-body">
+          <div class="quiz-prompt">${q.prompt}</div>
+
+          <div class="quiz-opts">
+            ${q.options.map((opt, oIdx) => {
+              let cls = "quiz-opt";
+              let prefix = ["A.", "B.", "C."][oIdx];
+              if (hasAnswered) {
+                if (oIdx === q.correct) { cls += " ok"; prefix = "✅ " + prefix; }
+                else if (oIdx === picked) { cls += " ko"; prefix = "❌ " + prefix; }
+              }
+              return `<button class="${cls}" onclick="answerSceneQuestion(${sc.id}, ${oIdx})"><strong>${prefix}</strong> ${opt}</button>`;
+            }).join("")}
+          </div>
+
+          ${hasAnswered
+            ? `<div class="feedback-box ${isRight ? 'ok' : 'ko'}">${isRight ? q.ok : q.ko}</div>`
+            : `<div class="feedback-box neutral">Choisis une réponse ci-dessus pour valider immédiatement ton observation.</div>`
+          }
+        </div>
+
+        <div class="footer-nav-row">
+          <button class="nav-action-btn" style="background:#1e293b; color:#f8fafc;" onclick="prevScene()" ${idx <= 0 ? 'disabled style="opacity:0.4;"' : ''}>⬅ Précédent</button>
+          <button class="nav-action-btn" style="background:rgba(56,189,248,0.2); color:#7dd3fc; border:1px solid #38bdf8;" onclick="switchTab('anatomy')">🔬 Néphron 3D</button>
+          <button class="nav-action-btn" style="background:#0284c7; color:#ffffff;" onclick="nextScene()" ${idx >= SCENES.length - 1 ? 'disabled style="opacity:0.4;"' : ''}>Suivant ➔</button>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. ONGLET ACTIVITÉS & JEUX (LABELLISATION 11 STRUCTURES + ORDRE & TRI)
+    // =========================================================================
+    function setSubActivity(mode) {
+      clickSound();
+      state.activeSubActivity = mode;
+      renderActivitiesTab();
+    }
+
+    function selectPinTarget(targetId) {
+      clickSound();
+      state.selectedPinId = targetId;
+      renderActivitiesTab();
+    }
+
+    function assignLabelToSelectedPin(labelId) {
+      const target = NEPHRON_TARGETS.find(t => t.id === state.selectedPinId);
+      const chosen = NEPHRON_TARGETS.find(t => t.id === labelId);
+      if (!target || !chosen) return;
+
+      if (target.id === chosen.id) {
+        state.gamePlaced[target.id] = true;
+        state.gameFeedback = {
+          ok: true,
+          text: `✅ Bravo ! ${chosen.label} : ${chosen.info}`
+        };
+        okSound();
+        const nextUnsolved = NEPHRON_TARGETS.find(t => !state.gamePlaced[t.id]);
+        if (nextUnsolved) state.selectedPinId = nextUnsolved.id;
+      } else {
+        state.gameFeedback = {
+          ok: false,
+          text: `❌ Ce repère n'est pas « ${chosen.label} ». Indice : ${target.info}`
+        };
+        koSound();
+      }
+      renderActivitiesTab();
+    }
+
+    function resetLabelActivity() {
+      clickSound();
+      state.gamePlaced = {};
+      state.selectedPinId = "art_aff";
+      state.gameFeedback = null;
+      renderActivitiesTab();
+    }
+
+    function pickFiltrateStep(stepId) {
+      const expectedStep = FILTRATE_STEPS[state.orderPicked.length];
+      if (!expectedStep) return;
+      if (stepId === expectedStep.id) {
+        state.orderPicked.push(stepId);
+        okSound();
+      } else {
+        koSound();
+        showToast("Attention à l'ordre du trajet du filtrat !");
+      }
+      renderActivitiesTab();
+    }
+
+    function resetOrderActivity() {
+      clickSound();
+      state.orderPicked = [];
+      state.compartmentAnswers = {};
+      renderActivitiesTab();
+    }
+
+    function classifyCompartment(itemId, group) {
+      const item = COMPARTMENT_ITEMS.find(i => i.id === itemId);
+      if (!item) return;
+      state.compartmentAnswers[itemId] = group;
+      if (item.group === group) okSound();
+      else koSound();
+      renderActivitiesTab();
+    }
+
+    function renderActivitiesTab() {
+      const card = document.getElementById("activities-card");
+      if (!card) return;
+
+      const switchBar = `
+        <div class="compact-header">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="notes-mode-btn ${state.activeSubActivity === 'label' ? 'active' : ''}" onclick="setSubActivity('label')">Scène 14 • 11 Repères</button>
+            <button class="notes-mode-btn ${state.activeSubActivity === 'order' ? 'active' : ''}" onclick="setSubActivity('order')">Scènes 12-13 • Trajet &amp; Circuits</button>
+          </div>
+          <span class="compact-score">${
+            state.activeSubActivity === "label"
+              ? `🏆 ${Object.keys(state.gamePlaced).length} / ${NEPHRON_TARGETS.length}`
+              : `✅ ${state.orderPicked.length} / ${FILTRATE_STEPS.length}`
+          }</span>
+        </div>
+      `;
+
+      if (state.activeSubActivity === "order") {
+        const shuffledChoices = [FILTRATE_STEPS[2], FILTRATE_STEPS[0], FILTRATE_STEPS[4], FILTRATE_STEPS[1], FILTRATE_STEPS[3]];
+        card.innerHTML = `
+          ${switchBar}
+          <div class="tab-scroll-body">
+            <div style="font-size:0.88rem; font-weight:800; color:#fde047;">
+              1. Reconstitue dans l'ordre le trajet du filtrat (clique de l'étape 1 à 5) :
+            </div>
+            <div class="order-slots">
+              ${FILTRATE_STEPS.map((st, idx) => {
+                const done = state.orderPicked[idx] === st.id;
+                return `<div class="order-slot ${done ? 'filled' : ''}"><span>Étape ${idx + 1}</span><span>${done ? '✅ ' + st.label : 'À placer...'}</span></div>`;
+              }).join("")}
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              ${shuffledChoices.map(ch => {
+                const used = state.orderPicked.includes(ch.id);
+                return `<button class="bank-btn" style="flex:1 1 auto;" ${used ? 'disabled' : ''} onclick="pickFiltrateStep('${ch.id}')">${ch.label}</button>`;
+              }).join("")}
+            </div>
+
+            <div style="font-size:0.88rem; font-weight:800; color:#7dd3fc; margin-top:4px;">
+              2. Distingue les structures sanguines des structures urinaires :
+            </div>
+            <div class="classify-grid">
+              ${COMPARTMENT_ITEMS.map(item => {
+                const ans = state.compartmentAnswers[item.id];
+                const isOk = ans && ans === item.group;
+                const isKo = ans && ans !== item.group;
+                return `
+                  <div class="classify-row ${isOk ? 'ok' : ''} ${isKo ? 'ko' : ''}">
+                    <span class="classify-name">${isOk ? '✅ ' : isKo ? '❌ ' : ''}${item.label}</span>
+                    <div class="classify-btns">
+                      <button class="cls-btn blood ${ans === 'blood' ? 'picked' : ''}" onclick="classifyCompartment('${item.id}', 'blood')">🩸 Sang</button>
+                      <button class="cls-btn urine ${ans === 'urine' ? 'picked' : ''}" onclick="classifyCompartment('${item.id}', 'urine')">💧 Tubule</button>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <div class="footer-nav-row">
+            <button class="nav-action-btn" style="background:#1e293b; color:#f8fafc;" onclick="resetOrderActivity()">↺ Réinitialiser</button>
+            <button class="nav-action-btn" style="background:rgba(56,189,248,0.2); color:#7dd3fc; border:1px solid #38bdf8;" onclick="switchTab('anatomy')">🔬 Néphron 3D</button>
+            <button class="nav-action-btn" style="background:#0284c7; color:#ffffff;" onclick="setSubActivity('label')">Scène 14 ➔</button>
+          </div>
+        `;
+        return;
+      }
+
+      card.innerHTML = `
+        ${switchBar}
+        <div class="tab-scroll-body">
+          <div class="game-layout">
+            <div class="diagram-box">
+              <canvas id="game-canvas"></canvas>
+              ${NEPHRON_TARGETS.map((t, idx) => {
+                const isSolved = Boolean(state.gamePlaced[t.id]);
+                const isSel = state.selectedPinId === t.id && !isSolved;
+                return `<button class="pin-target ${isSel ? 'selected' : ''} ${isSolved ? 'solved' : ''}" style="left:${t.x}%; top:${t.y}%;" onclick="selectPinTarget('${t.id}')">${isSolved ? '✓ ' + t.label : 'Repère ' + (idx + 1)}</button>`;
+              }).join("")}
+            </div>
+
+            <div class="bank-box">
+              <div style="font-size:0.86rem; font-weight:800; color:#fde047;">
+                Touche un repère numéroté sur le néphron, puis son nom scientifique :
+              </div>
+              <div class="bank-grid">
+                ${NEPHRON_TARGETS.map(t => {
+                  const used = Boolean(state.gamePlaced[t.id]);
+                  return `<button class="bank-btn" ${used ? 'disabled' : ''} onclick="assignLabelToSelectedPin('${t.id}')">${t.label}</button>`;
+                }).join("")}
+              </div>
+              ${state.gameFeedback
+                ? `<div class="feedback-box ${state.gameFeedback.ok ? 'ok' : 'ko'}" style="font-size:0.83rem; padding:7px 10px;">${state.gameFeedback.text}</div>`
+                : `<div class="feedback-box neutral" style="font-size:0.83rem; padding:7px 10px;">Repère actif : sélectionne la légende correspondante.</div>`
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="footer-nav-row">
+          <button class="nav-action-btn" style="background:#1e293b; color:#f8fafc;" onclick="resetLabelActivity()">↺ Recommencer</button>
+          <button class="nav-action-btn" style="background:rgba(56,189,248,0.2); color:#7dd3fc; border:1px solid #38bdf8;" onclick="switchTab('anatomy')">🔬 Néphron 3D</button>
+          <button class="nav-action-btn" style="background:#0284c7; color:#ffffff;" onclick="switchTab('notes')">📝 Trace écrite</button>
+        </div>
+      `;
+
+      setTimeout(() => {
+        const gc = document.getElementById("game-canvas");
+        if (gc && gc.parentElement) {
+          gc.width = gc.parentElement.clientWidth || 360;
+          gc.height = gc.parentElement.clientHeight || 310;
+          renderNephron2DOnCanvas(gc, { showCapillaries: true, showFlow: false });
+        }
+      }, 20);
+    }
+
+    // =========================================================================
+    // 9. ONGLET TRACE ÉCRITE (PAR SCÈNE OU BILAN GLOBAL)
+    // =========================================================================
+    function toggleNotesMode() {
+      clickSound();
+      state.notesFullMode = !state.notesFullMode;
+      renderNotesTab();
+    }
+
+    function renderNotesTab() {
+      const card = document.getElementById("notes-card");
+      if (!card) return;
+      const sc = SCENES.find(s => s.id === state.activeSceneId) || SCENES[0];
+
+      if (state.notesFullMode) {
+        card.innerHTML = `
+          <div class="compact-header">
+            <span class="compact-tag">📝 Bilan • L'organisation du néphron</span>
+            <button class="notes-mode-btn active" onclick="toggleNotesMode()">Voir scène</button>
+          </div>
+
+          <div class="notes-scroll-body">
+            <div class="notes-heading">1. Organisation structurale du néphron</div>
+            <div class="notes-highlight">
+              Chaque rein contient environ un million de <strong>néphrons</strong> (tubes urinifères). Chaque néphron associe :
+              <br>• Un <strong>corpuscule rénal</strong> (dans le cortex) : <strong>artériole afférente</strong>, <strong>glomérule</strong>, <strong>capsule de Bowman</strong> et <strong>artériole efférente</strong>.
+              <br>• Un <strong>tube urinifère</strong> entouré de <strong>capillaires péritubulaires</strong> : <strong>tube contourné proximal</strong>, <strong>anse de Henlé</strong> (branche descendante, courbure, branche ascendante), <strong>tube contourné distal</strong> et <strong>tube collecteur</strong>.
+            </div>
+
+            <div class="notes-heading">2. Les grandes étapes de la formation de l'urine</div>
+            <ul class="notes-list">
+              <li>• <strong>1. Filtration glomérulaire (corpuscule) :</strong> l'eau et les petites molécules traversent le glomérule vers la capsule de Bowman pour former le <em>filtrat glomérulaire</em> (urine primitive).</li>
+              <li>• <strong>2. Réabsorption tubulaire (tubule &amp; capillaires péritubulaires) :</strong> les substances utiles (glucose, eau, sels minéraux) repassent dans le sang.</li>
+              <li>• <strong>3. Collecte &amp; excrétion (tube collecteur) :</strong> l'urine définitive (riche en déchets comme l'urée) rejoint les calices puis le bassinet.</li>
+            </ul>
+
+            <div class="notes-heading">3. Double trajet à retenir</div>
+            <div class="notes-highlight">
+              <strong>Trajet du sang :</strong> Artériole afférente ➔ Glomérule ➔ Artériole efférente ➔ Capillaires péritubulaires.
+              <br><strong>Trajet du filtrat :</strong> Capsule de Bowman ➔ Tube contourné proximal ➔ Anse de Henlé ➔ Tube contourné distal ➔ Tube collecteur.
+            </div>
+          </div>
+
+          <div class="footer-nav-row">
+            <button class="nav-action-btn" style="background:rgba(56,189,248,0.2); color:#7dd3fc; border:1px solid #38bdf8;" onclick="copyNotes()">📋 Copier</button>
+            <button class="nav-action-btn" style="background:#1e293b; color:#f8fafc;" onclick="switchTab('anatomy')">🔬 Néphron 3D</button>
+            <button class="nav-action-btn" style="background:#0284c7; color:#ffffff;" onclick="window.print()">🖨️ Imprimer</button>
+          </div>
+        `;
+        return;
+      }
+
+      card.innerHTML = `
+        <div class="compact-header">
+          <span class="compact-tag">📝 ${sc.pill}</span>
+          <button class="notes-mode-btn" onclick="toggleNotesMode()">Bilan complet</button>
+        </div>
+
+        <div class="notes-scroll-body">
+          <div class="notes-heading">${sc.title}</div>
+          <div class="notes-highlight">${sc.notesKey}</div>
+          <ul class="notes-list">
+            ${sc.notesBullets.map(b => `<li>• ${b}</li>`).join("")}
+          </ul>
+          <div class="notes-highlight" style="border-left-color:#fbbf24; font-size:0.9rem; color:#fef08a;">
+            💡 <strong>À retenir :</strong> ${sc.summary}
+          </div>
+        </div>
+
+        <div class="footer-nav-row">
+          <button class="nav-action-btn" style="background:rgba(56,189,248,0.2); color:#7dd3fc; border:1px solid #38bdf8;" onclick="copyNotes()">📋 Copier</button>
+          <button class="nav-action-btn" style="background:#1e293b; color:#f8fafc;" onclick="switchTab('anatomy')">🔬 Néphron 3D</button>
+          <button class="nav-action-btn" style="background:#0284c7; color:#ffffff;" onclick="window.print()">🖨️ Imprimer</button>
+        </div>
+      `;
+    }
+
+    function copyNotes() {
+      const sc = SCENES.find(s => s.id === state.activeSceneId) || SCENES[0];
+      const txt = state.notesFullMode
+        ? "L'ORGANISATION DU NÉPHRON (M. NDAO - BST de Podor) : Le néphron est l'unité fonctionnelle du rein. Trajet du sang : Artériole afférente -> Glomérule -> Artériole efférente -> Capillaires péritubulaires. Trajet du filtrat : Capsule de Bowman -> Tube contourné proximal -> Anse de Henlé -> Tube contourné distal -> Tube collecteur. Étapes : filtration glomérulaire, réabsorption tubulaire et excrétion."
+        : `${sc.title} — ${sc.notesKey} (${sc.notesBullets.join(" ; ")})`;
+      const ta = document.createElement("textarea");
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        okSound();
+        showToast("Trace écrite copiée !");
+      } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // 10. NAVIGATION ENTRE LES 4 ONGLETS INFÉRIEURS
+    // =========================================================================
+    function switchTab(tabName) {
+      clickSound();
+      state.activeTab = tabName;
+
+      document.querySelectorAll(".nav-tab-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === tabName);
+      });
+      document.querySelectorAll(".view-section").forEach(sec => {
+        sec.classList.remove("active");
+      });
+      const activeSec = document.getElementById(`view-${tabName}`);
+      if (activeSec) activeSec.classList.add("active");
+
+      const isCompact = (tabName === "quiz" || tabName === "activities" || tabName === "notes");
+      document.documentElement.classList.toggle("compact-mode", isCompact);
+      document.body.classList.toggle("compact-mode", isCompact);
+
+      const legend = document.getElementById("legend-bar");
+      const stage = document.getElementById("stage-card");
+      if (legend) legend.style.display = isCompact ? "none" : "flex";
+      if (stage) stage.style.display = isCompact ? "none" : "block";
+
+      window.scrollTo({ top: 0, behavior: "instant" });
+
+      if (tabName === "quiz") {
+        renderQuizTab();
+      } else if (tabName === "activities") {
+        renderActivitiesTab();
+      } else if (tabName === "notes") {
+        renderNotesTab();
+      } else {
+        setTimeout(resizeViewports, 40);
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", function () {
+      try {
+        init3D();
+      } catch (e) {
+        state.webglReady = false;
+        const fb = document.getElementById("fallback-canvas");
+        if (fb) fb.classList.add("active");
+        createLabels();
+      }
+
+      const host = document.getElementById("canvas-host");
+      if (host) {
+        try { bindPointerControls(host); } catch (e) {}
+      }
+      window.addEventListener("resize", resizeViewports);
+
+      resizeViewports();
+      selectScene(1, true);
+      renderActivitiesTab();
+      renderNotesTab();
+      requestAnimationFrame(renderLoop);
+    });
+  </script>
+</body>
+</html>
