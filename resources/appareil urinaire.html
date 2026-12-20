@@ -1,0 +1,3090 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>L'Appareil Urinaire Humain — SVT 3D • M. NDAO (BST de Podor)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-deep: #050b14;
+      --bg-panel: #0a1526;
+      --bg-card: #10203a;
+      --bg-card-alt: #162b4d;
+      --border: #1e3a63;
+      --border-glow: #38bdf8;
+      --ink: #f8fafc;
+      --ink-muted: #cbd5e1;
+      --accent: #38bdf8;
+      --accent-strong: #0284c7;
+      --ok: #22c55e;
+      --ok-bg: rgba(34, 197, 94, 0.16);
+      --ko: #f87171;
+      --ko-bg: rgba(248, 113, 113, 0.16);
+      --gold: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      background: var(--bg-deep);
+      color: var(--ink);
+      font-size: 16px;
+      line-height: 1.45;
+      min-height: 100%;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+
+    body {
+      padding-bottom: 92px;
+    }
+
+    /* En-tête fixe */
+    .topbar {
+      background: linear-gradient(135deg, #040914 0%, #0b1930 55%, #0f2942 100%);
+      border-bottom: 1.5px solid var(--border);
+      padding: 10px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+    }
+
+    .topbar-title {
+      font-size: 1.06rem;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .topbar-sub {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #7dd3fc;
+      margin-top: 2px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .top-btn {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1.5px solid rgba(56, 189, 248, 0.38);
+      color: #f8fafc;
+      border-radius: 10px;
+      min-height: 40px;
+      padding: 6px 10px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .top-btn:hover {
+      background: rgba(56, 189, 248, 0.25);
+    }
+
+    .top-btn.active {
+      background: #0284c7;
+      border-color: #7dd3fc;
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+    }
+
+    /* Ruban horizontal des 12 Scènes */
+    .scene-strip {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .scene-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .scene-pill {
+      flex-shrink: 0;
+      background: var(--bg-card);
+      color: var(--ink-muted);
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: 7px 14px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+
+    .scene-pill.active {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      color: #ffffff;
+      border-color: #7dd3fc;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+    }
+
+    .scene-pill.solved {
+      border-color: var(--ok);
+    }
+
+    .progress-bar {
+      height: 4px;
+      background: #0f172a;
+      width: 100%;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 8.3%;
+      background: linear-gradient(90deg, #ef4444, #3b82f6, #fde047, #22c55e);
+      transition: width 0.25s ease;
+    }
+
+    .main-container {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Légende anatomique médicale */
+    .legend-bar {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px 14px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #e2e8f0;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    /* Carte de visualisation 3D */
+    .stage-card {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5);
+    }
+
+    .stage-head {
+      background: #081222;
+      border-bottom: 1px solid var(--border);
+      padding: 9px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stage-title {
+      font-size: 0.94rem;
+      font-weight: 900;
+      color: #7dd3fc;
+      text-transform: uppercase;
+      line-height: 1.25;
+    }
+
+    .stage-arrows {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .arrow-btn {
+      background: #0284c7;
+      color: #ffffff;
+      border: 1px solid #7dd3fc;
+      border-radius: 8px;
+      padding: 6px 13px;
+      font-size: 0.94rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .arrow-btn:disabled {
+      background: #1e293b;
+      border-color: #334155;
+      color: #64748b;
+      cursor: default;
+    }
+
+    .viewport-wrap {
+      position: relative;
+      width: 100%;
+      height: 390px;
+      background: radial-gradient(circle at 50% 42%, #132544 0%, #070e1b 72%, #030711 100%);
+      overflow: hidden;
+    }
+
+    @media (min-width: 640px) {
+      .viewport-wrap {
+        height: 475px;
+      }
+    }
+
+    #canvas-host,
+    #fallback-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    #fallback-canvas {
+      display: none;
+    }
+
+    #fallback-canvas.active {
+      display: block;
+    }
+
+    #labels-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .label-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(6, 13, 24, 0.92);
+      border: 1.8px solid #38bdf8;
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 3px 9px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .label-pin.vessel-art { border-color: #ef4444; }
+    .label-pin.vessel-vein { border-color: #3b82f6; }
+    .label-pin.urinary { border-color: #fde047; }
+
+    .label-pin.highlight {
+      background: #0284c7;
+      border-color: #fde047;
+      color: #ffffff;
+      transform: translate(-50%, -50%) scale(1.08);
+      z-index: 15;
+    }
+
+    .cam-bar {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      z-index: 14;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      background: rgba(11, 22, 40, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 5px 9px;
+    }
+
+    .cam-btn {
+      background: #0284c7;
+      color: #ffffff;
+      border: none;
+      border-radius: 7px;
+      min-width: 32px;
+      min-height: 32px;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .flow-banner {
+      background: #081222;
+      border-top: 1px solid var(--border);
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #fde047;
+      text-align: center;
+      letter-spacing: 0.01em;
+    }
+
+    /* Cartes d'exploration guidée */
+    .card {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .toggle-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .toggle-btn {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      min-height: 44px;
+      padding: 8px 10px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+
+    .toggle-btn.active {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: var(--ok);
+      color: #86efac;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      font-size: 0.78rem;
+      font-weight: 900;
+      padding: 3px 10px;
+      border-radius: 7px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .card-title {
+      font-size: 1.12rem;
+      font-weight: 900;
+      color: #ffffff;
+      margin-bottom: 8px;
+      line-height: 1.3;
+    }
+
+    .info-callout {
+      background: var(--bg-card);
+      border-left: 4px solid var(--accent);
+      border-radius: 9px;
+      padding: 11px 14px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #f1f5f9;
+      line-height: 1.48;
+      margin-bottom: 12px;
+    }
+
+    .scene-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .cta-pill-btn {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      color: #ffffff;
+      border: 1.5px solid #7dd3fc;
+      border-radius: 10px;
+      min-height: 44px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 900;
+      cursor: pointer;
+      flex: 1 1 auto;
+    }
+
+    .cta-pill-btn.secondary {
+      background: rgba(251, 191, 36, 0.16);
+      border-color: #fbbf24;
+      color: #fef08a;
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    /* Onglets défilables sur toutes les tailles d'écran (normal & plein écran) */
+    html.compact-mode,
+    body.compact-mode {
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+      height: auto !important;
+      min-height: 100vh !important;
+      max-height: none !important;
+      padding-bottom: 92px !important;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+
+    .compact-card {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      height: auto;
+      max-height: none;
+      min-height: calc(100vh - 186px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      overflow: visible;
+    }
+
+    .tab-scroll-body {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+
+    .compact-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .compact-tag {
+      font-size: 0.88rem;
+      font-weight: 900;
+      color: #7dd3fc;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 8px;
+    }
+
+    .compact-score {
+      font-size: 0.94rem;
+      font-weight: 900;
+      color: #4ade80;
+    }
+
+    .quiz-prompt {
+      background: rgba(251, 191, 36, 0.14);
+      border-left: 4px solid var(--gold);
+      border-radius: 9px;
+      padding: 10px 13px;
+      font-size: 1.04rem;
+      font-weight: 900;
+      color: #fef08a;
+      line-height: 1.35;
+    }
+
+    .quiz-opts {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quiz-opt {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-card);
+      border: 1.6px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      min-height: 46px;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: #f8fafc;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .quiz-opt:hover { border-color: var(--accent); }
+    .quiz-opt.ok { background: var(--ok-bg); border-color: var(--ok); color: #86efac; }
+    .quiz-opt.ko { background: var(--ko-bg); border-color: var(--ko); color: #fecaca; }
+
+    .feedback-box {
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      line-height: 1.35;
+    }
+
+    .feedback-box.ok { background: var(--ok-bg); border: 1.5px solid var(--ok); color: #86efac; }
+    .feedback-box.ko { background: var(--ko-bg); border: 1.5px solid var(--ko); color: #fecaca; }
+    .feedback-box.neutral { background: var(--bg-card); border: 1px solid var(--border); color: var(--ink-muted); }
+
+    .footer-nav-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .nav-action-btn {
+      border: none;
+      border-radius: 10px;
+      min-height: 42px;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    /* Activité Scène 10 (Tableau interactif de classement des deux réseaux) */
+    .classify-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      overflow: visible;
+      padding-right: 0;
+    }
+
+    .classify-row {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .classify-row.ok { border-color: var(--ok); background: rgba(34, 197, 94, 0.12); }
+    .classify-row.ko { border-color: var(--ko); background: rgba(248, 113, 113, 0.12); }
+
+    .classify-name {
+      font-size: 0.92rem;
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    .classify-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    .cls-btn {
+      border-radius: 8px;
+      padding: 6px 10px;
+      min-height: 36px;
+      font-size: 0.8rem;
+      font-weight: 900;
+      cursor: pointer;
+      border: 1.5px solid var(--border);
+      background: #081222;
+      color: #cbd5e1;
+    }
+
+    .cls-btn.blood.picked { background: rgba(239, 68, 68, 0.25); border-color: #ef4444; color: #fecaca; }
+    .cls-btn.urine.picked { background: rgba(250, 204, 21, 0.25); border-color: #fde047; color: #fef08a; }
+
+    /* Activité Scène 11 (Labellisation des 10 structures) */
+    .game-layout {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 12px;
+      flex: 1 1 auto;
+      min-height: 360px;
+      overflow: visible;
+    }
+
+    @media (max-width: 720px) {
+      .game-layout {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto;
+        min-height: auto;
+      }
+    }
+
+    .diagram-box {
+      position: relative;
+      background: radial-gradient(circle at 50% 45%, #132544 0%, #070e1b 100%);
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+      min-height: 290px;
+      height: 290px;
+    }
+
+    @media (min-width: 721px) {
+      .diagram-box {
+        min-height: 360px;
+        height: 360px;
+      }
+    }
+
+    #game-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .pin-target {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(6, 13, 24, 0.92);
+      border: 2px solid #94a3b8;
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 3px 7px;
+      font-size: 0.74rem;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .pin-target.selected {
+      border-color: #fde047;
+      background: #0284c7;
+      transform: translate(-50%, -50%) scale(1.1);
+      box-shadow: 0 0 12px rgba(253, 224, 71, 0.55);
+      z-index: 5;
+    }
+
+    .pin-target.solved {
+      border-color: var(--ok);
+      background: #14532d;
+      color: #86efac;
+    }
+
+    .bank-box {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      overflow: visible;
+    }
+
+    .bank-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+    }
+
+    .bank-btn {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 5px 7px;
+      min-height: 34px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .bank-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--bg-card-alt);
+    }
+
+    .bank-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    /* Trace écrite */
+    #notes-card.compact-card {
+      overflow: visible;
+      padding-bottom: 14px;
+    }
+
+    .notes-scroll-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      touch-action: pan-y;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 2px;
+      padding-bottom: 8px;
+    }
+
+    .notes-scroll-body::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .notes-scroll-body::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.35);
+      border-radius: 999px;
+    }
+
+    .notes-mode-btn {
+      border: 1.5px solid var(--border);
+      background: var(--bg-card);
+      color: #7dd3fc;
+      border-radius: 8px;
+      padding: 5px 12px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .notes-mode-btn.active {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #7dd3fc;
+    }
+
+    .notes-heading {
+      font-size: 1.12rem;
+      font-weight: 900;
+      color: #7dd3fc;
+    }
+
+    .notes-highlight {
+      background: var(--bg-card);
+      border-left: 5px solid var(--accent);
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.45;
+    }
+
+    .notes-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    /* Barre de navigation inférieure fixe */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 55;
+      background: #040914;
+      border-top: 1.5px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 6px;
+      gap: 4px;
+      box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.65);
+    }
+
+    .nav-tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      min-height: 54px;
+      padding: 5px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      color: #94a3b8;
+      font-size: 0.76rem;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .nav-tab-btn .ico {
+      font-size: 1.22rem;
+      line-height: 1;
+    }
+
+    .nav-tab-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+    }
+
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      background: #0284c7;
+      color: #ffffff;
+      border: 1.5px solid #fde047;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 0.92rem;
+      font-weight: 900;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+      display: none;
+    }
+
+    /* Plein écran fluide avec défilement vertical débloqué sur toutes les pages */
+    html.is-fullscreen, body.is-fullscreen {
+      width: 100%;
+      min-height: 100vh;
+      height: auto !important;
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      padding-bottom: 96px !important;
+    }
+
+    html.is-fullscreen.compact-mode, body.is-fullscreen.compact-mode {
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+      height: auto !important;
+      min-height: 100vh !important;
+      max-height: none !important;
+      padding-bottom: 96px !important;
+    }
+
+    body.is-fullscreen .viewport-wrap {
+      height: 52vh;
+      min-height: 320px;
+      max-height: 540px;
+    }
+
+    @media print {
+      .topbar, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav {
+        display: none !important;
+      }
+      body { background: #ffffff; color: #0f172a; padding-bottom: 0; }
+      .view-section { display: none !important; }
+      #view-notes { display: block !important; }
+      .compact-card, #notes-card.compact-card, .notes-scroll-body { height: auto !important; max-height: none !important; overflow: visible !important; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; }
+      .notes-heading, .notes-highlight, .notes-list { color: #0f172a !important; background: #f8fafc !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div>
+      <div class="topbar-title">💧 L'APPAREIL URINAIRE HUMAIN — SVT 3D</div>
+      <div class="topbar-sub">M. NDAO • BST de Podor</div>
+    </div>
+    <div class="topbar-actions">
+      <button id="btn-fullscreen" class="top-btn" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="top-btn" onclick="toggleAutoPlay()">▶ Auto</button>
+      <button id="btn-spin" class="top-btn" onclick="toggleSpin360()">↻ 360°</button>
+    </div>
+  </header>
+
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main id="main-container" class="main-container">
+    <!-- Légende anatomique médicale -->
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="swatch" style="background:#9a3412;"></i>Reins (droit &amp; gauche)</span>
+      <span class="legend-item"><i class="swatch" style="background:#ef4444;"></i>Aorte</span>
+      <span class="legend-item"><i class="swatch" style="background:#f87171;"></i>Artères rénales</span>
+      <span class="legend-item"><i class="swatch" style="background:#1d4ed8;"></i>Veine cave inférieure</span>
+      <span class="legend-item"><i class="swatch" style="background:#3b82f6;"></i>Veines rénales</span>
+      <span class="legend-item"><i class="swatch" style="background:#f5f5dc;"></i>Uretères</span>
+      <span class="legend-item"><i class="swatch" style="background:#fde047;"></i>Vessie</span>
+      <span class="legend-item"><i class="swatch" style="background:#e7d8b1;"></i>Urètre &amp; Méat</span>
+    </div>
+
+    <!-- Scène 3D / Repli 2D haute précision -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-head">
+        <span id="stage-title" class="stage-title">SCÈNE 1 — QUESTION DÉCLENCHEUSE</span>
+        <div class="stage-arrows">
+          <button id="btn-prev" class="arrow-btn" onclick="prevScene()">⬅</button>
+          <button id="btn-next" class="arrow-btn" onclick="nextScene()">➔</button>
+        </div>
+      </div>
+
+      <div class="viewport-wrap">
+        <div id="canvas-host"></div>
+        <canvas id="fallback-canvas"></canvas>
+        <div id="labels-overlay"></div>
+
+        <div class="cam-bar">
+          <span style="font-size:0.8rem; font-weight:800; color:#cbd5e1;">Zoom</span>
+          <button class="cam-btn" onclick="zoomCamera(-1.2)" aria-label="Zoomer">+</button>
+          <button class="cam-btn" onclick="zoomCamera(1.2)" aria-label="Dézoomer">−</button>
+          <button class="cam-btn" style="width:auto; padding:0 9px; font-size:0.82rem;" onclick="resetCamera()">↺</button>
+        </div>
+      </div>
+
+      <div id="flow-banner" class="flow-banner">
+        Sang : Aorte ➔ Artères rénales ➔ Reins ➔ Veines rénales ➔ Veine cave inf. | Urine : Reins ➔ Uretères ➔ Vessie ➔ Urètre ➔ Méat
+      </div>
+    </section>
+
+    <!-- 1. ONGLET ANATOMIE 3D -->
+    <section id="view-anatomy" class="view-section active">
+      <div class="card">
+        <div class="toggle-grid">
+          <button id="btn-body" class="toggle-btn active" onclick="toggleBodyContext()">🧍 Silhouette</button>
+          <button id="btn-vessels" class="toggle-btn active" onclick="toggleVessels()">🩸 Vaisseaux</button>
+          <button id="btn-urinary" class="toggle-btn active" onclick="toggleUrinary()">💧 Voies urinaires</button>
+          <button id="btn-labels" class="toggle-btn active" onclick="toggleLabels()">🏷️ Étiquettes 3D</button>
+        </div>
+
+        <span id="anat-badge" class="badge">Observation guidée</span>
+        <h2 id="anat-heading" class="card-title">SCÈNE 1 — QUESTION DÉCLENCHEUSE</h2>
+        <div id="anat-summary" class="info-callout">
+          « Chaque jour, ton corps produit plusieurs litres d'urine. Mais où cette urine est-elle fabriquée et comment est-elle évacuée ? »
+        </div>
+
+        <div class="scene-cta-row">
+          <button class="cta-pill-btn" onclick="switchTab('quiz')">❓ Répondre à la question de cette scène</button>
+          <button id="btn-scene-activity" class="cta-pill-btn secondary" style="display:none;" onclick="openCurrentSceneActivity()">🎯 Ouvrir l'activité interactive</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ONGLET QUESTIONS -->
+    <section id="view-quiz" class="view-section">
+      <div id="quiz-card" class="compact-card"></div>
+    </section>
+
+    <!-- 3. ONGLET ACTIVITÉS & JEUX -->
+    <section id="view-activities" class="view-section">
+      <div id="activities-card" class="compact-card"></div>
+    </section>
+
+    <!-- 4. ONGLET TRACE ÉCRITE -->
+    <section id="view-notes" class="view-section">
+      <div id="notes-card" class="compact-card"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-tab-btn active" data-tab="anatomy" onclick="switchTab('anatomy')">
+      <span class="ico">🫀</span>
+      <span>ANATOMIE 3D</span>
+    </button>
+    <button class="nav-tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">❓</span>
+      <span>QUESTIONS</span>
+    </button>
+    <button class="nav-tab-btn" data-tab="activities" onclick="switchTab('activities')">
+      <span class="ico">🎯</span>
+      <span>ACTIVITÉS &amp; JEUX</span>
+    </button>
+    <button class="nav-tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">📝</span>
+      <span>TRACE ÉCRITE</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. DONNÉES PÉDAGOGIQUES (12 SCÈNES + QUIZ + ACTIVITÉS 10 & 11 + TRACE ÉCRITE)
+    // =========================================================================
+    const SCENES = [
+      {
+        id: 1,
+        pill: "Scène 1 : Accroche",
+        title: "SCÈNE 1 — QUESTION DÉCLENCHEUSE",
+        kicker: "SITUATION PROBLÈME • FABRICATION & ÉVACUATION DE L'URINE",
+        main: "L'appareil urinaire dans le corps",
+        sub: "Repérage au sein de la silhouette humaine",
+        summary: "« Chaque jour, ton corps produit plusieurs litres d'urine. Mais où cette urine est-elle fabriquée et comment est-elle évacuée ? » Observe la silhouette humaine réaliste et les organes illuminés dans la région lombaire et pelvienne.",
+        notesKey: "L'appareil urinaire assure la filtration du sang, la fabrication de l'urine et son évacuation hors de l'organisme.",
+        notesBullets: [
+          "Situé dans la cavité abdominale (région lombaire) et le petit bassin.",
+          "Comprend des organes producteurs, conducteurs et de stockage."
+        ],
+        focus: "intro",
+        spin: false,
+        showBody: true,
+        showVessels: true,
+        showUrinary: true,
+        hideLabels: true,
+        cam: { yaw: 0.14, pitch: 0.04, dist: 16.5, target: [0, -0.4, 0] },
+        question: {
+          prompt: "Scène 1 • Quels organes reconnais-tu déjà sur cette silhouette lumineuse ?",
+          options: [
+            "Les deux poumons, la trachée et les bronches",
+            "Les deux reins, les deux uretères, la vessie et l'urètre",
+            "L'estomac, le foie et l'intestin grêle"
+          ],
+          correct: 1,
+          ok: "Bravo ! On reconnaît les deux reins dans le dos, les deux conduits (uretères), la poche (vessie) et le canal de sortie (urètre).",
+          ko: "Observe bien les deux organes en haricot (reins), les conduits descendants (uretères), la poche (vessie) et le canal terminal (urètre)."
+        }
+      },
+      {
+        id: 2,
+        pill: "Scène 2 : Découverte",
+        title: "SCÈNE 2 — DÉCOUVERTE GLOBALE DE L'APPAREIL URINAIRE",
+        kicker: "OBSERVATION 360° • ORGANISATION D'ENSEMBLE (NOMS MASQUÉS)",
+        main: "Découverte globale (360°)",
+        sub: "Observation libre des volumes et connexions",
+        summary: "Observe lentement l'appareil urinaire sous tous les angles. Les noms restent volontairement cachés pour te permettre de repérer par toi-même les différents organes qui le composent.",
+        notesKey: "L'appareil urinaire est constitué de quatre types d'organes urinaires reliés en série.",
+        notesBullets: [
+          "2 reins (droit et gauche) en position haute.",
+          "2 uretères reliant les reins à la vessie, puis l'urètre vers l'extérieur."
+        ],
+        focus: "discovery",
+        spin: true,
+        showBody: false,
+        showVessels: false,
+        showUrinary: true,
+        hideLabels: true,
+        cam: { yaw: 0.25, pitch: 0.1, dist: 12.5, target: [0, -0.4, 0] },
+        question: {
+          prompt: "Scène 2 • Combien d'organes principaux peux-tu distinguer dans ce système urinaire ?",
+          options: [
+            "10 organes identiques alignés verticalement",
+            "2 organes seulement : un rein et une vessie",
+            "6 organes : 2 reins, 2 uretères, 1 vessie et 1 urètre"
+          ],
+          correct: 2,
+          ok: "Exact ! On distingue 6 organes : le rein droit, le rein gauche, l'uretère droit, l'uretère gauche, la vessie et l'urètre.",
+          ko: "Compte bien : deux organes en haricot en haut (reins), deux fins conduits (uretères), une poche (vessie) et un canal final (urètre)."
+        }
+      },
+      {
+        id: 3,
+        pill: "Scène 3 : Les reins",
+        title: "SCÈNE 3 — LES REINS (DROIT ET GAUCHE)",
+        kicker: "FABRICATION DE L'URINE • FORME DE HARICOT • POSITION LOMBAIRE",
+        main: "Les reins droit et gauche",
+        sub: "De part et d'autre de la colonne vertébrale",
+        summary: "« Les reins sont les organes qui fabriquent l'urine. » Ils ont une forme caractéristique de haricot, une couleur brun rougeâtre et sont placés de part et d'autre de la colonne vertébrale (le rein droit est légèrement plus bas que le gauche).",
+        notesKey: "Les reins (droit et gauche) sont deux organes en forme de haricot situés de part et d'autre de la colonne vertébrale : ils filtrent le sang et fabriquent l'urine.",
+        notesBullets: [
+          "Couleur brun rougeâtre due à leur très riche vascularisation.",
+          "Le rein droit est situé légèrement plus bas que le rein gauche (présence du foie au-dessus)."
+        ],
+        focus: "kidneys",
+        spin: false,
+        showBody: true,
+        showVessels: false,
+        showUrinary: true,
+        hideLabels: false,
+        cam: { yaw: 0.12, pitch: 0.08, dist: 5.8, target: [0, 1.38, -0.15] },
+        question: {
+          prompt: "Scène 3 • Combien de reins possède normalement un être humain ?",
+          options: [
+            "Deux reins (le rein droit et le rein gauche)",
+            "Un seul rein placé au milieu du ventre",
+            "Quatre reins disposés en cercle"
+          ],
+          correct: 0,
+          ok: "Parfait ! Un être humain possède normalement deux reins, situés de part et d'autre de la colonne vertébrale.",
+          ko: "Observe la scène : l'être humain possède deux reins (rein droit et rein gauche)."
+        }
+      },
+      {
+        id: 4,
+        pill: "Scène 4 : Vaisseaux",
+        title: "SCÈNE 4 — LES VOIES SANGUINES ASSOCIÉES",
+        kicker: "AORTE • VEINE CAVE INFÉRIEURE • ARTÈRES & VEINES RÉNALES",
+        main: "Vascularisation des reins",
+        sub: "Particules rouges (entrée) et bleues (sortie)",
+        summary: "« Les reins sont constamment alimentés en sang afin d'en éliminer les déchets. » L'aorte (rouge vif) envoie le sang vers chaque rein par les artères rénales ; le sang filtré repart par les veines rénales (bleu) vers la veine cave inférieure.",
+        notesKey: "Les reins sont reliés à la circulation générale par l'aorte et les artères rénales (arrivée du sang) ainsi que les veines rénales et la veine cave inférieure (départ du sang filtré).",
+        notesBullets: [
+          "Aorte (rouge vif) → Artères rénales (rouge) : sang à filtrer.",
+          "Veines rénales (bleu) → Veine cave inférieure (bleu foncé) : sang épuré."
+        ],
+        focus: "vessels",
+        spin: false,
+        showBody: true,
+        showVessels: true,
+        showUrinary: true,
+        hideLabels: false,
+        cam: { yaw: 0.1, pitch: 0.06, dist: 6.4, target: [0, 1.3, -0.15] },
+        question: {
+          prompt: "Scène 4 • Quel vaisseau apporte directement le sang depuis l'aorte jusqu'aux reins ?",
+          options: [
+            "Les veines rénales (en bleu)",
+            "Les artères rénales (en rouge)",
+            "Les uretères (en beige clair)"
+          ],
+          correct: 1,
+          ok: "Exact ! Les artères rénales (branches de l'aorte) apportent le sang à filtrer jusqu'aux reins.",
+          ko: "Observe les particules rouges : ce sont les artères rénales qui amènent le sang aux reins."
+        }
+      },
+      {
+        id: 5,
+        pill: "Scène 5 : Trajet sang",
+        title: "SCÈNE 5 — LE TRAJET DU SANG DANS LES REINS",
+        kicker: "AORTE ➔ ARTÈRES RÉNALES ➔ REINS ➔ VEINES RÉNALES ➔ VEINE CAVE INFÉRIEURE",
+        main: "Trajet dynamique du sang",
+        sub: "Épuration continue du sang dans les reins",
+        summary: "Suis le mouvement continu des particules sanguines : le sang chargé de déchets arrive par l'aorte et les artères rénales, traverse les reins où il est filtré, puis ressort épuré par les veines rénales et la veine cave inférieure.",
+        notesKey: "Trajet du sang : Aorte → Artères rénales → Reins (filtration) → Veines rénales → Veine cave inférieure.",
+        notesBullets: [
+          "Le sang entre dans le rein par le hile rénal via l'artère rénale.",
+          "Après filtration des déchets (urée), il quitte le rein par la veine rénale."
+        ],
+        focus: "bloodFlow",
+        spin: false,
+        showBody: false,
+        showVessels: true,
+        showUrinary: true,
+        hideLabels: false,
+        cam: { yaw: 0.08, pitch: 0.05, dist: 9.2, target: [0, 1.25, 0] },
+        question: {
+          prompt: "Scène 5 • Dans quel ordre le sang traverse-t-il ces structures ?",
+          options: [
+            "Veine cave inférieure → Veines rénales → Reins → Artères rénales → Aorte",
+            "Reins → Uretères → Vessie → Aorte → Veine cave inférieure",
+            "Aorte → Artères rénales → Reins → Veines rénales → Veine cave inférieure"
+          ],
+          correct: 2,
+          ok: "Bravo ! Le sang suit l'ordre : Aorte → Artères rénales → Reins → Veines rénales → Veine cave inférieure.",
+          ko: "Suis les flèches lumineuses : le sang part de l'aorte (rouge), entre par les artères rénales, traverse les reins, puis repart par les veines rénales (bleu) vers la veine cave inférieure."
+        }
+      },
+      {
+        id: 6,
+        pill: "Scène 6 : Uretères",
+        title: "SCÈNE 6 — LES URETÈRES (DROIT ET GAUCHE)",
+        kicker: "CONDUITS EXCRÉTEURS • LIAISON ENTRE LES REINS ET LA VESSIE",
+        main: "Les uretères droit et gauche",
+        sub: "Transport continu de l'urine vers la vessie",
+        summary: "Les deux uretères sont de fins conduits beige clair qui prolongent chaque rein et descendent jusqu'à la vessie. De petites gouttes lumineuses montrent l'acheminement continu de l'urine.",
+        notesKey: "Les uretères (droit et gauche) sont deux conduits qui transportent l'urine fabriquée par les reins jusqu'à la vessie.",
+        notesBullets: [
+          "Chaque rein est relié à la vessie par son propre uretère.",
+          "L'urine progresse goutte à goutte de façon continue."
+        ],
+        focus: "ureters",
+        spin: false,
+        showBody: false,
+        showVessels: false,
+        showUrinary: true,
+        hideLabels: false,
+        cam: { yaw: 0.1, pitch: 0.04, dist: 9.6, target: [0, -0.35, 0] },
+        question: {
+          prompt: "Scène 6 • Quel est le rôle principal des uretères ?",
+          options: [
+            "Fabriquer l'urine à partir du sang",
+            "Conduire l'urine des reins jusqu'à la vessie",
+            "Stocker l'urine pendant plusieurs heures"
+          ],
+          correct: 1,
+          ok: "Exact ! Les uretères assurent le transport de l'urine depuis les reins jusqu'à la vessie.",
+          ko: "Les uretères sont des conduits de transport reliant chaque rein à la vessie."
+        }
+      },
+      {
+        id: 7,
+        pill: "Scène 7 : Vessie",
+        title: "SCÈNE 7 — LA VESSIE",
+        kicker: "RÉSERVOIR MUSCULAIRE • STOCKAGE TEMPORAIRE & DILATATION",
+        main: "La vessie (remplissage)",
+        sub: "Dilatation progressive des parois",
+        summary: "« La vessie stocke temporairement l'urine avant son élimination. » Observe ses parois jaune pâle rosé souples et musculeuses qui se dilatent progressivement au fur et à mesure qu'elle se remplit d'urine.",
+        notesKey: "La vessie est un organe creux extensible qui accumule et stocke temporairement l'urine entre deux mictions.",
+        notesBullets: [
+          "Sa paroi musculaire se dilate lorsque le volume d'urine augmente.",
+          "Elle ne fabrique pas l'urine : elle la reçoit des deux uretères."
+        ],
+        focus: "bladder",
+        spin: false,
+        showBody: false,
+        showVessels: false,
+        showUrinary: true,
+        hideLabels: false,
+        cam: { yaw: 0.12, pitch: 0.08, dist: 6.4, target: [0, -2.25, 0.2] },
+        question: {
+          prompt: "Scène 7 • La vessie produit-elle l'urine ou la stocke-t-elle ?",
+          options: [
+            "Elle la produit en filtrant directement le sang de l'aorte",
+            "Elle transforme l'urine en sang oxygéné",
+            "Elle la stocke temporairement avant son évacuation"
+          ],
+          correct: 2,
+          ok: "Parfait ! Ce sont les reins qui fabriquent l'urine ; la vessie la stocke temporairement avant la miction.",
+          ko: "La vessie est un réservoir : elle stocke temporairement l'urine produite par les reins."
+        }
+      },
+      {
+        id: 8,
+        pill: "Scène 8 : Urètre & Méat",
+        title: "SCÈNE 8 — L'URÈTRE ET LE MÉAT URINAIRE",
+        kicker: "ÉVACUATION FINALE • SORTIE DE L'URINE HORS DE L'ORGANISME",
+        main: "L'urètre et le méat urinaire",
+        sub: "Trajet terminal lors de la miction",
+        summary: "Lors de l'évacuation (la miction), l'urine quitte la vessie, traverse un conduit unique — l'urètre — et sort à l'extérieur du corps par l'orifice terminal appelé méat urinaire.",
+        notesKey: "L'urètre conduit l'urine de la vessie jusqu'au méat urinaire, orifice par lequel l'urine est évacuée à l'extérieur du corps.",
+        notesBullets: [
+          "À ne pas confondre : uretères (2 conduits entre reins et vessie) et urètre (1 conduit de sortie).",
+          "Le méat urinaire constitue l'orifice externe terminal."
+        ],
+        focus: "urethra",
+        spin: false,
+        showBody: false,
+        showVessels: false,
+        showUrinary: true,
+        hideLabels: false,
+        cam: { yaw: 0.15, pitch: -0.02, dist: 5.8, target: [0, -3.15, 0.25] },
+        question: {
+          prompt: "Scène 8 • Quelle structure constitue l'orifice final par lequel l'urine sort du corps ?",
+          options: [
+            "L'uretère gauche",
+            "Le méat urinaire (à l'extrémité de l'urètre)",
+            "La veine cave inférieure"
+          ],
+          correct: 1,
+          ok: "Exact ! L'urine traverse l'urètre et sort du corps par le méat urinaire.",
+          ko: "Regarde l'extrémité inférieure du conduit : l'urine sort par le méat urinaire."
+        }
+      },
+      {
+        id: 9,
+        pill: "Scène 9 : Trajet urine",
+        title: "SCÈNE 9 — RECONSTITUTION COMPLÈTE DU TRAJET DE L'URINE",
+        kicker: "REINS ➔ URETÈRES ➔ VESSIE ➔ URÈTRE ➔ MÉAT URINAIRE",
+        main: "Trajet complet de l'urine",
+        sub: "Illumination séquentielle de chaque étape",
+        summary: "Observe la reconstitution complète du trajet de l'urine : fabriquée dans les reins, elle descend par les uretères, s'accumule dans la vessie, puis est évacuée par l'urètre jusqu'au méat urinaire.",
+        notesKey: "Trajet de l'urine : Reins → Uretères → Vessie → Urètre → Méat urinaire.",
+        notesBullets: [
+          "1. Reins (fabrication) → 2. Uretères (transport) → 3. Vessie (stockage).",
+          "4. Urètre (évacuation) → 5. Méat urinaire (sortie extérieure)."
+        ],
+        focus: "urineFlow",
+        spin: false,
+        showBody: false,
+        showVessels: false,
+        showUrinary: true,
+        hideLabels: false,
+        cam: { yaw: 0.08, pitch: 0.05, dist: 12.2, target: [0, -0.5, 0] },
+        question: {
+          prompt: "Scène 9 • Quel est l'ordre exact des organes traversés par l'urine ?",
+          options: [
+            "Reins → Urètre → Vessie → Uretères → Méat urinaire",
+            "Reins → Uretères → Vessie → Urètre → Méat urinaire",
+            "Vessie → Reins → Uretères → Méat urinaire → Urètre"
+          ],
+          correct: 1,
+          ok: "Bravo ! L'urine suit exactement le parcours : Reins → Uretères → Vessie → Urètre → Méat urinaire.",
+          ko: "Attention à l'orthographe et à l'ordre : d'abord les uretères (2 conduits), puis la vessie, puis l'urètre (1 conduit) et le méat urinaire."
+        }
+      },
+      {
+        id: 10,
+        pill: "Scène 10 : 2 Réseaux",
+        title: "SCÈNE 10 — DIFFÉRENCIER LES DEUX RÉSEAUX",
+        kicker: "VOIES SANGUINES (ROUGE / BLEU) VS VOIES URINAIRES (JAUNE)",
+        main: "Comparaison des deux réseaux",
+        sub: "Tableau interactif de classement des structures",
+        summary: "Compare visuellement les deux réseaux qui se rejoignent au niveau des reins sans jamais mélanger leur contenu : les voies sanguines (en rouge et bleu) et les voies urinaires (en jaune).",
+        notesKey: "L'appareil urinaire articule deux réseaux distincts : les voies sanguines (transport du sang) et les voies urinaires (transport et stockage de l'urine).",
+        notesBullets: [
+          "Voies sanguines : aorte, artères rénales, veines rénales, veine cave inférieure.",
+          "Voies urinaires : uretères, vessie, urètre, méat urinaire."
+        ],
+        focus: "compare",
+        spin: false,
+        showBody: false,
+        showVessels: true,
+        showUrinary: true,
+        hideLabels: false,
+        activityTab: "classify",
+        cam: { yaw: 0.08, pitch: 0.05, dist: 12.2, target: [0, -0.45, 0] },
+        question: {
+          prompt: "Scène 10 • Laquelle de ces propositions ne regroupe QUE des voies urinaires ?",
+          options: [
+            "Aorte, artères rénales et veine cave inférieure",
+            "Veines rénales, vessie et aorte",
+            "Uretères, vessie, urètre et méat urinaire"
+          ],
+          correct: 2,
+          ok: "Exact ! Uretères, vessie, urètre et méat urinaire forment les voies urinaires. Passe à l'onglet « ACTIVITÉS & JEUX » pour classer toutes les structures !",
+          ko: "Les voies urinaires transportent uniquement l'urine : uretères, vessie, urètre et méat urinaire."
+        }
+      },
+      {
+        id: 11,
+        pill: "Scène 11 : Labellisation",
+        title: "SCÈNE 11 — ACTIVITÉ DE LABELLISATION ANATOMIQUE",
+        kicker: "ÉVALUATION • IDENTIFIER LES 10 STRUCTURES DE L'APPAREIL URINAIRE",
+        main: "Schéma muet à légender",
+        sub: "Identifie les 10 repères anatomiques",
+        summary: "Teste tes connaissances sur le schéma anatomique non légendé : identifie le rein droit, le rein gauche, l'aorte, l'artère rénale, la veine rénale, la veine cave inférieure, l'uretère, la vessie, l'urètre et le méat urinaire.",
+        notesKey: "10 structures anatomiques essentielles à savoir situer sur un schéma de l'appareil urinaire humain.",
+        notesBullets: [
+          "Repérer la symétrie droite/gauche (en vue antérieure, la droite du sujet est à gauche de l'écran).",
+          "Distinguer les gros vaisseaux médians (aorte et veine cave inférieure)."
+        ],
+        focus: "labelQuiz",
+        spin: false,
+        showBody: false,
+        showVessels: true,
+        showUrinary: true,
+        hideLabels: true,
+        activityTab: "label",
+        cam: { yaw: 0.04, pitch: 0.04, dist: 12.2, target: [0, -0.45, 0] },
+        question: {
+          prompt: "Scène 11 • En vue anatomique de face (antérieure), où se situe le rein droit du patient sur l'écran ?",
+          options: [
+            "À gauche de l'écran (et légèrement plus bas que le rein gauche)",
+            "À droite de l'écran",
+            "Tout en bas sous la vessie"
+          ],
+          correct: 0,
+          ok: "Parfait ! En anatomie, on regarde le sujet de face : sa droite se trouve donc à gauche de l'écran. Ouvre « ACTIVITÉS & JEUX » pour placer les 10 légendes !",
+          ko: "En vue anatomique de face, la droite du corps humain est située à gauche sur le schéma."
+        }
+      },
+      {
+        id: 12,
+        pill: "Scène 12 : Synthèse",
+        title: "SCÈNE 12 — SYNTHÈSE FINALE SIMULTANÉE",
+        kicker: "TRAJET DU SANG & TRAJET DE L'URINE • TOUTES LÉGENDES RÉVÉLÉES",
+        main: "Synthèse finale complète",
+        sub: "Double circulation sanguine et urinaire",
+        summary: "Synthèse globale : le sang entre par l'aorte et les artères rénales, est filtré par les reins puis repart par les veines rénales et la veine cave inférieure ; parallèlement, l'urine produite rejoint les uretères, la vessie, l'urètre et le méat urinaire.",
+        notesKey: "Bilan général : épuration continue du sang par les reins et élimination de l'urine par les voies urinaires.",
+        notesBullets: [
+          "Trajet du sang : Aorte → Artères rénales → Reins → Veines rénales → Veine cave inférieure.",
+          "Trajet de l'urine : Reins → Uretères → Vessie → Urètre → Méat urinaire."
+        ],
+        focus: "synthesis",
+        spin: false,
+        showBody: true,
+        showVessels: true,
+        showUrinary: true,
+        hideLabels: false,
+        cam: { yaw: 0.06, pitch: 0.04, dist: 14.2, target: [0, -0.45, 0] },
+        question: {
+          prompt: "Scène 12 • Quelle affirmation résume correctement le fonctionnement de l'appareil urinaire ?",
+          options: [
+            "La vessie filtre le sang de la veine cave inférieure pour fabriquer l'urine",
+            "Les reins filtrent le sang apporté par les artères rénales et produisent l'urine évacuée par les voies urinaires",
+            "L'aorte transporte l'urine des reins jusqu'au méat urinaire"
+          ],
+          correct: 1,
+          ok: "Félicitations ! Tu maîtrises l'organisation complète de l'appareil urinaire humain.",
+          ko: "Relis la synthèse : les reins filtrent le sang (artères/veines rénales) et produisent l'urine évacuée par les uretères, la vessie, l'urètre et le méat urinaire."
+        }
+      }
+    ];
+
+    // Données de l'activité Scène 10 (Classement des deux réseaux)
+    const CLASSIFY_ITEMS = [
+      { id: "aorte", label: "Aorte", group: "blood" },
+      { id: "uretere", label: "Uretères (droit et gauche)", group: "urine" },
+      { id: "art_ren", label: "Artères rénales", group: "blood" },
+      { id: "vessie", label: "Vessie", group: "urine" },
+      { id: "veine_ren", label: "Veines rénales", group: "blood" },
+      { id: "uretre", label: "Urètre", group: "urine" },
+      { id: "vci", label: "Veine cave inférieure", group: "blood" },
+      { id: "meat", label: "Méat urinaire", group: "urine" }
+    ];
+
+    // Données de l'activité Scène 11 (Labellisation des 10 structures)
+    const URINARY_TARGETS = [
+      { id: "rein_droit", label: "Rein droit", x: 25, y: 26, info: "Situé à droite du corps (à gauche sur la vue de face), légèrement plus bas sous le foie." },
+      { id: "rein_gauche", label: "Rein gauche", x: 75, y: 23, info: "Situé à gauche du corps (à droite sur la vue de face), de forme haricot brun rougeâtre." },
+      { id: "vci", label: "Veine cave inférieure", x: 42, y: 12, info: "Gros tronc veineux bleu foncé ramenant le sang épuré vers le cœur." },
+      { id: "aorte", label: "Aorte", x: 58, y: 12, info: "Grosse artère rouge vif distribuant le sang riche en dioxygène vers les artères rénales." },
+      { id: "veine_renale", label: "Veine rénale", x: 35, y: 36, info: "Vaisseau bleu évacuant le sang filtré hors du rein vers la veine cave inférieure." },
+      { id: "artere_renale", label: "Artère rénale", x: 65, y: 34, info: "Vaisseau rouge apportant le sang à filtrer depuis l'aorte vers le rein." },
+      { id: "uretere", label: "Uretère", x: 34, y: 54, info: "Fin conduit beige clair acheminant l'urine du rein jusqu'à la vessie." },
+      { id: "vessie", label: "Vessie", x: 50, y: 74, info: "Réservoir musculaire jaune pâle rosé qui stocke temporairement l'urine." },
+      { id: "uretre", label: "Urètre", x: 50, y: 86, info: "Conduit unique évacuant l'urine hors de la vessie lors de la miction." },
+      { id: "meat", label: "Méat urinaire", x: 50, y: 95, info: "Orifice terminal par lequel l'urine sort à l'extérieur du corps." }
+    ];
+
+    // =========================================================================
+    // 2. ÉTAT GLOBAL DE L'APPLICATION
+    // =========================================================================
+    function makeVec3(x, y, z) {
+      if (typeof THREE !== "undefined" && THREE.Vector3) {
+        return new THREE.Vector3(x, y, z);
+      }
+      return {
+        x, y, z,
+        set(nx, ny, nz) { this.x = nx; this.y = ny; this.z = nz; return this; },
+        lerp(v, a) {
+          this.x += (v.x - this.x) * a;
+          this.y += (v.y - this.y) * a;
+          this.z += (v.z - this.z) * a;
+          return this;
+        }
+      };
+    }
+
+    const state = {
+      activeSceneId: 1,
+      activeTab: "anatomy",
+      activeSubActivity: "classify",
+      showBody: true,
+      showVessels: true,
+      showUrinary: true,
+      showLabels: true,
+      autoPlay: false,
+      spin360: false,
+      webglReady: false,
+      notesFullMode: false,
+
+      quizAnswers: {},
+      quizSolved: {},
+
+      classifyAnswers: {},
+
+      selectedPinId: "rein_droit",
+      gamePlaced: {},
+      gameFeedback: null,
+
+      yaw: 0.14,
+      pitch: 0.04,
+      dist: 16.5,
+      targetYaw: 0.14,
+      targetPitch: 0.04,
+      targetDist: 16.5,
+      center: makeVec3(0, -0.4, 0),
+      targetCenter: makeVec3(0, -0.4, 0),
+      dragging: false,
+      lastX: 0,
+      lastY: 0
+    };
+
+    // =========================================================================
+    // 3. EFFETS SONORES WEB AUDIO & NOTIFICATIONS
+    // =========================================================================
+    let actx = null;
+    function tone(freq, dur = 0.08, type = "triangle", vol = 0.04) {
+      try {
+        if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === "suspended") actx.resume();
+        const o = actx.createOscillator();
+        const g = actx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, actx.currentTime);
+        g.gain.setValueAtTime(0.001, actx.currentTime);
+        g.gain.linearRampToValueAtTime(vol, actx.currentTime + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+        o.connect(g);
+        g.connect(actx.destination);
+        o.start();
+        o.stop(actx.currentTime + dur + 0.01);
+      } catch (e) {}
+    }
+
+    function clickSound() { tone(520, 0.05, "triangle", 0.035); }
+    function okSound() {
+      tone(523.25, 0.1, "triangle", 0.05);
+      setTimeout(() => tone(659.25, 0.13, "triangle", 0.05), 85);
+    }
+    function koSound() { tone(210, 0.14, "sawtooth", 0.04); }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      if (!t) return;
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => { t.style.display = "none"; }, 2200);
+    }
+
+    // =========================================================================
+    // 4. PLEIN ÉCRAN & CONTRÔLES CAMÉRA
+    // =========================================================================
+    function isFullScreenActive() {
+      return Boolean(
+        document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        document.documentElement.classList.contains("is-fullscreen")
+      );
+    }
+
+    function syncFullScreenUI() {
+      const active = isFullScreenActive();
+      document.documentElement.classList.toggle("is-fullscreen", active);
+      document.body.classList.toggle("is-fullscreen", active);
+      const btn = document.getElementById("btn-fullscreen");
+      if (btn) {
+        btn.textContent = active ? "🗗" : "⛶";
+        btn.classList.toggle("active", active);
+      }
+      setTimeout(resizeViewports, 60);
+    }
+
+    function toggleFullScreen() {
+      clickSound();
+      const rootEl = document.documentElement;
+      if (!isFullScreenActive()) {
+        const req = rootEl.requestFullscreen || rootEl.webkitRequestFullscreen;
+        if (req) {
+          try {
+            const p = req.call(rootEl);
+            if (p && typeof p.catch === "function") {
+              p.catch(() => {
+                rootEl.classList.add("is-fullscreen");
+                document.body.classList.add("is-fullscreen");
+                syncFullScreenUI();
+              });
+              return;
+            }
+          } catch (e) {}
+        }
+        rootEl.classList.add("is-fullscreen");
+        document.body.classList.add("is-fullscreen");
+        syncFullScreenUI();
+      } else {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+          try {
+            const p = exit.call(document);
+            if (p && typeof p.catch === "function") {
+              p.catch(() => {
+                rootEl.classList.remove("is-fullscreen");
+                document.body.classList.remove("is-fullscreen");
+                syncFullScreenUI();
+              });
+              return;
+            }
+          } catch (e) {}
+        }
+        rootEl.classList.remove("is-fullscreen");
+        document.body.classList.remove("is-fullscreen");
+        syncFullScreenUI();
+      }
+    }
+
+    document.addEventListener("fullscreenchange", syncFullScreenUI);
+    document.addEventListener("webkitfullscreenchange", syncFullScreenUI);
+
+    function toggleSpin360() {
+      state.spin360 = !state.spin360;
+      document.getElementById("btn-spin").classList.toggle("active", state.spin360);
+      clickSound();
+    }
+
+    function toggleAutoPlay() {
+      state.autoPlay = !state.autoPlay;
+      const btn = document.getElementById("btn-auto");
+      btn.classList.toggle("active", state.autoPlay);
+      btn.textContent = state.autoPlay ? "⏸ Auto" : "▶ Auto";
+      clickSound();
+    }
+
+    function zoomCamera(delta) {
+      clickSound();
+      state.targetDist = Math.max(4.5, Math.min(22, state.targetDist + delta));
+    }
+
+    function resetCamera() {
+      clickSound();
+      const sc = SCENES.find(s => s.id === state.activeSceneId) || SCENES[0];
+      state.targetYaw = sc.cam.yaw;
+      state.targetPitch = sc.cam.pitch;
+      state.targetDist = sc.cam.dist;
+      state.targetCenter.set(sc.cam.target[0], sc.cam.target[1], sc.cam.target[2]);
+    }
+
+    // =========================================================================
+    // 5. MOTEUR 3D ANATOMIQUE RÉALISTE (THREE.JS r128)
+    //    SILHOUETTE HUMAINE ANATOMIQUE + APPAREIL URINAIRE + VAISSEAUX
+    // =========================================================================
+    let scene = null, camera = null, renderer = null;
+    let systemRoot = null, bodyContextGroup = null, vesselsGroup = null, urinaryGroup = null;
+    let rightKidneyMesh = null, leftKidneyMesh = null;
+    let aortaMesh = null, ivcMesh = null;
+    let rightRenalArtMesh = null, leftRenalArtMesh = null;
+    let rightRenalVeinMesh = null, leftRenalVeinMesh = null;
+    let rightUreterMesh = null, leftUreterMesh = null;
+    let bladderMesh = null, urethraMesh = null, meatusMesh = null;
+
+    const arterialParticles = [];
+    const venousParticles = [];
+    const urineParticles = [];
+    const labelPins3D = [];
+    let animPhase = 0;
+
+    function createOrganTexture(baseHex, speckHex1, speckHex2) {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 2000; i++) {
+        const x = (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1 * 256;
+        const y = (Math.sin(i * 78.233) * 29413.123 % 1 + 1) % 1 * 256;
+        const r = 0.8 + (i % 3) * 0.5;
+        ctx.fillStyle = (i % 2 === 0) ? speckHex1 : speckHex2;
+        ctx.globalAlpha = 0.22;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    // Forme anatomique réaliste de rein en haricot (hile orienté vers l'axe médian)
+    // Proportions anatomiques ~1:1 avec la silhouette humaine (~11-12 cm de hauteur x 5,5-6 cm de largeur)
+    function buildKidneyMesh(isRightKidney, organTex) {
+      const pts = [];
+      const steps = 96;
+      const dir = isRightKidney ? 1 : -1;
+      for (let i = 0; i <= steps; i++) {
+        const t = (i / steps) * Math.PI * 2;
+        const cosT = Math.cos(t);
+        const sinT = Math.sin(t);
+        const hilum = 0.24 * Math.exp(-Math.pow(sinT / 0.42, 2)) * Math.max(0, dir * cosT);
+        const x = 0.56 * cosT - dir * hilum;
+        const y = 0.94 * sinT;
+        pts.push(new THREE.Vector2(x, y));
+      }
+      const shape = new THREE.Shape(pts);
+      const geom = new THREE.ExtrudeGeometry(shape, {
+        depth: 0.36,
+        bevelEnabled: true,
+        bevelSegments: 8,
+        steps: 1,
+        bevelSize: 0.13,
+        bevelThickness: 0.13
+      });
+      geom.center();
+      const mat = new THREE.MeshStandardMaterial({
+        map: organTex,
+        color: 0x9a3412,
+        roughness: 0.42,
+        metalness: 0.06,
+        transparent: true,
+        opacity: 1.0,
+        emissive: 0x000000
+      });
+      return new THREE.Mesh(geom, mat);
+    }
+
+    function buildTube(pts, radius, hex, segs = 36, radSegs = 12, roughness = 0.34) {
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const geom = new THREE.TubeGeometry(curve, segs, radius, radSegs, false);
+      const mat = new THREE.MeshStandardMaterial({
+        color: hex,
+        roughness: roughness,
+        metalness: 0.05,
+        transparent: true,
+        opacity: 1.0,
+        emissive: 0x000000
+      });
+      return { mesh: new THREE.Mesh(geom, mat), curve };
+    }
+
+    // Construction d'une silhouette humaine 3D réaliste et proportionnée
+    function buildRealisticHumanSilhouette(group) {
+      const bodyMat = new THREE.MeshPhysicalMaterial({
+        color: 0x7dd3fc,
+        roughness: 0.32,
+        metalness: 0.04,
+        transparent: true,
+        opacity: 0.14,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+
+      const wireEdgeMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.07,
+        wireframe: true,
+        depthWrite: false
+      });
+
+      // 1. Tronc anatomique sculpté (cou -> trapèzes -> épaules -> thorax -> taille -> bassin -> entrejambe)
+      const torsoProfile = [
+        new THREE.Vector2(0.0, 5.75),
+        new THREE.Vector2(0.84, 5.65),
+        new THREE.Vector2(0.88, 5.15),
+        new THREE.Vector2(1.45, 4.78),
+        new THREE.Vector2(3.38, 4.38),
+        new THREE.Vector2(3.52, 3.65),
+        new THREE.Vector2(3.15, 2.35),
+        new THREE.Vector2(2.68, 0.95),
+        new THREE.Vector2(2.86, -0.35),
+        new THREE.Vector2(3.25, -1.75),
+        new THREE.Vector2(3.22, -2.95),
+        new THREE.Vector2(2.65, -3.95),
+        new THREE.Vector2(1.45, -4.42),
+        new THREE.Vector2(0.0, -4.48)
+      ];
+
+      const torsoGeom = new THREE.LatheGeometry(torsoProfile, 44);
+      torsoGeom.scale(1.0, 1.0, 0.56);
+
+      // Modelage subtil de la cage thoracique antérieure, de la paroi abdominale et de la lordose lombaire
+      const posAttr = torsoGeom.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        const vx = posAttr.getX(i);
+        const vy = posAttr.getY(i);
+        let vz = posAttr.getZ(i);
+
+        // Relief pectoral & sternal antérieur
+        if (vy > 1.8 && vy < 4.2 && vz > 0) {
+          const chestFactor = Math.sin(((vy - 1.8) / 2.4) * Math.PI);
+          const pecArch = Math.sin((Math.abs(vx) / 3.2) * Math.PI);
+          vz += 0.24 * chestFactor * pecArch;
+        }
+        // Creux lombaire postérieur naturel
+        if (vy > -1.2 && vy < 2.2 && vz < 0) {
+          const lumbar = Math.sin(((vy + 1.2) / 3.4) * Math.PI);
+          vz += 0.22 * lumbar * (1 - Math.min(1, Math.abs(vx) / 2.5));
+        }
+        posAttr.setZ(i, vz);
+      }
+      torsoGeom.computeVertexNormals();
+
+      const torsoMesh = new THREE.Mesh(torsoGeom, bodyMat);
+      torsoMesh.position.set(0, 0, -0.15);
+      group.add(torsoMesh);
+
+      const torsoWire = new THREE.Mesh(torsoGeom, wireEdgeMat);
+      torsoWire.position.copy(torsoMesh.position);
+      group.add(torsoWire);
+
+      // 2. Tête & visage (boîte crânienne ovoïde, mâchoire, nez discret, oreilles)
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 6.85, -0.05);
+
+      const craniumGeom = new THREE.SphereGeometry(1.12, 28, 24);
+      craniumGeom.scale(0.86, 1.14, 0.96);
+      const cranium = new THREE.Mesh(craniumGeom, bodyMat);
+      headGroup.add(cranium);
+
+      // Mâchoire et menton
+      const jawGeom = new THREE.CylinderGeometry(0.76, 0.44, 0.85, 20);
+      jawGeom.scale(0.86, 1.0, 0.92);
+      const jaw = new THREE.Mesh(jawGeom, bodyMat);
+      jaw.position.set(0, -0.78, 0.14);
+      headGroup.add(jaw);
+
+      // Arête nasale
+      const noseGeom = new THREE.ConeGeometry(0.16, 0.48, 12);
+      const nose = new THREE.Mesh(noseGeom, bodyMat);
+      nose.position.set(0, -0.18, 1.05);
+      nose.rotation.x = 0.35;
+      headGroup.add(nose);
+
+      // Oreilles
+      [-0.96, 0.96].forEach(ex => {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), bodyMat);
+        ear.scale.set(0.45, 1.25, 0.75);
+        ear.position.set(ex, -0.12, -0.05);
+        headGroup.add(ear);
+      });
+      group.add(headGroup);
+
+      // 3. Membres supérieurs articulés (deltoïdes, bras, coudes, avant-bras, poignets et mains)
+      [-1, 1].forEach(side => {
+        // Deltoïde / épaule
+        const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.68, 18, 16), bodyMat);
+        shoulder.scale.set(0.95, 1.08, 0.85);
+        shoulder.position.set(side * 3.55, 4.18, -0.18);
+        group.add(shoulder);
+
+        // Bras (épaule -> coude)
+        const upperArm = buildTube([
+          new THREE.Vector3(side * 3.6, 4.15, -0.18),
+          new THREE.Vector3(side * 3.92, 2.75, -0.14),
+          new THREE.Vector3(side * 4.12, 1.35, -0.08)
+        ], 0.52, 0x7dd3fc, 16, 12, 0.32);
+        upperArm.mesh.material = bodyMat;
+        group.add(upperArm.mesh);
+
+        // Avant-bras (coude -> poignet)
+        const forearm = buildTube([
+          new THREE.Vector3(side * 4.12, 1.35, -0.08),
+          new THREE.Vector3(side * 4.3, -0.15, 0.06),
+          new THREE.Vector3(side * 4.42, -1.65, 0.18)
+        ], 0.42, 0x7dd3fc, 16, 12, 0.32);
+        forearm.mesh.material = bodyMat;
+        group.add(forearm.mesh);
+
+        // Main anatomique profilée
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.46, 14, 14), bodyMat);
+        hand.scale.set(0.55, 1.55, 0.92);
+        hand.position.set(side * 4.46, -2.35, 0.22);
+        hand.rotation.z = side * -0.08;
+        group.add(hand);
+      });
+
+      // 4. Membres inférieurs (hanches, cuisses et début des genoux)
+      [-1, 1].forEach(side => {
+        const thigh = buildTube([
+          new THREE.Vector3(side * 1.78, -3.45, -0.1),
+          new THREE.Vector3(side * 1.85, -5.2, -0.05),
+          new THREE.Vector3(side * 1.82, -7.1, 0.0)
+        ], 1.12, 0x7dd3fc, 18, 16, 0.32);
+        thigh.mesh.material = bodyMat;
+        group.add(thigh.mesh);
+      });
+
+      // 5. Repères squelettiques internes discrets (Colonne vertébrale, clavicules, côtes basses et aile iliaque)
+      const boneMat = new THREE.MeshStandardMaterial({
+        color: 0xe2e8f0,
+        roughness: 0.5,
+        transparent: true,
+        opacity: 0.28,
+        depthWrite: false
+      });
+
+      // Colonne vertébrale cervicale, thoracique, lombaire et sacrum
+      for (let i = 0; i < 14; i++) {
+        const yPos = 5.2 - i * 0.65;
+        const radius = i < 4 ? 0.28 : (i < 11 ? 0.42 : 0.48 - (i - 11) * 0.08);
+        const vert = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.92, radius, 0.46, 16), boneMat);
+        vert.position.set(0, yPos, -1.08);
+        group.add(vert);
+      }
+
+      // Clavicules et arc costal inférieur encadrant les reins
+      [-1, 1].forEach(side => {
+        const clavicle = buildTube([
+          new THREE.Vector3(side * 0.25, 4.65, 0.55),
+          new THREE.Vector3(side * 1.65, 4.78, 0.35),
+          new THREE.Vector3(side * 3.15, 4.55, -0.05)
+        ], 0.11, 0xe2e8f0, 14, 8, 0.45);
+        clavicle.mesh.material = boneMat;
+        group.add(clavicle.mesh);
+
+        // Côtes flottantes et bord costal supérieur
+        for (let r = 0; r < 3; r++) {
+          const ribY = 3.6 - r * 0.58;
+          const rib = buildTube([
+            new THREE.Vector3(0, ribY + 0.25, -1.05),
+            new THREE.Vector3(side * 2.55, ribY, -0.45),
+            new THREE.Vector3(side * 2.2, ribY - 0.45, 0.65)
+          ], 0.09, 0xe2e8f0, 16, 8, 0.45);
+          rib.mesh.material = boneMat;
+          group.add(rib.mesh);
+        }
+
+        // Crêtes iliaques du bassin (entourant la vessie)
+        const pelvisWing = buildTube([
+          new THREE.Vector3(side * 0.55, -2.55, -0.95),
+          new THREE.Vector3(side * 2.55, -1.85, -0.35),
+          new THREE.Vector3(side * 2.25, -2.85, 0.55),
+          new THREE.Vector3(side * 0.35, -3.55, 0.72)
+        ], 0.16, 0xe2e8f0, 18, 10, 0.45);
+        pelvisWing.mesh.material = boneMat;
+        group.add(pelvisWing.mesh);
+      });
+    }
+
+    function init3D() {
+      const host = document.getElementById("canvas-host");
+      const fb = document.getElementById("fallback-canvas");
+      if (!host || typeof THREE === "undefined") {
+        state.webglReady = false;
+        if (fb) fb.classList.add("active");
+        createLabels();
+        drawFallback2D();
+        return;
+      }
+
+      const w = host.clientWidth || 360;
+      const h = host.clientHeight || 390;
+
+      try {
+        const testCanvas = document.createElement("canvas");
+        const gl = testCanvas.getContext("webgl2") || testCanvas.getContext("webgl") || testCanvas.getContext("experimental-webgl");
+        if (!gl) throw new Error("WebGL indisponible");
+
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(40, Math.max(1, w) / Math.max(1, h), 0.1, 140);
+        camera.position.set(0, 0.2, state.dist);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(Math.max(1, w), Math.max(1, h));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        host.innerHTML = "";
+        host.appendChild(renderer.domElement);
+
+        // Éclairage cinématographique médical
+        scene.add(new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 1.15));
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.3);
+        keyLight.position.set(6, 10, 12);
+        scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.75);
+        rimLight.position.set(-8, 4, -8);
+        scene.add(rimLight);
+
+        const fillLight = new THREE.PointLight(0xfef08a, 0.45, 25);
+        fillLight.position.set(0, -3, 7);
+        scene.add(fillLight);
+
+        systemRoot = new THREE.Group();
+        scene.add(systemRoot);
+
+        bodyContextGroup = new THREE.Group();
+        vesselsGroup = new THREE.Group();
+        urinaryGroup = new THREE.Group();
+
+        systemRoot.add(bodyContextGroup);
+        systemRoot.add(vesselsGroup);
+        systemRoot.add(urinaryGroup);
+
+        buildRealisticHumanSilhouette(bodyContextGroup);
+        buildUrinarySystem3D();
+        createLabels();
+
+        if (fb) fb.classList.remove("active");
+        state.webglReady = true;
+      } catch (e) {
+        state.webglReady = false;
+        if (fb) fb.classList.add("active");
+        createLabels();
+        drawFallback2D();
+      }
+    }
+
+    function buildUrinarySystem3D() {
+      const kidneyTex = createOrganTexture("#9a3412", "#6b1d0a", "#c2410c");
+
+      // Reins droit et gauche proportionnels à la silhouette humaine (région lombaire T12-L3)
+      // Le rein droit est anatomiquement légèrement plus bas que le rein gauche (sous le foie)
+      rightKidneyMesh = buildKidneyMesh(true, kidneyTex);
+      rightKidneyMesh.position.set(-1.38, 1.24, -0.36);
+      rightKidneyMesh.rotation.z = -0.11;
+      urinaryGroup.add(rightKidneyMesh);
+
+      leftKidneyMesh = buildKidneyMesh(false, kidneyTex);
+      leftKidneyMesh.position.set(1.38, 1.44, -0.36);
+      leftKidneyMesh.rotation.z = 0.11;
+      urinaryGroup.add(leftKidneyMesh);
+
+      // Uretère droit (beige clair #f5f5dc) descendant du hile rénal droit jusqu'à la vessie
+      const rightUreterTube = buildTube([
+        new THREE.Vector3(-0.92, 1.18, -0.32),
+        new THREE.Vector3(-0.88, 0.12, -0.22),
+        new THREE.Vector3(-0.76, -1.15, -0.04),
+        new THREE.Vector3(-0.42, -2.35, 0.15)
+      ], 0.075, 0xf5f5dc, 32, 12, 0.38);
+      rightUreterMesh = rightUreterTube.mesh;
+      urinaryGroup.add(rightUreterMesh);
+
+      // Uretère gauche (beige clair #f5f5dc) descendant du hile rénal gauche jusqu'à la vessie
+      const leftUreterTube = buildTube([
+        new THREE.Vector3(0.92, 1.38, -0.32),
+        new THREE.Vector3(0.88, 0.25, -0.22),
+        new THREE.Vector3(0.76, -1.1, -0.04),
+        new THREE.Vector3(0.42, -2.35, 0.15)
+      ], 0.075, 0xf5f5dc, 32, 12, 0.38);
+      leftUreterMesh = leftUreterTube.mesh;
+      urinaryGroup.add(leftUreterMesh);
+
+      // Vessie (jaune pâle rosé #fde047)
+      const bladderGeom = new THREE.SphereGeometry(0.86, 28, 24);
+      bladderGeom.scale(1.05, 0.92, 0.85);
+      bladderMesh = new THREE.Mesh(
+        bladderGeom,
+        new THREE.MeshStandardMaterial({
+          color: 0xfde047,
+          roughness: 0.32,
+          metalness: 0.04,
+          transparent: true,
+          opacity: 0.96,
+          emissive: 0x000000
+        })
+      );
+      bladderMesh.position.set(0, -2.65, 0.25);
+      urinaryGroup.add(bladderMesh);
+
+      // Urètre (beige clair)
+      const urethraTube = buildTube([
+        new THREE.Vector3(0, -3.35, 0.25),
+        new THREE.Vector3(0, -3.88, 0.28),
+        new THREE.Vector3(0, -4.35, 0.3)
+      ], 0.1, 0xe7d8b1, 18, 12, 0.35);
+      urethraMesh = urethraTube.mesh;
+      urinaryGroup.add(urethraMesh);
+
+      // Méat urinaire
+      meatusMesh = new THREE.Mesh(
+        new THREE.TorusGeometry(0.11, 0.045, 12, 20),
+        new THREE.MeshStandardMaterial({
+          color: 0xfde047,
+          roughness: 0.3,
+          emissive: 0x000000
+        })
+      );
+      meatusMesh.rotation.x = Math.PI / 2;
+      meatusMesh.position.set(0, -4.38, 0.3);
+      urinaryGroup.add(meatusMesh);
+
+      // Particules d'urine lumineuses
+      for (let i = 0; i < 5; i++) {
+        const dR = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        urinaryGroup.add(dR);
+        urineParticles.push({ mesh: dR, curve: rightUreterTube.curve, t: i / 5, speed: 0.42, stage: "ureter" });
+
+        const dL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        urinaryGroup.add(dL);
+        urineParticles.push({ mesh: dL, curve: leftUreterTube.curve, t: (i + 0.5) / 5, speed: 0.42, stage: "ureter" });
+      }
+      for (let i = 0; i < 3; i++) {
+        const dU = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        urinaryGroup.add(dU);
+        urineParticles.push({ mesh: dU, curve: urethraTube.curve, t: i / 3, speed: 0.55, stage: "urethra" });
+      }
+
+      // Voies sanguines : Aorte (rouge vif #ef4444) et Veine cave inférieure (bleu foncé #1d4ed8)
+      const aortaTube = buildTube([
+        new THREE.Vector3(0.26, 3.95, -0.44),
+        new THREE.Vector3(0.26, 1.4, -0.44),
+        new THREE.Vector3(0.24, -0.85, -0.44)
+      ], 0.17, 0xef4444, 30, 14, 0.28);
+      aortaMesh = aortaTube.mesh;
+      vesselsGroup.add(aortaMesh);
+
+      const ivcTube = buildTube([
+        new THREE.Vector3(-0.26, -0.85, -0.38),
+        new THREE.Vector3(-0.26, 1.4, -0.38),
+        new THREE.Vector3(-0.26, 3.95, -0.38)
+      ], 0.19, 0x1d4ed8, 30, 14, 0.28);
+      ivcMesh = ivcTube.mesh;
+      vesselsGroup.add(ivcMesh);
+
+      const rArtTube = buildTube([
+        new THREE.Vector3(0.24, 1.34, -0.44),
+        new THREE.Vector3(-0.34, 1.32, -0.48),
+        new THREE.Vector3(-0.92, 1.28, -0.36)
+      ], 0.095, 0xf87171, 22, 12, 0.28);
+      rightRenalArtMesh = rArtTube.mesh;
+      vesselsGroup.add(rightRenalArtMesh);
+
+      const lArtTube = buildTube([
+        new THREE.Vector3(0.26, 1.52, -0.44),
+        new THREE.Vector3(0.62, 1.5, -0.4),
+        new THREE.Vector3(0.92, 1.48, -0.36)
+      ], 0.095, 0xf87171, 22, 12, 0.28);
+      leftRenalArtMesh = lArtTube.mesh;
+      vesselsGroup.add(leftRenalArtMesh);
+
+      const rVeinTube = buildTube([
+        new THREE.Vector3(-0.92, 1.16, -0.28),
+        new THREE.Vector3(-0.6, 1.18, -0.32),
+        new THREE.Vector3(-0.26, 1.2, -0.36)
+      ], 0.105, 0x3b82f6, 22, 12, 0.28);
+      rightRenalVeinMesh = rVeinTube.mesh;
+      vesselsGroup.add(rightRenalVeinMesh);
+
+      const lVeinTube = buildTube([
+        new THREE.Vector3(0.92, 1.36, -0.28),
+        new THREE.Vector3(0.34, 1.38, -0.25),
+        new THREE.Vector3(-0.26, 1.4, -0.36)
+      ], 0.105, 0x3b82f6, 22, 12, 0.28);
+      leftRenalVeinMesh = lVeinTube.mesh;
+      vesselsGroup.add(leftRenalVeinMesh);
+
+      for (let i = 0; i < 6; i++) {
+        const pA = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        vesselsGroup.add(pA);
+        arterialParticles.push({ mesh: pA, curve: aortaTube.curve, t: i / 6, speed: 0.45 });
+      }
+      for (let i = 0; i < 4; i++) {
+        const pRA = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        vesselsGroup.add(pRA);
+        arterialParticles.push({ mesh: pRA, curve: rArtTube.curve, t: i / 4, speed: 0.55 });
+
+        const pLA = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        vesselsGroup.add(pLA);
+        arterialParticles.push({ mesh: pLA, curve: lArtTube.curve, t: (i + 0.5) / 4, speed: 0.55 });
+      }
+
+      for (let i = 0; i < 4; i++) {
+        const pRV = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), new THREE.MeshBasicMaterial({ color: 0x93c5fd }));
+        vesselsGroup.add(pRV);
+        venousParticles.push({ mesh: pRV, curve: rVeinTube.curve, t: i / 4, speed: 0.55 });
+
+        const pLV = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), new THREE.MeshBasicMaterial({ color: 0x93c5fd }));
+        vesselsGroup.add(pLV);
+        venousParticles.push({ mesh: pLV, curve: lVeinTube.curve, t: (i + 0.5) / 4, speed: 0.55 });
+      }
+      for (let i = 0; i < 6; i++) {
+        const pV = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), new THREE.MeshBasicMaterial({ color: 0x93c5fd }));
+        vesselsGroup.add(pV);
+        venousParticles.push({ mesh: pV, curve: ivcTube.curve, t: i / 6, speed: 0.45 });
+      }
+    }
+
+    function createLabels() {
+      const layer = document.getElementById("labels-overlay");
+      if (!layer) return;
+      layer.innerHTML = "";
+      labelPins3D.length = 0;
+
+      const defs = [
+        { id: "rein_droit", text: "Rein droit", kind: "urinary", pos: makeVec3(-1.75, 1.95, -0.25), scenes: [3, 4, 5, 9, 10, 12] },
+        { id: "rein_gauche", text: "Rein gauche", kind: "urinary", pos: makeVec3(1.75, 2.15, -0.25), scenes: [3, 4, 5, 9, 10, 12] },
+        { id: "aorte", text: "Aorte", kind: "vessel-art", pos: makeVec3(0.82, 3.15, -0.25), scenes: [4, 5, 10, 12] },
+        { id: "vci", text: "Veine cave inf.", kind: "vessel-vein", pos: makeVec3(-0.92, 3.15, -0.2), scenes: [4, 5, 10, 12] },
+        { id: "art_ren", text: "Artère rénale", kind: "vessel-art", pos: makeVec3(0.85, 1.82, -0.25), scenes: [4, 5, 10, 12] },
+        { id: "veine_ren", text: "Veine rénale", kind: "vessel-vein", pos: makeVec3(-0.85, 0.85, -0.2), scenes: [4, 5, 10, 12] },
+        { id: "uretere_d", text: "Uretère droit", kind: "urinary", pos: makeVec3(-1.35, -0.35, -0.05), scenes: [6, 9, 10, 12] },
+        { id: "uretere_g", text: "Uretère gauche", kind: "urinary", pos: makeVec3(1.35, -0.25, -0.05), scenes: [6, 9, 10, 12] },
+        { id: "vessie", text: "Vessie", kind: "urinary", pos: makeVec3(1.15, -2.65, 0.45), scenes: [7, 8, 9, 10, 12] },
+        { id: "uretre", text: "Urètre", kind: "urinary", pos: makeVec3(0.85, -3.85, 0.4), scenes: [8, 9, 10, 12] },
+        { id: "meat", text: "Méat urinaire", kind: "urinary", pos: makeVec3(1.05, -4.45, 0.4), scenes: [8, 9, 10, 12] }
+      ];
+
+      defs.forEach(d => {
+        const el = document.createElement("div");
+        el.className = `label-pin ${d.kind}`;
+        el.textContent = d.text;
+        layer.appendChild(el);
+        labelPins3D.push({ ...d, el });
+      });
+    }
+
+    function applySceneVisualFocus() {
+      const sc = SCENES.find(s => s.id === state.activeSceneId) || SCENES[0];
+      const f = sc.focus;
+
+      if (bodyContextGroup) bodyContextGroup.visible = state.showBody;
+      if (vesselsGroup) vesselsGroup.visible = state.showVessels;
+      if (urinaryGroup) urinaryGroup.visible = state.showUrinary;
+
+      if (!state.webglReady) {
+        drawFallback2D();
+        return;
+      }
+
+      const urinaryOpacity = (f === "vessels") ? 0.52 : 0.98;
+      [rightKidneyMesh, leftKidneyMesh, rightUreterMesh, leftUreterMesh, bladderMesh, urethraMesh].forEach(m => {
+        if (m && m.material) m.material.opacity = urinaryOpacity;
+      });
+
+      const pulse = 0.5 + 0.5 * Math.sin(animPhase * 4);
+      const seqStep = Math.floor(animPhase * 1.4) % 5;
+
+      if (rightKidneyMesh && leftKidneyMesh) {
+        const kLit = (f === "intro") || (f === "kidneys") || (f === "bloodFlow" && seqStep === 2) || (f === "urineFlow" && seqStep === 0);
+        rightKidneyMesh.material.emissive.setHex(kLit ? 0x9a3412 : 0x000000);
+        leftKidneyMesh.material.emissive.setHex(kLit ? 0x9a3412 : 0x000000);
+      }
+
+      if (aortaMesh && rightRenalArtMesh && leftRenalArtMesh) {
+        const aLit = (f === "vessels") || (f === "bloodFlow" && (seqStep === 0 || seqStep === 1)) || (f === "compare");
+        aortaMesh.material.emissive.setHex(aLit ? 0x991b1b : 0x000000);
+        rightRenalArtMesh.material.emissive.setHex(aLit ? 0xb91c1c : 0x000000);
+        leftRenalArtMesh.material.emissive.setHex(aLit ? 0xb91c1c : 0x000000);
+      }
+
+      if (ivcMesh && rightRenalVeinMesh && leftRenalVeinMesh) {
+        const vLit = (f === "vessels") || (f === "bloodFlow" && (seqStep === 3 || seqStep === 4)) || (f === "compare");
+        ivcMesh.material.emissive.setHex(vLit ? 0x1e3a8a : 0x000000);
+        rightRenalVeinMesh.material.emissive.setHex(vLit ? 0x1d4ed8 : 0x000000);
+        leftRenalVeinMesh.material.emissive.setHex(vLit ? 0x1d4ed8 : 0x000000);
+      }
+
+      if (rightUreterMesh && leftUreterMesh) {
+        const uLit = (f === "ureters") || (f === "urineFlow" && seqStep === 1) || (f === "compare");
+        rightUreterMesh.material.emissive.setHex(uLit ? 0x854d0e : 0x000000);
+        leftUreterMesh.material.emissive.setHex(uLit ? 0x854d0e : 0x000000);
+        rightUreterMesh.material.color.setHex(f === "compare" ? 0xfacc15 : 0xf5f5dc);
+        leftUreterMesh.material.color.setHex(f === "compare" ? 0xfacc15 : 0xf5f5dc);
+      }
+
+      if (bladderMesh) {
+        const bLit = (f === "bladder") || (f === "urineFlow" && seqStep === 2) || (f === "compare");
+        bladderMesh.material.emissive.setHex(bLit ? 0x854d0e : 0x000000);
+        if (f === "bladder") {
+          const fillScale = 0.85 + 0.34 * pulse;
+          bladderMesh.scale.set(fillScale, 0.88 + 0.28 * pulse, fillScale);
+        } else {
+          bladderMesh.scale.set(1, 1, 1);
+        }
+      }
+
+      if (urethraMesh && meatusMesh) {
+        const urLit = (f === "urethra") || (f === "urineFlow" && (seqStep === 3 || seqStep === 4)) || (f === "compare");
+        urethraMesh.material.emissive.setHex(urLit ? 0x854d0e : 0x000000);
+        urethraMesh.material.color.setHex(f === "compare" ? 0xfacc15 : 0xe7d8b1);
+        meatusMesh.material.emissive.setHex(urLit ? 0xca8a04 : 0x000000);
+      }
+    }
+
+    function projectPins3D() {
+      const layer = document.getElementById("labels-overlay");
+      if (!layer) return;
+      const w = layer.clientWidth || 360;
+      const h = layer.clientHeight || 390;
+      const sc = SCENES.find(s => s.id === state.activeSceneId) || SCENES[0];
+
+      labelPins3D.forEach(p => {
+        const visibleInScene = state.showLabels && !sc.hideLabels && p.scenes.includes(state.activeSceneId);
+        if (!visibleInScene) {
+          p.el.style.opacity = "0";
+          return;
+        }
+
+        const isFocused = (
+          (sc.focus === "kidneys" && (p.id === "rein_droit" || p.id === "rein_gauche")) ||
+          (sc.focus === "vessels" && p.kind.startsWith("vessel")) ||
+          (sc.focus === "ureters" && (p.id === "uretere_d" || p.id === "uretere_g")) ||
+          (sc.focus === "bladder" && p.id === "vessie") ||
+          (sc.focus === "urethra" && (p.id === "uretre" || p.id === "meat"))
+        );
+        p.el.classList.toggle("highlight", isFocused);
+
+        if (state.webglReady && camera && typeof THREE !== "undefined") {
+          const v = new THREE.Vector3(p.pos.x, p.pos.y, p.pos.z).project(camera);
+          if (v.z > 1) {
+            p.el.style.opacity = "0";
+            return;
+          }
+          p.el.style.left = `${((v.x * 0.5 + 0.5) * w).toFixed(1)}px`;
+          p.el.style.top = `${((-v.y * 0.5 + 0.5) * h).toFixed(1)}px`;
+          p.el.style.opacity = "1";
+        } else {
+          const px = Math.max(55, Math.min(w - 55, w * 0.5 + (p.pos.x / 3.6) * (w * 0.36)));
+          const py = Math.max(24, Math.min(h - 24, h * 0.48 - (p.pos.y / 4.8) * (h * 0.42)));
+          p.el.style.left = `${px.toFixed(1)}px`;
+          p.el.style.top = `${py.toFixed(1)}px`;
+          p.el.style.opacity = "1";
+        }
+      });
+    }
+
+    // Repli Canvas 2D haute précision avec silhouette anatomique réaliste
+    function renderUrinary2DOnCanvas(canvas, options = {}) {
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      const w = canvas.width || 400;
+      const h = canvas.height || 360;
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w * 0.5;
+      const cy = h * 0.5;
+      const s = Math.min(w, h) / 390;
+      const focus = options.focus || "synthesis";
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(s, s);
+
+      // Silhouette humaine anatomique réaliste en arrière-plan
+      if (options.showBody) {
+        ctx.fillStyle = "rgba(125, 211, 252, 0.11)";
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.38)";
+        ctx.lineWidth = 2.2;
+
+        // Tête & cou
+        ctx.beginPath();
+        ctx.ellipse(0, -162, 22, 28, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Tronc anatomique, épaules, bras et hanches
+        ctx.beginPath();
+        ctx.moveTo(-14, -135);
+        ctx.quadraticCurveTo(-24, -125, -68, -112);
+        ctx.quadraticCurveTo(-84, -102, -88, -32);
+        ctx.lineTo(-94, 48);
+        ctx.lineTo(-80, 50);
+        ctx.lineTo(-68, -28);
+        ctx.quadraticCurveTo(-56, 2, -66, 48);
+        ctx.quadraticCurveTo(-72, 92, -46, 118);
+        ctx.lineTo(-46, 175);
+        ctx.lineTo(-6, 175);
+        ctx.lineTo(-4, 118);
+        ctx.lineTo(4, 118);
+        ctx.lineTo(6, 175);
+        ctx.lineTo(46, 175);
+        ctx.lineTo(46, 118);
+        ctx.quadraticCurveTo(72, 92, 66, 48);
+        ctx.quadraticCurveTo(56, 2, 68, -28);
+        ctx.lineTo(80, 50);
+        ctx.lineTo(94, 48);
+        ctx.lineTo(88, -32);
+        ctx.quadraticCurveTo(84, -102, 68, -112);
+        ctx.quadraticCurveTo(24, -125, 14, -135);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Colonne vertébrale
+        ctx.fillStyle = "rgba(226, 232, 240, 0.25)";
+        for (let i = 0; i < 11; i++) {
+          ctx.fillRect(-11, -122 + i * 19, 22, 14);
+        }
+      }
+
+      // Voies sanguines
+      if (options.showVessels !== false) {
+        ctx.strokeStyle = "#1d4ed8";
+        ctx.lineWidth = 10;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-10, -118);
+        ctx.lineTo(-10, 25);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 9.5;
+        ctx.beginPath();
+        ctx.moveTo(10, -118);
+        ctx.lineTo(10, 25);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#f87171";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(10, -40); ctx.lineTo(-32, -37);
+        ctx.moveTo(10, -48); ctx.lineTo(32, -46);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#3b82f6";
+        ctx.lineWidth = 5.5;
+        ctx.beginPath();
+        ctx.moveTo(-32, -29); ctx.lineTo(-10, -31);
+        ctx.moveTo(32, -38); ctx.lineTo(-10, -39);
+        ctx.stroke();
+      }
+
+      // Voies urinaires & Reins (proportionnels à la silhouette humaine)
+      if (options.showUrinary !== false) {
+        const urineColor = focus === "compare" ? "#facc15" : "#f5f5dc";
+
+        ctx.strokeStyle = urineColor;
+        ctx.lineWidth = 4.5;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-32, -27);
+        ctx.quadraticCurveTo(-30, 35, -14, 86);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(32, -36);
+        ctx.quadraticCurveTo(30, 30, 14, 86);
+        ctx.stroke();
+
+        ctx.fillStyle = "#9a3412";
+        ctx.strokeStyle = focus === "kidneys" ? "#fde047" : "#fdba74";
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.ellipse(-44, -34, 14, 24, -0.11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(44, -43, 14, 24, 0.11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        const bPulse = focus === "bladder" ? (1 + 0.16 * Math.sin(animPhase * 4)) : 1;
+        ctx.fillStyle = "#fde047";
+        ctx.strokeStyle = "#fef9c3";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(0, 98, 25 * bPulse, 21 * bPulse, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = urineColor;
+        ctx.lineWidth = 6.5;
+        ctx.beginPath();
+        ctx.moveTo(0, 121);
+        ctx.lineTo(0, 150);
+        ctx.stroke();
+
+        ctx.fillStyle = "#fde047";
+        ctx.beginPath();
+        ctx.arc(0, 153, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        const t = (animPhase * 0.55) % 1;
+        ctx.fillStyle = "#fef08a";
+        ctx.beginPath();
+        ctx.arc(-32 + 18 * t, -27 + 113 * t, 2.8, 0, Math.PI * 2);
+        ctx.arc(32 - 18 * t, -36 + 122 * t, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawFallback2D() {
+      const fb = document.getElementById("fallback-canvas");
+      if (!fb || !fb.classList.contains("active")) return;
+      const sc = SCENES.find(s => s.id === state.activeSceneId) || SCENES[0];
+      renderUrinary2DOnCanvas(fb, {
+        focus: sc.focus,
+        showBody: state.showBody,
+        showVessels: state.showVessels,
+        showUrinary: state.showUrinary
+      });
+    }
+
+    function bindPointerControls(host) {
+      let pinch = 0;
+      host.addEventListener("pointerdown", e => {
+        state.dragging = true;
+        state.lastX = e.clientX;
+        state.lastY = e.clientY;
+      });
+      window.addEventListener("pointermove", e => {
+        if (!state.dragging) return;
+        state.targetYaw -= (e.clientX - state.lastX) * 0.0085;
+        state.targetPitch = Math.max(-1.1, Math.min(1.1, state.targetPitch + (e.clientY - state.lastY) * 0.007));
+        state.lastX = e.clientX;
+        state.lastY = e.clientY;
+      });
+      window.addEventListener("pointerup", () => { state.dragging = false; });
+
+      host.addEventListener("touchstart", e => {
+        if (e.touches.length === 2) {
+          pinch = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        }
+      }, { passive: true });
+
+      host.addEventListener("touchmove", e => {
+        if (e.touches.length === 2 && pinch > 0) {
+          e.preventDefault();
+          const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          state.targetDist = Math.max(4.5, Math.min(22, state.targetDist + (pinch - nd) * 0.025));
+          pinch = nd;
+        }
+      }, { passive: false });
+    }
+
+    function resizeViewports() {
+      const host = document.getElementById("canvas-host");
+      const fb = document.getElementById("fallback-canvas");
+      if (host && renderer && camera) {
+        const w = host.clientWidth;
+        const h = host.clientHeight;
+        if (w > 0 && h > 0) {
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        }
+      }
+      if (fb && fb.parentElement) {
+        fb.width = fb.parentElement.clientWidth || 360;
+        fb.height = fb.parentElement.clientHeight || 390;
+        drawFallback2D();
+      }
+      const gc = document.getElementById("game-canvas");
+      if (gc && gc.parentElement) {
+        gc.width = gc.parentElement.clientWidth || 360;
+        gc.height = gc.parentElement.clientHeight || 260;
+        renderUrinary2DOnCanvas(gc, { focus: "synthesis", showBody: false, showVessels: true, showUrinary: true });
+      }
+    }
+
+    let lastFrame = 0;
+    function renderLoop(ts) {
+      const now = typeof ts === "number" ? ts : performance.now();
+      if (!lastFrame) lastFrame = now;
+      const dt = Math.min(0.08, Math.max(0.001, (now - lastFrame) / 1000));
+      lastFrame = now;
+      animPhase += dt;
+
+      if (state.autoPlay) {
+        const idx = SCENES.findIndex(s => s.id === state.activeSceneId);
+        if (Math.floor(now / 6000) !== Math.floor((now - dt * 1000) / 6000)) {
+          const nextIdx = (idx + 1) % SCENES.length;
+          selectScene(SCENES[nextIdx].id, true);
+        }
+      }
+
+      if (state.spin360) {
+        state.targetYaw += dt * 0.65;
+      }
+
+      state.yaw += (state.targetYaw - state.yaw) * 0.12;
+      state.pitch += (state.targetPitch - state.pitch) * 0.12;
+      state.dist += (state.targetDist - state.dist) * 0.12;
+      if (state.center && state.targetCenter && typeof state.center.lerp === "function") {
+        state.center.lerp(state.targetCenter, 0.12);
+      }
+
+      if (state.webglReady && renderer && camera && scene) {
+        applySceneVisualFocus();
+
+        camera.position.x = state.center.x + Math.sin(state.yaw) * Math.cos(state.pitch) * state.dist;
+        camera.position.y = state.center.y + Math.sin(state.pitch) * state.dist;
+        camera.position.z = state.center.z + Math.cos(state.yaw) * Math.cos(state.pitch) * state.dist;
+        camera.lookAt(state.center.x, state.center.y, state.center.z);
+
+        arterialParticles.forEach(p => {
+          p.t = (p.t + dt * p.speed) % 1;
+          p.mesh.position.copy(p.curve.getPointAt(p.t));
+        });
+        venousParticles.forEach(p => {
+          p.t = (p.t + dt * p.speed) % 1;
+          p.mesh.position.copy(p.curve.getPointAt(p.t));
+        });
+        urineParticles.forEach(p => {
+          p.t = (p.t + dt * p.speed) % 1;
+          p.mesh.position.copy(p.curve.getPointAt(p.t));
+        });
+
+        renderer.render(scene, camera);
+      } else {
+        drawFallback2D();
+      }
+
+      projectPins3D();
+      requestAnimationFrame(renderLoop);
+    }
+
+    // =========================================================================
+    // 6. NAVIGATION ENTRE LES 12 SCÈNES & CONTRÔLES VISUELS
+    // =========================================================================
+    function renderSceneStrip() {
+      const strip = document.getElementById("scene-strip");
+      strip.innerHTML = SCENES.map(sc => {
+        const solved = Boolean(state.quizSolved[sc.id]);
+        return `<button class="scene-pill ${sc.id === state.activeSceneId ? 'active' : ''} ${solved ? 'solved' : ''}" onclick="selectScene(${sc.id})">${sc.pill}${solved ? ' ✓' : ''}</button>`;
+      }).join("");
+
+      const idx = SCENES.findIndex(s => s.id === state.activeSceneId);
+      document.getElementById("progress-fill").style.width = `${(((idx + 1) / SCENES.length) * 100).toFixed(1)}%`;
+      document.getElementById("btn-prev").disabled = (idx <= 0);
+      document.getElementById("btn-next").disabled = (idx >= SCENES.length - 1);
+
+      const pill = strip.children[idx];
+      if (pill) pill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
+
+    function selectScene(sceneId, silent = false) {
+      if (!silent) clickSound();
+      const sc = SCENES.find(s => s.id === sceneId) || SCENES[0];
+      state.activeSceneId = sc.id;
+      state.spin360 = Boolean(sc.spin);
+      state.showBody = Boolean(sc.showBody);
+      state.showVessels = Boolean(sc.showVessels);
+      state.showUrinary = Boolean(sc.showUrinary);
+
+      document.getElementById("btn-spin").classList.toggle("active", state.spin360);
+      document.getElementById("btn-body").classList.toggle("active", state.showBody);
+      document.getElementById("btn-vessels").classList.toggle("active", state.showVessels);
+      document.getElementById("btn-urinary").classList.toggle("active", state.showUrinary);
+
+      state.targetYaw = sc.cam.yaw;
+      state.targetPitch = sc.cam.pitch;
+      state.targetDist = sc.cam.dist;
+      state.targetCenter.set(sc.cam.target[0], sc.cam.target[1], sc.cam.target[2]);
+
+      document.getElementById("stage-title").textContent = sc.title;
+      document.getElementById("anat-heading").textContent = sc.title;
+      document.getElementById("anat-summary").textContent = sc.summary;
+
+      const actBtn = document.getElementById("btn-scene-activity");
+      if (actBtn) {
+        if (sc.activityTab) {
+          actBtn.style.display = "inline-block";
+          actBtn.textContent = sc.activityTab === "classify"
+            ? "🎯 Tableau interactif : Classer les 2 réseaux"
+            : "🎯 Activité : Légender les 10 repères";
+        } else {
+          actBtn.style.display = "none";
+        }
+      }
+
+      renderSceneStrip();
+      applySceneVisualFocus();
+      renderQuizTab();
+      renderNotesTab();
+    }
+
+    function openCurrentSceneActivity() {
+      const sc = SCENES.find(s => s.id === state.activeSceneId) || SCENES[0];
+      if (sc.activityTab) {
+        state.activeSubActivity = sc.activityTab;
+      }
+      switchTab("activities");
+    }
+
+    function prevScene() {
+      const idx = SCENES.findIndex(s => s.id === state.activeSceneId);
+      if (idx > 0) selectScene(SCENES[idx - 1].id);
+    }
+
+    function nextScene() {
+      const idx = SCENES.findIndex(s => s.id === state.activeSceneId);
+      if (idx < SCENES.length - 1) selectScene(SCENES[idx + 1].id);
+    }
+
+    function toggleBodyContext() {
+      clickSound();
+      state.showBody = !state.showBody;
+      document.getElementById("btn-body").classList.toggle("active", state.showBody);
+      applySceneVisualFocus();
+    }
+
+    function toggleVessels() {
+      clickSound();
+      state.showVessels = !state.showVessels;
+      document.getElementById("btn-vessels").classList.toggle("active", state.showVessels);
+      applySceneVisualFocus();
+    }
+
+    function toggleUrinary() {
+      clickSound();
+      state.showUrinary = !state.showUrinary;
+      document.getElementById("btn-urinary").classList.toggle("active", state.showUrinary);
+      applySceneVisualFocus();
+    }
+
+    function toggleLabels() {
+      clickSound();
+      state.showLabels = !state.showLabels;
+      document.getElementById("btn-labels").classList.toggle("active", state.showLabels);
+    }
+
+    // =========================================================================
+    // 7. ONGLET QUESTIONS (1 QUESTION INTERACTIVE PAR SCÈNE)
+    // =========================================================================
+    function answerSceneQuestion(sceneId, optIdx) {
+      const sc = SCENES.find(s => s.id === sceneId) || SCENES[0];
+      state.quizAnswers[sceneId] = optIdx;
+      if (optIdx === sc.question.correct) {
+        state.quizSolved[sceneId] = true;
+        okSound();
+      } else {
+        koSound();
+      }
+      renderSceneStrip();
+      renderQuizTab();
+    }
+
+    function renderQuizTab() {
+      const card = document.getElementById("quiz-card");
+      if (!card) return;
+      const sc = SCENES.find(s => s.id === state.activeSceneId) || SCENES[0];
+      const q = sc.question;
+      const picked = state.quizAnswers[sc.id];
+      const hasAnswered = picked !== undefined;
+      const isRight = picked === q.correct;
+      const totalSolved = Object.keys(state.quizSolved).length;
+      const idx = SCENES.findIndex(s => s.id === sc.id);
+
+      card.innerHTML = `
+        <div class="compact-header">
+          <span class="compact-tag">${sc.pill} • Question interactive</span>
+          <span class="compact-score">✅ ${totalSolved} / ${SCENES.length}</span>
+        </div>
+
+        <div class="tab-scroll-body">
+          <div class="quiz-prompt">${q.prompt}</div>
+
+          <div class="quiz-opts">
+            ${q.options.map((opt, oIdx) => {
+              let cls = "quiz-opt";
+              let prefix = ["A.", "B.", "C."][oIdx];
+              if (hasAnswered) {
+                if (oIdx === q.correct) { cls += " ok"; prefix = "✅ " + prefix; }
+                else if (oIdx === picked) { cls += " ko"; prefix = "❌ " + prefix; }
+              }
+              return `<button class="${cls}" onclick="answerSceneQuestion(${sc.id}, ${oIdx})"><strong>${prefix}</strong> ${opt}</button>`;
+            }).join("")}
+          </div>
+
+          ${hasAnswered
+            ? `<div class="feedback-box ${isRight ? 'ok' : 'ko'}">${isRight ? q.ok : q.ko}</div>`
+            : `<div class="feedback-box neutral">Choisis une réponse ci-dessus pour valider immédiatement ton observation.</div>`
+          }
+        </div>
+
+        <div class="footer-nav-row">
+          <button class="nav-action-btn" style="background:#1e293b; color:#f8fafc;" onclick="prevScene()" ${idx <= 0 ? 'disabled style="opacity:0.4;"' : ''}>⬅ Précédent</button>
+          <button class="nav-action-btn" style="background:rgba(56,189,248,0.2); color:#7dd3fc; border:1px solid #38bdf8;" onclick="switchTab('anatomy')">🫀 Scène 3D</button>
+          <button class="nav-action-btn" style="background:#0284c7; color:#ffffff;" onclick="nextScene()" ${idx >= SCENES.length - 1 ? 'disabled style="opacity:0.4;"' : ''}>Suivant ➔</button>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. ONGLET ACTIVITÉS & JEUX (CLASSEMENT DES 2 RÉSEAUX & LABELLISATION DES 10 REPÈRES)
+    // =========================================================================
+    function setSubActivity(mode) {
+      clickSound();
+      state.activeSubActivity = mode;
+      renderActivitiesTab();
+    }
+
+    function classifyStructure(itemId, chosenGroup) {
+      const item = CLASSIFY_ITEMS.find(i => i.id === itemId);
+      if (!item) return;
+      state.classifyAnswers[itemId] = chosenGroup;
+      if (item.group === chosenGroup) okSound();
+      else koSound();
+      renderActivitiesTab();
+    }
+
+    function resetClassifyActivity() {
+      clickSound();
+      state.classifyAnswers = {};
+      renderActivitiesTab();
+    }
+
+    function selectPinTarget(targetId) {
+      clickSound();
+      state.selectedPinId = targetId;
+      renderActivitiesTab();
+    }
+
+    function assignLabelToSelectedPin(labelId) {
+      const target = URINARY_TARGETS.find(t => t.id === state.selectedPinId);
+      const chosen = URINARY_TARGETS.find(t => t.id === labelId);
+      if (!target || !chosen) return;
+
+      if (target.id === chosen.id) {
+        state.gamePlaced[target.id] = true;
+        state.gameFeedback = {
+          ok: true,
+          text: `✅ Bravo ! ${chosen.label} : ${chosen.info}`
+        };
+        okSound();
+        const nextUnsolved = URINARY_TARGETS.find(t => !state.gamePlaced[t.id]);
+        if (nextUnsolved) state.selectedPinId = nextUnsolved.id;
+      } else {
+        state.gameFeedback = {
+          ok: false,
+          text: `❌ Ce repère n'est pas « ${chosen.label} ». Indice : ${target.info}`
+        };
+        koSound();
+      }
+      renderActivitiesTab();
+    }
+
+    function resetLabelActivity() {
+      clickSound();
+      state.gamePlaced = {};
+      state.selectedPinId = "rein_droit";
+      state.gameFeedback = null;
+      renderActivitiesTab();
+    }
+
+    function renderActivitiesTab() {
+      const card = document.getElementById("activities-card");
+      if (!card) return;
+
+      const switchBar = `
+        <div class="compact-header">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="notes-mode-btn ${state.activeSubActivity === 'classify' ? 'active' : ''}" onclick="setSubActivity('classify')">Scène 10 • 2 Réseaux</button>
+            <button class="notes-mode-btn ${state.activeSubActivity === 'label' ? 'active' : ''}" onclick="setSubActivity('label')">Scène 11 • 10 Repères</button>
+          </div>
+          <span class="compact-score">${
+            state.activeSubActivity === "classify"
+              ? `✅ ${CLASSIFY_ITEMS.filter(i => state.classifyAnswers[i.id] === i.group).length} / ${CLASSIFY_ITEMS.length}`
+              : `🏆 ${Object.keys(state.gamePlaced).length} / ${URINARY_TARGETS.length}`
+          }</span>
+        </div>
+      `;
+
+      if (state.activeSubActivity === "classify") {
+        const correctCount = CLASSIFY_ITEMS.filter(i => state.classifyAnswers[i.id] === i.group).length;
+        card.innerHTML = `
+          ${switchBar}
+          <div class="tab-scroll-body">
+            <div style="font-size:0.88rem; font-weight:800; color:#fde047;">
+              Classe chaque structure dans les <strong>Voies sanguines</strong> (rouge/bleu) ou les <strong>Voies urinaires</strong> (jaune) :
+            </div>
+            <div class="classify-grid">
+              ${CLASSIFY_ITEMS.map(item => {
+                const ans = state.classifyAnswers[item.id];
+                const isOk = ans && ans === item.group;
+                const isKo = ans && ans !== item.group;
+                return `
+                  <div class="classify-row ${isOk ? 'ok' : ''} ${isKo ? 'ko' : ''}">
+                    <span class="classify-name">${isOk ? '✅ ' : isKo ? '❌ ' : ''}${item.label}</span>
+                    <div class="classify-btns">
+                      <button class="cls-btn blood ${ans === 'blood' ? 'picked' : ''}" onclick="classifyStructure('${item.id}', 'blood')">🩸 Sanguines</button>
+                      <button class="cls-btn urine ${ans === 'urine' ? 'picked' : ''}" onclick="classifyStructure('${item.id}', 'urine')">💧 Urinaires</button>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+            ${correctCount === CLASSIFY_ITEMS.length
+              ? `<div class="feedback-box ok" style="padding:8px 11px; font-size:0.86rem;">🎉 Parfait ! Tu distingues sans erreur les voies sanguines des voies urinaires.</div>`
+              : `<div class="feedback-box neutral" style="padding:8px 11px; font-size:0.86rem;">Validation immédiate à chaque clic.</div>`
+            }
+          </div>
+          <div class="footer-nav-row">
+            <button class="nav-action-btn" style="background:#1e293b; color:#f8fafc;" onclick="resetClassifyActivity()">↺ Réinitialiser</button>
+            <button class="nav-action-btn" style="background:rgba(56,189,248,0.2); color:#7dd3fc; border:1px solid #38bdf8;" onclick="switchTab('anatomy')">🫀 Scène 3D</button>
+            <button class="nav-action-btn" style="background:#0284c7; color:#ffffff;" onclick="setSubActivity('label')">Scène 11 ➔</button>
+          </div>
+        `;
+        return;
+      }
+
+      card.innerHTML = `
+        ${switchBar}
+        <div class="tab-scroll-body">
+          <div class="game-layout">
+            <div class="diagram-box">
+              <canvas id="game-canvas"></canvas>
+              ${URINARY_TARGETS.map((t, idx) => {
+                const isSolved = Boolean(state.gamePlaced[t.id]);
+                const isSel = state.selectedPinId === t.id && !isSolved;
+                return `<button class="pin-target ${isSel ? 'selected' : ''} ${isSolved ? 'solved' : ''}" style="left:${t.x}%; top:${t.y}%;" onclick="selectPinTarget('${t.id}')">${isSolved ? '✓ ' + t.label : 'Repère ' + (idx + 1)}</button>`;
+              }).join("")}
+            </div>
+
+            <div class="bank-box">
+              <div style="font-size:0.86rem; font-weight:800; color:#fde047;">
+                Touche un repère numéroté sur le schéma, puis son nom scientifique :
+              </div>
+              <div class="bank-grid">
+                ${URINARY_TARGETS.map(t => {
+                  const used = Boolean(state.gamePlaced[t.id]);
+                  return `<button class="bank-btn" ${used ? 'disabled' : ''} onclick="assignLabelToSelectedPin('${t.id}')">${t.label}</button>`;
+                }).join("")}
+              </div>
+              ${state.gameFeedback
+                ? `<div class="feedback-box ${state.gameFeedback.ok ? 'ok' : 'ko'}" style="font-size:0.84rem; padding:7px 10px;">${state.gameFeedback.text}</div>`
+                : `<div class="feedback-box neutral" style="font-size:0.84rem; padding:7px 10px;">Repère actif : sélectionne la légende correspondante.</div>`
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="footer-nav-row">
+          <button class="nav-action-btn" style="background:#1e293b; color:#f8fafc;" onclick="resetLabelActivity()">↺ Recommencer</button>
+          <button class="nav-action-btn" style="background:rgba(56,189,248,0.2); color:#7dd3fc; border:1px solid #38bdf8;" onclick="switchTab('anatomy')">🫀 Scène 3D</button>
+          <button class="nav-action-btn" style="background:#0284c7; color:#ffffff;" onclick="switchTab('notes')">📝 Trace écrite</button>
+        </div>
+      `;
+
+      setTimeout(() => {
+        const gc = document.getElementById("game-canvas");
+        if (gc && gc.parentElement) {
+          gc.width = gc.parentElement.clientWidth || 360;
+          gc.height = gc.parentElement.clientHeight || 290;
+          renderUrinary2DOnCanvas(gc, { focus: "synthesis", showBody: false, showVessels: true, showUrinary: true });
+        }
+      }, 20);
+    }
+
+    // =========================================================================
+    // 9. ONGLET TRACE ÉCRITE (PAR SCÈNE OU BILAN GLOBAL)
+    // =========================================================================
+    function toggleNotesMode() {
+      clickSound();
+      state.notesFullMode = !state.notesFullMode;
+      renderNotesTab();
+    }
+
+    function renderNotesTab() {
+      const card = document.getElementById("notes-card");
+      if (!card) return;
+      const sc = SCENES.find(s => s.id === state.activeSceneId) || SCENES[0];
+
+      if (state.notesFullMode) {
+        card.innerHTML = `
+          <div class="compact-header">
+            <span class="compact-tag">📝 Bilan • L'appareil urinaire humain</span>
+            <button class="notes-mode-btn active" onclick="toggleNotesMode()">Voir scène</button>
+          </div>
+
+          <div class="notes-scroll-body">
+            <div class="notes-heading">1. Organisation de l'appareil urinaire</div>
+            <div class="notes-highlight">
+              L'appareil urinaire comprend les <strong>reins droit et gauche</strong> (qui filtrent le sang et fabriquent l'urine) et les <strong>voies urinaires</strong> : les deux <strong>uretères</strong>, la <strong>vessie</strong> (stockage temporaire), l'<strong>urètre</strong> et le <strong>méat urinaire</strong>.
+            </div>
+
+            <div class="notes-heading">2. Double circulation : sang et urine</div>
+            <ul class="notes-list">
+              <li>• <strong>Trajet du sang :</strong> Aorte ➔ Artères rénales ➔ Reins (filtration) ➔ Veines rénales ➔ Veine cave inférieure.</li>
+              <li>• <strong>Trajet de l'urine :</strong> Reins ➔ Uretères ➔ Vessie ➔ Urètre ➔ Méat urinaire (extérieur).</li>
+            </ul>
+
+            <div class="notes-heading">3. Rôle essentiel des reins</div>
+            <div class="notes-highlight">
+              En filtrant continuellement le sang, les reins éliminent les déchets toxiques (comme l'urée) et maintiennent l'équilibre en eau et en sels minéraux de l'organisme.
+            </div>
+          </div>
+
+          <div class="footer-nav-row">
+            <button class="nav-action-btn" style="background:rgba(56,189,248,0.2); color:#7dd3fc; border:1px solid #38bdf8;" onclick="copyNotes()">📋 Copier</button>
+            <button class="nav-action-btn" style="background:#1e293b; color:#f8fafc;" onclick="switchTab('anatomy')">🫀 Scène 3D</button>
+            <button class="nav-action-btn" style="background:#0284c7; color:#ffffff;" onclick="window.print()">🖨️ Imprimer</button>
+          </div>
+        `;
+        return;
+      }
+
+      card.innerHTML = `
+        <div class="compact-header">
+          <span class="compact-tag">📝 ${sc.pill}</span>
+          <button class="notes-mode-btn" onclick="toggleNotesMode()">Bilan complet</button>
+        </div>
+
+        <div class="notes-scroll-body">
+          <div class="notes-heading">${sc.title}</div>
+          <div class="notes-highlight">${sc.notesKey}</div>
+          <ul class="notes-list">
+            ${sc.notesBullets.map(b => `<li>• ${b}</li>`).join("")}
+          </ul>
+          <div class="notes-highlight" style="border-left-color:#fbbf24; font-size:0.9rem; color:#fef08a;">
+            💡 <strong>À retenir :</strong> ${sc.summary}
+          </div>
+        </div>
+
+        <div class="footer-nav-row">
+          <button class="nav-action-btn" style="background:rgba(56,189,248,0.2); color:#7dd3fc; border:1px solid #38bdf8;" onclick="copyNotes()">📋 Copier</button>
+          <button class="nav-action-btn" style="background:#1e293b; color:#f8fafc;" onclick="switchTab('anatomy')">🫀 Scène 3D</button>
+          <button class="nav-action-btn" style="background:#0284c7; color:#ffffff;" onclick="window.print()">🖨️ Imprimer</button>
+        </div>
+      `;
+    }
+
+    function copyNotes() {
+      const sc = SCENES.find(s => s.id === state.activeSceneId) || SCENES[0];
+      const txt = state.notesFullMode
+        ? "L'APPAREIL URINAIRE HUMAIN (M. NDAO - BST de Podor) : Les reins droit et gauche filtrent le sang et fabriquent l'urine. Trajet du sang : Aorte -> Artères rénales -> Reins -> Veines rénales -> Veine cave inférieure. Trajet de l'urine : Reins -> Uretères -> Vessie -> Urètre -> Méat urinaire."
+        : `${sc.title} — ${sc.notesKey} (${sc.notesBullets.join(" ; ")})`;
+      const ta = document.createElement("textarea");
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        okSound();
+        showToast("Trace écrite copiée !");
+      } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // 10. NAVIGATION ENTRE LES 4 ONGLETS INFÉRIEURS
+    // =========================================================================
+    function switchTab(tabName) {
+      clickSound();
+      state.activeTab = tabName;
+
+      document.querySelectorAll(".nav-tab-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === tabName);
+      });
+      document.querySelectorAll(".view-section").forEach(sec => {
+        sec.classList.remove("active");
+      });
+      const activeSec = document.getElementById(`view-${tabName}`);
+      if (activeSec) activeSec.classList.add("active");
+
+      const isCompact = (tabName === "quiz" || tabName === "activities" || tabName === "notes");
+      document.documentElement.classList.toggle("compact-mode", isCompact);
+      document.body.classList.toggle("compact-mode", isCompact);
+
+      const legend = document.getElementById("legend-bar");
+      const stage = document.getElementById("stage-card");
+      if (legend) legend.style.display = isCompact ? "none" : "flex";
+      if (stage) stage.style.display = isCompact ? "none" : "block";
+
+      window.scrollTo({ top: 0, behavior: "instant" });
+
+      if (tabName === "quiz") {
+        renderQuizTab();
+      } else if (tabName === "activities") {
+        renderActivitiesTab();
+      } else if (tabName === "notes") {
+        renderNotesTab();
+      } else {
+        setTimeout(resizeViewports, 40);
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", function () {
+      try {
+        init3D();
+      } catch (e) {
+        state.webglReady = false;
+        const fb = document.getElementById("fallback-canvas");
+        if (fb) fb.classList.add("active");
+        createLabels();
+      }
+
+      const host = document.getElementById("canvas-host");
+      if (host) {
+        try { bindPointerControls(host); } catch (e) {}
+      }
+      window.addEventListener("resize", resizeViewports);
+
+      resizeViewports();
+      selectScene(1, true);
+      renderActivitiesTab();
+      renderNotesTab();
+      requestAnimationFrame(renderLoop);
+    });
+  </script>
+</body>
+</html>
