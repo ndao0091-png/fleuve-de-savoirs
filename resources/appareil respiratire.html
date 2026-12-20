@@ -1,0 +1,3227 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Appareil Respiratoire Humain & Mécanismes de la Respiration — SVT 4e Mobile</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --green: #16a34a;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 78px;
+  }
+
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 12px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.22);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.96rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.72rem;
+    color: #bae6fd;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scene-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 41, 58, 0.25);
+  }
+
+  .scene-pill.done {
+    border-color: var(--green);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: #e2e8f0;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 11.1%;
+    background: linear-gradient(90deg, #0284c7, #f59e0b, #16a34a, #dc2626);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .legend-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 12px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #1e293b;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .stage-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stage-title {
+    font-size: 0.78rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-transform: uppercase;
+  }
+
+  .stage-nav-btns {
+    display: flex;
+    gap: 5px;
+  }
+
+  .nav-arrow {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .nav-arrow:disabled {
+    background: #cbd5e1;
+    color: #64748b;
+  }
+
+  .stage-viewport {
+    position: relative;
+    width: 100%;
+    height: 335px;
+    background: radial-gradient(circle at 48% 36%, #162642 0%, #0b1324 62%, #050811 100%);
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  @media (min-width: 640px) {
+    .stage-viewport {
+      height: 430px;
+    }
+  }
+
+  #svg-zoom-wrapper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-origin: top left;
+    transition: transform 0.15s ease;
+  }
+
+  #resp-3d-host {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    cursor: grab;
+  }
+
+  #resp-3d-host:active {
+    cursor: grabbing;
+  }
+
+  /* Étiquettes 3D déportées en marges latérales + lignes de rappel SVG */
+  .labels-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 6;
+  }
+
+  .leader-lines-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .label-3d {
+    position: absolute;
+    transform: translateY(-50%) scale(0.94);
+    opacity: 0;
+    transition: opacity 0.25s ease, transform 0.25s ease, top 0.14s ease-out;
+    background: rgba(9, 14, 26, 0.76);
+    backdrop-filter: blur(5px);
+    color: #f8fafc;
+    border: 1px solid rgba(56, 189, 248, 0.55);
+    border-radius: 6px;
+    padding: 3px 6px;
+    font-size: 0.66rem;
+    font-weight: 700;
+    line-height: 1.15;
+    max-width: 122px;
+    white-space: normal;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.42);
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  @media (min-width: 640px) {
+    .label-3d {
+      max-width: 168px;
+      font-size: 0.71rem;
+      padding: 4px 7px;
+    }
+  }
+
+  .label-3d.visible {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
+
+  .label-3d .dot-lbl {
+    width: 6px;
+    height: 6px;
+    margin-top: 3px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .label-3d .sub {
+    display: none;
+    font-size: 0.6rem;
+    font-weight: 500;
+    color: #cbd5e1;
+    margin-top: 1px;
+  }
+
+  @media (min-width: 640px) {
+    .label-3d .sub {
+      display: block;
+    }
+  }
+
+  /* Écran scindé Étape 8 : Comparaison Inspiration / Expiration */
+  .split-overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 7;
+  }
+
+  .split-overlay.active {
+    display: block;
+  }
+
+  .split-divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 2px;
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.2), rgba(248, 250, 252, 0.85), rgba(251, 113, 133, 0.2));
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.4);
+  }
+
+  .split-card {
+    position: absolute;
+    top: 8px;
+    width: 45%;
+    background: rgba(9, 14, 26, 0.8);
+    backdrop-filter: blur(6px);
+    border-radius: 9px;
+    padding: 6px 8px;
+    font-size: 0.65rem;
+    line-height: 1.32;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  }
+
+  @media (min-width: 640px) {
+    .split-card {
+      width: 225px;
+      font-size: 0.74rem;
+      padding: 8px 10px;
+    }
+  }
+
+  .split-card.left {
+    left: 8px;
+    border: 1.5px solid rgba(56, 189, 248, 0.7);
+  }
+
+  .split-card.right {
+    right: 8px;
+    border: 1.5px solid rgba(251, 113, 133, 0.7);
+  }
+
+  .split-card h3 {
+    font-size: 0.7rem;
+    font-weight: 900;
+    margin-bottom: 3px;
+    text-transform: uppercase;
+  }
+
+  .split-card.left h3 { color: #38bdf8; }
+  .split-card.right h3 { color: #fb7185; }
+
+  .split-card ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    color: #f1f5f9;
+    font-weight: 600;
+  }
+
+  .breath-hud-pill {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    z-index: 15;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    color: #f8fafc;
+    border-radius: 9px;
+    padding: 5px 9px;
+    font-size: 0.71rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: calc(100% - 145px);
+  }
+
+  .breath-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #38bdf8;
+    flex-shrink: 0;
+  }
+
+  .camera-controls {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 15;
+    display: flex;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid #94a3b8;
+    border-radius: 9px;
+    padding: 4px 6px;
+    align-items: center;
+  }
+
+  .zoom-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    width: 26px;
+    height: 26px;
+    font-size: 0.95rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .stage-caption-bar {
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 8px 12px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-top: 1.5px solid #1e293b;
+  }
+
+  .badge-live {
+    background: #f59e0b;
+    color: #0f172a;
+    font-weight: 900;
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-phase {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .card-h2 {
+    font-size: 1.02rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .key-box {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.86rem;
+    font-weight: 800;
+    color: #0c4a6e;
+    line-height: 1.45;
+    margin-bottom: 10px;
+  }
+
+  .key-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .key-pill {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+
+  .comp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+
+  .comp-table th, .comp-table td {
+    border: 1px solid #cbd5e1;
+    padding: 6px 8px;
+    text-align: left;
+  }
+
+  .comp-table th {
+    background: var(--primary);
+    color: #ffffff;
+    font-weight: 800;
+  }
+
+  .comp-table td {
+    background: #f8fafc;
+    color: #0f172a;
+  }
+
+  .btn-exp-run {
+    width: 100%;
+    background: linear-gradient(135deg, #0284c7 0%, #0f293a 100%);
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 12px;
+    font-size: 0.88rem;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.25);
+  }
+
+  .view-panel {
+    display: none;
+  }
+
+  .view-panel.active {
+    display: block;
+  }
+
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #78350f;
+    margin-bottom: 10px;
+    line-height: 1.45;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #94a3b8;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 8px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+
+  .opt-btn.ok {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+    font-weight: 800;
+  }
+
+  .opt-btn.ko {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+  }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+
+  .fb-ok {
+    background: #f0fdf4;
+    border: 1.5px solid #22c55e;
+    color: #14532d;
+  }
+
+  .fb-ko {
+    background: #fef2f2;
+    border: 1.5px solid #ef4444;
+    color: #991b1b;
+  }
+
+  .toggle-chip {
+    background: #f8fafc;
+    border: 1.5px solid #94a3b8;
+    border-radius: 9px;
+    padding: 8px 6px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .toggle-chip.active {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+  }
+
+  .fiche-card {
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    border: 1.5px solid;
+    background: #ffffff;
+  }
+
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-red { border-color: #dc2626; background: #fef2f2; }
+  .fiche-amber { border-color: #d97706; background: #fffbeb; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+
+  .fiche-title {
+    font-size: 0.9rem;
+    font-weight: 900;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .fiche-blue .fiche-title { color: #0369a1; }
+  .fiche-red .fiche-title { color: #991b1b; }
+  .fiche-amber .fiche-title { color: #92400e; }
+  .fiche-green .fiche-title { color: #14532d; }
+
+  .fiche-body {
+    font-size: 0.86rem;
+    line-height: 1.52;
+    color: #1e293b;
+  }
+
+  .fiche-body ul {
+    padding-left: 18px;
+    margin-top: 5px;
+  }
+
+  .fiche-body li {
+    margin-bottom: 5px;
+  }
+
+  .trajet-box {
+    background: #ffffff;
+    border: 1.5px dashed #64748b;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.8rem;
+    font-weight: 900;
+    text-align: center;
+    color: #0f293a;
+    margin-top: 7px;
+  }
+
+  .export-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-export {
+    border: none;
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .tab-btn .ico {
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+
+  .tab-btn.active {
+    background: #f1f5f9;
+    color: var(--primary);
+    font-weight: 900;
+  }
+
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: #0f293a;
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    display: none;
+  }
+
+  html.is-fullscreen {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body.is-fullscreen {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 84px;
+  }
+
+  body.is-fullscreen .stage-viewport {
+    height: clamp(205px, 40vh, 340px);
+    min-height: 205px;
+  }
+
+  body.is-fullscreen .container {
+    max-width: 760px;
+    padding: 8px 12px 76px 12px;
+  }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row {
+      display: none !important;
+    }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div>
+      <div class="app-title">🫁 APPAREIL RESPIRATOIRE — SVT 4e</div>
+      <div class="app-sub">Anatomie &amp; mécanismes de la respiration (BST de Podor)</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-labels" class="btn-mini active" onclick="toggleLabels3D()" title="Afficher/Masquer légendes">🏷️</button>
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="btn-mini" onclick="toggleAutoPlay()">▶ Auto</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <div class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#f5c2c7"></i>Voies respiratoires</span>
+      <span class="legend-item"><i class="dot" style="background:#f48fb1"></i>Poumons &amp; Alvéoles</span>
+      <span class="legend-item"><i class="dot" style="background:#38bdf8"></i>Dioxygène (O₂)</span>
+      <span class="legend-item"><i class="dot" style="background:#ef4444"></i>CO₂ &amp; Diaphragme</span>
+    </div>
+
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">VUE GÉNÉRALE DE L'APPAREIL RESPIRATOIRE</span>
+        <div class="stage-nav-btns">
+          <button id="btn-prev" class="nav-arrow" onclick="prevScene()">⬅</button>
+          <button id="btn-next" class="nav-arrow" onclick="nextScene()">➔</button>
+        </div>
+      </div>
+
+      <div id="stage-viewport" class="stage-viewport">
+        <div id="svg-zoom-wrapper">
+          <div id="resp-3d-host"></div>
+
+          <div class="labels-overlay" id="labelsOverlay">
+            <svg class="leader-lines-svg" id="leaderLinesSvg" aria-hidden="true"></svg>
+          </div>
+
+          <div class="split-overlay" id="splitOverlay">
+            <div class="split-divider"></div>
+            <div class="split-card left">
+              <h3>INSPIRATION (Entrée d'air)</h3>
+              <ul>
+                <li>• Côtes vers le haut et l'extérieur</li>
+                <li>• Diaphragme contracté vers le bas</li>
+                <li>• Volume thoracique augmente</li>
+                <li>• Air riche en O₂ entre</li>
+              </ul>
+            </div>
+            <div class="split-card right">
+              <h3>EXPIRATION (Sortie d'air)</h3>
+              <ul>
+                <li>• Côtes redescendent vers le bas</li>
+                <li>• Diaphragme relâché vers le haut</li>
+                <li>• Volume thoracique diminue</li>
+                <li>• Air riche en CO₂ sort</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="breath-hud-pill">
+          <span class="breath-dot" id="breathDot"></span>
+          <span id="breathPhaseText">Cycle : Inspiration (entrée d'air)</span>
+        </div>
+
+        <div class="camera-controls">
+          <span style="font-size:0.68rem; font-weight:800; color:#334155;">Zoom</span>
+          <button class="zoom-btn" onclick="adjustSvgZoom(0.25)" aria-label="Zoomer">+</button>
+          <button class="zoom-btn" onclick="adjustSvgZoom(-0.25)" aria-label="Dézoomer">−</button>
+          <button class="zoom-btn" style="width:auto; padding:0 6px; font-size:0.7rem;" onclick="resetSvgZoom()">↺</button>
+        </div>
+      </div>
+
+      <div class="stage-caption-bar">
+        <span class="badge-live" id="captionBadge">ANATOMIE GÉNÉRALE</span>
+        <span id="captionMessage">Voies respiratoires, deux poumons, cage thoracique et diaphragme</span>
+      </div>
+    </section>
+
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+    </section>
+
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <section id="view-notes" class="view-panel">
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">🫁 1. Organisation de l'appareil respiratoire humain</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Les voies respiratoires :</strong> conduisent l'air de l'extérieur jusqu'au fond des poumons (fosses nasales, pharynx, larynx, trachée, bronches et bronchioles).</li>
+            <li><strong>Les deux poumons :</strong> organes spongieux (poumon droit à 3 lobes, poumon gauche à 2 lobes) contenant des millions de minuscules poches : les <strong>alvéoles pulmonaires</strong>.</li>
+          </ul>
+          <div class="trajet-box">
+            Trajet de l'air : Fosses nasales ➔ Pharynx ➔ Larynx ➔ Trachée ➔ Bronches ➔ Bronchioles ➔ Alvéoles pulmonaires
+          </div>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-red">
+        <div class="fiche-title">🩸 2. Les alvéoles pulmonaires et les échanges gazeux</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Structure des alvéoles :</strong> chaque bronchiole terminale débouche sur une grappe d'alvéoles à paroi très mince, étroitement entourée d'un <strong>réseau très dense de capillaires sanguins</strong>.</li>
+            <li><strong>Dioxygène (O₂) :</strong> passe de l'<strong>air alvéolaire vers le sang</strong> des capillaires (le sang s'enrichit en O₂).</li>
+            <li><strong>Dioxyde de carbone (CO₂) :</strong> passe du <strong>sang vers l'air alvéolaire</strong> pour être rejeté lors de l'expiration.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">🔄 3. Les mouvements respiratoires (Inspiration &amp; Expiration)</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Inspiration (active) :</strong> les muscles intercostaux et le <strong>diaphragme</strong> se contractent ; les côtes se soulèvent, le diaphragme s'abaisse, le volume thoracique augmente et l'air entre dans les poumons.</li>
+            <li><strong>Expiration (passive au repos) :</strong> ces muscles se relâchent ; les côtes redescendent, le diaphragme remonte en dôme, le volume thoracique diminue et l'air est expulsé.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier le cours</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Enregistrer PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>Apprendre</span>
+    </button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>Questions</span>
+    </button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>Jeux</span>
+    </button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  const STEPS_INFO = [
+    {
+      tabLabel: "1. Vue générale",
+      title: "1. Vue générale de l'appareil respiratoire",
+      tag: "ANATOMIE GÉNÉRALE",
+      banner: "VUE GÉNÉRALE DE L'APPAREIL RESPIRATOIRE HUMAIN",
+      callout: "L'appareil respiratoire comprend les voies respiratoires (fosses nasales, pharynx, larynx, trachée, bronches, bronchioles) et les deux poumons contenant les alvéoles.",
+      caption: "Voies respiratoires, deux poumons, cage thoracique et diaphragme",
+      pills: ["Voies respiratoires", "Deux poumons (droit & gauche)", "Cage thoracique & diaphragme"]
+    },
+    {
+      tabLabel: "2. Trajet de l'air",
+      title: "2. Trajet de l'air dans l'appareil respiratoire",
+      tag: "VENTILATION",
+      banner: "TRAJET DE L'AIR : DES FOSSES NASALES AUX ALVÉOLES PULMONAIRES",
+      callout: "Fosses nasales ➔ Pharynx ➔ Larynx ➔ Trachée ➔ Bronches ➔ Bronchioles ➔ Alvéoles pulmonaires",
+      caption: "L'air suit un trajet précis jusqu'au fond des poumons",
+      pills: ["Entrée : fosses nasales", "Conduit cartilagineux : trachée", "Arrivée : alvéoles pulmonaires"]
+    },
+    {
+      tabLabel: "3. Structure poumons",
+      title: "3. Structure interne des poumons",
+      tag: "ORGANISATION INTERNE",
+      banner: "STRUCTURE INTERNE DES POUMONS : L'ARBRE BRONCHIQUE",
+      callout: "La trachée se divise en deux bronches souches qui se ramifient en bronchioles de plus en plus fines, formant un arbre bronchique terminé par des millions d'alvéoles.",
+      caption: "Ramification en bronches souches, bronchioles et grappes d'alvéoles",
+      pills: ["2 bronches souches", "Arbre bronchique ramifié", "Millions d'alvéoles"]
+    },
+    {
+      tabLabel: "4. Alvéoles",
+      title: "4. Les alvéoles pulmonaires et les capillaires",
+      tag: "ÉCHELLE MICROSCOPIQUE",
+      banner: "ALVÉOLES PULMONAIRES ET RÉSEAU CAPILLAIRE SANGUIN",
+      callout: "Chaque bronchiole terminale débouche sur une grappe d'alvéoles à paroi très mince, étroitement entourée d'un réseau très dense de capillaires sanguins.",
+      caption: "Grande surface de contact favorisant les échanges gazeux",
+      pills: ["Paroi alvéolaire très mince", "Réseau capillaire très dense", "Surface d'échange immense"]
+    },
+    {
+      tabLabel: "5. Échanges gazeux",
+      title: "5. Les échanges gazeux au niveau des alvéoles",
+      tag: "RESPIRATION & SANG",
+      banner: "ÉCHANGES GAZEUX ALVÉOLO-CAPILLAIRES (O₂ ET CO₂)",
+      callout: "Dioxygène (O₂, bleu) : passe de l'alvéole vers le sang. Dioxyde de carbone (CO₂, rouge) : passe du sang vers l'alvéole pour être rejeté.",
+      caption: "Passage en sens inverse de O₂ et CO₂ à travers la paroi alvéolaire",
+      pills: ["O₂ (bleu) : Alvéole ➔ Sang", "CO₂ (rouge) : Sang ➔ Alvéole", "Diffusion à travers la paroi"]
+    },
+    {
+      tabLabel: "6. Mouvements",
+      title: "6. Les mouvements respiratoires",
+      tag: "MÉCANIQUE VENTILATOIRE",
+      banner: "LES MOUVEMENTS RESPIRATOIRES : INSPIRATION ET EXPIRATION",
+      callout: "Inspiration (active) : contraction du diaphragme (s'abaisse) et des muscles intercostaux (côtes s'élèvent). Expiration (passive) : relâchement, les côtes redescendent et le diaphragme remonte.",
+      caption: "Action coordonnée des côtes, des muscles intercostaux et du diaphragme",
+      pills: ["Inspiration : contraction active", "Expiration : relâchement passif", "Renouvellement de l'air"]
+    },
+    {
+      tabLabel: "7. Coupe thorax",
+      title: "7. Coupe anatomique longitudinale du thorax",
+      tag: "VUE INTERNE DU THORAX",
+      banner: "COUPE LONGITUDINALE DU THORAX ET ÉLASTICITÉ PULMONAIRE",
+      callout: "Les poumons sont élastiques : ils suivent passivement les variations de volume imposées par la cage thoracique et le diaphragme.",
+      caption: "Observation simultanée de la trachée, des bronches, des poumons et du diaphragme",
+      pills: ["Poumons élastiques", "Solidaires de la cage thoracique", "Variations de volume"]
+    },
+    {
+      tabLabel: "8. Inspi / Expi",
+      title: "8. Comparaison Inspiration / Expiration",
+      tag: "ANALYSE COMPARÉE",
+      banner: "COMPARAISON SIMULTANÉE : INSPIRATION (GAUCHE) / EXPIRATION (DROITE)",
+      callout: "À gauche (Inspiration) : côtes levées, diaphragme abaissé, volume thoracique augmenté, air riche en O₂ entre. À droite (Expiration) : côtes abaissées, diaphragme remonté, volume diminué, air riche en CO₂ sort.",
+      caption: "Observation côte à côte des deux états extrêmes du cycle respiratoire",
+      pills: ["Volume thorax : ↗ vs ↘", "Diaphragme : abaissé vs remonté", "Air : O₂ entre vs CO₂ sort"],
+      hasTable: true
+    },
+    {
+      tabLabel: "9. Synthèse",
+      title: "9. Synthèse finale de l'appareil respiratoire",
+      tag: "BILAN SVT 4e",
+      banner: "SYNTHÈSE FINALE : FONCTIONS DE L'APPAREIL RESPIRATOIRE",
+      callout: "L'appareil respiratoire conduit l'air jusqu'aux alvéoles, assure les échanges gazeux, approvisionne le sang en dioxygène (O₂) et élimine le dioxyde de carbone (CO₂).",
+      caption: "Les mouvements rythmiques des côtes et du diaphragme renouvellent l'air",
+      pills: ["Conduire l'air aux alvéoles", "Approvisionner le sang en O₂", "Éliminer le CO₂"]
+    }
+  ];
+
+  const QUESTIONS = [
+    {
+      q: "Quels sont les deux grands ensembles formant l'appareil respiratoire humain ?",
+      opts: [
+        "Les voies respiratoires (qui conduisent l'air) et les deux poumons (qui contiennent les alvéoles)",
+        "L'œsophage et l'estomac",
+        "Le cœur et les artères uniquement"
+      ],
+      ok: 0,
+      exp: "Exact ! L'appareil respiratoire comprend les voies respiratoires et les deux poumons contenant les alvéoles pulmonaires."
+    },
+    {
+      q: "Par quel conduit l'air passe-t-il juste après le larynx lors de l'inspiration ?",
+      opts: [
+        "La trachée, maintenue ouverte par des anneaux cartilagineux",
+        "Directement dans les alvéoles pulmonaires",
+        "Dans l'œsophage"
+      ],
+      ok: 0,
+      exp: "Exact ! Après les fosses nasales, le pharynx et le larynx, l'air passe dans la trachée."
+    },
+    {
+      q: "Comment se terminent les plus fines bronchioles à l'intérieur des poumons ?",
+      opts: [
+        "Par de minuscules sacs appelés alvéoles pulmonaires",
+        "Par les fosses nasales",
+        "Par le diaphragme"
+      ],
+      ok: 0,
+      exp: "Exact ! Chaque bronchiole terminale débouche sur une grappe d'alvéoles pulmonaires."
+    },
+    {
+      q: "Quel réseau entoure étroitement chaque alvéole pulmonaire ?",
+      opts: [
+        "Un réseau très dense de capillaires sanguins",
+        "Un réseau d'anneaux osseux",
+        "Un réseau de fibres nerveuses uniquement"
+      ],
+      ok: 0,
+      exp: "Exact ! Chaque alvéole est entourée d'un réseau très dense de capillaires sanguins qui favorise les échanges gazeux."
+    },
+    {
+      q: "Dans quel sens circule le dioxygène (O₂) au niveau d'une alvéole pulmonaire ?",
+      opts: [
+        "De l'air de l'alvéole vers le sang des capillaires",
+        "Du sang des capillaires vers l'air de l'alvéole",
+        "Il reste bloqué dans la trachée"
+      ],
+      ok: 0,
+      exp: "Bravo ! Le dioxygène (O₂) passe de l'alvéole vers le sang (le sang s'enrichit en O₂), tandis que le CO₂ passe du sang vers l'alvéole."
+    },
+    {
+      q: "Que fait le diaphragme lors de l'inspiration ?",
+      opts: [
+        "Il se contracte et s'abaisse, ce qui augmente le volume de la cage thoracique",
+        "Il se relâche et remonte en dôme",
+        "Il reste totalement immobile"
+      ],
+      ok: 0,
+      exp: "Exact ! Lors de l'inspiration, le diaphragme se contracte et s'abaisse, augmentant le volume thoracique."
+    },
+    {
+      q: "Pourquoi les poumons se gonflent-ils lors de l'inspiration ?",
+      opts: [
+        "Parce qu'ils sont élastiques et suivent l'augmentation du volume de la cage thoracique et l'abaissement du diaphragme",
+        "Parce qu'ils possèdent leurs propres muscles squelettiques",
+        "Parce que le volume thoracique diminue"
+      ],
+      ok: 0,
+      exp: "Exact ! Les poumons sont élastiques et suivent passivement les variations de volume de la cage thoracique."
+    },
+    {
+      q: "Que se passe-t-il au niveau des côtes et du volume thoracique lors de l'expiration ?",
+      opts: [
+        "Les côtes redescendent vers le bas, le diaphragme remonte et le volume thoracique diminue",
+        "Les côtes s'élèvent vers le haut et le volume thoracique augmente",
+        "L'air riche en O₂ entre massivement dans les poumons"
+      ],
+      ok: 0,
+      exp: "Bravo ! Lors de l'expiration, les côtes redescendent, le diaphragme remonte et le volume thoracique diminue, expulsant l'air."
+    },
+    {
+      q: "Quelles sont les deux fonctions gazeuses essentielles de l'appareil respiratoire au niveau des alvéoles ?",
+      opts: [
+        "Approvisionner le sang en dioxygène (O₂) et éliminer le dioxyde de carbone (CO₂)",
+        "Transformer l'eau en dioxygène",
+        "Digérer les aliments et produire des hormones"
+      ],
+      ok: 0,
+      exp: "Parfait ! L'appareil respiratoire approvisionne le sang en O₂ et élimine le CO₂."
+    }
+  ];
+
+  const GAME_CHALLENGES = [
+    {
+      badge: "Mission 1 • Voies respiratoires",
+      question: "Quel est l'ordre exact du trajet de l'air lors de l'inspiration ?",
+      options: [
+        "Fosses nasales ➔ Pharynx ➔ Larynx ➔ Trachée ➔ Bronches ➔ Bronchioles ➔ Alvéoles",
+        "Fosses nasales ➔ Trachée ➔ Larynx ➔ Pharynx ➔ Alvéoles ➔ Bronches",
+        "Alvéoles ➔ Bronchioles ➔ Bronches ➔ Trachée ➔ Larynx ➔ Pharynx",
+        "Fosses nasales ➔ Pharynx ➔ Bronches ➔ Trachée ➔ Larynx ➔ Alvéoles"
+      ],
+      correctIndex: 0,
+      feedback: "L'air suit l'ordre : Fosses nasales ➔ Pharynx ➔ Larynx ➔ Trachée ➔ Bronches ➔ Bronchioles ➔ Alvéoles pulmonaires."
+    },
+    {
+      badge: "Mission 2 • Structure des poumons",
+      question: "Comment s'appelle l'ensemble des ramifications des bronches à l'intérieur des poumons ?",
+      options: ["L'arbre bronchique", "La cage thoracique", "Le réseau capillaire", "Le diaphragme"],
+      correctIndex: 0,
+      feedback: "Les bronches souches se ramifient en bronchioles de plus en plus fines formant un véritable arbre bronchique."
+    },
+    {
+      badge: "Mission 3 • Surface d'échange",
+      question: "Quelle structure microscopique constitue le siège des échanges gazeux avec le sang ?",
+      options: ["Les alvéoles pulmonaires entourées de capillaires", "Les anneaux cartilagineux de la trachée", "Le sternum et les côtes", "Les fosses nasales"],
+      correctIndex: 0,
+      feedback: "Les alvéoles pulmonaires ont une paroi très fine entourée d'un réseau dense de capillaires sanguins."
+    },
+    {
+      badge: "Mission 4 • Échanges gazeux",
+      question: "Au niveau des alvéoles pulmonaires, comment circulent le O₂ et le CO₂ ?",
+      options: [
+        "Le O₂ passe de l'alvéole vers le sang ; le CO₂ passe du sang vers l'alvéole",
+        "Le O₂ et le CO₂ passent tous les deux du sang vers l'alvéole",
+        "Le CO₂ passe de l'alvéole vers le sang ; le O₂ passe du sang vers l'alvéole",
+        "Aucun gaz ne traverse la paroi alvéolaire"
+      ],
+      correctIndex: 0,
+      feedback: "Le sang s'enrichit en dioxygène (O₂) venu de l'alvéole et rejette son dioxyde de carbone (CO₂) dans l'alvéole."
+    },
+    {
+      badge: "Mission 5 • Inspiration",
+      question: "Que font le diaphragme et les côtes lors d'une inspiration ?",
+      options: [
+        "Le diaphragme s'abaisse (contraction) et les côtes se soulèvent",
+        "Le diaphragme remonte (relâchement) et les côtes s'abaissent",
+        "Le diaphragme s'abaisse et les côtes redescendent",
+        "Le diaphragme remonte et les côtes se soulèvent"
+      ],
+      correctIndex: 0,
+      feedback: "Lors de l'inspiration, la contraction du diaphragme (abaissement) et des muscles intercostaux (élévation des côtes) augmente le volume thoracique."
+    },
+    {
+      badge: "Mission 6 • Expiration",
+      question: "Pourquoi l'air sort-il des poumons lors de l'expiration ?",
+      options: [
+        "Le relâchement des muscles fait redescendre les côtes et remonter le diaphragme, diminuant le volume thoracique",
+        "La contraction du diaphragme augmente le volume thoracique",
+        "La trachée aspire l'air vers l'extérieur",
+        "Les alvéoles produisent du diazote"
+      ],
+      correctIndex: 0,
+      feedback: "La diminution du volume de la cage thoracique comprime les poumons élastiques et expulse l'air vers l'extérieur."
+    }
+  ];
+
+  const state = {
+    currentScene: 0,
+    activeTab: "learn",
+    autoPlay: false,
+    sceneElapsed: 0,
+    soundEnabled: true,
+    labelsEnabled: true,
+    svgZoom: 1.0,
+    qIndex: 0,
+    qAnswers: {},
+    qSolved: {}
+  };
+
+  const game = { idx: 0, score: 0, streak: 0, answered: false, picked: null, finished: false };
+
+  let audioCtx = null;
+
+  function playTone(freq, dur = 0.1, type = "sine", vol = 0.04) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
+
+  function playClick() { playTone(460, 0.05, "triangle", 0.035); }
+  function playSuccess() {
+    playTone(523.25, 0.11, "triangle", 0.06);
+    setTimeout(() => playTone(659.25, 0.14, "triangle", 0.06), 90);
+  }
+  function playError() { playTone(210, 0.16, "sawtooth", 0.045); }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  function toggleLabels3D() {
+    playClick();
+    state.labelsEnabled = !state.labelsEnabled;
+    const btn = document.getElementById("btn-labels");
+    if (btn) btn.classList.toggle("active", state.labelsEnabled);
+    if (!state.labelsEnabled && typeof hideAllLabelVisuals === "function") {
+      hideAllLabelVisuals();
+    }
+  }
+
+  function isFullScreenActive() {
+    return Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.documentElement.classList.contains("is-fullscreen")
+    );
+  }
+
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active);
+    document.body.classList.toggle("is-fullscreen", active);
+    const btn = document.getElementById("btn-fullscreen");
+    if (btn) {
+      btn.textContent = active ? "🗗" : "⛶";
+      btn.classList.toggle("active", active);
+    }
+    setTimeout(onResize3D, 60);
+  }
+
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(root);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.add("is-fullscreen");
+              document.body.classList.add("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.add("is-fullscreen");
+      document.body.classList.add("is-fullscreen");
+      syncFullScreenUI();
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          const p = exit.call(document);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.remove("is-fullscreen");
+              document.body.classList.remove("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+      syncFullScreenUI();
+    }
+  }
+
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+  document.addEventListener("webkitfullscreenchange", syncFullScreenUI);
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2200);
+  }
+
+  function applySvgZoom() {
+    const wrapper = document.getElementById("svg-zoom-wrapper");
+    if (!wrapper) return;
+    wrapper.style.transform = `scale(${state.svgZoom.toFixed(2)})`;
+    wrapper.style.width = `${(100 * state.svgZoom).toFixed(0)}%`;
+    wrapper.style.height = `${(100 * state.svgZoom).toFixed(0)}%`;
+  }
+
+  function adjustSvgZoom(delta) {
+    playClick();
+    state.svgZoom = Math.max(1.0, Math.min(2.25, state.svgZoom + delta));
+    applySvgZoom();
+  }
+
+  function resetSvgZoom() {
+    playClick();
+    state.svgZoom = 1.0;
+    applySvgZoom();
+    enterStep3D(state.currentScene + 1);
+  }
+
+  function replayCurrentScene() {
+    playClick();
+    enterStep3D(state.currentScene + 1);
+  }
+
+  function renderLearnCard() {
+    const s = state.currentScene;
+    const info = STEPS_INFO[s];
+    const tableHtml = info.hasTable ? `
+      <table class="comp-table">
+        <thead>
+          <tr><th>Paramètre</th><th>Inspiration</th><th>Expiration</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Côtes</strong></td><td>Vers le haut et l'extérieur</td><td>Redescendent vers le bas</td></tr>
+          <tr><td><strong>Diaphragme</strong></td><td>Contracté (vers le bas)</td><td>Relâché (remonte)</td></tr>
+          <tr><td><strong>Volume thorax</strong></td><td>Augmente</td><td>Diminue</td></tr>
+          <tr><td><strong>Flux d'air</strong></td><td>Entre dans les poumons</td><td>Sort des poumons</td></tr>
+        </tbody>
+      </table>
+    ` : "";
+
+    document.getElementById("learn-card").innerHTML = `
+      <span class="badge-phase">${info.tag} • ${s + 1} / ${STEPS_INFO.length}</span>
+      <h2 class="card-h2">${info.title}</h2>
+      <div class="key-box">${info.callout}</div>
+      ${tableHtml}
+      <div class="key-pills">
+        ${info.pills.map(item => `<span class="key-pill">${item}</span>`).join("")}
+      </div>
+      <button class="btn-exp-run" onclick="replayCurrentScene()">↺ Rejouer l'animation de cette étape</button>
+    `;
+  }
+
+  function answerQuestion(optIdx) {
+    const qScene = state.qIndex;
+    const qData = QUESTIONS[qScene];
+    state.qAnswers[qScene] = optIdx;
+    if (optIdx === qData.ok) {
+      state.qSolved[qScene] = true;
+      playSuccess();
+    } else {
+      playError();
+    }
+    renderSceneStrip();
+    renderQuizCard();
+  }
+
+  function renderQuizCard() {
+    const s = state.currentScene;
+    const qIdx = Math.max(0, Math.min(s, QUESTIONS.length - 1));
+    state.qIndex = qIdx;
+    const qData = QUESTIONS[qIdx];
+    const score = Object.keys(state.qSolved).length;
+    const picked = state.qAnswers[qIdx];
+    const solved = Boolean(state.qSolved[qIdx]);
+
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
+        <span class="badge-phase" style="margin:0;">Étape ${s + 1} / ${STEPS_INFO.length} • Question ${qIdx + 1} / ${QUESTIONS.length}</span>
+        <span style="font-size:0.78rem; font-weight:900; color:#16a34a;">Score : ${score} / ${QUESTIONS.length}</span>
+      </div>
+      <div style="font-size:0.8rem; font-weight:800; color:#475569; margin-bottom:8px;">${STEPS_INFO[s].title}</div>
+      <div class="question-prompt">${qData.q}</div>
+      ${qData.opts.map((optText, idx) => {
+        let cls = "opt-btn";
+        let icon = "○";
+        if (picked === idx) {
+          if (idx === qData.ok) { cls += " ok"; icon = "✅"; }
+          else { cls += " ko"; icon = "❌"; }
+        } else if (solved && idx === qData.ok) {
+          cls += " ok"; icon = "✅";
+        }
+        return `<button class="${cls}" onclick="answerQuestion(${idx})">${icon} ${optText}</button>`;
+      }).join("")}
+      ${picked !== undefined ? `
+        <div class="fb-box ${picked === qData.ok ? 'fb-ok' : 'fb-ko'}">
+          ${picked === qData.ok ? "✓ " + qData.exp : "✗ Faux ! Observe bien l'étape 3D correspondante puis réessaie."}
+        </div>
+      ` : ""}
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px;">
+        <button class="toggle-chip" onclick="prevScene()" ${s === 0 ? 'disabled style="opacity:0.45;"' : ''}>⬅ Précédente</button>
+        <button class="toggle-chip active" onclick="switchTab('learn')">👁️ Voir scène</button>
+        <button class="toggle-chip" onclick="nextScene()" ${s === STEPS_INFO.length - 1 ? 'disabled style="opacity:0.45;"' : ''}>Suivante ➔</button>
+      </div>
+    `;
+  }
+
+  function answerGame(idx) {
+    if (game.answered || game.finished) return;
+    const q = GAME_CHALLENGES[game.idx];
+    game.answered = true;
+    game.picked = idx;
+    if (idx === q.correctIndex) {
+      game.streak++;
+      game.score += 100 + (game.streak > 1 ? (game.streak - 1) * 25 : 0);
+      playSuccess();
+    } else {
+      game.streak = 0;
+      playError();
+    }
+    renderGameCard();
+  }
+
+  function nextGameStep() {
+    playClick();
+    if (game.idx < GAME_CHALLENGES.length - 1) {
+      game.idx++;
+      game.answered = false;
+      game.picked = null;
+    } else {
+      game.finished = true;
+    }
+    renderGameCard();
+  }
+
+  function restartGame() {
+    playClick();
+    game.idx = 0; game.score = 0; game.streak = 0; game.answered = false; game.picked = null; game.finished = false;
+    renderGameCard();
+  }
+
+  function renderGameCard() {
+    const card = document.getElementById("game-card");
+    const hud = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #e2e8f0;">
+        <span style="font-size:0.8rem; font-weight:900; color:#0f293a;">🎯 Mission ${Math.min(game.idx + 1, 6)} / 6</span>
+        <div style="display:flex; gap:6px;">
+          <span style="background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">⭐ ${game.score} pts</span>
+          <span style="background:#dcfce7; color:#14532d; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">🔥 Série ${game.streak}</span>
+        </div>
+      </div>
+    `;
+
+    if (game.finished) {
+      const rank = game.score >= 550 ? "🏆 Expert de la respiration (SVT 4e) !" : (game.score >= 350 ? "🎖️ Explorateur confirmé SVT !" : "📘 Apprenti biologiste");
+      card.innerHTML = `
+        ${hud}
+        <div style="text-align:center; padding:12px 4px;">
+          <h3 style="font-size:1.1rem; font-weight:900; color:#0f293a; margin-bottom:6px;">${rank}</h3>
+          <p style="font-size:0.88rem; color:#334155; font-weight:700; margin-bottom:14px;">Score final : <strong>${game.score} points</strong></p>
+          <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%;" onclick="restartGame()">🔁 Rejouer le défi</button>
+        </div>
+      `;
+      return;
+    }
+
+    const q = GAME_CHALLENGES[game.idx];
+    const isOk = game.answered && game.picked === q.correctIndex;
+
+    card.innerHTML = `
+      ${hud}
+      <span class="badge-phase">${q.badge}</span>
+      <h3 style="font-size:0.95rem; font-weight:900; color:#0f172a; margin-bottom:10px; line-height:1.4;">${q.question}</h3>
+      ${q.options.map((opt, idx) => {
+        let cls = "opt-btn";
+        if (game.answered) {
+          if (idx === q.correctIndex) cls += " ok";
+          else if (idx === game.picked) cls += " ko";
+        }
+        return `<button class="${cls}" ${game.answered ? "disabled" : ""} onclick="answerGame(${idx})"><strong>${["A","B","C","D"][idx]}.</strong> ${opt}</button>`;
+      }).join("")}
+      ${game.answered ? `
+        <div class="fb-box ${isOk ? 'fb-ok' : 'fb-ko'}">
+          ${isOk ? "✅ Bonne réponse ! " : "❌ À retenir : "} ${q.feedback}
+        </div>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%; margin-top:10px;" onclick="nextGameStep()">
+          ${game.idx < GAME_CHALLENGES.length - 1 ? "Mission suivante ➔" : "Voir mon résultat 🏆"}
+        </button>
+      ` : ""}
+    `;
+  }
+
+  function renderSceneStrip() {
+    const strip = document.getElementById("scene-strip");
+    strip.innerHTML = STEPS_INFO.map((info, idx) => {
+      const isDone = Boolean(state.qSolved[idx]);
+      return `
+        <button class="scene-pill ${idx === state.currentScene ? 'active' : ''} ${isDone ? 'done' : ''}" onclick="goToScene(${idx})">
+          ${info.tabLabel} ${isDone ? '✓' : ''}
+        </button>
+      `;
+    }).join("");
+    const activePill = strip.children[state.currentScene];
+    if (activePill) activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }
+
+  function goToScene(idx, keepAuto = false) {
+    if (!keepAuto) playClick();
+    state.currentScene = Math.max(0, Math.min(STEPS_INFO.length - 1, idx));
+    state.sceneElapsed = 0;
+
+    const s = state.currentScene;
+    const info = STEPS_INFO[s];
+    state.svgZoom = 1.0;
+    applySvgZoom();
+
+    document.getElementById("stage-title").textContent = info.banner;
+    document.getElementById("captionBadge").textContent = info.tag;
+    document.getElementById("captionMessage").textContent = info.caption;
+    document.getElementById("btn-prev").disabled = (s === 0);
+    document.getElementById("btn-next").disabled = (s === STEPS_INFO.length - 1);
+    document.getElementById("progress-fill").style.width = `${(((s + 1) / STEPS_INFO.length) * 100).toFixed(1)}%`;
+
+    if (typeof enterStep3D === "function") {
+      enterStep3D(s + 1);
+    }
+    renderSceneStrip();
+    renderLearnCard();
+    renderQuizCard();
+  }
+
+  function prevScene() { goToScene(state.currentScene - 1); }
+  function nextScene() { goToScene(state.currentScene + 1); }
+
+  function toggleAutoPlay() {
+    playClick();
+    state.autoPlay = !state.autoPlay;
+    const btn = document.getElementById("btn-auto");
+    btn.textContent = state.autoPlay ? "⏸ Pause" : "▶ Auto";
+    btn.classList.toggle("active", state.autoPlay);
+    if (state.autoPlay && state.currentScene === STEPS_INFO.length - 1) goToScene(0, true);
+  }
+
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    const header = document.querySelector(".app-header");
+    const strip = document.getElementById("scene-strip");
+    const prog = document.querySelector(".progress-bar");
+    if (header) header.style.display = isNotes ? "none" : "flex";
+    if (strip) strip.style.display = isNotes ? "none" : "flex";
+    if (prog) prog.style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    const legend = document.querySelector(".legend-bar");
+    if (legend) legend.style.display = showStage ? "flex" : "none";
+    window.scrollTo({ top: 0, behavior: "instant" });
+    if (showStage) {
+      if (!renderer3D && typeof THREE !== "undefined") initResp3D();
+      onResize3D();
+      setTimeout(onResize3D, 60);
+    }
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText.replace("📋 Copier le cours", "").replace("🖨️ Enregistrer PDF", "").trim();
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      playSuccess();
+      showToast("Trace écrite copiée !");
+    } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  // =========================================================================
+  // MOTEUR 3D INTÉGRAL — APPAREIL RESPIRATOIRE HUMAIN & MÉCANISMES (9 ÉTAPES)
+  // =========================================================================
+  let renderer3D, scene3D, camera3D;
+  let mainRig, compareExpireRig, airflowGroup, airBolusParticles = [], airflowPaths = [];
+  let alveoliMacroGroup, alveoliSacsGroup, capillaryNetworkGroup, gasExchangeGroup, o2Particles = [], co2Particles = [], exchangeVectors = [];
+  let matBodyGlass, matRibBone, matIntercostal, matAirway, matCartilageRing, matBronchiole, matLungParenchyma, matLungCutInner, matDiaphragm, matAlveoli, matCapillaryArterial, matCapillaryVenous;
+  let labelElements = {}, hideAllLabelVisuals, setVisibleLabels, enterStep3D;
+  let camState3D, isDragging3D = false, lastMouseX3D = 0, lastMouseY3D = 0;
+
+  function createGlowSpriteTexture(hexColor) {
+    const c = document.createElement("canvas");
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext("2d");
+    const col = new THREE.Color(hexColor);
+    const r = Math.round(col.r * 255);
+    const g = Math.round(col.g * 255);
+    const b = Math.round(col.b * 255);
+    const grad = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+    grad.addColorStop(0.0, `rgba(${r}, ${g}, ${b}, 0.95)`);
+    grad.addColorStop(0.32, `rgba(${r}, ${g}, ${b}, 0.45)`);
+    grad.addColorStop(0.7, `rgba(${r}, ${g}, ${b}, 0.12)`);
+    grad.addColorStop(1.0, `rgba(${r}, ${g}, ${b}, 0.0)`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  }
+
+  function createRespiratoryTextures() {
+    // 1. Texture du parenchyme pulmonaire (lobules rosés, fin réseau vasculaire et carte de rugosité)
+    const cLung = document.createElement("canvas");
+    cLung.width = 512;
+    cLung.height = 512;
+    const ctxL = cLung.getContext("2d");
+    ctxL.fillStyle = "#f48fb1";
+    ctxL.fillRect(0, 0, 512, 512);
+
+    const cRough = document.createElement("canvas");
+    cRough.width = 512;
+    cRough.height = 512;
+    const ctxR = cRough.getContext("2d");
+    ctxR.fillStyle = "#888888";
+    ctxR.fillRect(0, 0, 512, 512);
+
+    // Lobules pulmonaires polygonaux
+    let seed = 4219;
+    function rand() {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    }
+
+    for (let i = 0; i < 190; i++) {
+      const cx = rand() * 512;
+      const cy = rand() * 512;
+      const rad = 14 + rand() * 22;
+      const g = ctxL.createRadialGradient(cx, cy, 2, cx, cy, rad);
+      const tone = rand();
+      if (tone > 0.55) {
+        g.addColorStop(0, "rgba(251, 182, 206, 0.36)");
+        g.addColorStop(1, "rgba(219, 39, 119, 0.06)");
+      } else {
+        g.addColorStop(0, "rgba(244, 114, 182, 0.28)");
+        g.addColorStop(1, "rgba(159, 18, 57, 0.14)");
+      }
+      ctxL.fillStyle = g;
+      ctxL.beginPath();
+      ctxL.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctxL.fill();
+
+      const rg = ctxR.createRadialGradient(cx, cy, 1, cx, cy, rad);
+      const rv = Math.floor(95 + rand() * 90);
+      rg.addColorStop(0, `rgb(${rv},${rv},${rv})`);
+      rg.addColorStop(1, "rgb(175,175,175)");
+      ctxR.fillStyle = rg;
+      ctxR.beginPath();
+      ctxR.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctxR.fill();
+    }
+
+    // Fins vaisseaux sanguins superficiels
+    ctxL.lineCap = "round";
+    for (let v = 0; v < 48; v++) {
+      let x = rand() * 512;
+      let y = rand() * 512;
+      let ang = rand() * Math.PI * 2;
+      ctxL.strokeStyle = v % 3 === 0 ? "rgba(190, 24, 93, 0.34)" : "rgba(136, 19, 55, 0.24)";
+      ctxL.lineWidth = 0.8 + rand() * 1.4;
+      ctxL.beginPath();
+      ctxL.moveTo(x, y);
+      for (let s = 0; s < 7; s++) {
+        ang += (rand() - 0.5) * 0.75;
+        x += Math.cos(ang) * 16;
+        y += Math.sin(ang) * 16;
+        ctxL.lineTo(x, y);
+      }
+      ctxL.stroke();
+    }
+
+    const lungTex = new THREE.CanvasTexture(cLung);
+    lungTex.wrapS = lungTex.wrapT = THREE.RepeatWrapping;
+    lungTex.repeat.set(2, 2);
+
+    const lungRoughTex = new THREE.CanvasTexture(cRough);
+    lungRoughTex.wrapS = lungRoughTex.wrapT = THREE.RepeatWrapping;
+    lungRoughTex.repeat.set(2, 2);
+
+    // 2. Texture alvéolaire (micro-alvéoles en nid d'abeille et capillaires fins)
+    const cAlv = document.createElement("canvas");
+    cAlv.width = 256;
+    cAlv.height = 256;
+    const ctxA = cAlv.getContext("2d");
+    ctxA.fillStyle = "#ffe4e6";
+    ctxA.fillRect(0, 0, 256, 256);
+
+    for (let a = 0; a < 90; a++) {
+      const ax = rand() * 256;
+      const ay = rand() * 256;
+      const ar = 7 + rand() * 11;
+      ctxA.strokeStyle = "rgba(225, 29, 72, 0.28)";
+      ctxA.lineWidth = 1.2;
+      ctxA.beginPath();
+      ctxA.arc(ax, ay, ar, 0, Math.PI * 2);
+      ctxA.stroke();
+    }
+    const alveoliTex = new THREE.CanvasTexture(cAlv);
+    alveoliTex.wrapS = alveoliTex.wrapT = THREE.RepeatWrapping;
+    alveoliTex.repeat.set(2, 2);
+
+    // 3. Texture des voies aériennes (muqueuse rosée striée)
+    const cAir = document.createElement("canvas");
+    cAir.width = 256;
+    cAir.height = 256;
+    const ctxM = cAir.getContext("2d");
+    ctxM.fillStyle = "#f9cbd0";
+    ctxM.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 8) {
+      ctxM.fillStyle = y % 16 === 0 ? "rgba(190, 18, 60, 0.14)" : "rgba(255, 255, 255, 0.14)";
+      ctxM.fillRect(0, y, 256, 3);
+    }
+    const airwayTex = new THREE.CanvasTexture(cAir);
+    airwayTex.wrapS = airwayTex.wrapT = THREE.RepeatWrapping;
+    airwayTex.repeat.set(2, 4);
+
+    return { lungTex, lungRoughTex, alveoliTex, airwayTex };
+  }
+
+  function onResize3D() {
+    const host = document.getElementById("resp-3d-host");
+    if (!host || !renderer3D || !camera3D) return;
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    if (w > 0 && h > 0) {
+      camera3D.aspect = w / h;
+      camera3D.updateProjectionMatrix();
+      renderer3D.setSize(w, h);
+    }
+  }
+
+  function initResp3D() {
+    const host = document.getElementById("resp-3d-host");
+    const labelsOverlay = document.getElementById("labelsOverlay");
+    const splitOverlay = document.getElementById("splitOverlay");
+    const breathDot = document.getElementById("breathDot");
+    const breathPhaseText = document.getElementById("breathPhaseText");
+    if (!host || typeof THREE === "undefined") return;
+
+    renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer3D.setSize(host.clientWidth || 360, host.clientHeight || 335);
+    renderer3D.physicallyCorrectLights = true;
+    renderer3D.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer3D.toneMappingExposure = 1.22;
+    renderer3D.shadowMap.enabled = true;
+    renderer3D.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer3D.localClippingEnabled = true;
+    host.appendChild(renderer3D.domElement);
+
+    scene3D = new THREE.Scene();
+    scene3D.fog = new THREE.FogExp2(0x060c1a, 0.022);
+
+    camera3D = new THREE.PerspectiveCamera(
+      38,
+      (host.clientWidth || 360) / (host.clientHeight || 335),
+      0.06,
+      60
+    );
+
+    scene3D.add(new THREE.HemisphereLight(0xe0f2fe, 0x0f172a, 1.15));
+
+    const keyLight = new THREE.DirectionalLight(0xfffbeb, 2.25);
+    keyLight.position.set(4.5, 6.5, 5.8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 1024;
+    keyLight.shadow.mapSize.height = 1024;
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 20;
+    const d = 4.2;
+    keyLight.shadow.camera.left = -d;
+    keyLight.shadow.camera.right = d;
+    keyLight.shadow.camera.top = d;
+    keyLight.shadow.camera.bottom = -d;
+    keyLight.shadow.bias = -0.0005;
+    scene3D.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.25);
+    rimLight.position.set(-4.5, 3.2, -4.5);
+    scene3D.add(rimLight);
+
+    const fillLight = new THREE.DirectionalLight(0xfda4af, 0.72);
+    fillLight.position.set(-3.2, -2.0, 4.0);
+    scene3D.add(fillLight);
+
+    const innerLight = new THREE.PointLight(0xfde68a, 1.15, 14);
+    innerLight.position.set(0, 1.9, 2.4);
+    scene3D.add(innerLight);
+
+    const texSet = createRespiratoryTextures();
+    const blueGlowTex = createGlowSpriteTexture(0x38bdf8);
+    const roseGlowTex = createGlowSpriteTexture(0xfb7185);
+    const redGlowTex = createGlowSpriteTexture(0xef4444);
+
+    // Matériaux physiques avancés avec relief, brillance humide (clearcoat) et cartes procédurales
+    matBodyGlass = new THREE.MeshPhysicalMaterial({
+      color: 0x93c5fd,
+      transparent: true,
+      opacity: 0.14,
+      roughness: 0.18,
+      metalness: 0.02,
+      clearcoat: 0.65,
+      clearcoatRoughness: 0.15,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+
+    matRibBone = new THREE.MeshPhysicalMaterial({
+      color: 0xf8fafc,
+      emissive: 0x1e293b,
+      emissiveIntensity: 0.12,
+      transparent: true,
+      opacity: 0.84,
+      roughness: 0.34,
+      metalness: 0.04,
+      clearcoat: 0.45,
+      clearcoatRoughness: 0.28
+    });
+
+    matIntercostal = new THREE.MeshPhysicalMaterial({
+      color: 0xe11d48,
+      emissive: 0x881337,
+      emissiveIntensity: 0.18,
+      transparent: true,
+      opacity: 0.30,
+      roughness: 0.48,
+      clearcoat: 0.25,
+      depthWrite: false
+    });
+
+    matAirway = new THREE.MeshPhysicalMaterial({
+      color: 0xf9cbd0,
+      map: texSet.airwayTex,
+      emissive: 0x881337,
+      emissiveIntensity: 0.18,
+      roughness: 0.32,
+      metalness: 0.02,
+      clearcoat: 0.72,
+      clearcoatRoughness: 0.2,
+      transparent: true,
+      opacity: 0.96
+    });
+
+    matCartilageRing = new THREE.MeshPhysicalMaterial({
+      color: 0xe0f2fe,
+      emissive: 0x0369a1,
+      emissiveIntensity: 0.14,
+      roughness: 0.28,
+      metalness: 0.05,
+      clearcoat: 0.65,
+      transparent: true,
+      opacity: 0.96
+    });
+
+    matBronchiole = new THREE.MeshPhysicalMaterial({
+      color: 0xfda4af,
+      map: texSet.airwayTex,
+      emissive: 0xbe123c,
+      emissiveIntensity: 0.22,
+      roughness: 0.34,
+      clearcoat: 0.65,
+      transparent: true,
+      opacity: 0.97
+    });
+
+    matLungParenchyma = new THREE.MeshPhysicalMaterial({
+      color: 0xf9a8d4,
+      map: texSet.lungTex,
+      roughnessMap: texSet.lungRoughTex,
+      emissive: 0x9f1239,
+      emissiveIntensity: 0.16,
+      roughness: 0.36,
+      metalness: 0.02,
+      clearcoat: 0.78,
+      clearcoatRoughness: 0.18,
+      transparent: true,
+      opacity: 0.44,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+
+    matLungCutInner = new THREE.MeshPhysicalMaterial({
+      color: 0xfb7185,
+      map: texSet.lungTex,
+      emissive: 0x881337,
+      emissiveIntensity: 0.24,
+      roughness: 0.42,
+      clearcoat: 0.55,
+      transparent: true,
+      opacity: 0.88,
+      side: THREE.DoubleSide
+    });
+
+    matDiaphragm = new THREE.MeshPhysicalMaterial({
+      color: 0xdc2626,
+      map: texSet.airwayTex,
+      emissive: 0x7f1d1d,
+      emissiveIntensity: 0.26,
+      roughness: 0.40,
+      clearcoat: 0.48,
+      transparent: true,
+      opacity: 0.94,
+      side: THREE.DoubleSide
+    });
+
+    matAlveoli = new THREE.MeshPhysicalMaterial({
+      color: 0xffe4e6,
+      map: texSet.alveoliTex,
+      emissive: 0xf43f5e,
+      emissiveIntensity: 0.20,
+      roughness: 0.24,
+      clearcoat: 0.88,
+      clearcoatRoughness: 0.12,
+      transparent: true,
+      opacity: 0.84,
+      depthWrite: false
+    });
+
+    matCapillaryArterial = new THREE.MeshPhysicalMaterial({
+      color: 0xef4444,
+      emissive: 0xb91c1c,
+      emissiveIntensity: 0.36,
+      roughness: 0.26,
+      clearcoat: 0.75
+    });
+
+    matCapillaryVenous = new THREE.MeshPhysicalMaterial({
+      color: 0x3b82f6,
+      emissive: 0x1d4ed8,
+      emissiveIntensity: 0.36,
+      roughness: 0.26,
+      clearcoat: 0.75
+    });
+
+    matRibBone = new THREE.MeshStandardMaterial({
+      color: 0xf1f5f9,
+      emissive: 0x334155,
+      emissiveIntensity: 0.14,
+      transparent: true,
+      opacity: 0.72,
+      roughness: 0.42
+    });
+
+    matIntercostal = new THREE.MeshStandardMaterial({
+      color: 0xe11d48,
+      emissive: 0x881337,
+      emissiveIntensity: 0.15,
+      transparent: true,
+      opacity: 0.28,
+      roughness: 0.5,
+      depthWrite: false
+    });
+
+    matAirway = new THREE.MeshStandardMaterial({
+      color: 0xf5c2c7,
+      emissive: 0x881337,
+      emissiveIntensity: 0.16,
+      roughness: 0.38,
+      transparent: true,
+      opacity: 0.94
+    });
+
+    matCartilageRing = new THREE.MeshStandardMaterial({
+      color: 0xe0f2fe,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.14,
+      roughness: 0.32,
+      transparent: true,
+      opacity: 0.95
+    });
+
+    matBronchiole = new THREE.MeshStandardMaterial({
+      color: 0xfda4af,
+      emissive: 0xbe123c,
+      emissiveIntensity: 0.20,
+      roughness: 0.36,
+      transparent: true,
+      opacity: 0.96
+    });
+
+    matLungParenchyma = new THREE.MeshPhysicalMaterial({
+      color: 0xf48fb1,
+      emissive: 0x9f1239,
+      emissiveIntensity: 0.16,
+      roughness: 0.35,
+      transparent: true,
+      opacity: 0.36,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+
+    matLungCutInner = new THREE.MeshStandardMaterial({
+      color: 0xfb7185,
+      emissive: 0x881337,
+      emissiveIntensity: 0.22,
+      roughness: 0.45,
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide
+    });
+
+    matDiaphragm = new THREE.MeshStandardMaterial({
+      color: 0xdc2626,
+      emissive: 0x7f1d1d,
+      emissiveIntensity: 0.24,
+      roughness: 0.44,
+      transparent: true,
+      opacity: 0.92,
+      side: THREE.DoubleSide
+    });
+
+    matAlveoli = new THREE.MeshPhysicalMaterial({
+      color: 0xffccd5,
+      emissive: 0xf43f5e,
+      emissiveIntensity: 0.18,
+      roughness: 0.28,
+      transparent: true,
+      opacity: 0.78,
+      depthWrite: false
+    });
+
+    matCapillaryArterial = new THREE.MeshStandardMaterial({
+      color: 0xef4444,
+      emissive: 0xb91c1c,
+      emissiveIntensity: 0.32,
+      roughness: 0.30
+    });
+
+    matCapillaryVenous = new THREE.MeshStandardMaterial({
+      color: 0x3b82f6,
+      emissive: 0x1d4ed8,
+      emissiveIntensity: 0.32,
+      roughness: 0.30
+    });
+
+    function createRespiratoryRig(options) {
+      const opts = options || {};
+      const root = new THREE.Group();
+
+      const bodyGroup = new THREE.Group();
+      root.add(bodyGroup);
+
+      const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.42, 32, 26), matBodyGlass);
+      headMesh.scale.set(0.86, 1.12, 1.02);
+      headMesh.position.set(0, 3.18, 0.04);
+      bodyGroup.add(headMesh);
+
+      const noseMesh = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.16, 16), matBodyGlass);
+      noseMesh.rotation.x = Math.PI / 2.2;
+      noseMesh.position.set(0, 3.14, 0.46);
+      bodyGroup.add(noseMesh);
+
+      const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.23, 0.48, 24), matBodyGlass);
+      neckMesh.position.set(0, 2.62, -0.01);
+      bodyGroup.add(neckMesh);
+
+      const torsoMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.60, 0.45, 2.05, 32), matBodyGlass);
+      torsoMesh.scale.set(1.08, 1, 0.64);
+      torsoMesh.position.set(0, 1.44, 0);
+      bodyGroup.add(torsoMesh);
+
+      if (!opts.compactThoraxOnly) {
+        [-1, 1].forEach(function (side) {
+          const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.10, 1.35, 18), matBodyGlass);
+          arm.position.set(side * 0.76, 1.72, 0);
+          arm.rotation.z = side * -0.12;
+          bodyGroup.add(arm);
+        });
+      }
+
+      const upperAirwayGroup = new THREE.Group();
+      root.add(upperAirwayGroup);
+
+      [-1, 1].forEach(function (side) {
+        const nasalCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(side * 0.025, 3.11, 0.42),
+          new THREE.Vector3(side * 0.032, 3.16, 0.24),
+          new THREE.Vector3(side * 0.024, 3.13, 0.06)
+        ]);
+        upperAirwayGroup.add(new THREE.Mesh(
+          new THREE.TubeGeometry(nasalCurve, 18, 0.028, 12, false),
+          matAirway
+        ));
+      });
+
+      const pharynxCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 3.13, 0.05),
+        new THREE.Vector3(0, 2.96, 0.01),
+        new THREE.Vector3(0, 2.82, 0.00)
+      ]);
+      upperAirwayGroup.add(new THREE.Mesh(
+        new THREE.TubeGeometry(pharynxCurve, 18, 0.044, 16, false),
+        matAirway
+      ));
+
+      const larynxMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.056, 0.048, 0.14, 18),
+        matCartilageRing
+      );
+      larynxMesh.scale.set(0.95, 1, 1.18);
+      larynxMesh.position.set(0, 2.73, 0.01);
+      upperAirwayGroup.add(larynxMesh);
+
+      const tracheaCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 2.66, 0.01),
+        new THREE.Vector3(0, 2.38, 0.00),
+        new THREE.Vector3(0, 2.10, -0.01)
+      ]);
+      upperAirwayGroup.add(new THREE.Mesh(
+        new THREE.TubeGeometry(tracheaCurve, 24, 0.042, 16, false),
+        matAirway
+      ));
+
+      for (let r = 0; r < 11; r++) {
+        const u = (r + 0.5) / 11;
+        const pt = tracheaCurve.getPoint(u);
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(0.045, 0.008, 8, 20),
+          matCartilageRing
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.position.copy(pt);
+        upperAirwayGroup.add(ring);
+      }
+
+      const bronchialTreeGroup = new THREE.Group();
+      root.add(bronchialTreeGroup);
+
+      const bronchusMeshes = [];
+      const bronchioleLevel1 = [];
+      const bronchioleLevel2 = [];
+      const terminalTips = [];
+
+      const mainBranches = [
+        {
+          side: -1,
+          pts: [
+            new THREE.Vector3(0, 2.10, -0.01),
+            new THREE.Vector3(-0.09, 2.02, 0.00),
+            new THREE.Vector3(-0.18, 1.94, 0.01)
+          ],
+          children: [
+            { dir: [-0.24, 2.12, 0.02], sub: [[-0.26, 2.22, 0.03], [-0.31, 2.10, -0.03]] },
+            { dir: [-0.28, 1.88, 0.04], sub: [[-0.35, 1.91, 0.06], [-0.33, 1.78, 0.05]] },
+            { dir: [-0.25, 1.68, -0.02], sub: [[-0.33, 1.56, -0.01], [-0.24, 1.53, -0.05], [-0.18, 1.59, 0.04]] }
+          ]
+        },
+        {
+          side: 1,
+          pts: [
+            new THREE.Vector3(0, 2.10, -0.01),
+            new THREE.Vector3(0.09, 2.02, 0.00),
+            new THREE.Vector3(0.18, 1.94, 0.01)
+          ],
+          children: [
+            { dir: [0.24, 2.12, 0.02], sub: [[0.26, 2.22, 0.03], [0.31, 2.10, -0.03]] },
+            { dir: [0.28, 1.88, 0.04], sub: [[0.35, 1.91, 0.06], [0.33, 1.78, 0.05]] },
+            { dir: [0.25, 1.68, -0.02], sub: [[0.33, 1.56, -0.01], [0.24, 1.53, -0.05]] }
+          ]
+        }
+      ];
+
+      mainBranches.forEach(function (mb) {
+        const curve = new THREE.CatmullRomCurve3(mb.pts);
+        const mainMesh = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 18, 0.028, 14, false),
+          matAirway
+        );
+        bronchialTreeGroup.add(mainMesh);
+        bronchusMeshes.push(mainMesh);
+
+        const origin = mb.pts[2];
+        mb.children.forEach(function (ch) {
+          const mid = new THREE.Vector3(
+            (origin.x + ch.dir[0]) * 0.5,
+            (origin.y + ch.dir[1]) * 0.5 + 0.015,
+            (origin.z + ch.dir[2]) * 0.5
+          );
+          const end1 = new THREE.Vector3(ch.dir[0], ch.dir[1], ch.dir[2]);
+          const c1 = new THREE.CatmullRomCurve3([origin, mid, end1]);
+          const m1 = new THREE.Mesh(
+            new THREE.TubeGeometry(c1, 14, 0.016, 10, false),
+            matBronchiole
+          );
+          bronchialTreeGroup.add(m1);
+          bronchioleLevel1.push(m1);
+
+          ch.sub.forEach(function (sPt) {
+            const end2 = new THREE.Vector3(sPt[0], sPt[1], sPt[2]);
+            const mid2 = new THREE.Vector3(
+              (end1.x + end2.x) * 0.5,
+              (end1.y + end2.y) * 0.5,
+              (end1.z + end2.z) * 0.5
+            );
+            const c2 = new THREE.CatmullRomCurve3([end1, mid2, end2]);
+            const m2 = new THREE.Mesh(
+              new THREE.TubeGeometry(c2, 12, 0.009, 8, false),
+              matBronchiole
+            );
+            bronchialTreeGroup.add(m2);
+            bronchioleLevel2.push(m2);
+
+            const sac = new THREE.Mesh(
+              new THREE.SphereGeometry(0.020, 10, 8),
+              matAlveoli
+            );
+            sac.position.copy(end2);
+            bronchialTreeGroup.add(sac);
+            bronchioleLevel2.push(sac);
+            terminalTips.push(end2.clone());
+          });
+        });
+      });
+
+      const lungsGroup = new THREE.Group();
+      root.add(lungsGroup);
+
+      function buildLungMesh(side, isCutView) {
+        const geo = new THREE.SphereGeometry(0.285, 34, 28, 0, Math.PI * 2, 0, Math.PI);
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          let x = pos.getX(i);
+          let y = pos.getY(i);
+          let z = pos.getZ(i);
+
+          const tY = (y + 0.285) / 0.57;
+          const widthFactor = 1.24 - 0.52 * Math.pow(tY, 1.35);
+          x *= widthFactor * 0.88;
+          z *= widthFactor * 0.90;
+          y *= 1.88;
+
+          if (side === -1 && x > 0.04) x = 0.04 + (x - 0.04) * 0.25;
+          if (side === 1 && x < -0.04) x = -0.04 + (x + 0.04) * 0.25;
+
+          if (y < -0.35) {
+            y += 0.10 * (1 - Math.min(1, (x * x + z * z) / 0.12));
+          }
+
+          if (isCutView && z > 0.02) {
+            z = 0.02;
+          }
+
+          pos.setXYZ(i, x, y, z);
+        }
+        geo.computeVertexNormals();
+        const mesh = new THREE.Mesh(geo, isCutView ? matLungCutInner : matLungParenchyma);
+        mesh.position.set(side * 0.255, 1.86, 0.03);
+        return mesh;
+      }
+
+      const rightLungIntact = buildLungMesh(-1, false);
+      const leftLungIntact = buildLungMesh(1, false);
+      const rightLungCut = buildLungMesh(-1, true);
+      const leftLungCut = buildLungMesh(1, true);
+      rightLungCut.visible = false;
+      leftLungCut.visible = false;
+      rightLungIntact.castShadow = true;
+      leftLungIntact.castShadow = true;
+      rightLungCut.castShadow = true;
+      leftLungCut.castShadow = true;
+
+      lungsGroup.add(rightLungIntact, leftLungIntact, rightLungCut, leftLungCut);
+
+      const ribCageGroup = new THREE.Group();
+      root.add(ribCageGroup);
+
+      const thoracicSpine = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.044, 0.050, 1.18, 16),
+        matRibBone
+      );
+      thoracicSpine.position.set(0, 1.86, -0.25);
+      ribCageGroup.add(thoracicSpine);
+
+      const sternumMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.088, 0.82, 0.032),
+        matRibBone
+      );
+      sternumMesh.position.set(0, 1.98, 0.38);
+      sternumMesh.rotation.x = -0.08;
+      ribCageGroup.add(sternumMesh);
+
+      const ribPivots = [];
+      const numRibPairs = 10;
+      for (let r = 0; r < numRibPairs; r++) {
+        const frac = r / (numRibPairs - 1);
+        const yLevel = 2.41 - frac * 1.08;
+        const rx = 0.37 + Math.sin(frac * Math.PI * 0.80) * 0.25;
+        const rz = 0.26 + Math.sin(frac * Math.PI * 0.80) * 0.15;
+
+        [-1, 1].forEach(function (side) {
+          const pivot = new THREE.Group();
+          pivot.position.set(side * 0.04, yLevel, -0.24);
+
+          const ribCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(side * rx * 0.86, -0.04, rz * 0.52),
+            new THREE.Vector3(side * rx, -0.10, rz * 1.28),
+            new THREE.Vector3(side * (r < 7 ? 0.038 : 0.18), -0.13, rz * 1.60)
+          ]);
+          const ribMesh = new THREE.Mesh(
+            new THREE.TubeGeometry(ribCurve, 24, 0.016, 8, false),
+            matRibBone
+          );
+          pivot.add(ribMesh);
+
+          if (r < numRibPairs - 1) {
+            const muscleBand = new THREE.Mesh(
+              new THREE.TubeGeometry(ribCurve, 18, 0.025, 8, false),
+              matIntercostal
+            );
+            muscleBand.position.y = -0.045;
+            pivot.add(muscleBand);
+          }
+
+          ribCageGroup.add(pivot);
+          ribPivots.push({ pivot: pivot, side: side, baseY: yLevel });
+        });
+      }
+
+      const diaphragmGeo = new THREE.SphereGeometry(0.55, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.48);
+      const diaphragmMesh = new THREE.Mesh(diaphragmGeo, matDiaphragm);
+      diaphragmMesh.scale.set(1.06, 0.62, 0.68);
+      diaphragmMesh.position.set(0, 1.24, 0.02);
+      root.add(diaphragmMesh);
+
+      function applyBreathingState(breathVal, isCut) {
+        const b = Math.max(0, Math.min(1, breathVal));
+
+        diaphragmMesh.position.y = 1.32 - b * 0.18;
+        diaphragmMesh.scale.set(1.04 + b * 0.08, 0.72 - b * 0.24, 0.66 + b * 0.06);
+
+        for (let i = 0; i < ribPivots.length; i++) {
+          const rp = ribPivots[i];
+          rp.pivot.rotation.x = -b * 0.16;
+          rp.pivot.rotation.z = rp.side * (b * 0.12);
+        }
+        sternumMesh.position.z = 0.37 + b * 0.045;
+        sternumMesh.position.y = 1.96 + b * 0.04;
+        matIntercostal.emissiveIntensity = 0.12 + b * 0.35;
+
+        const sx = 0.96 + b * 0.15;
+        const sy = 0.96 + b * 0.13;
+        const sz = 0.96 + b * 0.15;
+
+        rightLungIntact.visible = !isCut;
+        leftLungIntact.visible = !isCut;
+        rightLungCut.visible = Boolean(isCut);
+        leftLungCut.visible = Boolean(isCut);
+
+        [rightLungIntact, leftLungIntact, rightLungCut, leftLungCut].forEach(function (lung) {
+          lung.scale.set(sx, sy, sz);
+          lung.position.y = 1.87 - b * 0.04;
+        });
+
+        bronchialTreeGroup.scale.set(0.96 + b * 0.14, 0.96 + b * 0.12, 0.96 + b * 0.14);
+        bronchialTreeGroup.position.y = -b * 0.035;
+      }
+
+      return {
+        root: root,
+        bodyGroup: bodyGroup,
+        upperAirwayGroup: upperAirwayGroup,
+        bronchialTreeGroup: bronchialTreeGroup,
+        bronchusMeshes: bronchusMeshes,
+        bronchioleLevel1: bronchioleLevel1,
+        bronchioleLevel2: bronchioleLevel2,
+        terminalTips: terminalTips,
+        lungsGroup: lungsGroup,
+        ribCageGroup: ribCageGroup,
+        diaphragmMesh: diaphragmMesh,
+        applyBreathingState: applyBreathingState
+      };
+    }
+
+    mainRig = createRespiratoryRig({ compactThoraxOnly: false });
+    scene3D.add(mainRig.root);
+
+    compareExpireRig = createRespiratoryRig({ compactThoraxOnly: true });
+    compareExpireRig.root.visible = false;
+    scene3D.add(compareExpireRig.root);
+
+    airflowPaths = [
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.025, 3.11, 0.44),
+        new THREE.Vector3(-0.025, 3.15, 0.20),
+        new THREE.Vector3(0, 2.98, 0.01),
+        new THREE.Vector3(0, 2.73, 0.01),
+        new THREE.Vector3(0, 2.38, 0.00),
+        new THREE.Vector3(0, 2.10, -0.01),
+        new THREE.Vector3(0.18, 1.94, 0.01),
+        new THREE.Vector3(0.25, 1.68, -0.02),
+        new THREE.Vector3(0.33, 1.56, -0.01)
+      ])
+    ];
+
+    airflowGroup = new THREE.Group();
+    mainRig.root.add(airflowGroup);
+    airBolusParticles = [];
+
+    const bolusGeo = new THREE.SphereGeometry(0.024, 14, 12);
+    const bolusMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc });
+
+    for (let p = 0; p < 36; p++) {
+      const m = new THREE.Mesh(bolusGeo, bolusMat);
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: blueGlowTex,
+        transparent: true,
+        opacity: 0.62,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      }));
+      halo.scale.set(0.11, 0.11, 1);
+      m.add(halo);
+      airflowGroup.add(m);
+      airBolusParticles.push({
+        mesh: m,
+        pathIdx: p % airflowPaths.length,
+        offset: (p / 36)
+      });
+    }
+
+    // Groupe Macro Alvéoles Pulmonaires + Réseau Capillaire + Échanges (Étapes 4 & 5)
+    alveoliMacroGroup = new THREE.Group();
+    alveoliMacroGroup.position.set(0, 1.85, 0);
+    alveoliMacroGroup.visible = false;
+    scene3D.add(alveoliMacroGroup);
+
+    const termBronchiole = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.14, 0.16, 0.68, 24),
+      matBronchiole
+    );
+    termBronchiole.position.set(0, 0.56, 0);
+    alveoliMacroGroup.add(termBronchiole);
+
+    alveoliSacsGroup = new THREE.Group();
+    alveoliMacroGroup.add(alveoliSacsGroup);
+
+    const sacPositions = [
+      [0.00, 0.05, 0.00, 0.30],
+      [-0.28, 0.14, 0.14, 0.24],
+      [0.28, 0.14, 0.14, 0.24],
+      [-0.26, -0.18, 0.16, 0.25],
+      [0.26, -0.18, 0.16, 0.25],
+      [0.00, -0.32, 0.18, 0.26],
+      [-0.24, 0.02, -0.22, 0.24],
+      [0.24, 0.02, -0.22, 0.24],
+      [0.00, -0.26, -0.22, 0.24]
+    ];
+
+    sacPositions.forEach(function (sp) {
+      const sacMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(sp[3], 28, 22),
+        matAlveoli
+      );
+      sacMesh.position.set(sp[0], sp[1], sp[2]);
+      alveoliSacsGroup.add(sacMesh);
+    });
+
+    capillaryNetworkGroup = new THREE.Group();
+    alveoliMacroGroup.add(capillaryNetworkGroup);
+
+    const arterioleCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.78, 0.45, 0.10),
+      new THREE.Vector3(-0.46, 0.26, 0.20),
+      new THREE.Vector3(-0.34, 0.02, 0.28)
+    ]);
+    capillaryNetworkGroup.add(new THREE.Mesh(
+      new THREE.TubeGeometry(arterioleCurve, 20, 0.036, 12, false),
+      matCapillaryVenous
+    ));
+
+    const venuleCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.34, 0.02, 0.28),
+      new THREE.Vector3(0.46, 0.26, 0.20),
+      new THREE.Vector3(0.78, 0.45, 0.10)
+    ]);
+    capillaryNetworkGroup.add(new THREE.Mesh(
+      new THREE.TubeGeometry(venuleCurve, 20, 0.036, 12, false),
+      matCapillaryArterial
+    ));
+
+    const capLoops = [
+      [new THREE.Vector3(-0.34, 0.02, 0.28), new THREE.Vector3(-0.14, 0.24, 0.34), new THREE.Vector3(0.14, 0.24, 0.34), new THREE.Vector3(0.34, 0.02, 0.28)],
+      [new THREE.Vector3(-0.34, 0.02, 0.28), new THREE.Vector3(-0.16, -0.14, 0.38), new THREE.Vector3(0.16, -0.14, 0.38), new THREE.Vector3(0.34, 0.02, 0.28)],
+      [new THREE.Vector3(-0.34, 0.02, 0.28), new THREE.Vector3(-0.18, -0.38, 0.32), new THREE.Vector3(0.18, -0.38, 0.32), new THREE.Vector3(0.34, 0.02, 0.28)],
+      [new THREE.Vector3(-0.34, 0.02, 0.28), new THREE.Vector3(-0.42, 0.12, -0.04), new THREE.Vector3(-0.22, 0.16, -0.34), new THREE.Vector3(0.05, 0.12, -0.36)],
+      [new THREE.Vector3(0.05, 0.12, -0.36), new THREE.Vector3(0.28, 0.12, -0.32), new THREE.Vector3(0.42, 0.10, -0.02), new THREE.Vector3(0.34, 0.02, 0.28)],
+      [new THREE.Vector3(-0.34, 0.02, 0.28), new THREE.Vector3(-0.36, -0.24, -0.05), new THREE.Vector3(-0.14, -0.36, -0.34), new THREE.Vector3(0.16, -0.34, -0.32), new THREE.Vector3(0.34, 0.02, 0.28)]
+    ];
+
+    capLoops.forEach(function (pts, idx) {
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const tube = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 24, 0.017, 10, false),
+        idx % 2 === 0 ? matCapillaryArterial : matCapillaryVenous
+      );
+      capillaryNetworkGroup.add(tube);
+    });
+
+    gasExchangeGroup = new THREE.Group();
+    gasExchangeGroup.visible = false;
+    alveoliMacroGroup.add(gasExchangeGroup);
+
+    const o2Mat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+    const co2Mat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+    const gasGeo = new THREE.SphereGeometry(0.020, 12, 12);
+
+    exchangeVectors = [
+      { inAlveolus: new THREE.Vector3(-0.12, 0.16, 0.20), inCapillary: new THREE.Vector3(-0.14, 0.24, 0.35) },
+      { inAlveolus: new THREE.Vector3(0.12, 0.16, 0.20), inCapillary: new THREE.Vector3(0.14, 0.24, 0.35) },
+      { inAlveolus: new THREE.Vector3(-0.14, -0.10, 0.22), inCapillary: new THREE.Vector3(-0.16, -0.14, 0.39) },
+      { inAlveolus: new THREE.Vector3(0.14, -0.10, 0.22), inCapillary: new THREE.Vector3(0.16, -0.14, 0.39) },
+      { inAlveolus: new THREE.Vector3(-0.12, -0.28, 0.20), inCapillary: new THREE.Vector3(-0.18, -0.38, 0.33) },
+      { inAlveolus: new THREE.Vector3(0.12, -0.28, 0.20), inCapillary: new THREE.Vector3(0.18, -0.38, 0.33) }
+    ];
+
+    for (let i = 0; i < 18; i++) {
+      const o2Mesh = new THREE.Mesh(gasGeo, o2Mat);
+      const o2Halo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: blueGlowTex,
+        transparent: true,
+        opacity: 0.68,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      }));
+      o2Halo.scale.set(0.095, 0.095, 1);
+      o2Mesh.add(o2Halo);
+      gasExchangeGroup.add(o2Mesh);
+      o2Particles.push({ mesh: o2Mesh, vecIdx: i % exchangeVectors.length, phase: i / 18 });
+
+      const co2Mesh = new THREE.Mesh(gasGeo, co2Mat);
+      const co2Halo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: redGlowTex,
+        transparent: true,
+        opacity: 0.68,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      }));
+      co2Halo.scale.set(0.095, 0.095, 1);
+      co2Mesh.add(co2Halo);
+      gasExchangeGroup.add(co2Mesh);
+      co2Particles.push({ mesh: co2Mesh, vecIdx: (i + 3) % exchangeVectors.length, phase: ((i + 9) % 18) / 18 });
+    }
+
+    // Subtil halo ambiant autour de la grappe alvéolaire en mode macro
+    const macroGlowSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: roseGlowTex,
+      transparent: true,
+      opacity: 0.22,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    }));
+    macroGlowSprite.scale.set(1.55, 1.55, 1);
+    alveoliMacroGroup.add(macroGlowSprite);
+
+    // Étiquettes 3D anatomiques déportées en marges + lignes de rappel SVG
+    const leaderLinesSvg = document.getElementById("leaderLinesSvg");
+    const SVG_NS = "http://www.w3.org/2000/svg";
+
+    const labelDefinitions = [
+      { id: "lbl_fosses", side: "left", title: "Fosses nasales", sub: "Entrée et réchauffement de l'air", color: "#38bdf8", pos: new THREE.Vector3(-0.03, 3.15, 0.36) },
+      { id: "lbl_pharynx", side: "left", title: "Pharynx", sub: "Carrefour des voies aériennes", color: "#f5c2c7", pos: new THREE.Vector3(-0.03, 2.96, 0.02) },
+      { id: "lbl_larynx", side: "left", title: "Larynx", sub: "Organe cartilagineux (cordes vocales)", color: "#bae6fd", pos: new THREE.Vector3(-0.04, 2.73, 0.03) },
+      { id: "lbl_trachee", side: "left", title: "Trachée", sub: "Conduit maintenu ouvert par des anneaux", color: "#e0f2fe", pos: new THREE.Vector3(-0.04, 2.38, 0.02) },
+      { id: "lbl_bronches", side: "left", title: "Bronches", sub: "Division en bronche droite et gauche", color: "#fda4af", pos: new THREE.Vector3(-0.14, 1.98, 0.00) },
+      { id: "lbl_bronchioles", side: "left", title: "Bronchioles", sub: "Ramifications fines en arbre bronchique", color: "#fb7185", pos: new THREE.Vector3(-0.28, 1.88, 0.04) },
+      { id: "lbl_alveoles", side: "left", title: "Alvéoles pulmonaires", sub: "Poches microscopiques (échanges gazeux)", color: "#ffccd5", pos: new THREE.Vector3(-0.33, 1.56, 0.01) },
+      { id: "lbl_poumon_droit", side: "left", title: "Poumon droit", sub: "Organe spongieux à 3 lobes", color: "#f48fb1", pos: new THREE.Vector3(-0.36, 2.15, 0.14) },
+      { id: "lbl_poumon_gauche", side: "right", title: "Poumon gauche", sub: "Organe spongieux à 2 lobes", color: "#f48fb1", pos: new THREE.Vector3(0.38, 2.15, 0.14) },
+      { id: "lbl_cage", side: "right", title: "Cage thoracique", sub: "Côtes, sternum et muscles intercostaux", color: "#f1f5f9", pos: new THREE.Vector3(0.50, 1.88, 0.18) },
+      { id: "lbl_diaphragme", side: "right", title: "Diaphragme", sub: "Muscle respiratoire sous les poumons", color: "#ef4444", pos: new THREE.Vector3(0.34, 1.24, 0.18) },
+      { id: "lbl_macro_bronchiole", side: "left", title: "Bronchiole terminale", sub: "Conduit l'air jusqu'aux alvéoles", color: "#fda4af", pos: new THREE.Vector3(0, 2.40, 0) },
+      { id: "lbl_macro_alveole", side: "left", title: "Alvéoles pulmonaires", sub: "Paroi très fine, gonfle à l'inspiration", color: "#ffccd5", pos: new THREE.Vector3(-0.24, 1.85, 0.24) },
+      { id: "lbl_macro_capillaire", side: "right", title: "Réseau capillaire", sub: "Vaisseaux sanguins entourant l'alvéole", color: "#ef4444", pos: new THREE.Vector3(0.36, 1.98, 0.26) },
+      { id: "lbl_o2_transfer", side: "left", title: "Dioxygène (O₂) : Alvéoles → Sang", sub: "Particules bleues traversant la paroi", color: "#38bdf8", pos: new THREE.Vector3(-0.14, 2.04, 0.34) },
+      { id: "lbl_co2_transfer", side: "right", title: "Dioxyde de carbone (CO₂) : Sang → Alvéoles", sub: "Particules rouges rejetées vers l'air", color: "#ef4444", pos: new THREE.Vector3(0.16, 1.72, 0.38) }
+    ];
+
+    labelDefinitions.forEach(function (def) {
+      const el = document.createElement("div");
+      el.className = "label-3d";
+      el.id = def.id;
+      el.innerHTML =
+        '<span class="dot-lbl" style="background:' + def.color + '"></span>' +
+        '<div><div>' + def.title + '</div><span class="sub">' + def.sub + '</span></div>';
+      labelsOverlay.appendChild(el);
+
+      const line = document.createElementNS(SVG_NS, "polyline");
+      line.setAttribute("fill", "none");
+      line.setAttribute("stroke", def.color);
+      line.setAttribute("stroke-width", "1.35");
+      line.setAttribute("stroke-opacity", "0.85");
+      line.style.display = "none";
+      leaderLinesSvg.appendChild(line);
+
+      const anchorDot = document.createElementNS(SVG_NS, "circle");
+      anchorDot.setAttribute("r", "3.2");
+      anchorDot.setAttribute("fill", def.color);
+      anchorDot.setAttribute("stroke", "#070d19");
+      anchorDot.setAttribute("stroke-width", "1.1");
+      anchorDot.style.display = "none";
+      leaderLinesSvg.appendChild(anchorDot);
+
+      labelElements[def.id] = {
+        el: el,
+        line: line,
+        anchorDot: anchorDot,
+        side: def.side,
+        worldPos: def.pos.clone(),
+        active: false
+      };
+    });
+
+    hideAllLabelVisuals = function () {
+      Object.keys(labelElements).forEach(function (id) {
+        const item = labelElements[id];
+        item.el.classList.remove("visible");
+        item.line.style.display = "none";
+        item.anchorDot.style.display = "none";
+      });
+    };
+
+    setVisibleLabels = function (idList) {
+      const set = new Set(idList);
+      Object.keys(labelElements).forEach(function (id) {
+        const item = labelElements[id];
+        item.active = set.has(id);
+        if (!item.active || !state.labelsEnabled) {
+          item.el.classList.remove("visible");
+          item.line.style.display = "none";
+          item.anchorDot.style.display = "none";
+        }
+      });
+    };
+
+    const tempProj = new THREE.Vector3();
+    function updateProjectedLabels() {
+      if (!state.labelsEnabled) return;
+      const w = host.clientWidth;
+      const h = host.clientHeight;
+      if (w <= 0 || h <= 0) return;
+
+      const stepNum = state.currentScene + 1;
+      const leftCol = [];
+      const rightCol = [];
+
+      Object.keys(labelElements).forEach(function (id) {
+        const item = labelElements[id];
+        if (!item.active) return;
+
+        tempProj.copy(item.worldPos);
+        if (stepNum !== 4 && stepNum !== 5) {
+          mainRig.root.localToWorld(tempProj);
+        }
+        tempProj.project(camera3D);
+
+        if (tempProj.z > 1) {
+          item.el.classList.remove("visible");
+          item.line.style.display = "none";
+          item.anchorDot.style.display = "none";
+          return;
+        }
+
+        const ax = (tempProj.x * 0.5 + 0.5) * w;
+        const ay = (-tempProj.y * 0.5 + 0.5) * h;
+        const entry = {
+          item: item,
+          ax: ax,
+          ay: ay,
+          targetY: Math.max(20, Math.min(h - 46, ay))
+        };
+
+        if (item.side === "left") leftCol.push(entry);
+        else rightCol.push(entry);
+      });
+
+      function layoutMarginColumn(entries, isLeft) {
+        if (entries.length === 0) return;
+        entries.sort(function (a, b) { return a.ay - b.ay; });
+
+        const minTop = 18;
+        const maxBottom = h - 46;
+        const minGap = Math.min(36, Math.max(23, (maxBottom - minTop) / Math.max(1, entries.length)));
+
+        for (let i = 0; i < entries.length; i++) {
+          if (i === 0) {
+            entries[i].targetY = Math.max(minTop, entries[i].targetY);
+          } else if (entries[i].targetY < entries[i - 1].targetY + minGap) {
+            entries[i].targetY = entries[i - 1].targetY + minGap;
+          }
+        }
+
+        const lastIdx = entries.length - 1;
+        if (entries[lastIdx].targetY > maxBottom) {
+          entries[lastIdx].targetY = maxBottom;
+          for (let i = lastIdx - 1; i >= 0; i--) {
+            if (entries[i].targetY > entries[i + 1].targetY - minGap) {
+              entries[i].targetY = Math.max(minTop, entries[i + 1].targetY - minGap);
+            }
+          }
+        }
+
+        const marginPad = 8;
+        const maxMarginRight = Math.floor(w * 0.30);
+        const minMarginLeft = Math.ceil(w * 0.70);
+
+        entries.forEach(function (entry) {
+          const item = entry.item;
+          const boxWidth = item.el.offsetWidth || 120;
+          const boxLeft = isLeft
+            ? Math.max(marginPad, Math.min(marginPad, maxMarginRight - boxWidth))
+            : Math.max(minMarginLeft, w - marginPad - boxWidth);
+          const attachX = isLeft ? boxLeft + boxWidth : boxLeft;
+
+          item.el.style.left = boxLeft.toFixed(1) + "px";
+          item.el.style.top = entry.targetY.toFixed(1) + "px";
+          item.el.classList.add("visible");
+
+          const elbowX = isLeft
+            ? Math.min(attachX + 14, Math.max(attachX + 5, entry.ax - 10))
+            : Math.max(attachX - 14, Math.min(attachX - 5, entry.ax + 10));
+
+          item.line.setAttribute(
+            "points",
+            attachX.toFixed(1) + "," + entry.targetY.toFixed(1) + " " +
+            elbowX.toFixed(1) + "," + entry.targetY.toFixed(1) + " " +
+            entry.ax.toFixed(1) + "," + entry.ay.toFixed(1)
+          );
+          item.line.style.display = "inline";
+
+          item.anchorDot.setAttribute("cx", entry.ax.toFixed(1));
+          item.anchorDot.setAttribute("cy", entry.ay.toFixed(1));
+          item.anchorDot.style.display = "inline";
+        });
+      }
+
+      layoutMarginColumn(leftCol, true);
+      layoutMarginColumn(rightCol, false);
+    }
+
+    camState3D = {
+      target: new THREE.Vector3(0, 2.05, 0),
+      desiredTarget: new THREE.Vector3(0, 2.05, 0),
+      theta: 0.24,
+      desiredTheta: 0.24,
+      phi: 1.48,
+      desiredPhi: 1.48,
+      radius: 5.4,
+      desiredRadius: 5.4,
+      autoRotateSpeed: 0,
+      userInteracting: false
+    };
+
+    let pinchDist = 0;
+    host.addEventListener("pointerdown", function (ev) {
+      isDragging3D = true;
+      camState3D.userInteracting = true;
+      lastMouseX3D = ev.clientX;
+      lastMouseY3D = ev.clientY;
+      if (host.setPointerCapture) {
+        try { host.setPointerCapture(ev.pointerId); } catch (err) {}
+      }
+    });
+
+    host.addEventListener("pointermove", function (ev) {
+      if (!isDragging3D) return;
+      const dx = ev.clientX - lastMouseX3D;
+      const dy = ev.clientY - lastMouseY3D;
+      lastMouseX3D = ev.clientX;
+      lastMouseY3D = ev.clientY;
+      camState3D.desiredTheta -= dx * 0.0075;
+      camState3D.desiredPhi = Math.max(0.25, Math.min(Math.PI - 0.25, camState3D.desiredPhi - dy * 0.0075));
+    });
+
+    host.addEventListener("pointerup", function (ev) {
+      isDragging3D = false;
+      if (host.releasePointerCapture) {
+        try { host.releasePointerCapture(ev.pointerId); } catch (err) {}
+      }
+    });
+    host.addEventListener("pointercancel", function () { isDragging3D = false; });
+
+    host.addEventListener("wheel", function (ev) {
+      ev.preventDefault();
+      camState3D.userInteracting = true;
+      camState3D.desiredRadius = Math.max(1.1, Math.min(11.0, camState3D.desiredRadius + ev.deltaY * 0.004));
+    }, { passive: false });
+
+    host.addEventListener("touchstart", function (e) {
+      if (e.touches.length === 2) {
+        pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      }
+    }, { passive: true });
+
+    host.addEventListener("touchmove", function (e) {
+      if (e.touches.length === 2 && pinchDist > 0) {
+        e.preventDefault();
+        const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        camState3D.desiredRadius = Math.max(1.1, Math.min(11.0, camState3D.desiredRadius + (pinchDist - nd) * 0.015));
+        pinchDist = nd;
+      }
+    }, { passive: false });
+
+    function setCameraTarget(tx, ty, tz, theta, phi, radius, autoSpin) {
+      camState3D.userInteracting = false;
+      camState3D.desiredTarget.set(tx, ty, tz);
+      camState3D.desiredTheta = theta;
+      camState3D.desiredPhi = phi;
+      camState3D.desiredRadius = radius;
+      camState3D.autoRotateSpeed = autoSpin || 0;
+    }
+
+    function resetSceneState() {
+      mainRig.root.visible = true;
+      mainRig.root.position.set(0, 0, 0);
+      mainRig.root.rotation.set(0, 0, 0);
+      mainRig.bodyGroup.visible = true;
+      mainRig.ribCageGroup.visible = true;
+      mainRig.diaphragmMesh.visible = true;
+      mainRig.lungsGroup.visible = true;
+      mainRig.bronchialTreeGroup.visible = true;
+
+      compareExpireRig.root.visible = false;
+      splitOverlay.classList.remove("active");
+      alveoliMacroGroup.visible = false;
+      gasExchangeGroup.visible = false;
+      airflowGroup.visible = false;
+
+      matBodyGlass.opacity = 0.16;
+      matRibBone.opacity = 0.72;
+      matIntercostal.opacity = 0.28;
+      matAirway.opacity = 0.94;
+      matAirway.emissiveIntensity = 0.16;
+      matCartilageRing.opacity = 0.95;
+      matBronchiole.opacity = 0.96;
+      matLungParenchyma.opacity = 0.36;
+      matDiaphragm.opacity = 0.92;
+      matAlveoli.opacity = 0.78;
+
+      mainRig.bronchusMeshes.forEach(function (m) { m.visible = true; });
+      mainRig.bronchioleLevel1.forEach(function (m) { m.visible = true; });
+      mainRig.bronchioleLevel2.forEach(function (m) { m.visible = true; });
+    }
+
+    enterStep3D = function (stepNum) {
+      state.sceneElapsed = 0;
+      resetSceneState();
+
+      switch (stepNum) {
+        case 1:
+          setCameraTarget(0, 2.05, 0, 0.25, 1.48, 5.2, 0.14);
+          matAirway.opacity = 0;
+          matCartilageRing.opacity = 0;
+          matBronchiole.opacity = 0;
+          matLungParenchyma.opacity = 0;
+          matRibBone.opacity = 0;
+          matIntercostal.opacity = 0;
+          matDiaphragm.opacity = 0;
+          setVisibleLabels([]);
+          break;
+
+        case 2:
+          setCameraTarget(0, 2.28, 0.08, 0.42, 1.46, 3.65, 0.06);
+          matBodyGlass.opacity = 0.10;
+          matRibBone.opacity = 0.22;
+          matIntercostal.opacity = 0.08;
+          matLungParenchyma.opacity = 0.26;
+          airflowGroup.visible = true;
+          setVisibleLabels([
+            "lbl_fosses",
+            "lbl_pharynx",
+            "lbl_larynx",
+            "lbl_trachee",
+            "lbl_bronches",
+            "lbl_bronchioles",
+            "lbl_alveoles"
+          ]);
+          break;
+
+        case 3:
+          setCameraTarget(0, 1.88, 0, 0.12, 1.48, 2.35, 0.08);
+          matBodyGlass.opacity = 0.06;
+          matRibBone.opacity = 0.14;
+          matIntercostal.opacity = 0.05;
+          matLungParenchyma.opacity = 0.34;
+          mainRig.bronchioleLevel1.forEach(function (m) { m.visible = false; });
+          mainRig.bronchioleLevel2.forEach(function (m) { m.visible = false; });
+          setVisibleLabels(["lbl_trachee", "lbl_bronches", "lbl_bronchioles", "lbl_alveoles"]);
+          break;
+
+        case 4:
+          setCameraTarget(0, 1.92, 0.05, 0.22, 1.44, 2.25, 0.15);
+          mainRig.root.visible = false;
+          alveoliMacroGroup.visible = true;
+          capillaryNetworkGroup.visible = false;
+          setVisibleLabels(["lbl_macro_bronchiole", "lbl_macro_alveole"]);
+          break;
+
+        case 5:
+          setCameraTarget(0, 1.90, 0.12, 0.16, 1.46, 1.95, 0.06);
+          mainRig.root.visible = false;
+          alveoliMacroGroup.visible = true;
+          capillaryNetworkGroup.visible = true;
+          gasExchangeGroup.visible = true;
+          setVisibleLabels(["lbl_macro_alveole", "lbl_macro_capillaire", "lbl_o2_transfer", "lbl_co2_transfer"]);
+          break;
+
+        case 6:
+          setCameraTarget(0, 1.85, 0.05, 0.28, 1.46, 3.45, 0.08);
+          matBodyGlass.opacity = 0.12;
+          matRibBone.opacity = 0.85;
+          matIntercostal.opacity = 0.36;
+          matLungParenchyma.opacity = 0.48;
+          airflowGroup.visible = true;
+          setVisibleLabels(["lbl_cage", "lbl_poumon_droit", "lbl_poumon_gauche", "lbl_diaphragme"]);
+          break;
+
+        case 7:
+          setCameraTarget(0, 1.88, 0.05, 0.05, 1.48, 3.15, 0.04);
+          matBodyGlass.opacity = 0.08;
+          matRibBone.opacity = 0.58;
+          matIntercostal.opacity = 0.22;
+          setVisibleLabels(["lbl_trachee", "lbl_bronches", "lbl_poumon_droit", "lbl_cage", "lbl_diaphragme"]);
+          break;
+
+        case 8:
+          setCameraTarget(0, 1.82, 0, 0.0, 1.50, 3.65, 0);
+          mainRig.bodyGroup.visible = false;
+          mainRig.root.position.set(-0.88, 0, 0);
+          mainRig.applyBreathingState(1.0, true);
+          compareExpireRig.root.visible = true;
+          compareExpireRig.bodyGroup.visible = false;
+          compareExpireRig.root.position.set(0.88, 0, 0);
+          compareExpireRig.applyBreathingState(0.0, true);
+          splitOverlay.classList.add("active");
+          setVisibleLabels([]);
+          break;
+
+        case 9:
+          setCameraTarget(0, 2.02, 0.04, 0.22, 1.47, 4.95, 0.12);
+          matBodyGlass.opacity = 0.14;
+          matRibBone.opacity = 0.65;
+          matLungParenchyma.opacity = 0.42;
+          airflowGroup.visible = true;
+          setVisibleLabels([
+            "lbl_fosses",
+            "lbl_pharynx",
+            "lbl_larynx",
+            "lbl_trachee",
+            "lbl_bronches",
+            "lbl_bronchioles",
+            "lbl_alveoles",
+            "lbl_poumon_droit",
+            "lbl_poumon_gauche",
+            "lbl_cage",
+            "lbl_diaphragme"
+          ]);
+          break;
+      }
+    };
+
+    function updateStepAnimation(t) {
+      const stepNum = state.currentScene + 1;
+      const cyclePeriod = stepNum === 6 ? 4.8 : 5.6;
+      const phase = (t % cyclePeriod) / cyclePeriod;
+      const breathVal = 0.5 - 0.5 * Math.cos(phase * Math.PI * 2);
+      const isInspiring = phase < 0.5;
+
+      if (stepNum === 8) {
+        breathDot.style.background = "#38bdf8";
+        breathPhaseText.textContent = "Inspiration (gauche) / Expiration (droite)";
+      } else {
+        breathDot.style.background = isInspiring ? "#38bdf8" : "#fb7185";
+        breathPhaseText.textContent = isInspiring ? "Cycle : Inspiration (entrée d'air)" : "Cycle : Expiration (sortie d'air)";
+      }
+
+      if (stepNum === 1) {
+        const p1 = Math.min(1, t / 1.8);
+        const p2 = Math.max(0, Math.min(1, (t - 1.2) / 2.0));
+        const p3 = Math.max(0, Math.min(1, (t - 2.4) / 2.0));
+
+        matAirway.opacity = 0.94 * p1;
+        matCartilageRing.opacity = 0.95 * p1;
+        matBronchiole.opacity = 0.96 * p2;
+        matLungParenchyma.opacity = 0.38 * p2;
+        matRibBone.opacity = 0.72 * p3;
+        matIntercostal.opacity = 0.28 * p3;
+        matDiaphragm.opacity = 0.92 * p3;
+
+        mainRig.applyBreathingState(breathVal, false);
+
+        const ids = [];
+        if (t > 0.6) ids.push("lbl_fosses", "lbl_pharynx", "lbl_larynx", "lbl_trachee");
+        if (t > 1.8) ids.push("lbl_bronches", "lbl_bronchioles", "lbl_alveoles", "lbl_poumon_droit");
+        if (t > 2.8) ids.push("lbl_poumon_gauche", "lbl_cage", "lbl_diaphragme");
+        setVisibleLabels(ids);
+
+      } else if (stepNum === 2) {
+        mainRig.applyBreathingState(breathVal, false);
+        const flowSpeed = 0.28;
+        for (let i = 0; i < airBolusParticles.length; i++) {
+          const bp = airBolusParticles[i];
+          const u = (t * flowSpeed + bp.offset) % 1;
+          const pt = airflowPaths[bp.pathIdx].getPoint(u);
+          bp.mesh.position.copy(pt);
+          const s = 0.75 + 0.45 * Math.sin(u * Math.PI);
+          bp.mesh.scale.set(s, s, s);
+        }
+        matAirway.emissiveIntensity = 0.22 + 0.14 * Math.sin(t * 4.5);
+
+      } else if (stepNum === 3) {
+        mainRig.applyBreathingState(breathVal, false);
+        const showL1 = t > 1.2;
+        const showL2 = t > 2.8;
+        mainRig.bronchioleLevel1.forEach(function (m) { m.visible = showL1; });
+        mainRig.bronchioleLevel2.forEach(function (m) { m.visible = showL2; });
+
+      } else if (stepNum === 4) {
+        const sacScale = 0.90 + breathVal * 0.22;
+        alveoliSacsGroup.scale.set(sacScale, sacScale, sacScale);
+        capillaryNetworkGroup.scale.set(sacScale * 1.01, sacScale * 1.01, sacScale * 1.01);
+
+        if (t > 2.4 && !capillaryNetworkGroup.visible) {
+          capillaryNetworkGroup.visible = true;
+          setVisibleLabels(["lbl_macro_bronchiole", "lbl_macro_alveole", "lbl_macro_capillaire"]);
+        }
+
+      } else if (stepNum === 5) {
+        const sacScale = 0.93 + breathVal * 0.14;
+        alveoliSacsGroup.scale.set(sacScale, sacScale, sacScale);
+        capillaryNetworkGroup.scale.set(sacScale * 1.01, sacScale * 1.01, sacScale * 1.01);
+
+        const slowRate = 0.22;
+        for (let i = 0; i < o2Particles.length; i++) {
+          const pO2 = o2Particles[i];
+          const uO2 = (t * slowRate + pO2.phase) % 1;
+          const vO2 = exchangeVectors[pO2.vecIdx];
+          pO2.mesh.position.lerpVectors(vO2.inAlveolus, vO2.inCapillary, uO2);
+
+          const pCO2 = co2Particles[i];
+          const uCO2 = (t * slowRate + pCO2.phase) % 1;
+          const vCO2 = exchangeVectors[pCO2.vecIdx];
+          pCO2.mesh.position.lerpVectors(vCO2.inCapillary, vCO2.inAlveolus, uCO2);
+        }
+
+      } else if (stepNum === 6) {
+        mainRig.applyBreathingState(breathVal, false);
+        for (let i = 0; i < airBolusParticles.length; i++) {
+          const bp = airBolusParticles[i];
+          const rawU = (t * 0.34 + bp.offset) % 1;
+          const u = isInspiring ? rawU : (1 - rawU);
+          const pt = airflowPaths[bp.pathIdx].getPoint(u);
+          bp.mesh.position.copy(pt);
+          bp.mesh.material.color.setHex(isInspiring ? 0x38bdf8 : 0xfb7185);
+        }
+
+      } else if (stepNum === 7) {
+        mainRig.applyBreathingState(breathVal, true);
+
+      } else if (stepNum === 8) {
+        const micro = 0.06 * Math.sin(t * 2.4);
+        mainRig.applyBreathingState(0.94 + micro, true);
+        compareExpireRig.applyBreathingState(0.06 - micro, true);
+
+      } else if (stepNum === 9) {
+        mainRig.applyBreathingState(breathVal, false);
+        for (let i = 0; i < airBolusParticles.length; i++) {
+          const bp = airBolusParticles[i];
+          const rawU = (t * 0.30 + bp.offset) % 1;
+          const u = isInspiring ? rawU : (1 - rawU);
+          const pt = airflowPaths[bp.pathIdx].getPoint(u);
+          bp.mesh.position.copy(pt);
+          bp.mesh.material.color.setHex(isInspiring ? 0x38bdf8 : 0xfb7185);
+        }
+      }
+    }
+
+    window.addEventListener("resize", onResize3D);
+
+    let prevTime = performance.now();
+    const stepAutoDurations = { 1: 8.0, 2: 8.5, 3: 8.0, 4: 8.0, 5: 9.0, 6: 9.6, 7: 8.5, 8: 8.0, 9: 12.0 };
+
+    function animate3D(now) {
+      requestAnimationFrame(animate3D);
+
+      const dt = Math.min(0.05, (now - prevTime) / 1000);
+      prevTime = now;
+      state.sceneElapsed += dt;
+
+      if (state.autoPlay) {
+        const limit = stepAutoDurations[state.currentScene + 1] || 8.5;
+        if (state.sceneElapsed >= limit) {
+          if (state.currentScene < STEPS_INFO.length - 1) {
+            goToScene(state.currentScene + 1, true);
+          } else {
+            state.autoPlay = false;
+            const btn = document.getElementById("btn-auto");
+            btn.textContent = "▶ Auto";
+            btn.classList.remove("active");
+          }
+        }
+      }
+
+      if (!isDragging3D && camState3D.autoRotateSpeed !== 0) {
+        camState3D.desiredTheta += camState3D.autoRotateSpeed * dt;
+      }
+
+      const damp = 1 - Math.exp(-5.5 * dt);
+      camState3D.theta += (camState3D.desiredTheta - camState3D.theta) * damp;
+      camState3D.phi += (camState3D.desiredPhi - camState3D.phi) * damp;
+      camState3D.radius += (camState3D.desiredRadius - camState3D.radius) * damp;
+      camState3D.target.lerp(camState3D.desiredTarget, damp);
+
+      const sinPhi = Math.sin(camState3D.phi);
+      camera3D.position.set(
+        camState3D.target.x + camState3D.radius * sinPhi * Math.sin(camState3D.theta),
+        camState3D.target.y + camState3D.radius * Math.cos(camState3D.phi),
+        camState3D.target.z + camState3D.radius * sinPhi * Math.cos(camState3D.theta)
+      );
+      camera3D.lookAt(camState3D.target);
+
+      updateStepAnimation(state.sceneElapsed);
+      updateProjectedLabels();
+      renderer3D.render(scene3D, camera3D);
+    }
+
+    enterStep3D(state.currentScene + 1);
+    onResize3D();
+    requestAnimationFrame(animate3D);
+  }
+
+  function bootRespApp() {
+    if (!renderer3D && typeof THREE !== "undefined") {
+      initResp3D();
+    }
+    renderGameCard();
+    goToScene(state.currentScene || 0, true);
+    setTimeout(onResize3D, 60);
+    setTimeout(onResize3D, 220);
+  }
+
+  window.onload = bootRespApp;
+  if (document.readyState === "complete" || document.readyState === "interactive") {
+    setTimeout(bootRespApp, 20);
+  } else {
+    document.addEventListener("DOMContentLoaded", function () {
+      setTimeout(bootRespApp, 20);
+    });
+  }
+</script>
+</body>
+</html>
