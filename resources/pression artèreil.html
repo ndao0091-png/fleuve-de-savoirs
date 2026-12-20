@@ -1,0 +1,2627 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pression Artérielle, Tension Artérielle & Variations — SVT 3D Mobile</title>
+<!-- Chargement de Three.js r128 pour la modélisation 3D anatomique, cardiaque et artérielle -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --oxy: #ef4444;
+    --deoxy: #1e3a8a;
+    --bp-low: #0284c7;
+    --bp-normal: #16a34a;
+    --bp-high: #dc2626;
+    --flux: #ff2a55;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 78px;
+  }
+
+  /* En-tête fixe de l'application */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 12px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.22);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.96rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.72rem;
+    color: #bae6fd;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  /* Ruban horizontal de sélection des 11 scènes */
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scene-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 41, 58, 0.25);
+  }
+
+  .scene-pill.done {
+    border-color: var(--bp-normal);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: #e2e8f0;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 9%;
+    background: linear-gradient(90deg, #0284c7, #16a34a, #f59e0b, #dc2626);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Barre de légende officielle (6 repères couleur) */
+  .legend-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 12px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #1e293b;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* Carte principale contenant le canvas 3D et les schémas SVG */
+  .stage-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stage-title {
+    font-size: 0.78rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-transform: uppercase;
+    line-height: 1.25;
+  }
+
+  .stage-nav-btns {
+    display: flex;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .nav-arrow {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .nav-arrow:disabled {
+    background: #cbd5e1;
+    color: #64748b;
+  }
+
+  .stage-viewport {
+    position: relative;
+    width: 100%;
+    height: 330px;
+    background: radial-gradient(circle at 50% 42%, #ffffff 0%, #e8eef5 100%);
+    overflow: hidden;
+  }
+
+  @media (min-width: 640px) {
+    .stage-viewport {
+      height: 410px;
+    }
+  }
+
+  #webgl-canvas-host {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+
+  #overlay-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  #overlay-layer.interactive {
+    pointer-events: auto;
+    background: #f8fafc;
+    overflow: auto;
+    padding: 10px;
+  }
+
+  /* Étiquettes 3D projetées */
+  .tag-3d {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: rgba(255, 255, 255, 0.96);
+    border: 2px solid #0f293a;
+    color: #0f172a;
+    border-radius: 8px;
+    padding: 4px 9px;
+    font-size: 0.72rem;
+    font-weight: 900;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18);
+    pointer-events: none;
+  }
+
+  .tag-3d.red { border-color: #ef4444; color: #b91c1c; background: #fef2f2; }
+  .tag-3d.blue { border-color: #1e3a8a; color: #1e3a8a; background: #eff6ff; }
+  .tag-3d.green { border-color: #16a34a; color: #14532d; background: #f0fdf4; }
+  .tag-3d.cyan { border-color: #0284c7; color: #0369a1; background: #f0f9ff; }
+  .tag-3d.high { border-color: #dc2626; color: #991b1b; background: #fef2f2; }
+
+  /* Jauge numérique dynamique sur scène 3 */
+  .live-gauge-hud {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 13;
+    background: rgba(15, 23, 42, 0.94);
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 6px 10px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+    pointer-events: none;
+    max-width: 175px;
+  }
+
+  .camera-controls {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 15;
+    display: flex;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #94a3b8;
+    border-radius: 9px;
+    padding: 4px 7px;
+    align-items: center;
+  }
+
+  .zoom-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    width: 28px;
+    height: 28px;
+    font-size: 1rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-phase {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .card-h2 {
+    font-size: 1.02rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .key-box {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #0c4a6e;
+    line-height: 1.45;
+    margin-bottom: 10px;
+  }
+
+  .alert-box {
+    background: #fff7ed;
+    border-left: 4px solid #ea580c;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #7c2d12;
+    line-height: 1.45;
+    margin-bottom: 10px;
+  }
+
+  .ctrl-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+    margin-top: 8px;
+  }
+
+  .ctrl-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .toggle-chip {
+    background: #f8fafc;
+    border: 1.5px solid #94a3b8;
+    border-radius: 9px;
+    padding: 8px 6px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .toggle-chip.active {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+  }
+
+  .view-panel {
+    display: none;
+  }
+
+  .view-panel.active {
+    display: block;
+  }
+
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: #78350f;
+    margin-bottom: 10px;
+    line-height: 1.45;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #94a3b8;
+    border-radius: 10px;
+    padding: 11px 12px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 8px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+
+  .opt-btn.ok {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+    font-weight: 800;
+  }
+
+  .opt-btn.ko {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+  }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+
+  .fb-ok {
+    background: #f0fdf4;
+    border: 1.5px solid #22c55e;
+    color: #14532d;
+  }
+
+  .fb-ko {
+    background: #fef2f2;
+    border: 1.5px solid #ef4444;
+    color: #991b1b;
+  }
+
+  /* Fiches de trace écrite */
+  .fiche-card {
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    border: 1.5px solid;
+    background: #ffffff;
+  }
+
+  .fiche-blue {
+    border-color: #0284c7;
+    background: #f0f9ff;
+  }
+
+  .fiche-red {
+    border-color: #dc2626;
+    background: #fef2f2;
+  }
+
+  .fiche-amber {
+    border-color: #d97706;
+    background: #fffbeb;
+  }
+
+  .fiche-title {
+    font-size: 0.9rem;
+    font-weight: 900;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .fiche-blue .fiche-title { color: #0369a1; }
+  .fiche-red .fiche-title { color: #991b1b; }
+  .fiche-amber .fiche-title { color: #92400e; }
+
+  .fiche-body {
+    font-size: 0.86rem;
+    line-height: 1.52;
+    color: #1e293b;
+  }
+
+  .export-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-export {
+    border: none;
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  /* Barre de navigation inférieure fixe */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .tab-btn .ico {
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+
+  .tab-btn.active {
+    background: #f1f5f9;
+    color: var(--primary);
+    font-weight: 900;
+  }
+
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: #0f293a;
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    display: none;
+  }
+
+  /* Classes pour les schémas SVG et cartes interactives (Scènes 4 à 11) */
+  .ov-wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .ov-hdr {
+    background: #0f172a;
+    color: #ffffff;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .ov-badge-ok {
+    padding: 2px 9px;
+    border-radius: 20px;
+    background: rgba(16, 185, 129, 0.22);
+    color: #a7f3d0;
+    border: 1px solid #34d399;
+    font-size: 0.72rem;
+    font-weight: 900;
+  }
+
+  .ov-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+
+  @media (min-width: 580px) {
+    .ov-grid-2 {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .ov-grid-3 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  @media (min-width: 580px) {
+    .ov-grid-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .ov-card {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 10px;
+    border: 2px solid #cbd5e1;
+  }
+
+  .ov-def-sky {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.82rem;
+    font-weight: 900;
+    color: #0c4a6e;
+    line-height: 1.45;
+  }
+
+  .ov-def-amber {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: #78350f;
+    line-height: 1.45;
+  }
+
+  .ov-btn-pill {
+    border-radius: 10px;
+    padding: 7px 9px;
+    font-size: 0.75rem;
+    font-weight: 900;
+    cursor: pointer;
+    border: 2px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    transition: all 0.15s ease;
+  }
+
+  /* Mode plein écran mobile / tablette */
+  html.is-fullscreen, body.is-fullscreen {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+
+  body.is-fullscreen .stage-viewport {
+    height: calc(100vh - 220px);
+    min-height: 240px;
+  }
+
+  body.is-fullscreen .container {
+    max-width: 100%;
+    padding: 8px 12px 68px 12px;
+  }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row {
+      display: none !important;
+    }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- En-tête fixe de l'application -->
+  <header class="app-header">
+    <div>
+      <div class="app-title">💓 PRESSION & TENSION ARTÉRIELLE — SVT 3D</div>
+      <div class="app-sub">Systole & diastole • Tensiomètre (mmHg) • Variations</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="btn-mini" onclick="toggleAutoPlay()">▶ Auto</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <!-- Ruban de navigation des 11 scènes -->
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <!-- Barre de légende officielle (6 repères couleur) -->
+    <div class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#ef4444;"></i>Sang oxygéné</span>
+      <span class="legend-item"><i class="dot" style="background:#1e3a8a;"></i>Sang pauvre en O₂</span>
+      <span class="legend-item"><i class="dot" style="background:#0284c7;"></i>Pression faible</span>
+      <span class="legend-item"><i class="dot" style="background:#16a34a;"></i>Pression normale</span>
+      <span class="legend-item"><i class="dot" style="background:#dc2626;"></i>Pression élevée</span>
+      <span class="legend-item"><i class="dot" style="background:#ff2a55;"></i>Flux sanguin</span>
+    </div>
+
+    <!-- Zone visuelle : Scènes 3D (1 à 3) et Schémas interactifs (4 à 11) -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">1. QUESTION DE DÉPART</span>
+        <div class="stage-nav-btns">
+          <button id="btn-prev" class="nav-arrow" onclick="prevScene()">⬅</button>
+          <button id="btn-next" class="nav-arrow" onclick="nextScene()">➔</button>
+        </div>
+      </div>
+
+      <div id="stage-viewport" class="stage-viewport">
+        <div id="webgl-canvas-host"></div>
+        <div id="overlay-layer"></div>
+        <div id="camera-controls" class="camera-controls">
+          <span style="font-size:0.7rem; font-weight:800; color:#334155;">Zoom</span>
+          <button class="zoom-btn" onclick="zoomCamera(-0.85)" aria-label="Zoomer">+</button>
+          <button class="zoom-btn" onclick="zoomCamera(0.85)" aria-label="Dézoomer">−</button>
+          <button class="zoom-btn" style="width:auto; padding:0 7px; font-size:0.72rem;" onclick="resetCamera()">↺</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Onglet 1 : Apprendre -->
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 2 : Questions -->
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 3 : Jeux -->
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 4 : Trace écrite (fidèle mot pour mot au document d'origine) -->
+    <section id="view-notes" class="view-panel">
+      <div style="font-size:1.05rem; font-weight:900; color:#0f293a; margin-bottom:10px; padding:4px 2px;">
+        📝 Trace écrite : Pression et tension artérielle
+      </div>
+
+      <div class="fiche-card fiche-red">
+        <div class="fiche-title">❤️ La pression artérielle</div>
+        <div class="fiche-body">
+          <strong>La pression artérielle :</strong> c'est la force exercée par le sang sur la paroi des artères à chaque contraction du cœur.
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">🩺 La tension artérielle</div>
+        <div class="fiche-body">
+          <strong>La tension artérielle :</strong> c'est la mesure de cette pression à l'aide d'un tensiomètre (valeur normale au repos : <strong>120 / 80 mmHg</strong>).
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">📈 Les variations</div>
+        <div class="fiche-body">
+          <strong>Les variations :</strong> la pression artérielle n'est pas fixe ; elle augmente lors d'un <strong>effort physique</strong>, du <strong>stress</strong> ou d'une <strong>émotion</strong>, et diminue au <strong>repos</strong> ou pendant le <strong>sommeil</strong> selon les besoins de l'organisme.
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier le cours</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Enregistrer PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Barre de navigation inférieure fixe à 4 onglets -->
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>Apprendre</span>
+    </button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>Questions</span>
+    </button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>Jeux</span>
+    </button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. CONFIGURATION DES 11 SCÈNES PÉDAGOGIQUES (CONTENU INTÉGRAL PRÉSERVÉ)
+  // =========================================================================
+  const SCENES = [
+    {
+      id: 0,
+      tabLabel: "1. Départ",
+      durationSec: 18,
+      title: "1. Question de départ",
+      phase: "INVESTIGATION SVT",
+      heading: "Adolescent au repos • Cœur, artères & veines",
+      keyIdea: "Question déclencheuse : « Comment le sang peut-il circuler dans toutes les parties du corps ? »",
+      alertStyle: false,
+      question: "Quel organe moteur permet au sang de circuler dans les artères et les veines ?",
+      options: [
+        "Le cœur, qui propulse le sang dans tout le réseau vasculaire.",
+        "Les poumons seuls, sans aucune contraction musculaire."
+      ],
+      correct: 0,
+      feedbackOk: "Le cœur propulse le sang en continu dans les artères vers les organes, puis le sang revient par les veines.",
+      feedbackKo: "Observe le centre de la cage thoracique : c'est le cœur qui impulse le mouvement du sang."
+    },
+    {
+      id: 1,
+      tabLabel: "2. Cœur pompe",
+      durationSec: 20,
+      title: "2. Le cœur, une pompe",
+      phase: "MÉCANISME CARDIAQUE",
+      heading: "Systole ventriculaire, diastole & dilatation de l'aorte",
+      keyIdea: "« À chaque contraction du cœur, le sang est propulsé dans les artères. »",
+      alertStyle: false,
+      question: "Que se passe-t-il au niveau de l'aorte lors de la systole ventriculaire ?",
+      options: [
+        "Le sang est éjecté dans l'aorte, qui se dilate légèrement sous l'effet de l'arrivée du sang.",
+        "L'aorte se vide complètement et s'aplatit."
+      ],
+      correct: 0,
+      feedbackOk: "Lors de la systole ventriculaire, le sang propulsé dilate élastiquement la paroi de l'aorte.",
+      feedbackKo: "Observe l'aorte rouge vif en haut du cœur : elle se dilate à chaque contraction."
+    },
+    {
+      id: 2,
+      tabLabel: "3. Dans l'artère",
+      durationSec: 22,
+      title: "3. Pression dans l'artère",
+      phase: "OBSERVATION IMMERSIVE",
+      heading: "Voyage dans l'artère • Flèches de force & jauge numérique",
+      keyIdea: "Observation : « Pourquoi la valeur affichée change-t-elle à chaque battement ? »",
+      alertStyle: true,
+      question: "« Pourquoi la valeur affichée change-t-elle à chaque battement ? »",
+      options: [
+        "Parce que le sang exerce une poussée plus forte lors de la contraction du cœur et plus faible lors de son relâchement.",
+        "Parce que le tensiomètre affiche des nombres au hasard."
+      ],
+      correct: 0,
+      feedbackOk: "Chaque contraction cardiaque augmente la force exercée sur les parois artérielles, faisant monter la valeur.",
+      feedbackKo: "Compare la taille des flèches radiales et la valeur de la jauge pendant la systole et la diastole."
+    },
+    {
+      id: 3,
+      tabLabel: "4. Pression art.",
+      durationSec: 20,
+      title: "4. Pression artérielle",
+      phase: "CONSTRUCTION DU CONCEPT",
+      heading: "Contraction cardiaque & force sur les parois artérielles",
+      keyIdea: "« La pression artérielle est la force exercée par le sang sur les parois des artères. »",
+      alertStyle: false,
+      question: "Comment évolue la pression artérielle entre la contraction et le relâchement du cœur ?",
+      options: [
+        "Contraction cardiaque ➔ augmentation de la pression ; relâchement cardiaque ➔ diminution de la pression.",
+        "Contraction cardiaque ➔ diminution de la pression ; relâchement ➔ augmentation."
+      ],
+      correct: 0,
+      feedbackOk: "✓ Pression artérielle : force exercée par le sang sur les parois artérielles, maximale à la contraction.",
+      feedbackKo: "L'éjection du sang lors de la contraction pousse davantage sur les parois des artères."
+    },
+    {
+      id: 4,
+      tabLabel: "5. Tension art.",
+      durationSec: 22,
+      title: "5. Tension artérielle",
+      phase: "MESURE MÉDICALE",
+      heading: "Tensiomètre médical • 120 / 80 mmHg",
+      keyIdea: "« La tension artérielle correspond à la mesure de la pression du sang dans les artères. »",
+      alertStyle: false,
+      question: "Que signifient les deux valeurs 120 / 80 mmHg affichées sur le tensiomètre ?",
+      options: [
+        "120 mmHg = pression maximale (contraction du cœur) et 80 mmHg = pression minimale (relâchement du cœur).",
+        "120 battements par minute et 80 litres de sang."
+      ],
+      correct: 0,
+      feedbackOk: "✓ Tension artérielle : 120 mmHg (pression systolique maximale) et 80 mmHg (pression diastolique minimale).",
+      feedbackKo: "La première valeur mesure la pression maximale lors de la systole ; la seconde mesure la pression minimale lors de la diastole."
+    },
+    {
+      id: 5,
+      tabLabel: "6. 3 situations",
+      durationSec: 22,
+      title: "6. Trois situations d'activité",
+      phase: "EXPÉRIMENTATION",
+      heading: "Repos vs Marche rapide vs Course intense",
+      keyIdea: "« La pression artérielle varie selon les besoins de l'organisme. »",
+      alertStyle: true,
+      question: "Comment évolue la pression artérielle lorsqu'on passe du repos à la marche rapide puis à la course intense ?",
+      options: [
+        "Le rythme cardiaque accélère et la pression artérielle augmente progressivement pour répondre aux besoins des muscles.",
+        "La pression artérielle baisse fortement pendant la course intense."
+      ],
+      correct: 0,
+      feedbackOk: "L'augmentation de l'activité physique accroît les besoins en O₂ et élève la fréquence cardiaque et la pression artérielle.",
+      feedbackKo: "Compare les trois situations : repos (118/76), marche rapide (138/84) et course intense (168/92 mmHg)."
+    },
+    {
+      id: 6,
+      tabLabel: "7. Courbe",
+      durationSec: 20,
+      title: "7. Courbe de pression",
+      phase: "ANALYSE GRAPHIQUE",
+      heading: "Pics systoliques & creux diastoliques (mmHg)",
+      keyIdea: "Observation de plusieurs cycles cardiaques successifs sur un graphique.",
+      alertStyle: false,
+      question: "À quoi correspondent les pics et les creux de la courbe de pression artérielle ?",
+      options: [
+        "Les pics correspondent aux contractions du cœur (systole) et les creux aux relâchements (diastole).",
+        "La courbe reste parfaitement plate sans aucun pic ni creux."
+      ],
+      correct: 0,
+      feedbackOk: "La pression artérielle n'est jamais constante : elle oscille à chaque cycle cardiaque.",
+      feedbackKo: "Observe les sommets à 120 mmHg (contraction) et les creux à 80 mmHg (relâchement)."
+    },
+    {
+      id: 7,
+      tabLabel: "8. Facteurs",
+      durationSec: 22,
+      title: "8. Facteurs de variation",
+      phase: "SITUATIONS RÉELLES",
+      heading: "Activité physique, émotion, stress, repos & sommeil",
+      keyIdea: "Activité physique, émotion forte, stress, repos et sommeil modifient l'activité du cœur.",
+      alertStyle: false,
+      question: "Dans quelle situation la pression artérielle est-elle physiologiquement la plus basse ?",
+      options: [
+        "Pendant le sommeil ou le repos calme, lorsque les besoins de l'organisme diminuent.",
+        "Pendant une course intense ou un stress important."
+      ],
+      correct: 0,
+      feedbackOk: "✓ Variation de la pression artérielle : elle diminue au repos/sommeil et augmente à l'effort ou sous le stress.",
+      feedbackKo: "Teste les boutons Repos et Sommeil pour observer la baisse du rythme cardiaque et de la pression."
+    },
+    {
+      id: 8,
+      tabLabel: "9. Synthèse",
+      durationSec: 20,
+      title: "9. Synthèse comparative",
+      phase: "STRUCTURATION",
+      heading: "Pression artérielle, tension artérielle & variation",
+      keyIdea: "Distinguer pression artérielle, tension artérielle et variation de la pression artérielle.",
+      alertStyle: false,
+      question: "Quelle définition correspond exactement à la tension artérielle ?",
+      options: [
+        "La mesure de la pression exercée par le sang dans les artères (en mmHg).",
+        "La vitesse de respiration des poumons."
+      ],
+      correct: 0,
+      feedbackOk: "Pression = force exercée sur les parois ; Tension = mesure de cette pression ; Variation = modification selon l'activité.",
+      feedbackKo: "Relis les trois colonnes du tableau comparatif illustré."
+    },
+    {
+      id: 9,
+      tabLabel: "10. Schéma",
+      durationSec: 20,
+      title: "10. Schéma fonctionnel",
+      phase: "MODÉLISATION SVT",
+      heading: "Relations de cause à effet",
+      keyIdea: "Relations de cause à effet entre contraction du cœur, pression et mesure.",
+      alertStyle: false,
+      question: "Quel enchaînement logique explique l'apparition de la pression artérielle ?",
+      options: [
+        "Contraction du cœur ➔ Éjection du sang ➔ Pression sur les parois artérielles ➔ Pression artérielle.",
+        "Mesure par le tensiomètre ➔ Contraction du cœur."
+      ],
+      correct: 0,
+      feedbackOk: "C'est bien la contraction du cœur et l'éjection du sang qui créent la pression exercée sur les parois artérielles.",
+      feedbackKo: "Suis les flèches de haut en bas dans la colonne de gauche du schéma fonctionnel."
+    },
+    {
+      id: 10,
+      tabLabel: "11. Conclusion",
+      durationSec: 24,
+      title: "11. Conclusion",
+      phase: "BILAN FINAL SVT",
+      heading: "Bilan & infographie récapitulative",
+      keyIdea: "« Le cœur agit comme une pompe. À chaque battement, il propulse le sang dans les artères. Le sang exerce alors une pression sur les parois artérielles. Cette pression peut être mesurée grâce à la tension artérielle et varie selon les besoins de l'organisme. »",
+      alertStyle: false,
+      question: "Pourquoi la pression artérielle varie-t-elle au cours de la journée ?",
+      options: [
+        "Parce qu'elle s'adapte en permanence aux besoins de l'organisme (repos, sommeil, effort physique, émotions, stress).",
+        "Parce que le cœur s'arrête de battre pendant la journée."
+      ],
+      correct: 0,
+      feedbackOk: "Bilan complet validé ! Tu maîtrises l'ensemble du chapitre SVT sur la pression et la tension artérielle.",
+      feedbackKo: "La pression artérielle varie selon les besoins en dioxygène et nutriments de l'organisme."
+    }
+  ];
+
+  // =========================================================================
+  // 2. ÉTAT GLOBAL DE L'APPLICATION
+  // =========================================================================
+  const state = {
+    currentScene: 0,
+    activeTab: "learn",
+    autoPlay: false,
+    sceneElapsed: 0,
+    soundEnabled: true,
+
+    // Caméra orbitale 3D
+    camYaw: 0,
+    camPitch: 0.08,
+    camDist: 7.4,
+    targetCamYaw: 0,
+    targetCamPitch: 0.08,
+    targetCamDist: 7.4,
+    isDragging: false,
+    prevX: 0,
+    prevY: 0,
+
+    // États spécifiques des scènes
+    s1Progress: 0,
+    s1UserZoomed: false,
+    s2ZoomAorta: false,
+    s6Activity: "rest",
+    s8Factor: "sport",
+    svgZoom: 1.0,
+
+    // Suivi des réponses aux questions
+    quizAnswers: {},
+    quizCorrect: {}
+  };
+
+  // =========================================================================
+  // 3. SYNTHÈSE AUDIO DISCRÈTE (WEB AUDIO API)
+  // =========================================================================
+  let audioCtx = null;
+
+  function playTone(freq, dur = 0.1, type = "sine", vol = 0.04) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
+
+  function playClick() { playTone(460, 0.05, "triangle", 0.035); }
+  function playSuccess() {
+    playTone(523.25, 0.11, "triangle", 0.06);
+    setTimeout(() => playTone(659.25, 0.14, "triangle", 0.06), 90);
+  }
+  function playError() { playTone(210, 0.16, "sawtooth", 0.045); }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  // Gestion du plein écran mobile / bureau
+  function isFullScreenActive() {
+    return Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.documentElement.classList.contains("is-fullscreen")
+    );
+  }
+
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active);
+    document.body.classList.toggle("is-fullscreen", active);
+    const btn = document.getElementById("btn-fullscreen");
+    if (btn) {
+      btn.textContent = active ? "🗗" : "⛶";
+      btn.classList.toggle("active", active);
+    }
+    setTimeout(handleResize, 60);
+  }
+
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(root);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.add("is-fullscreen");
+              document.body.classList.add("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.add("is-fullscreen");
+      document.body.classList.add("is-fullscreen");
+      syncFullScreenUI();
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          const p = exit.call(document);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.remove("is-fullscreen");
+              document.body.classList.remove("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+      syncFullScreenUI();
+    }
+  }
+
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+  document.addEventListener("webkitfullscreenchange", syncFullScreenUI);
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2200);
+  }
+
+  // =========================================================================
+  // 4. MOTEUR 3D THREE.JS (SCÈNES 1, 2 & 3)
+  // =========================================================================
+  let scene3D, camera3D, renderer3D;
+  let bodyGroup, bodyHeartGroup, bodyPulseList = [];
+  let heartDetailGroup, ventLeftMesh, ventRightMesh, atriaGroup, aortaMesh, pulmArteryMesh, heartParticles = [];
+  let arteryInteriorGroup, arteryWallMesh, rbcInsideList = [], forceArrowsList = [];
+
+  function createBiconcaveRBCGeometry(radius = 0.21) {
+    const pts = [];
+    const steps = 18;
+    for (let i = 0; i <= steps; i++) {
+      const u = (i / steps) * Math.PI;
+      const r = Math.sin(u) * radius;
+      const pinch = 0.34 + 0.66 * Math.pow(Math.sin(u), 1.6);
+      const y = Math.cos(u) * (radius * 0.35) * pinch;
+      pts.push(new THREE.Vector2(Math.max(0.001, r), y));
+    }
+    const geom = new THREE.LatheGeometry(pts, 28);
+    geom.computeVertexNormals();
+    return geom;
+  }
+
+  function init3DScene() {
+    const host = document.getElementById("webgl-canvas-host");
+    const w = host.clientWidth || 360;
+    const h = host.clientHeight || 330;
+
+    scene3D = new THREE.Scene();
+    camera3D = new THREE.PerspectiveCamera(42, w / h, 0.1, 120);
+    camera3D.position.set(0, 0.25, state.camDist);
+
+    renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer3D.setSize(w, h);
+    renderer3D.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer3D.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer3D.toneMappingExposure = 1.08;
+    host.appendChild(renderer3D.domElement);
+
+    scene3D.add(new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.45));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.9);
+    keyLight.position.set(5, 8, 7);
+    scene3D.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.15);
+    rimLight.position.set(-6, 3, -5);
+    scene3D.add(rimLight);
+
+    const warmLight = new THREE.DirectionalLight(0xfda4af, 0.75);
+    warmLight.position.set(0, -6, 4);
+    scene3D.add(warmLight);
+
+    buildBodySystem3D();
+    buildHeartDetail3D();
+    buildArteryInterior3D();
+
+    setupPointerControls(host);
+    window.addEventListener("resize", handleResize);
+  }
+
+  // Scène 1 : Adolescent au repos semi-transparent avec cœur, artères, veines et particules
+  function buildBodySystem3D() {
+    bodyGroup = new THREE.Group();
+    scene3D.add(bodyGroup);
+
+    const glassBodyMat = new THREE.MeshPhysicalMaterial({
+      color: 0xdbeafe,
+      emissive: 0x0ea5e9,
+      emissiveIntensity: 0.08,
+      transparent: true,
+      opacity: 0.17,
+      roughness: 0.18,
+      clearcoat: 0.85,
+      depthWrite: false
+    });
+
+    const fresnelMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: {
+        rimColor: { value: new THREE.Color(0x0284c7) },
+        rimPower: { value: 2.5 },
+        rimStrength: { value: 0.42 }
+      },
+      vertexShader: `
+        varying vec3 vNormalView;
+        varying vec3 vViewDir;
+        void main() {
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          vNormalView = normalize(normalMatrix * normal);
+          vViewDir = normalize(-mvPos.xyz);
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 rimColor;
+        uniform float rimPower;
+        uniform float rimStrength;
+        varying vec3 vNormalView;
+        varying vec3 vViewDir;
+        void main() {
+          float fresnel = pow(1.0 - abs(dot(vNormalView, vViewDir)), rimPower);
+          gl_FragColor = vec4(rimColor, fresnel * rimStrength);
+        }
+      `
+    });
+
+    function addPart(geom, pos, rot, scale) {
+      const m = new THREE.Mesh(geom, glassBodyMat);
+      const r = new THREE.Mesh(geom, fresnelMat);
+      if (pos) { m.position.set(...pos); r.position.set(...pos); }
+      if (rot) { m.rotation.set(...rot); r.rotation.set(...rot); }
+      if (scale) { m.scale.set(...scale); r.scale.set(...scale); }
+      bodyGroup.add(m);
+      bodyGroup.add(r);
+    }
+
+    addPart(new THREE.SphereGeometry(0.48, 28, 28), [0, 2.42, -0.02], null, [0.88, 1.06, 0.95]);
+    addPart(new THREE.CylinderGeometry(0.2, 0.25, 0.42, 22), [0, 1.74, 0]);
+
+    const torsoProfile = [
+      new THREE.Vector2(0.01, -0.8),
+      new THREE.Vector2(0.55, -0.76),
+      new THREE.Vector2(0.72, -0.52),
+      new THREE.Vector2(0.65, -0.14),
+      new THREE.Vector2(0.72, 0.25),
+      new THREE.Vector2(0.86, 0.68),
+      new THREE.Vector2(0.92, 1.04),
+      new THREE.Vector2(0.74, 1.3),
+      new THREE.Vector2(0.24, 1.46),
+      new THREE.Vector2(0.01, 1.48)
+    ];
+    addPart(new THREE.LatheGeometry(torsoProfile, 32), [0, 0.14, 0], null, [1.05, 1.0, 0.62]);
+
+    [-1, 1].forEach(side => {
+      addPart(new THREE.SphereGeometry(0.21, 18, 18), [side * 0.94, 1.22, 0]);
+      addPart(new THREE.CylinderGeometry(0.16, 0.12, 1.75, 18), [side * 1.12, 0.36, 0.04], [0, 0, side * -0.14]);
+      addPart(new THREE.CylinderGeometry(0.25, 0.14, 2.05, 20), [side * 0.4, -1.72, 0.01]);
+    });
+
+    bodyHeartGroup = new THREE.Group();
+    const hL = new THREE.Mesh(
+      new THREE.SphereGeometry(0.23, 24, 22),
+      new THREE.MeshPhysicalMaterial({ color: 0xef4444, roughness: 0.28, clearcoat: 0.55, emissive: 0x7f1d1d, emissiveIntensity: 0.24 })
+    );
+    hL.scale.set(0.95, 1.38, 0.88);
+    hL.position.set(0.08, -0.06, 0.05);
+    hL.rotation.z = 0.25;
+    bodyHeartGroup.add(hL);
+
+    const hR = new THREE.Mesh(
+      new THREE.SphereGeometry(0.2, 22, 20),
+      new THREE.MeshPhysicalMaterial({ color: 0x1e3a8a, roughness: 0.32, clearcoat: 0.5, emissive: 0x172554, emissiveIntensity: 0.22 })
+    );
+    hR.scale.set(0.9, 1.28, 0.84);
+    hR.position.set(-0.08, -0.04, 0.06);
+    hR.rotation.z = 0.22;
+    bodyHeartGroup.add(hR);
+
+    bodyHeartGroup.position.set(0.06, 0.88, 0.12);
+    bodyGroup.add(bodyHeartGroup);
+
+    const artMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.25, emissive: 0x991b1b, emissiveIntensity: 0.26 });
+    const veinMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.25, emissive: 0x172554, emissiveIntensity: 0.26 });
+
+    const curvesCfg = [
+      { pts: [[0.06, 1.12, 0.06], [0.08, 1.8, 0.05], [0.06, 2.42, 0.04]], r: 0.032, mat: artMat, art: true },
+      { pts: [[-0.08, 2.42, 0.04], [-0.1, 1.8, 0.05], [-0.08, 1.1, 0.07]], r: 0.03, mat: veinMat, art: false },
+      { pts: [[0.06, 1.12, 0.05], [0.95, 1.18, 0.02], [1.22, -0.35, 0.06]], r: 0.026, mat: artMat, art: true },
+      { pts: [[-0.04, 1.12, 0.05], [-0.95, 1.18, 0.02], [-1.22, -0.35, 0.06]], r: 0.026, mat: artMat, art: true },
+      { pts: [[0.06, 0.74, 0.04], [0.06, -0.55, 0.04], [0.4, -2.55, 0.02]], r: 0.038, mat: artMat, art: true },
+      { pts: [[0.06, -0.55, 0.04], [-0.4, -2.55, 0.02]], r: 0.036, mat: artMat, art: true },
+      { pts: [[-0.36, -2.55, 0.04], [-0.12, -0.55, 0.06], [-0.1, 0.84, 0.08]], r: 0.038, mat: veinMat, art: false },
+      { pts: [[0.36, -2.55, 0.04], [-0.12, -0.55, 0.06]], r: 0.034, mat: veinMat, art: false }
+    ];
+
+    const pGeom = new THREE.SphereGeometry(0.03, 10, 10);
+    const pArtMat = new THREE.MeshBasicMaterial({ color: 0xff2a55 });
+    const pVeinMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+    curvesCfg.forEach((cfg, idx) => {
+      const curve = new THREE.CatmullRomCurve3(cfg.pts.map(p => new THREE.Vector3(...p)));
+      bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 32, cfg.r, 12, false), cfg.mat));
+
+      for (let k = 0; k < 2; k++) {
+        const pm = new THREE.Mesh(pGeom, cfg.art ? pArtMat : pVeinMat);
+        bodyGroup.add(pm);
+        bodyPulseList.push({ mesh: pm, curve, t: (idx * 0.21 + k * 0.5) % 1, speed: 0.26 + (idx % 3) * 0.04 });
+      }
+    });
+  }
+
+  // Scène 2 : Cœur anatomique détaillé 3D avec systole, diastole et dilatation élastique de l'aorte
+  function buildHeartDetail3D() {
+    heartDetailGroup = new THREE.Group();
+    scene3D.add(heartDetailGroup);
+
+    const leftWallMat = new THREE.MeshPhysicalMaterial({
+      color: 0xef4444,
+      roughness: 0.28,
+      clearcoat: 0.55,
+      emissive: 0x7f1d1d,
+      emissiveIntensity: 0.2
+    });
+
+    const rightWallMat = new THREE.MeshPhysicalMaterial({
+      color: 0x1e3a8a,
+      roughness: 0.3,
+      clearcoat: 0.5,
+      emissive: 0x172554,
+      emissiveIntensity: 0.22
+    });
+
+    ventLeftMesh = new THREE.Mesh(new THREE.SphereGeometry(0.95, 32, 28), leftWallMat);
+    ventLeftMesh.scale.set(0.92, 1.48, 0.88);
+    ventLeftMesh.position.set(0.36, -0.35, 0.05);
+    ventLeftMesh.rotation.z = 0.24;
+    heartDetailGroup.add(ventLeftMesh);
+
+    ventRightMesh = new THREE.Mesh(new THREE.SphereGeometry(0.84, 30, 26), rightWallMat);
+    ventRightMesh.scale.set(0.9, 1.38, 0.84);
+    ventRightMesh.position.set(-0.34, -0.28, 0.14);
+    ventRightMesh.rotation.z = 0.2;
+    heartDetailGroup.add(ventRightMesh);
+
+    atriaGroup = new THREE.Group();
+    const la = new THREE.Mesh(new THREE.SphereGeometry(0.54, 24, 22), leftWallMat);
+    la.position.set(0.55, 0.68, -0.05);
+    atriaGroup.add(la);
+
+    const ra = new THREE.Mesh(new THREE.SphereGeometry(0.54, 24, 22), rightWallMat);
+    ra.position.set(-0.56, 0.65, 0.08);
+    atriaGroup.add(ra);
+    heartDetailGroup.add(atriaGroup);
+
+    const aortaCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.18, 0.35, 0.05),
+      new THREE.Vector3(0.12, 1.25, 0.02),
+      new THREE.Vector3(-0.22, 1.72, -0.05),
+      new THREE.Vector3(-0.68, 1.48, -0.15),
+      new THREE.Vector3(-0.75, 0.4, -0.25)
+    ]);
+    aortaMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(aortaCurve, 44, 0.25, 22, false),
+      new THREE.MeshPhysicalMaterial({ color: 0xef4444, roughness: 0.22, clearcoat: 0.7, emissive: 0xdc2626, emissiveIntensity: 0.28 })
+    );
+    heartDetailGroup.add(aortaMesh);
+
+    const pulmCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.18, 0.35, 0.22),
+      new THREE.Vector3(-0.12, 1.15, 0.28),
+      new THREE.Vector3(0.68, 1.38, 0.15)
+    ]);
+    pulmArteryMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(pulmCurve, 32, 0.2, 18, false),
+      rightWallMat
+    );
+    heartDetailGroup.add(pulmArteryMesh);
+
+    const svc = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 1.0, 18), rightWallMat);
+    svc.position.set(-0.68, 1.32, 0.1);
+    heartDetailGroup.add(svc);
+
+    const pGeom = new THREE.SphereGeometry(0.065, 12, 12);
+    const pMat = new THREE.MeshBasicMaterial({ color: 0xff2a55 });
+    for (let i = 0; i < 14; i++) {
+      const m = new THREE.Mesh(pGeom, pMat);
+      heartDetailGroup.add(m);
+      heartParticles.push({ mesh: m, curve: aortaCurve, t: i / 14 });
+    }
+  }
+
+  // Scène 3 : Voyage immersif à l'intérieur d'une artère avec globules rouges et flèches radiales
+  function buildArteryInterior3D() {
+    arteryInteriorGroup = new THREE.Group();
+    scene3D.add(arteryInteriorGroup);
+
+    const cylGeom = new THREE.CylinderGeometry(1.15, 1.15, 7.6, 40, 1, true);
+    cylGeom.rotateZ(Math.PI / 2);
+    arteryWallMesh = new THREE.Mesh(
+      cylGeom,
+      new THREE.MeshPhysicalMaterial({
+        color: 0xef4444,
+        transparent: true,
+        opacity: 0.24,
+        roughness: 0.2,
+        clearcoat: 0.65,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      })
+    );
+    arteryInteriorGroup.add(arteryWallMesh);
+
+    const rbcGeom = createBiconcaveRBCGeometry(0.21);
+    const rbcMat = new THREE.MeshPhysicalMaterial({
+      color: 0xef4444,
+      roughness: 0.25,
+      clearcoat: 0.5,
+      emissive: 0x991b1b,
+      emissiveIntensity: 0.2
+    });
+
+    for (let i = 0; i < 24; i++) {
+      const m = new THREE.Mesh(rbcGeom, rbcMat);
+      arteryInteriorGroup.add(m);
+      rbcInsideList.push({
+        mesh: m,
+        x: -3.5 + (i / 24) * 7.0,
+        r: 0.14 + (i % 5) * 0.13,
+        angle: (i * 1.9) % (Math.PI * 2),
+        baseSpeed: 1.5 + (i % 4) * 0.25
+      });
+    }
+
+    const xPositions = [-2.2, -0.75, 0.75, 2.2];
+    const radialAngles = [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2];
+
+    xPositions.forEach(xp => {
+      radialAngles.forEach(ang => {
+        const dir = new THREE.Vector3(0, Math.sin(ang), Math.cos(ang)).normalize();
+        const origin = new THREE.Vector3(xp, Math.sin(ang) * 0.58, Math.cos(ang) * 0.58);
+        const arrow = new THREE.ArrowHelper(dir, origin, 0.48, 0x16a34a, 0.16, 0.12);
+        arteryInteriorGroup.add(arrow);
+        forceArrowsList.push({ arrow, xp, ang });
+      });
+    });
+  }
+
+  // =========================================================================
+  // 5. CONTRÔLES DE ZOOM & ROTATION (3D SCÈNES 1-3 + SVG SCÈNES 4-11)
+  // =========================================================================
+  function applySvgZoom() {
+    const overlay = document.getElementById("overlay-layer");
+    if (!overlay) return;
+    if (state.currentScene >= 3) {
+      const inner = overlay.firstElementChild;
+      if (inner) {
+        inner.style.transformOrigin = "top left";
+        inner.style.transform = `scale(${state.svgZoom.toFixed(2)})`;
+        inner.style.width = `${(100 * state.svgZoom).toFixed(0)}%`;
+      }
+    }
+  }
+
+  function zoomCamera(delta) {
+    playClick();
+    if (state.currentScene >= 3) {
+      const step = delta < 0 ? 0.25 : -0.25;
+      state.svgZoom = Math.max(1.0, Math.min(2.5, state.svgZoom + step));
+      applySvgZoom();
+      return;
+    }
+    state.s1UserZoomed = true;
+    state.targetCamDist = Math.max(2.4, Math.min(11.5, state.targetCamDist + delta));
+  }
+
+  function resetCamera() {
+    playClick();
+    if (state.currentScene >= 3) {
+      state.svgZoom = 1.0;
+      applySvgZoom();
+      const overlay = document.getElementById("overlay-layer");
+      if (overlay) overlay.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+      return;
+    }
+    state.s1UserZoomed = true;
+    state.targetCamYaw = 0;
+    state.targetCamPitch = 0.08;
+    if (state.currentScene === 0) state.targetCamDist = 7.4;
+    else if (state.currentScene === 1) state.targetCamDist = 4.8;
+    else state.targetCamDist = 5.4;
+  }
+
+  function setupPointerControls(host) {
+    let pinchDist = 0;
+    host.addEventListener("pointerdown", e => {
+      state.isDragging = true;
+      state.prevX = e.clientX;
+      state.prevY = e.clientY;
+    });
+    window.addEventListener("pointermove", e => {
+      if (!state.isDragging) return;
+      state.targetCamYaw -= (e.clientX - state.prevX) * 0.009;
+      state.targetCamPitch = Math.max(-0.8, Math.min(0.8, state.targetCamPitch + (e.clientY - state.prevY) * 0.007));
+      state.prevX = e.clientX;
+      state.prevY = e.clientY;
+    });
+    window.addEventListener("pointerup", () => { state.isDragging = false; });
+
+    host.addEventListener("touchstart", e => {
+      if (e.touches.length === 2) {
+        pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      }
+    }, { passive: true });
+
+    host.addEventListener("touchmove", e => {
+      if (e.touches.length === 2 && pinchDist > 0) {
+        e.preventDefault();
+        const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        state.s1UserZoomed = true;
+        state.targetCamDist = Math.max(2.4, Math.min(11.5, state.targetCamDist + (pinchDist - nd) * 0.018));
+        pinchDist = nd;
+      }
+    }, { passive: false });
+
+    const overlayEl = document.getElementById("overlay-layer");
+    let overlayPinch = 0;
+    overlayEl.addEventListener("touchstart", e => {
+      if (e.touches.length === 2) {
+        overlayPinch = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      }
+    }, { passive: true });
+    overlayEl.addEventListener("touchmove", e => {
+      if (e.touches.length === 2 && overlayPinch > 0 && state.currentScene >= 3) {
+        e.preventDefault();
+        const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        state.svgZoom = Math.max(1.0, Math.min(2.5, state.svgZoom + (nd - overlayPinch) * 0.006));
+        overlayPinch = nd;
+        applySvgZoom();
+      }
+    }, { passive: false });
+  }
+
+  function handleResize() {
+    const host = document.getElementById("webgl-canvas-host");
+    if (!host || !renderer3D || !camera3D) return;
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    if (w > 0 && h > 0) {
+      camera3D.aspect = w / h;
+      camera3D.updateProjectionMatrix();
+      renderer3D.setSize(w, h);
+    }
+  }
+
+  // =========================================================================
+  // 6. BOUCLE D'ANIMATION TEMPS RÉEL (60 FPS)
+  // =========================================================================
+  let lastTs = 0;
+  let simTime = 0;
+
+  function animateLoop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.08, (ts - lastTs) / 1000);
+    lastTs = ts;
+    simTime += dt;
+
+    state.camYaw += (state.targetCamYaw - state.camYaw) * 0.12;
+    state.camPitch += (state.targetCamPitch - state.camPitch) * 0.12;
+    state.camDist += (state.targetCamDist - state.camDist) * 0.12;
+
+    camera3D.position.x = Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+    camera3D.position.y = Math.sin(state.camPitch) * state.camDist + 0.22;
+    camera3D.position.z = Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+    camera3D.lookAt(0, 0.18, 0);
+
+    const s = state.currentScene;
+
+    if (state.autoPlay) {
+      state.sceneElapsed += dt;
+      if (state.sceneElapsed >= SCENES[s].durationSec) {
+        if (s < SCENES.length - 1) goToScene(s + 1, true);
+        else {
+          state.autoPlay = false;
+          document.getElementById("btn-auto").textContent = "▶ Auto";
+          document.getElementById("btn-auto").classList.remove("active");
+        }
+      }
+    }
+
+    // Onde cardiaque réaliste : systole ventriculaire puis diastole
+    const cyclePhase = (simTime * 1.15) % 1;
+    const systoleWave = Math.exp(-Math.pow((cyclePhase - 0.18) / 0.11, 2));
+
+    // Scène 1 : Zoom progressif de l'adolescent au repos vers le cœur
+    if (s === 0) {
+      state.s1Progress = Math.min(1, state.s1Progress + dt * 0.12);
+      if (!state.isDragging && !state.s1UserZoomed) {
+        state.targetCamDist = 7.4 - state.s1Progress * 3.1;
+      }
+    }
+
+    if (bodyGroup.visible) {
+      const bScale = 1 + 0.08 * systoleWave;
+      if (bodyHeartGroup) bodyHeartGroup.scale.set(bScale, bScale, bScale);
+      bodyPulseList.forEach(p => {
+        p.t = (p.t + dt * p.speed * (1 + 0.55 * systoleWave)) % 1;
+        p.mesh.position.copy(p.curve.getPointAt(p.t));
+      });
+    }
+
+    // Scène 2 : Cœur anatomique détaillé 3D
+    if (heartDetailGroup.visible) {
+      const ventScale = 1 - 0.08 * systoleWave;
+      const atriaScale = 1 + 0.06 * systoleWave;
+      const aortaExpand = 1 + 0.15 * systoleWave;
+
+      ventLeftMesh.scale.set(0.92 * ventScale, 1.48 * ventScale, 0.88 * ventScale);
+      ventRightMesh.scale.set(0.9 * ventScale, 1.38 * ventScale, 0.84 * ventScale);
+      atriaGroup.scale.set(atriaScale, atriaScale, atriaScale);
+      aortaMesh.scale.set(aortaExpand, 1, aortaExpand);
+
+      heartParticles.forEach(hp => {
+        hp.t = (hp.t + dt * (0.28 + 0.65 * systoleWave)) % 1;
+        hp.mesh.position.copy(hp.curve.getPointAt(hp.t));
+      });
+
+      const phaseTag = document.getElementById("s2-phase-tag");
+      if (phaseTag) {
+        if (systoleWave > 0.42) {
+          phaseTag.textContent = "⚡ SYSTOLE VENTRICULAIRE : contraction & éjection dans l'aorte";
+          phaseTag.className = "tag-3d high";
+        } else {
+          phaseTag.textContent = "💧 DIASTOLE : relâchement & remplissage du cœur";
+          phaseTag.className = "tag-3d green";
+        }
+      }
+    }
+
+    // Scène 3 : Voyage à l'intérieur d'une artère + jauge numérique en direct
+    if (arteryInteriorGroup.visible) {
+      const wallDilate = 1 + 0.14 * systoleWave;
+      arteryWallMesh.scale.set(1, wallDilate, wallDilate);
+
+      const flowMul = 0.7 + 1.5 * systoleWave;
+      rbcInsideList.forEach(rbc => {
+        rbc.x += dt * rbc.baseSpeed * flowMul;
+        if (rbc.x > 3.6) rbc.x = -3.6;
+        const ang = rbc.angle + simTime * 1.2;
+        rbc.mesh.position.set(
+          rbc.x,
+          Math.sin(ang) * rbc.r * wallDilate,
+          Math.cos(ang) * rbc.r * wallDilate
+        );
+        rbc.mesh.rotation.x += dt * 1.8;
+        rbc.mesh.rotation.y += dt * 2.2;
+      });
+
+      const arrowLen = 0.26 + 0.44 * systoleWave;
+      const arrowHex = systoleWave > 0.55 ? 0xdc2626 : (systoleWave > 0.25 ? 0x16a34a : 0x0284c7);
+      forceArrowsList.forEach(fa => {
+        fa.arrow.setLength(arrowLen, 0.15, 0.11);
+        fa.arrow.setColor(new THREE.Color(arrowHex));
+      });
+
+      const currentMmHg = Math.round(80 + 40 * systoleWave);
+      const valEl = document.getElementById("s3-live-mmhg");
+      const barEl = document.getElementById("s3-live-bar");
+      const stateEl = document.getElementById("s3-live-state");
+      if (valEl && barEl && stateEl) {
+        valEl.textContent = `${currentMmHg} mmHg`;
+        const pct = ((currentMmHg - 70) / 60) * 100;
+        barEl.style.width = `${Math.max(12, Math.min(100, pct))}%`;
+        if (currentMmHg >= 106) {
+          valEl.style.color = "#f87171";
+          barEl.style.background = "#dc2626";
+          stateEl.textContent = "Contraction (systole) : pression maximale";
+        } else {
+          valEl.style.color = "#4ade80";
+          barEl.style.background = "#16a34a";
+          stateEl.textContent = "Relâchement (diastole) : pression minimale";
+        }
+      }
+    }
+
+    renderer3D.render(scene3D, camera3D);
+    requestAnimationFrame(animateLoop);
+  }
+
+  // =========================================================================
+  // 7. RENDU DES ÉTIQUETTES 3D (SCÈNES 1-3) & SCHÉMAS SVG INTERACTIFS (SCÈNES 4-11)
+  // =========================================================================
+  function renderOverlay() {
+    const overlay = document.getElementById("overlay-layer");
+    const s = state.currentScene;
+
+    if (s === 0) {
+      overlay.classList.remove("interactive");
+      overlay.innerHTML = `
+        <div class="tag-3d cyan" style="left:25%; top:18%;">🧑 Adolescent au repos</div>
+        <div class="tag-3d red" style="left:72%; top:34%;">❤️ Cœur & artères (sang O₂)</div>
+        <div class="tag-3d blue" style="left:72%; top:64%;">🩸 Veines (sang pauvre en O₂)</div>
+      `;
+      return;
+    }
+
+    if (s === 1) {
+      overlay.classList.remove("interactive");
+      overlay.innerHTML = `
+        <div id="s2-phase-tag" class="tag-3d green" style="left:50%; top:13%;">💧 DIASTOLE : relâchement & remplissage du cœur</div>
+        <div class="tag-3d red" style="left:28%; top:28%;">🔴 Aorte (dilatation élastique)</div>
+        <div class="tag-3d blue" style="left:32%; top:76%;">🔵 Ventricule droit & artère pulmonaire</div>
+      `;
+      return;
+    }
+
+    if (s === 2) {
+      overlay.classList.remove("interactive");
+      overlay.innerHTML = `
+        <div class="live-gauge-hud">
+          <div style="font-size:0.62rem; font-weight:900; text-transform:uppercase; color:#7dd3fc;">Jauge de pression artérielle</div>
+          <div id="s3-live-mmhg" style="font-size:1.15rem; font-weight:900; color:#4ade80; margin:2px 0;">85 mmHg</div>
+          <div style="width:100%; height:7px; background:#334155; border-radius:999px; overflow:hidden; margin-bottom:3px;">
+            <div id="s3-live-bar" style="height:100%; background:#16a34a; width:35%; transition:width 0.08s;"></div>
+          </div>
+          <div id="s3-live-state" style="font-size:0.62rem; font-weight:700; color:#e2e8f0;">Relâchement (diastole)</div>
+        </div>
+        <div class="tag-3d red" style="left:32%; top:24%;">🔴 Globules rouges accélérés à la systole</div>
+        <div class="tag-3d green" style="left:36%; top:76%;">⬆️⬇️ Flèches de force sur la paroi élastique</div>
+      `;
+      return;
+    }
+
+    overlay.classList.add("interactive");
+
+    if (s === 3) {
+      // SCÈNE 4 : DÉCOUVERTE DE LA PRESSION ARTÉRIELLE (Écran partagé synchronisé)
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr">
+            <span>ÉCRAN PARTAGÉ — CONTRACTION CARDIAQUE & FORCE SUR LES PAROIS</span>
+            <span class="ov-badge-ok">✓ Pression artérielle</span>
+          </div>
+
+          <div class="ov-grid-2">
+            <div class="ov-card" style="border-color:#f87171;">
+              <div style="font-size:0.72rem; font-weight:900; text-transform:uppercase; color:#7f1d1d; margin-bottom:6px;">
+                1. À gauche : Le cœur qui éjecte le sang
+              </div>
+              <svg viewBox="0 0 360 195" style="width:100%; height:auto; background:#fff1f2; border-radius:8px; border:1px solid #fecdd3;">
+                <path d="M180,38 C142,14 95,46 108,92 C121,138 180,176 180,176 C180,176 239,138 252,92 C265,46 218,14 180,38 Z"
+                      fill="#ef4444" stroke="#991b1b" stroke-width="3"/>
+                <path d="M180,55 L180,18" stroke="#dc2626" stroke-width="10" stroke-linecap="round"/>
+                <polygon points="180,6 168,24 192,24" fill="#dc2626"/>
+                <text x="180" y="102" text-anchor="middle" font-size="12" font-weight="900" fill="#ffffff">SYSTOLE</text>
+                <text x="180" y="120" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fee2e2">Éjection vers l'aorte</text>
+              </svg>
+            </div>
+
+            <div class="ov-card" style="border-color:#10b981;">
+              <div style="font-size:0.72rem; font-weight:900; text-transform:uppercase; color:#064e3b; margin-bottom:6px;">
+                2. À droite : Coupe d'artère & forces pariétales
+              </div>
+              <svg viewBox="0 0 360 195" style="width:100%; height:auto; background:#ecfdf5; border-radius:8px; border:1px solid #a7f3d0;">
+                <circle cx="180" cy="96" r="66" fill="#fee2e2" stroke="#dc2626" stroke-width="8"/>
+                <circle cx="180" cy="96" r="46" fill="#fecaca" stroke="#ef4444" stroke-width="2" stroke-dasharray="5 3"/>
+                <line x1="180" y1="96" x2="180" y2="38" stroke="#dc2626" stroke-width="3.5"/>
+                <line x1="180" y1="96" x2="180" y2="154" stroke="#dc2626" stroke-width="3.5"/>
+                <line x1="180" y1="96" x2="122" y2="96" stroke="#dc2626" stroke-width="3.5"/>
+                <line x1="180" y1="96" x2="238" y2="96" stroke="#dc2626" stroke-width="3.5"/>
+                <circle cx="180" cy="96" r="14" fill="#ef4444"/>
+                <text x="180" y="182" text-anchor="middle" font-size="10.5" font-weight="900" fill="#14532d">
+                  Contraction ➔ ↑ pression | Relâchement ➔ ↓ pression
+                </text>
+              </svg>
+            </div>
+          </div>
+
+          <div class="ov-def-sky">
+            Définition : « La pression artérielle est la force exercée par le sang sur les parois des artères. »
+          </div>
+        </div>
+      `;
+    } else if (s === 4) {
+      // SCÈNE 5 : DÉCOUVERTE DE LA TENSION ARTÉRIELLE (Tensiomètre 120 / 80 mmHg)
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr">
+            <span>MESURE MÉDICALE AU TENSIOMÈTRE — 120 / 80 mmHg</span>
+            <span class="ov-badge-ok">✓ Tension artérielle</span>
+          </div>
+
+          <div class="ov-grid-2">
+            <div style="background:#0f172a; border:2px solid #38bdf8; border-radius:14px; padding:12px; color:#ffffff; display:flex; flex-direction:column; justify-content:space-between;">
+              <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #334155; padding-bottom:6px;">
+                <span style="font-size:0.7rem; font-weight:900; text-transform:uppercase; color:#7dd3fc;">Tensiomètre numérique médical</span>
+                <span style="padding:2px 7px; border-radius:6px; background:rgba(16,185,129,0.2); color:#6ee7b7; font-size:0.7rem; font-weight:900;">Normale</span>
+              </div>
+
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0;">
+                <div style="background:rgba(127,29,29,0.55); border:2px solid #ef4444; border-radius:10px; padding:8px; text-align:center;">
+                  <div style="font-size:1.5rem; font-weight:900; color:#f87171;">120</div>
+                  <div style="font-size:0.72rem; font-weight:900; color:#fecaca;">mmHg (SYS)</div>
+                  <div style="font-size:0.65rem; font-weight:700; color:#cbd5e1; margin-top:3px;">Pression maximale (contraction)</div>
+                </div>
+                <div style="background:rgba(6,78,59,0.55); border:2px solid #10b981; border-radius:10px; padding:8px; text-align:center;">
+                  <div style="font-size:1.5rem; font-weight:900; color:#4ade80;">80</div>
+                  <div style="font-size:0.72rem; font-weight:900; color:#a7f3d0;">mmHg (DIA)</div>
+                  <div style="font-size:0.65rem; font-weight:700; color:#cbd5e1; margin-top:3px;">Pression minimale (relâchement)</div>
+                </div>
+              </div>
+
+              <div style="font-size:0.7rem; font-weight:700; color:#bae6fd; text-align:center;">
+                Brassard gonflé sur l'artère brachiale • Synchronisé aux battements du cœur
+              </div>
+            </div>
+
+            <div class="ov-card" style="display:flex; flex-direction:column; justify-content:space-between; gap:8px;">
+              <div style="display:flex; flex-direction:column; gap:7px; font-size:0.76rem; font-weight:800; color:#1e293b;">
+                <div style="padding:8px 10px; border-radius:9px; background:#fef2f2; border-left:4px solid #dc2626;">
+                  <strong style="color:#7f1d1d;">120 mmHg (Pression systolique) :</strong> valeur maximale atteinte lors de la contraction du cœur qui propulse le sang.
+                </div>
+                <div style="padding:8px 10px; border-radius:9px; background:#f0fdf4; border-left:4px solid #16a34a;">
+                  <strong style="color:#14532d;">80 mmHg (Pression diastolique) :</strong> valeur minimale atteinte lors du relâchement du cœur entre deux battements.
+                </div>
+              </div>
+
+              <div style="padding:8px 10px; border-radius:9px; background:#f0f9ff; border:1px solid #7dd3fc; font-size:0.76rem; font-weight:900; color:#0c4a6e;">
+                Définition : « La tension artérielle correspond à la mesure de la pression du sang dans les artères. »
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (s === 5) {
+      // SCÈNE 6 : COMPRENDRE LES VARIATIONS DE LA PRESSION ARTÉRIELLE (3 situations)
+      const situations = {
+        rest: {
+          title: "Situation 1 : Repos",
+          bpm: "70 bpm",
+          bp: "118 / 76 mmHg",
+          color: "#16a34a",
+          bg: "#f0fdf4",
+          desc: "Battements réguliers • Valeurs normales • Besoins en O₂ modérés.",
+          wavePath: "M20,105 L65,105 L80,68 L98,112 L155,112 L170,68 L188,112 L245,112 L260,68 L278,112 L340,112"
+        },
+        walk: {
+          title: "Situation 2 : Marche rapide",
+          bpm: "105 bpm",
+          bp: "138 / 84 mmHg",
+          color: "#d97706",
+          bg: "#fffbeb",
+          desc: "Augmentation modérée du rythme cardiaque • Hausse modérée de la pression.",
+          wavePath: "M20,96 L48,96 L60,50 L74,102 L115,102 L127,50 L141,102 L182,102 L194,50 L208,102 L249,102 L261,50 L275,102 L340,102"
+        },
+        run: {
+          title: "Situation 3 : Course intense",
+          bpm: "155 bpm",
+          bp: "168 / 92 mmHg",
+          color: "#dc2626",
+          bg: "#fef2f2",
+          desc: "Accélération importante du cœur • Augmentation plus forte de la pression.",
+          wavePath: "M20,88 L36,88 L46,28 L58,92 L85,92 L95,28 L107,92 L134,92 L144,28 L156,92 L183,92 L193,28 L205,92 L232,92 L242,28 L254,92 L281,92 L291,28 L303,92 L340,92"
+        }
+      };
+      const cur = situations[state.s6Activity];
+
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr" style="justify-content:center; text-align:center;">
+            VARIATIONS SELON L'ACTIVITÉ — REPOS VS MARCHE RAPIDE VS COURSE INTENSE
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;">
+            <button class="ov-btn-pill"
+                    style="${state.s6Activity === 'rest' ? 'background:#16a34a; color:#fff; border-color:#15803d;' : ''}"
+                    onclick="state.s6Activity='rest'; playClick(); renderOverlay(); applySvgZoom();">
+              🧘 1. Repos
+            </button>
+            <button class="ov-btn-pill"
+                    style="${state.s6Activity === 'walk' ? 'background:#f59e0b; color:#fff; border-color:#d97706;' : ''}"
+                    onclick="state.s6Activity='walk'; playClick(); renderOverlay(); applySvgZoom();">
+              🚶 2. Marche rapide
+            </button>
+            <button class="ov-btn-pill"
+                    style="${state.s6Activity === 'run' ? 'background:#dc2626; color:#fff; border-color:#b91c1c;' : ''}"
+                    onclick="state.s6Activity='run'; playClick(); renderOverlay(); applySvgZoom();">
+              🏃 3. Course intense
+            </button>
+          </div>
+
+          <div style="border-radius:12px; border:2px solid ${cur.color}; background:${cur.bg}; padding:10px;">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+              <span style="font-size:0.86rem; font-weight:900; color:${cur.color};">${cur.title}</span>
+              <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                <span style="padding:3px 7px; border-radius:7px; background:#ffffff; border:1px solid #cbd5e1; font-size:0.72rem; font-weight:900; color:#0f172a;">❤️ Rythme : ${cur.bpm}</span>
+                <span style="padding:3px 7px; border-radius:7px; background:#ffffff; border:1px solid #cbd5e1; font-size:0.72rem; font-weight:900; color:${cur.color};">🩺 Tension : ${cur.bp}</span>
+              </div>
+            </div>
+            <p style="font-size:0.76rem; font-weight:800; color:#1e293b; margin-bottom:7px;">${cur.desc}</p>
+            <svg viewBox="0 0 360 135" style="width:100%; height:105px; background:#ffffff; border-radius:9px; border:1px solid #cbd5e1;">
+              <line x1="20" y1="30" x2="340" y2="30" stroke="#e2e8f0" stroke-dasharray="4 4"/>
+              <line x1="20" y1="70" x2="340" y2="70" stroke="#e2e8f0" stroke-dasharray="4 4"/>
+              <line x1="20" y1="110" x2="340" y2="110" stroke="#e2e8f0" stroke-dasharray="4 4"/>
+              <path d="${cur.wavePath}" fill="none" stroke="${cur.color}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <div class="ov-def-sky">
+            « La pression artérielle varie selon les besoins de l'organisme. »
+          </div>
+        </div>
+      `;
+    } else if (s === 6) {
+      // SCÈNE 7 : OBSERVATION D'UNE COURBE DE PRESSION
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr" style="justify-content:center; text-align:center;">
+            COURBE SCIENTIFIQUE DE PRESSION ARTÉRIELLE SUR PLUSIEURS CYCLES CARDIAQUES
+          </div>
+
+          <div class="ov-card">
+            <svg viewBox="0 0 640 230" style="width:100%; height:auto; background:#f8fafc; border-radius:9px; border:1px solid #e2e8f0;">
+              <line x1="65" y1="22" x2="65" y2="192" stroke="#0f172a" stroke-width="2.5"/>
+              <line x1="65" y1="192" x2="615" y2="192" stroke="#0f172a" stroke-width="2.5"/>
+
+              <line x1="65" y1="54" x2="605" y2="54" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="6 4"/>
+              <text x="58" y="58" text-anchor="end" font-size="11" font-weight="900" fill="#dc2626">120</text>
+
+              <line x1="65" y1="142" x2="605" y2="142" stroke="#16a34a" stroke-width="1.5" stroke-dasharray="6 4"/>
+              <text x="58" y="146" text-anchor="end" font-size="11" font-weight="900" fill="#16a34a">80</text>
+
+              <text x="22" y="108" text-anchor="middle" font-size="11" font-weight="900" fill="#0f172a" transform="rotate(-90 22 108)">Pression (mmHg)</text>
+              <text x="340" y="216" text-anchor="middle" font-size="11" font-weight="900" fill="#0f172a">Temps (cycles cardiaques successifs)</text>
+
+              <path d="M75,142 Q105,142 122,54 Q138,108 165,112 Q188,136 215,142 Q245,142 262,54 Q278,108 305,112 Q328,136 355,142 Q385,142 402,54 Q418,108 445,112 Q468,136 495,142 Q525,142 542,54 Q562,115 595,142"
+                    fill="none" stroke="#0284c7" stroke-width="4" stroke-linecap="round"/>
+
+              <circle cx="122" cy="54" r="6" fill="#dc2626"/>
+              <text x="122" y="38" text-anchor="middle" font-size="10.5" font-weight="900" fill="#dc2626">Pic : contraction (systole)</text>
+
+              <circle cx="215" cy="142" r="6" fill="#16a34a"/>
+              <text x="215" y="164" text-anchor="middle" font-size="10.5" font-weight="900" fill="#16a34a">Creux : relâchement (diastole)</text>
+
+              <circle cx="402" cy="54" r="6" fill="#dc2626"/>
+              <text x="402" y="38" text-anchor="middle" font-size="10.5" font-weight="900" fill="#dc2626">120 mmHg</text>
+
+              <circle cx="495" cy="142" r="6" fill="#16a34a"/>
+              <text x="495" y="164" text-anchor="middle" font-size="10.5" font-weight="900" fill="#16a34a">80 mmHg</text>
+            </svg>
+          </div>
+
+          <div class="ov-def-amber">
+            À retenir : La pression artérielle n'est jamais constante : elle oscille en permanence entre une valeur maximale (contraction du cœur) et une valeur minimale (relâchement du cœur).
+          </div>
+        </div>
+      `;
+    } else if (s === 7) {
+      // SCÈNE 8 : FACTEURS QUI FONT VARIER LA PRESSION ARTÉRIELLE (5 situations réelles)
+      const factors = {
+        sport: { label: "🏃 Activité physique", bpm: "148 bpm", bp: "162 / 90 mmHg", level: "Pression élevée", color: "#dc2626", bg: "#fef2f2", flow: "Débit sanguin fortement augmenté pour alimenter les muscles en O₂." },
+        emotion: { label: "😲 Émotion forte", bpm: "118 bpm", bp: "144 / 88 mmHg", level: "Pression élevée", color: "#dc2626", bg: "#fef2f2", flow: "Accélération brutale des battements cardiaques et hausse passagère de la pression." },
+        stress: { label: "😰 Stress", bpm: "112 bpm", bp: "140 / 86 mmHg", level: "Pression élevée", color: "#dc2626", bg: "#fef2f2", flow: "Contraction des vaisseaux et augmentation du rythme cardiaque." },
+        rest: { label: "🪑 Repos", bpm: "70 bpm", bp: "118 / 76 mmHg", level: "Pression normale", color: "#16a34a", bg: "#f0fdf4", flow: "Circulation calme et équilibrée couvrant les besoins de base." },
+        sleep: { label: "😴 Sommeil", bpm: "56 bpm", bp: "102 / 64 mmHg", level: "Pression faible", color: "#0284c7", bg: "#f0f9ff", flow: "Ralentissement naturel du cœur et baisse physiologique de la pression artérielle." }
+      };
+      const f = factors[state.s8Factor];
+
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr">
+            <span>FACTEURS QUI FONT VARIER LA PRESSION ARTÉRIELLE</span>
+            <span class="ov-badge-ok">✓ Variation de la pression artérielle</span>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:5px; justify-content:center;">
+            ${Object.entries(factors).map(([key, item]) => `
+              <button class="ov-btn-pill"
+                      style="${state.s8Factor === key ? 'background:#0f172a; color:#ffffff; border-color:#0f172a;' : ''}"
+                      onclick="state.s8Factor='${key}'; playClick(); renderOverlay(); applySvgZoom();">
+                ${item.label}
+              </button>
+            `).join("")}
+          </div>
+
+          <div style="border-radius:12px; border:2px solid ${f.color}; background:${f.bg}; padding:11px;">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px;">
+              <span style="font-size:0.9rem; font-weight:900; color:${f.color};">${f.label}</span>
+              <span style="padding:3px 10px; border-radius:20px; font-size:0.72rem; font-weight:900; color:#ffffff; background:${f.color};">${f.level}</span>
+            </div>
+
+            <div class="ov-grid-3" style="text-align:center; margin-bottom:8px;">
+              <div style="background:#ffffff; border-radius:9px; padding:7px; border:1px solid #cbd5e1;">
+                <div style="font-size:0.64rem; font-weight:800; color:#64748b; text-transform:uppercase;">Battements cardiaques</div>
+                <div style="font-size:0.92rem; font-weight:900; color:#0f172a; margin-top:2px;">❤️ ${f.bpm}</div>
+              </div>
+              <div style="background:#ffffff; border-radius:9px; padding:7px; border:1px solid #cbd5e1;">
+                <div style="font-size:0.64rem; font-weight:800; color:#64748b; text-transform:uppercase;">Pression artérielle</div>
+                <div style="font-size:0.92rem; font-weight:900; color:${f.color}; margin-top:2px;">🩺 ${f.bp}</div>
+              </div>
+              <div style="background:#ffffff; border-radius:9px; padding:7px; border:1px solid #cbd5e1;">
+                <div style="font-size:0.64rem; font-weight:800; color:#64748b; text-transform:uppercase;">État de pression</div>
+                <div style="font-size:0.78rem; font-weight:900; color:${f.color}; margin-top:4px;">${f.level}</div>
+              </div>
+            </div>
+
+            <div style="background:rgba(255,255,255,0.92); border-radius:9px; padding:8px 10px; border:1px solid #e2e8f0; font-size:0.76rem; font-weight:800; color:#1e293b;">
+              Modification du débit sanguin : ${f.flow}
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (s === 8) {
+      // SCÈNE 9 : SYNTHÈSE COMPARATIVE DES 3 NOTIONS
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr" style="justify-content:center; text-align:center;">
+            SYNTHÈSE COMPARATIVE — LES TROIS NOTIONS FONDAMENTALES
+          </div>
+
+          <div class="ov-grid-3">
+            <div class="ov-card" style="border-color:#ef4444;">
+              <div style="text-align:center; font-weight:900; font-size:0.76rem; color:#7f1d1d; background:#fee2e2; padding:5px; border-radius:7px; margin-bottom:7px;">
+                1. PRESSION ARTÉRIELLE
+              </div>
+              <svg viewBox="0 0 160 85" style="width:100%; height:68px; background:#fff1f2; border-radius:7px; border:1px solid #fecdd3; margin-bottom:7px;">
+                <rect x="18" y="24" width="124" height="36" rx="12" fill="#fee2e2" stroke="#ef4444" stroke-width="3"/>
+                <line x1="80" y1="42" x2="80" y2="25" stroke="#dc2626" stroke-width="3"/>
+                <line x1="80" y1="42" x2="80" y2="59" stroke="#dc2626" stroke-width="3"/>
+                <circle cx="80" cy="42" r="6" fill="#ef4444"/>
+              </svg>
+              <p style="font-size:0.76rem; font-weight:800; color:#0f172a;">
+                Force exercée par le sang sur les parois des artères.
+              </p>
+            </div>
+
+            <div class="ov-card" style="border-color:#16a34a;">
+              <div style="text-align:center; font-weight:900; font-size:0.76rem; color:#14532d; background:#dcfce7; padding:5px; border-radius:7px; margin-bottom:7px;">
+                2. TENSION ARTÉRIELLE
+              </div>
+              <svg viewBox="0 0 160 85" style="width:100%; height:68px; background:#ecfdf5; border-radius:7px; border:1px solid #a7f3d0; margin-bottom:7px;">
+                <rect x="35" y="14" width="90" height="56" rx="10" fill="#0f172a" stroke="#16a34a" stroke-width="2.5"/>
+                <text x="80" y="39" text-anchor="middle" font-size="13" font-weight="900" fill="#4ade80">120 / 80</text>
+                <text x="80" y="57" text-anchor="middle" font-size="10" font-weight="800" fill="#38bdf8">mmHg</text>
+              </svg>
+              <p style="font-size:0.76rem; font-weight:800; color:#0f172a;">
+                Mesure de cette pression à l'aide d'un tensiomètre.
+              </p>
+            </div>
+
+            <div class="ov-card" style="border-color:#0284c7;">
+              <div style="text-align:center; font-weight:900; font-size:0.76rem; color:#0c4a6e; background:#e0f2fe; padding:5px; border-radius:7px; margin-bottom:7px;">
+                3. VARIATION DE PRESSION
+              </div>
+              <svg viewBox="0 0 160 85" style="width:100%; height:68px; background:#f0f9ff; border-radius:7px; border:1px solid #bae6fd; margin-bottom:7px;">
+                <path d="M14,62 L42,62 L54,28 L66,62 L92,62 L102,16 L112,62 L146,62" fill="none" stroke="#0284c7" stroke-width="3.2"/>
+              </svg>
+              <p style="font-size:0.76rem; font-weight:800; color:#0f172a;">
+                Modification de cette pression selon l'activité de l'organisme.
+              </p>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (s === 9) {
+      // SCÈNE 10 : SCHÉMA FONCTIONNEL FINAL
+      const leftChain = [
+        "Contraction du cœur",
+        "Éjection du sang",
+        "Pression sur les parois artérielles",
+        "Pression artérielle",
+        "Mesure par le tensiomètre",
+        "Tension artérielle"
+      ];
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr" style="justify-content:center; text-align:center;">
+            SCHÉMA FONCTIONNEL FINAL — RELATIONS DE CAUSE À EFFET
+          </div>
+
+          <div class="ov-grid-2">
+            <div class="ov-card" style="border-color:#0ea5e9; display:flex; flex-direction:column; align-items:center; gap:3px;">
+              <div style="font-size:0.72rem; font-weight:900; text-transform:uppercase; color:#0c4a6e; margin-bottom:3px;">Mécanisme & mesure</div>
+              ${leftChain.map((step, i) => `
+                <div style="width:100%; text-align:center; padding:5px 8px; border-radius:7px; border:1.8px solid ${i === 3 || i === 5 ? '#16a34a' : '#7dd3fc'}; background:${i === 3 || i === 5 ? '#dcfce7' : '#f0f9ff'}; color:${i === 3 || i === 5 ? '#14532d' : '#0f172a'}; font-size:0.74rem; font-weight:900;">
+                  ${step}
+                </div>
+                ${i < leftChain.length - 1 ? '<div style="font-size:0.72rem; font-weight:900; color:#0369a1;">↓</div>' : ''}
+              `).join("")}
+            </div>
+
+            <div class="ov-card" style="border-color:#f59e0b; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px;">
+              <div style="font-size:0.72rem; font-weight:900; text-transform:uppercase; color:#78350f;">Facteurs de modification</div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; width:100%;">
+                <div style="padding:7px; border-radius:8px; background:#fef2f2; border:1px solid #fca5a5; text-align:center; font-size:0.74rem; font-weight:900; color:#7f1d1d;">🏃 Activité physique</div>
+                <div style="padding:7px; border-radius:8px; background:#fffbeb; border:1px solid #fcd34d; text-align:center; font-size:0.74rem; font-weight:900; color:#78350f;">😰 Stress</div>
+                <div style="padding:7px; border-radius:8px; background:#faf5ff; border:1px solid #d8b4fe; text-align:center; font-size:0.74rem; font-weight:900; color:#581c87;">😲 Émotions</div>
+                <div style="padding:7px; border-radius:8px; background:#f0f9ff; border:1px solid #7dd3fc; text-align:center; font-size:0.74rem; font-weight:900; color:#0c4a6e;">🧘 Repos</div>
+              </div>
+              <div style="font-size:0.95rem; font-weight:900; color:#b45309;">↓</div>
+              <div style="width:100%; text-align:center; padding:10px; border-radius:10px; background:#fef3c7; border:2px solid #d97706; font-size:0.8rem; font-weight:900; color:#78350f;">
+                ✓ Variation de la pression artérielle
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (s === 10) {
+      // SCÈNE 11 : CONCLUSION & INFOGRAPHIE RÉCAPITULATIVE
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr" style="justify-content:center; text-align:center;">
+            CONCLUSION & INFOGRAPHIE RÉCAPITULATIVE — PRESSION & TENSION ARTÉRIELLE
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:5px;">
+            <span style="padding:3px 9px; border-radius:20px; background:#dcfce7; border:1px solid #16a34a; color:#14532d; font-size:0.72rem; font-weight:900;">✓ Pression artérielle</span>
+            <span style="padding:3px 9px; border-radius:20px; background:#dcfce7; border:1px solid #16a34a; color:#14532d; font-size:0.72rem; font-weight:900;">✓ Tension artérielle</span>
+            <span style="padding:3px 9px; border-radius:20px; background:#dcfce7; border:1px solid #16a34a; color:#14532d; font-size:0.72rem; font-weight:900;">✓ Variation de la pression artérielle</span>
+          </div>
+
+          <div class="ov-def-sky" style="color:#0f172a;">
+            « Le cœur agit comme une pompe. À chaque battement, il propulse le sang dans les artères. Le sang exerce alors une pression sur les parois artérielles. Cette pression peut être mesurée grâce à la tension artérielle et varie selon les besoins de l'organisme. »
+          </div>
+
+          <div class="ov-grid-3" style="font-size:0.74rem;">
+            <div class="ov-card" style="border-color:#ef4444; padding:8px;">
+              <div style="font-weight:900; color:#7f1d1d; margin-bottom:3px;">Pression & Tension artérielle</div>
+              <p style="font-weight:600; color:#334155;">Pression = force du sang sur la paroi des artères. Tension = mesure au tensiomètre (ex. 120/80 mmHg).</p>
+            </div>
+            <div class="ov-card" style="border-color:#16a34a; padding:8px;">
+              <div style="font-weight:900; color:#14532d; margin-bottom:3px;">Systolique vs Diastolique</div>
+              <p style="font-weight:600; color:#334155;">Systolique (120 mmHg) : contraction du cœur. Diastolique (80 mmHg) : relâchement du cœur.</p>
+            </div>
+            <div class="ov-card" style="border-color:#0284c7; padding:8px;">
+              <div style="font-weight:900; color:#0c4a6e; margin-bottom:3px;">Variations physiologiques</div>
+              <p style="font-weight:600; color:#334155;">Baisse au repos et pendant le sommeil ; augmente lors de l'effort physique, du stress ou d'une émotion.</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  // =========================================================================
+  // 8. ONGLET 1 : APPRENDRE (IDÉE CLÉ + CONTRÔLES INTERACTIFS PAR SCÈNE)
+  // =========================================================================
+  function renderLearnCard() {
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    let extraControls = "";
+
+    if (s === 0) {
+      extraControls = `
+        <button class="toggle-chip active" style="width:100%; margin-top:6px;" onclick="state.s1Progress=0; state.s1UserZoomed=false; state.targetCamDist=7.4; playClick();">
+          ↺ Rejouer le zoom vers le cœur
+        </button>
+      `;
+    } else if (s === 1) {
+      extraControls = `
+        <button class="toggle-chip ${state.s2ZoomAorta ? 'active' : ''}" style="width:100%; margin-top:6px;" onclick="state.s2ZoomAorta=!state.s2ZoomAorta; state.targetCamDist = state.s2ZoomAorta ? 3.5 : 4.8; playClick(); renderLearnCard();">
+          ${state.s2ZoomAorta ? "🔍 Vue d'ensemble du cœur" : "🔍 Zoomer sur l'aorte"}
+        </button>
+      `;
+    } else if (s === 5) {
+      extraControls = `
+        <div class="ctrl-grid-3">
+          <button class="toggle-chip ${state.s6Activity === 'rest' ? 'active' : ''}" onclick="state.s6Activity='rest'; playClick(); renderOverlay(); applySvgZoom(); renderLearnCard();">🧘 1. Repos</button>
+          <button class="toggle-chip ${state.s6Activity === 'walk' ? 'active' : ''}" onclick="state.s6Activity='walk'; playClick(); renderOverlay(); applySvgZoom(); renderLearnCard();">🚶 2. Marche</button>
+          <button class="toggle-chip ${state.s6Activity === 'run' ? 'active' : ''}" onclick="state.s6Activity='run'; playClick(); renderOverlay(); applySvgZoom(); renderLearnCard();">🏃 3. Course</button>
+        </div>
+      `;
+    } else if (s === 7) {
+      extraControls = `
+        <div class="ctrl-grid">
+          <button class="toggle-chip ${state.s8Factor === 'sport' ? 'active' : ''}" onclick="state.s8Factor='sport'; playClick(); renderOverlay(); applySvgZoom(); renderLearnCard();">🏃 Activité physique</button>
+          <button class="toggle-chip ${state.s8Factor === 'emotion' ? 'active' : ''}" onclick="state.s8Factor='emotion'; playClick(); renderOverlay(); applySvgZoom(); renderLearnCard();">😲 Émotion forte</button>
+          <button class="toggle-chip ${state.s8Factor === 'stress' ? 'active' : ''}" onclick="state.s8Factor='stress'; playClick(); renderOverlay(); applySvgZoom(); renderLearnCard();">😰 Stress</button>
+          <button class="toggle-chip ${state.s8Factor === 'rest' ? 'active' : ''}" onclick="state.s8Factor='rest'; playClick(); renderOverlay(); applySvgZoom(); renderLearnCard();">🪑 Repos</button>
+          <button class="toggle-chip ${state.s8Factor === 'sleep' ? 'active' : ''}" style="grid-column: span 2;" onclick="state.s8Factor='sleep'; playClick(); renderOverlay(); applySvgZoom(); renderLearnCard();">😴 Sommeil</button>
+        </div>
+      `;
+    } else if (s === 10) {
+      extraControls = `
+        <button class="toggle-chip active" style="width:100%; margin-top:6px;" onclick="switchTab('notes');">
+          📝 Ouvrir la trace écrite SVT complète
+        </button>
+      `;
+    }
+
+    document.getElementById("learn-card").innerHTML = `
+      <span class="badge-phase">${sc.phase} • Scène ${s + 1} / 11</span>
+      <h2 class="card-h2">${sc.heading}</h2>
+      <div class="${sc.alertStyle ? 'alert-box' : 'key-box'}">${sc.keyIdea}</div>
+      ${extraControls}
+    `;
+  }
+
+  // =========================================================================
+  // 9. ONGLET 2 : QUESTIONS (VALIDATION PAR SCÈNE 1 À 11)
+  // =========================================================================
+  function answerSceneQuiz(optIdx) {
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    state.quizAnswers[s] = optIdx;
+    if (optIdx === sc.correct) {
+      state.quizCorrect[s] = true;
+      playSuccess();
+    } else {
+      playError();
+    }
+    renderSceneStrip();
+    renderQuizCard();
+  }
+
+  function renderQuizCard() {
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    const picked = state.quizAnswers[s];
+    const solved = Boolean(state.quizCorrect[s]);
+    const totalSolved = Object.keys(state.quizCorrect).length;
+
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
+        <span class="badge-phase" style="margin:0;">Question • Scène ${s + 1}/11</span>
+        <span style="font-size:0.78rem; font-weight:900; color:#16a34a;">✅ Validées : ${totalSolved} / 11</span>
+      </div>
+      <div style="font-size:0.8rem; font-weight:800; color:#475569; margin-bottom:8px;">${sc.title}</div>
+      <div class="question-prompt">❓ ${sc.question}</div>
+      ${sc.options.map((opt, idx) => {
+        let cls = "opt-btn";
+        let icon = "○";
+        if (picked === idx) {
+          if (idx === sc.correct) { cls += " ok"; icon = "✅"; }
+          else { cls += " ko"; icon = "❌"; }
+        } else if (solved && idx === sc.correct) {
+          cls += " ok"; icon = "✅";
+        }
+        return `<button class="${cls}" onclick="answerSceneQuiz(${idx})">${icon} ${opt}</button>`;
+      }).join("")}
+      ${picked !== undefined ? `
+        <div class="fb-box ${picked === sc.correct ? 'fb-ok' : 'fb-ko'}">
+          ${picked === sc.correct ? "✅ " + sc.feedbackOk : "⚠️ " + sc.feedbackKo}
+        </div>
+      ` : ""}
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px;">
+        <button class="toggle-chip" onclick="prevScene()" ${s === 0 ? 'disabled style="opacity:0.45;"' : ''}>⬅ Précédente</button>
+        <button class="toggle-chip active" onclick="switchTab('learn')">👁️ Voir scène</button>
+        <button class="toggle-chip" onclick="nextScene()" ${s === SCENES.length - 1 ? 'disabled style="opacity:0.45;"' : ''}>Suivante ➔</button>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 10. ONGLET 3 : JEUX (6 MISSIONS INTERACTIVES PRÉSERVÉES INTÉGRALEMENT)
+  // =========================================================================
+  const GAME_CHALLENGES = [
+    {
+      badge: "Mission 1 • Le cœur, une pompe",
+      question: "Que se passe-t-il lors de la systole ventriculaire ?",
+      options: [
+        "Le cœur se contracte et propulse le sang dans l'aorte et les artères, qui se dilatent légèrement",
+        "Le cœur s'arrête complètement de battre pendant une minute",
+        "Les artères se vident de tout leur sang",
+        "Le sang circule uniquement dans les veines des pieds"
+      ],
+      correctIndex: 0,
+      feedback: "À chaque contraction du cœur (systole ventriculaire), le sang est éjecté dans les artères."
+    },
+    {
+      badge: "Mission 2 • Pression artérielle",
+      question: "Quelle est la définition scientifique de la pression artérielle ?",
+      options: [
+        "La température du sang dans les veines",
+        "La force exercée par le sang sur les parois des artères",
+        "Le nombre de globules blancs dans le plasma",
+        "La quantité d'air inspirée par les poumons"
+      ],
+      correctIndex: 1,
+      feedback: "La pression artérielle est la force exercée par le sang sur les parois des artères."
+    },
+    {
+      badge: "Mission 3 • Tension artérielle (mmHg)",
+      question: "Sur un tensiomètre affichant 120 / 80 mmHg, à quoi correspond la valeur 120 mmHg ?",
+      options: [
+        "À la pression minimale lors du relâchement du cœur",
+        "À la pression maximale lors de la contraction du cœur (systole)",
+        "À la masse du cœur en grammes",
+        "À la vitesse de la marche en mètres par minute"
+      ],
+      correctIndex: 1,
+      feedback: "120 mmHg correspond à la pression systolique maximale lors de la contraction du cœur, et 80 mmHg à la pression diastolique minimale lors du relâchement."
+    },
+    {
+      badge: "Mission 4 • Courbe de pression",
+      question: "Pourquoi la courbe de pression artérielle présente-t-elle des pics et des creux réguliers ?",
+      options: [
+        "Parce que la pression augmente à chaque contraction cardiaque et diminue à chaque relâchement",
+        "Parce que le tensiomètre est déréglé",
+        "Parce que le sang s'arrête entre deux battements",
+        "Parce que les artères sont rigides comme du métal"
+      ],
+      correctIndex: 0,
+      feedback: "La pression artérielle n'est jamais constante : elle oscille entre la systole (pic) et la diastole (creux)."
+    },
+    {
+      badge: "Mission 5 • Variations de la pression artérielle",
+      question: "Comment évolue la pression artérielle lors d'une course intense par rapport au repos ?",
+      options: [
+        "Elle diminue fortement jusqu'à 60 / 40 mmHg",
+        "Elle reste strictement identique",
+        "Elle augmente nettement en même temps que le rythme cardiaque pour répondre aux besoins de l'organisme",
+        "Elle disparaît complètement"
+      ],
+      correctIndex: 2,
+      feedback: "La pression artérielle varie selon les besoins de l'organisme : elle augmente lors de l'activité physique, du stress ou d'une émotion forte."
+    },
+    {
+      badge: "Mission 6 • Bilan fonctionnel SVT",
+      question: "Quel est l'appareil utilisé par le médecin pour mesurer la tension artérielle ?",
+      options: [
+        "Un thermomètre",
+        "Un tensiomètre",
+        "Un microscope optique",
+        "Une balance de précision"
+      ],
+      correctIndex: 1,
+      feedback: "La tension artérielle est la mesure de la pression du sang dans les artères réalisée à l'aide d'un tensiomètre."
+    }
+  ];
+
+  const game = { idx: 0, score: 0, streak: 0, answered: false, picked: null, finished: false };
+
+  function answerGame(idx) {
+    if (game.answered || game.finished) return;
+    const q = GAME_CHALLENGES[game.idx];
+    game.answered = true;
+    game.picked = idx;
+    if (idx === q.correctIndex) {
+      game.streak++;
+      game.score += 100 + (game.streak > 1 ? (game.streak - 1) * 25 : 0);
+      playSuccess();
+    } else {
+      game.streak = 0;
+      playError();
+    }
+    renderGameCard();
+  }
+
+  function nextGameStep() {
+    playClick();
+    if (game.idx < GAME_CHALLENGES.length - 1) {
+      game.idx++;
+      game.answered = false;
+      game.picked = null;
+    } else {
+      game.finished = true;
+    }
+    renderGameCard();
+  }
+
+  function restartGame() {
+    playClick();
+    game.idx = 0; game.score = 0; game.streak = 0; game.answered = false; game.picked = null; game.finished = false;
+    renderGameCard();
+  }
+
+  function renderGameCard() {
+    const card = document.getElementById("game-card");
+    const hud = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #e2e8f0;">
+        <span style="font-size:0.8rem; font-weight:900; color:#0f293a;">🎯 Mission ${Math.min(game.idx + 1, 6)} / 6</span>
+        <div style="display:flex; gap:6px;">
+          <span style="background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">⭐ ${game.score} pts</span>
+          <span style="background:#dcfce7; color:#14532d; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">🔥 Série ${game.streak}</span>
+        </div>
+      </div>
+    `;
+
+    if (game.finished) {
+      const ratio = game.score / (GAME_CHALLENGES.length * 100);
+      let rank = "📘 Apprenti physiologiste";
+      if (ratio >= 0.9) rank = "🏆 Expert en physiologie cardiovasculaire SVT !";
+      else if (ratio >= 0.65) rank = "🎖️ Explorateur confirmé SVT !";
+
+      card.innerHTML = `
+        ${hud}
+        <div style="text-align:center; padding:12px 4px;">
+          <h3 style="font-size:1.1rem; font-weight:900; color:#0f293a; margin-bottom:6px;">${rank}</h3>
+          <p style="font-size:0.88rem; color:#334155; font-weight:700; margin-bottom:14px;">Score final : <strong>${game.score} points</strong></p>
+          <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%;" onclick="restartGame()">🔁 Rejouer le défi</button>
+        </div>
+      `;
+      return;
+    }
+
+    const q = GAME_CHALLENGES[game.idx];
+    const isOk = game.answered && game.picked === q.correctIndex;
+
+    card.innerHTML = `
+      ${hud}
+      <span class="badge-phase">${q.badge}</span>
+      <h3 style="font-size:0.95rem; font-weight:900; color:#0f172a; margin-bottom:10px; line-height:1.4;">${q.question}</h3>
+      ${q.options.map((opt, idx) => {
+        let cls = "opt-btn";
+        if (game.answered) {
+          if (idx === q.correctIndex) cls += " ok";
+          else if (idx === game.picked) cls += " ko";
+        }
+        return `<button class="${cls}" ${game.answered ? "disabled" : ""} onclick="answerGame(${idx})"><strong>${["A","B","C","D"][idx]}.</strong> ${opt}</button>`;
+      }).join("")}
+      ${game.answered ? `
+        <div class="fb-box ${isOk ? 'fb-ok' : 'fb-ko'}">
+          ${isOk ? "✅ Bonne réponse ! " : "❌ À retenir : "} ${q.feedback}
+        </div>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%; margin-top:10px;" onclick="nextGameStep()">
+          ${game.idx < GAME_CHALLENGES.length - 1 ? "Mission suivante ➔" : "Voir mon résultat 🏆"}
+        </button>
+      ` : ""}
+    `;
+  }
+
+  // =========================================================================
+  // 11. NAVIGATION INTER-SCÈNES & ONGLETS MOBILES
+  // =========================================================================
+  function renderSceneStrip() {
+    const strip = document.getElementById("scene-strip");
+    strip.innerHTML = SCENES.map((sc, idx) => `
+      <button class="scene-pill ${idx === state.currentScene ? 'active' : ''} ${state.quizCorrect[idx] ? 'done' : ''}" onclick="goToScene(${idx})">
+        ${sc.tabLabel} ${state.quizCorrect[idx] ? '✓' : ''}
+      </button>
+    `).join("");
+    const activePill = strip.children[state.currentScene];
+    if (activePill) activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }
+
+  function goToScene(idx, keepAuto = false) {
+    if (!keepAuto) playClick();
+    state.currentScene = Math.max(0, Math.min(SCENES.length - 1, idx));
+    state.sceneElapsed = 0;
+
+    const s = state.currentScene;
+    bodyGroup.visible = (s === 0);
+    heartDetailGroup.visible = (s === 1);
+    arteryInteriorGroup.visible = (s === 2);
+
+    document.getElementById("camera-controls").style.display = "flex";
+    state.svgZoom = 1.0;
+    applySvgZoom();
+
+    document.getElementById("stage-title").textContent = SCENES[s].title;
+    document.getElementById("btn-prev").disabled = (s === 0);
+    document.getElementById("btn-next").disabled = (s === SCENES.length - 1);
+    document.getElementById("progress-fill").style.width = `${(((s + 1) / SCENES.length) * 100).toFixed(0)}%`;
+
+    if (s === 0) {
+      state.s1Progress = 0;
+      state.s1UserZoomed = false;
+      state.targetCamYaw = 0;
+      state.targetCamPitch = 0.08;
+      state.targetCamDist = 7.4;
+    } else if (s === 1) {
+      state.s2ZoomAorta = false;
+      state.targetCamYaw = 0.14;
+      state.targetCamPitch = 0.08;
+      state.targetCamDist = 4.8;
+    } else if (s === 2) {
+      state.targetCamYaw = 0.12;
+      state.targetCamPitch = 0.06;
+      state.targetCamDist = 5.4;
+    }
+
+    renderSceneStrip();
+    renderOverlay();
+    applySvgZoom();
+    renderLearnCard();
+    renderQuizCard();
+  }
+
+  function prevScene() { goToScene(state.currentScene - 1); }
+  function nextScene() { goToScene(state.currentScene + 1); }
+
+  function toggleAutoPlay() {
+    playClick();
+    state.autoPlay = !state.autoPlay;
+    const btn = document.getElementById("btn-auto");
+    btn.textContent = state.autoPlay ? "⏸ Pause" : "▶ Auto";
+    btn.classList.toggle("active", state.autoPlay);
+    if (state.autoPlay && state.currentScene === SCENES.length - 1) goToScene(0, true);
+  }
+
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    const header = document.querySelector(".app-header");
+    const strip = document.getElementById("scene-strip");
+    const prog = document.querySelector(".progress-bar");
+    if (header) header.style.display = isNotes ? "none" : "flex";
+    if (strip) strip.style.display = isNotes ? "none" : "flex";
+    if (prog) prog.style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    const legend = document.querySelector(".legend-bar");
+    if (legend) legend.style.display = showStage ? "flex" : "none";
+    window.scrollTo({ top: 0, behavior: "instant" });
+    if (showStage) setTimeout(handleResize, 50);
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText
+      .replace("📋 Copier le cours", "")
+      .replace("🖨️ Enregistrer PDF", "")
+      .trim();
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      playSuccess();
+      showToast("Trace écrite copiée !");
+    } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  window.onload = function () {
+    init3DScene();
+    renderGameCard();
+    goToScene(0, true);
+    requestAnimationFrame(animateLoop);
+  };
+</script>
+</body>
+</html>
