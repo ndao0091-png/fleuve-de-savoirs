@@ -1,0 +1,3467 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>La Mesure de la Tension Artérielle — SVT Mobile</title>
+<!-- Chargement de Three.js r128 pour la modélisation 3D du tensiomètre, du bras et de l'artère brachiale -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --o2-red: #ef4444;
+    --artery-dark: #991b1b;
+    --p-max: #ff2a55;
+    --p-min: #38bdf8;
+    --val-norm: #16a34a;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 78px;
+  }
+
+  /* En-tête sticky mobile */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 12px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.22);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.96rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.72rem;
+    color: #bae6fd;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  /* Ruban horizontal de sélection des 13 scènes */
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scene-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 41, 58, 0.25);
+  }
+
+  .scene-pill.done {
+    border-color: var(--val-norm);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: #e2e8f0;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 8%;
+    background: linear-gradient(90deg, #38bdf8, #16a34a, #ef4444, #ff2a55);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Barre de légende officielle (6 repères couleur) */
+  .legend-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 12px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #1e293b;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* Carte principale contenant la scène 3D et les schémas SVG */
+  .stage-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stage-title {
+    font-size: 0.78rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-transform: uppercase;
+    line-height: 1.25;
+  }
+
+  .stage-nav-btns {
+    display: flex;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .nav-arrow {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .nav-arrow:disabled {
+    background: #cbd5e1;
+    color: #64748b;
+  }
+
+  .stage-viewport {
+    position: relative;
+    width: 100%;
+    height: 330px;
+    background: radial-gradient(circle at 50% 42%, #ffffff 0%, #e8eef5 100%);
+    overflow: hidden;
+  }
+
+  @media (min-width: 640px) {
+    .stage-viewport {
+      height: 410px;
+    }
+  }
+
+  #webgl-canvas-host {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+
+  #overlay-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  #overlay-layer.interactive {
+    pointer-events: auto;
+    background: #f8fafc;
+    overflow: auto;
+    padding: 10px;
+  }
+
+  /* Étiquettes 3D projetées */
+  .tag-3d {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: rgba(255, 255, 255, 0.96);
+    border: 2px solid #0f293a;
+    color: #0f172a;
+    border-radius: 8px;
+    padding: 4px 9px;
+    font-size: 0.72rem;
+    font-weight: 900;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18);
+    pointer-events: none;
+  }
+
+  .tag-3d.red { border-color: #ef4444; color: #b91c1c; background: #fef2f2; }
+  .tag-3d.darkred { border-color: #991b1b; color: #7f1d1d; background: #fef2f2; }
+  .tag-3d.pmax { border-color: #ff2a55; color: #be123c; background: #fff1f2; }
+  .tag-3d.pmin { border-color: #38bdf8; color: #0369a1; background: #f0f9ff; }
+  .tag-3d.green { border-color: #16a34a; color: #14532d; background: #f0fdf4; }
+
+  /* Moniteur numérique HUD sur les scènes 3D (Scènes 5 et 10) */
+  .live-gauge-hud {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 13;
+    background: rgba(15, 23, 42, 0.94);
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 6px 10px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+    pointer-events: none;
+    max-width: 190px;
+  }
+
+  .camera-controls {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 15;
+    display: flex;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #94a3b8;
+    border-radius: 9px;
+    padding: 4px 7px;
+    align-items: center;
+  }
+
+  .zoom-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    width: 28px;
+    height: 28px;
+    font-size: 1rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-phase {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .card-h2 {
+    font-size: 1.02rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .key-box {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #0c4a6e;
+    line-height: 1.45;
+    margin-bottom: 10px;
+  }
+
+  .alert-box {
+    background: #fff1f2;
+    border-left: 4px solid #ff2a55;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #881337;
+    line-height: 1.45;
+    margin-bottom: 10px;
+  }
+
+  .ctrl-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+    margin-top: 8px;
+  }
+
+  .ctrl-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .toggle-chip {
+    background: #f8fafc;
+    border: 1.5px solid #94a3b8;
+    border-radius: 9px;
+    padding: 8px 6px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .toggle-chip.active {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+  }
+
+  .view-panel {
+    display: none;
+  }
+
+  .view-panel.active {
+    display: block;
+  }
+
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: #78350f;
+    margin-bottom: 10px;
+    line-height: 1.45;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #94a3b8;
+    border-radius: 10px;
+    padding: 11px 12px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 8px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+
+  .opt-btn.ok {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+    font-weight: 800;
+  }
+
+  .opt-btn.ko {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+  }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+
+  .fb-ok {
+    background: #f0fdf4;
+    border: 1.5px solid #22c55e;
+    color: #14532d;
+  }
+
+  .fb-ko {
+    background: #fef2f2;
+    border: 1.5px solid #ef4444;
+    color: #991b1b;
+  }
+
+  /* Fiches de trace écrite */
+  .fiche-card {
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    border: 1.5px solid;
+    background: #ffffff;
+  }
+
+  .fiche-blue {
+    border-color: #0284c7;
+    background: #f0f9ff;
+  }
+
+  .fiche-red {
+    border-color: #dc2626;
+    background: #fef2f2;
+  }
+
+  .fiche-amber {
+    border-color: #d97706;
+    background: #fffbeb;
+  }
+
+  .fiche-green {
+    border-color: #16a34a;
+    background: #f0fdf4;
+  }
+
+  .fiche-title {
+    font-size: 0.9rem;
+    font-weight: 900;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .fiche-blue .fiche-title { color: #0369a1; }
+  .fiche-red .fiche-title { color: #991b1b; }
+  .fiche-amber .fiche-title { color: #92400e; }
+  .fiche-green .fiche-title { color: #14532d; }
+
+  .fiche-body {
+    font-size: 0.86rem;
+    line-height: 1.52;
+    color: #1e293b;
+  }
+
+  .fiche-body ul {
+    padding-left: 18px;
+    margin-top: 5px;
+  }
+
+  .fiche-body li {
+    margin-bottom: 5px;
+  }
+
+  .trajet-box {
+    background: #ffffff;
+    border: 1.5px dashed #64748b;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.82rem;
+    font-weight: 900;
+    text-align: center;
+    color: #0f293a;
+    margin-top: 7px;
+  }
+
+  .export-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-export {
+    border: none;
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  /* Barre de navigation inférieure fixe à 4 onglets */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .tab-btn .ico {
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+
+  .tab-btn.active {
+    background: #f1f5f9;
+    color: var(--primary);
+    font-weight: 900;
+  }
+
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: #0f293a;
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    display: none;
+  }
+
+  /* Classes pour les schémas SVG et simulateurs interactifs */
+  .ov-wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .ov-hdr {
+    background: #0f172a;
+    color: #ffffff;
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 0.76rem;
+    font-weight: 900;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .ov-badge {
+    padding: 2px 9px;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 900;
+  }
+
+  .ov-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  @media (min-width: 580px) {
+    .ov-grid-2 {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .ov-card {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 10px;
+    border: 2px solid #cbd5e1;
+  }
+
+  .sim-btn {
+    border: none;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 0.7rem;
+    font-weight: 900;
+    color: #ffffff;
+    cursor: pointer;
+  }
+
+  .step-pill-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+
+  @media (min-width: 580px) {
+    .step-pill-grid {
+      grid-template-columns: repeat(9, 1fr);
+    }
+  }
+
+  .step-pill-btn {
+    border: 1.5px solid #cbd5e1;
+    border-radius: 7px;
+    padding: 4px 3px;
+    background: #e2e8f0;
+    color: #475569;
+    font-size: 0.68rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+    line-height: 1.15;
+  }
+
+  .step-pill-btn.unlocked {
+    background: #f0fdf4;
+    border-color: #16a34a;
+    color: #14532d;
+  }
+
+  .step-pill-btn.active {
+    background: #0284c7;
+    border-color: #075985;
+    color: #ffffff;
+  }
+
+  /* Mode plein écran mobile / bureau */
+  html.is-fullscreen, body.is-fullscreen {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+
+  body.is-fullscreen .stage-viewport {
+    height: calc(100vh - 220px);
+    min-height: 240px;
+  }
+
+  body.is-fullscreen .container {
+    max-width: 100%;
+    padding: 8px 12px 68px 12px;
+  }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row {
+      display: none !important;
+    }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- En-tête sticky mobile -->
+  <header class="app-header">
+    <div>
+      <div class="app-title">🩺 MESURE DE LA TENSION — SVT 3D</div>
+      <div class="app-sub">Tensiomètre, tension maximale & minimale (mmHg)</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="btn-mini" onclick="toggleAutoPlay()">▶ Auto</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <!-- Ruban horizontal de sélection des 13 scènes -->
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <!-- Barre de légende officielle (6 repères couleur) -->
+    <div class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#ef4444;"></i>Sang oxygéné</span>
+      <span class="legend-item"><i class="dot" style="background:#991b1b;"></i>Artères</span>
+      <span class="legend-item"><i class="dot" style="background:#ff2a55;"></i>Pression max</span>
+      <span class="legend-item"><i class="dot" style="background:#38bdf8;"></i>Pression min</span>
+      <span class="legend-item"><i class="dot" style="background:#16a34a;"></i>Valeurs normales</span>
+      <span class="legend-item"><i class="dot" style="background:#fde047; border:1px solid #d97706;"></i>Ondes de pression</span>
+    </div>
+
+    <!-- Zone visuelle : Scènes 3D (Scènes 2, 4, 5, 10) et Schémas interactifs (Scènes 1, 3, 6, 7, 8, 9, 11, 12, 13) -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">1. SITUATION DE DÉPART</span>
+        <div class="stage-nav-btns">
+          <button id="btn-prev" class="nav-arrow" onclick="prevScene()">⬅</button>
+          <button id="btn-next" class="nav-arrow" onclick="nextScene()">➔</button>
+        </div>
+      </div>
+
+      <div id="stage-viewport" class="stage-viewport">
+        <div id="webgl-canvas-host"></div>
+        <div id="overlay-layer"></div>
+        <div id="camera-controls" class="camera-controls">
+          <span style="font-size:0.7rem; font-weight:800; color:#334155;">Zoom</span>
+          <button class="zoom-btn" onclick="zoomCamera(-0.85)" aria-label="Zoomer">+</button>
+          <button class="zoom-btn" onclick="zoomCamera(0.85)" aria-label="Dézoomer">−</button>
+          <button class="zoom-btn" style="width:auto; padding:0 7px; font-size:0.72rem;" onclick="resetCamera()">↺</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Onglet 1 : Apprendre -->
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 2 : Questions -->
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 3 : Jeux -->
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 4 : Trace écrite (fidèle mot pour mot au document d'origine + synthèse des 2 valeurs) -->
+    <section id="view-notes" class="view-panel">
+      <div style="font-size:1.05rem; font-weight:900; color:#0f293a; margin-bottom:10px; padding:4px 2px;">
+        📝 Trace écrite : Pression et tension artérielle
+      </div>
+
+      <div class="fiche-card fiche-red">
+        <div class="fiche-title">❤️ La pression artérielle</div>
+        <div class="fiche-body">
+          <strong>La pression artérielle :</strong> c'est la force exercée par le sang sur la paroi des artères à chaque contraction du cœur.
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">🩺 La tension artérielle (120 / 80 mmHg)</div>
+        <div class="fiche-body">
+          <strong>La tension artérielle :</strong> c'est la mesure de cette pression à l'aide d'un tensiomètre (valeur normale au repos : <strong>120 / 80 mmHg</strong>).
+          <ul>
+            <li><strong>Tension maximale (pression systolique — ex. 120 mmHg) :</strong> pression du sang lorsque le cœur se contracte et propulse le sang dans les artères.</li>
+            <li><strong>Tension minimale (pression diastolique — ex. 80 mmHg) :</strong> pression du sang lorsque le cœur se relâche entre deux contractions.</li>
+          </ul>
+          <div class="trajet-box">
+            120 / 80 mmHg : 120 = tension maximale (systole) • 80 = tension minimale (diastole)
+          </div>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">📈 Les variations</div>
+        <div class="fiche-body">
+          <strong>Les variations :</strong> la pression artérielle n'est pas fixe ; elle augmente lors d'un <strong>effort physique</strong>, du <strong>stress</strong> ou d'une <strong>émotion</strong>, et diminue au <strong>repos</strong> ou pendant le <strong>sommeil</strong> selon les besoins de l'organisme.
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier le cours</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Enregistrer PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Barre de navigation inférieure fixe à 4 onglets -->
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>Apprendre</span>
+    </button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>Questions</span>
+    </button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>Jeux</span>
+    </button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. CONFIGURATION DES 13 SCÈNES PÉDAGOGIQUES (CONTENU 100 % PRÉSERVÉ)
+  // =========================================================================
+  const SCENES = [
+    {
+      id: 0,
+      tabLabel: "1. Consultation",
+      durationSec: 18,
+      title: "1. Situation de départ",
+      phase: "OBSERVATION RÉELLE",
+      heading: "Infirmier(ère) & élève en contrôle médical • Transition matériel",
+      keyIdea: "Lors d'une consultation médicale scolaire, l'infirmier(ère) utilise un appareil spécifique pour contrôler la tension artérielle d'un élève.",
+      alertStyle: false,
+      question: "Comment les professionnels de santé mesurent-ils la tension artérielle ?",
+      options: [
+        "À l'aide d'un tensiomètre placé autour du bras.",
+        "À l'aide d'un thermomètre placé sous la langue."
+      ],
+      correct: 0,
+      feedbackOk: "Le tensiomètre est l'instrument médical conçu pour mesurer la pression exercée par le sang sur la paroi des artères.",
+      feedbackKo: "Observe l'appareil posé sur le bureau médical : il s'agit d'un tensiomètre."
+    },
+    {
+      id: 1,
+      tabLabel: "2. Tensiomètre 360°",
+      durationSec: 20,
+      title: "2. Découverte du tensiomètre",
+      phase: "MATÉRIEL MÉDICAL",
+      heading: "Brassard • Tuyau • Pompe manuelle • Écran numérique",
+      keyIdea: "« Le tensiomètre est un appareil utilisé pour mesurer la tension artérielle. »",
+      alertStyle: false,
+      question: "Quel élément du tensiomètre s'enroule autour du bras du patient ?",
+      options: [
+        "Le brassard gonflable relié par un tuyau à la pompe et à l'écran.",
+        "Uniquement l'écran numérique posé sur la table."
+      ],
+      correct: 0,
+      feedbackOk: "✓ Tensiomètre : le brassard se gonfle autour du bras pour comprimer temporairement l'artère brachiale.",
+      feedbackKo: "Fais tourner le tensiomètre en 3D : le manchon cylindrique bleu marine est le brassard."
+    },
+    {
+      id: 2,
+      tabLabel: "3. Installation",
+      durationSec: 20,
+      title: "3. Installation du patient",
+      phase: "PROTOCOLE MÉDICAL",
+      heading: "Position assise, bras relâché à hauteur du cœur, brassard au-dessus du coude",
+      keyIdea: "Une mesure fiable exige une installation rigoureuse : position assise, bras relâché à hauteur du cœur, brassard au niveau du bras.",
+      alertStyle: false,
+      question: "Quelles consignes le patient doit-il respecter pendant la mesure ?",
+      options: [
+        "Rester calme, ne pas parler et garder le bras immobile.",
+        "Marcher rapidement et discuter pendant le gonflage."
+      ],
+      correct: 0,
+      feedbackOk: "Le calme, le silence et l'immobilité du bras évitent toute variation artificielle de la pression artérielle.",
+      feedbackKo: "Parler ou bouger le bras contracte les muscles et fausse la valeur mesurée."
+    },
+    {
+      id: 3,
+      tabLabel: "4. Compression bras",
+      durationSec: 22,
+      title: "4. Compression du brassard",
+      phase: "MÉCANISME DE MESURE",
+      heading: "Gonflage du brassard • Coupe anatomique de l'artère brachiale",
+      keyIdea: "« Le brassard comprime momentanément l'artère afin de permettre la mesure de la pression du sang. »",
+      alertStyle: true,
+      question: "Que produit le gonflage du brassard sur l'artère brachiale ?",
+      options: [
+        "Il comprime l'artère et interrompt temporairement la circulation sanguine.",
+        "Il dilate l'artère et accélère brutalement les globules rouges."
+      ],
+      correct: 0,
+      feedbackOk: "En comprimant l'artère brachiale, le brassard bloque momentanément le passage du sang avant le dégonflage progressif.",
+      feedbackKo: "Observe la coupe anatomique 3D du bras : sous le brassard gonflé, l'artère est écrasée et le flux s'arrête."
+    },
+    {
+      id: 4,
+      tabLabel: "5. Artère brachiale",
+      durationSec: 22,
+      title: "5. À l'intérieur de l'artère",
+      phase: "OBSERVATION IMMERSIVE",
+      heading: "Artère brachiale 3D • Dégonflage, reprise du flux & jauge numérique",
+      keyIdea: "Lors du dégonflage progressif du brassard, le flux sanguin réapparaît par vagues et la jauge numérique varie en continu.",
+      alertStyle: false,
+      question: "Pourquoi la pression varie-t-elle pendant la circulation du sang ?",
+      options: [
+        "Parce que le cœur alterne entre contraction (éjection) et relâchement.",
+        "Parce que le brassard reste bloqué à une valeur fixe."
+      ],
+      correct: 0,
+      feedbackOk: "Chaque onde de pression provient d'une contraction cardiaque suivie d'un relâchement.",
+      feedbackKo: "Regarde les ondes lumineuses dans l'artère : elles arrivent de manière rythmique à chaque battement du cœur."
+    },
+    {
+      id: 5,
+      tabLabel: "6. Tension max (120)",
+      durationSec: 22,
+      title: "6. Tension maximale (120 mmHg)",
+      phase: "SYSTOLE CARDIAQUE",
+      heading: "Écran partagé Cœur / Tensiomètre • 120 mmHg en rouge lumineux",
+      keyIdea: "« La tension maximale correspond à la pression du sang lorsque le cœur se contracte et propulse le sang dans les artères. »",
+      alertStyle: true,
+      question: "À quelle phase cardiaque et à quelle valeur normale correspond la tension maximale ?",
+      options: [
+        "À la contraction des ventricules (pression systolique), soit environ 120 mmHg.",
+        "Au relâchement complet du cœur, soit environ 80 mmHg."
+      ],
+      correct: 0,
+      feedbackOk: "✓ Tension maximale = Pression systolique (120 mmHg) lors de la contraction des ventricules.",
+      feedbackKo: "Lorsque les ventricules éjectent le sang dans l'aorte, la pression atteint son maximum (120 mmHg)."
+    },
+    {
+      id: 6,
+      tabLabel: "7. Tension min (80)",
+      durationSec: 22,
+      title: "7. Tension minimale (80 mmHg)",
+      phase: "DIASTOLE CARDIAQUE",
+      heading: "Relâchement du cœur • 80 mmHg illuminé en bleu clair",
+      keyIdea: "« La tension minimale correspond à la pression du sang lorsque le cœur se relâche entre deux contractions. »",
+      alertStyle: false,
+      question: "Comment nomme-t-on également la tension minimale (ex. 80 mmHg) ?",
+      options: [
+        "La pression diastolique.",
+        "La pression systolique."
+      ],
+      correct: 0,
+      feedbackOk: "✓ Tension minimale = Pression diastolique (80 mmHg) pendant le relâchement cardiaque.",
+      feedbackKo: "Entre deux contractions, le cœur se relâche (diastole) et la pression descend à 80 mmHg."
+    },
+    {
+      id: 7,
+      tabLabel: "8. Comparaison 120/80",
+      durationSec: 20,
+      title: "8. Comparaison des 2 valeurs",
+      phase: "ANALYSE COMPARATIVE",
+      heading: "Tension maximale vs Tension minimale synchronisées au cœur",
+      keyIdea: "La mesure complète associe toujours la tension maximale (cœur contracté) et la tension minimale (cœur relâché).",
+      alertStyle: false,
+      question: "Pourquoi un tensiomètre affiche-t-il systématiquement deux valeurs ?",
+      options: [
+        "Parce que l'une mesure la pression lors de la contraction du cœur et l'autre lors de son relâchement.",
+        "Parce que la première mesure le bras gauche et la seconde le bras droit."
+      ],
+      correct: 0,
+      feedbackOk: "Ces deux valeurs complémentaires reflètent les deux temps du cycle cardiaque.",
+      feedbackKo: "Les deux chiffres proviennent du même bras : pression maximale (systole) et pression minimale (diastole)."
+    },
+    {
+      id: 8,
+      tabLabel: "9. Lecture 120/80 mmHg",
+      durationSec: 18,
+      title: "9. Exemple 120 / 80 mmHg",
+      phase: "LECTURE MÉDICALE",
+      heading: "Notation médicale standard utilisée dans les centres de santé",
+      keyIdea: "Dans les centres de santé, une tension normale au repos s'écrit 120 / 80 mmHg.",
+      alertStyle: false,
+      question: "Dans l'écriture 120 / 80 mmHg, que représente le nombre 80 ?",
+      options: [
+        "La tension minimale (pression diastolique) en millimètres de mercure.",
+        "La tension maximale (pression systolique)."
+      ],
+      correct: 0,
+      feedbackOk: "120 désigne toujours la tension maximale et 80 la tension minimale (en mmHg).",
+      feedbackKo: "Suis la flèche bleue sur le schéma : 120 est la tension maximale, 80 est la tension minimale."
+    },
+    {
+      id: 9,
+      tabLabel: "10. Simulation 3 cas",
+      durationSec: 22,
+      title: "10. 3 cas de mesure",
+      phase: "EXPÉRIMENTATION",
+      heading: "Cas 1 : 120/80 • Cas 2 : 150/95 • Cas 3 : 90/60 mmHg",
+      keyIdea: "Teste les trois cas dans l'artère 3D : 120/80 mmHg (normale), 150/95 mmHg (élevée) et 90/60 mmHg (basse).",
+      alertStyle: false,
+      question: "Que constates-tu lorsque la tension passe à 150 / 95 mmHg (Cas 2) ?",
+      options: [
+        "La force du flux sanguin et la pression exercée sur la paroi de l'artère augmentent.",
+        "Le sang s'arrête complètement de circuler dans l'artère."
+      ],
+      correct: 0,
+      feedbackOk: "Plus les valeurs en mmHg sont élevées, plus la force exercée par le sang sur les artères est importante.",
+      feedbackKo: "Sélectionne « CAS 2 : 150/95 mmHg (Élevée) » pour observer l'accélération du flux et des ondes."
+    },
+    {
+      id: 10,
+      tabLabel: "11. Schéma synthèse",
+      durationSec: 20,
+      title: "11. Schéma de synthèse",
+      phase: "MODÉLISATION SVT",
+      heading: "Chaînes causales de la contraction et du relâchement cardiaque",
+      keyIdea: "Deux chaînes causales parallèles expliquent l'apparition des deux valeurs de tension.",
+      alertStyle: false,
+      question: "Quelle suite logique conduit à la tension maximale ?",
+      options: [
+        "Contraction du cœur ➔ Éjection du sang ➔ Augmentation de la pression ➔ Tension maximale.",
+        "Relâchement du cœur ➔ Diminution de la pression ➔ Tension maximale."
+      ],
+      correct: 0,
+      feedbackOk: "La contraction propulse le sang, ce qui élève la pression jusqu'à la tension maximale.",
+      feedbackKo: "Relis la colonne de gauche du schéma animé (en rose/rouge lumineux)."
+    },
+    {
+      id: 11,
+      tabLabel: "12. Synthèse finale",
+      durationSec: 20,
+      title: "12. Synthèse finale",
+      phase: "STRUCTURATION",
+      heading: "Vue générale et résumé animé des 4 points clés",
+      keyIdea: "Le tensiomètre, le cœur et les artères forment un ensemble fonctionnel cohérent.",
+      alertStyle: false,
+      question: "Quelle affirmation résume correctement le rôle des deux valeurs affichées ?",
+      options: [
+        "Elles traduisent la pression exercée par le sang dans les artères lors de la contraction et du relâchement du cœur.",
+        "Elles mesurent uniquement la température du sang dans les veines."
+      ],
+      correct: 0,
+      feedbackOk: "Tout est parfaitement synthétisé !",
+      feedbackKo: "Relis les quatre cartes de la synthèse finale affichées à l'écran."
+    },
+    {
+      id: 12,
+      tabLabel: "13. Conclusion",
+      durationSec: 24,
+      title: "13. Conclusion",
+      phase: "BILAN FINAL SVT",
+      heading: "Notions clés, exemple 120 / 80 mmHg & résumé final",
+      keyIdea: "« Le tensiomètre permet de mesurer la tension artérielle. La valeur maximale correspond à la pression du sang lors de la contraction du cœur tandis que la valeur minimale correspond à la pression observée lorsque le cœur se relâche entre deux battements. »",
+      alertStyle: false,
+      question: "Quel est l'intérêt de connaître et de mesurer la tension artérielle ?",
+      options: [
+        "Vérifier le bon fonctionnement du cœur et des artères lors d'un suivi médical.",
+        "Remplacer les battements du cœur par un appareil électrique."
+      ],
+      correct: 0,
+      feedbackOk: "Félicitations ! Tu maîtrises l'ensemble du cours sur la mesure de la tension artérielle.",
+      feedbackKo: "La mesure de la tension artérielle permet de surveiller l'activité cardiovasculaire."
+    }
+  ];
+
+  // =========================================================================
+  // 2. ÉTAT GLOBAL DE L'APPLICATION
+  // =========================================================================
+  const state = {
+    currentScene: 0,
+    activeTab: "learn",
+    autoPlay: false,
+    sceneElapsed: 0,
+    soundEnabled: true,
+    webglAvailable: false,
+
+    // Caméra orbitale 3D
+    camYaw: 0.22,
+    camPitch: 0.14,
+    camDist: 5.8,
+    targetCamYaw: 0.22,
+    targetCamPitch: 0.14,
+    targetCamDist: 5.8,
+    isDragging: false,
+    prevX: 0,
+    prevY: 0,
+
+    // États spécifiques aux scènes
+    s2FocusPart: "all",
+    s2AutoRotate: true,
+    s3ShowMethod: false, // Active le simulateur de méthode classique en 9 étapes dans #overlay-layer
+    s4Inflation: 0.85,
+    s5DeflateProgress: 0,
+    s10Case: "normal",
+    svgZoom: 1.0,
+
+    // Suivi des questions validées par scène
+    quizAnswers: {},
+    quizCorrect: {}
+  };
+
+  // =========================================================================
+  // 3. SYNTHÈSE AUDIO WEB AUDIO API (CLICS, KOROTKOFF, POIRE, VALVE)
+  // =========================================================================
+  let audioCtx = null;
+
+  function ensureAudioContext() {
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+  }
+
+  function playTone(freq, dur = 0.12, type = "sine", vol = 0.05) {
+    if (!state.soundEnabled) return;
+    try {
+      ensureAudioContext();
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
+
+  function playClick() { playTone(460, 0.05, "triangle", 0.035); }
+  function playSuccess() {
+    playTone(523.25, 0.11, "triangle", 0.06);
+    setTimeout(() => playTone(659.25, 0.14, "triangle", 0.06), 90);
+  }
+  function playError() { playTone(210, 0.16, "sawtooth", 0.045); }
+
+  // Bruit artériel de Korotkoff ("Toc !") au stéthoscope
+  function playKorotkoffSound(intensity = 1.0) {
+    if (!state.soundEnabled) return;
+    try {
+      ensureAudioContext();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(118, now);
+      osc.frequency.exponentialRampToValueAtTime(48, now + 0.09);
+
+      const peakVol = Math.min(0.24, 0.14 * intensity);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(peakVol, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.12);
+    } catch (e) {}
+  }
+
+  // Bruit pneumatique de la poire lors du gonflage ("Pschh")
+  function playBulbPumpSound() {
+    if (!state.soundEnabled) return;
+    try {
+      ensureAudioContext();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const dur = 0.14;
+      const sampleCount = Math.floor(audioCtx.sampleRate * dur);
+      const buffer = audioCtx.createBuffer(1, sampleCount, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < sampleCount; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.sin((i / sampleCount) * Math.PI);
+      }
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(650, now);
+      filter.frequency.exponentialRampToValueAtTime(1450, now + dur);
+      filter.Q.value = 1.8;
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.11, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      noise.start(now);
+      noise.stop(now + dur + 0.01);
+    } catch (e) {}
+  }
+
+  // Chuintement d'air de la valve lors du dégonflage
+  function playValveHissSound() {
+    if (!state.soundEnabled) return;
+    try {
+      ensureAudioContext();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const dur = 0.22;
+      const sampleCount = Math.floor(audioCtx.sampleRate * dur);
+      const buffer = audioCtx.createBuffer(1, sampleCount, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < sampleCount; i++) {
+        data[i] = (Math.random() * 2 - 1) * 0.5;
+      }
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "highpass";
+      filter.frequency.setValueAtTime(2200, now);
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.032, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      noise.start(now);
+      noise.stop(now + dur + 0.01);
+    } catch (e) {}
+  }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  // Gestion du plein écran mobile / bureau
+  function isFullScreenActive() {
+    return Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.documentElement.classList.contains("is-fullscreen")
+    );
+  }
+
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active);
+    document.body.classList.toggle("is-fullscreen", active);
+    const btn = document.getElementById("btn-fullscreen");
+    if (btn) {
+      btn.textContent = active ? "🗗" : "⛶";
+      btn.classList.toggle("active", active);
+    }
+    setTimeout(handleResize, 60);
+  }
+
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(root);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.add("is-fullscreen");
+              document.body.classList.add("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.add("is-fullscreen");
+      document.body.classList.add("is-fullscreen");
+      syncFullScreenUI();
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          const p = exit.call(document);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.remove("is-fullscreen");
+              document.body.classList.remove("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+      syncFullScreenUI();
+    }
+  }
+
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+  document.addEventListener("webkitfullscreenchange", syncFullScreenUI);
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2200);
+  }
+
+  // =========================================================================
+  // 4. MOTEUR 3D THREE.JS (TENSIOMÈTRE 360°, COUPE DU BRAS & ARTÈRE BRACHIALE)
+  // =========================================================================
+  let scene3D = null, camera3D = null, renderer3D = null;
+  let tensiometerGroup = null, cuffMesh = null, tubeMesh = null, pumpBulbMesh = null, monitorBoxMesh = null;
+  let screenCanvas = null, screenTex = null;
+  let armCutawayGroup = null, armCuffBandMesh = null, brachialArteryMesh = null, armRbcList = [], armWaveRing = null;
+  let arteryZoomGroup = null, arteryZoomWall = null, zoomRbcList = [], zoomWaveRings = [];
+
+  function createBiconcaveRBCGeometry(radius = 0.18) {
+    const pts = [];
+    const steps = 16;
+    for (let i = 0; i <= steps; i++) {
+      const u = (i / steps) * Math.PI;
+      const r = Math.sin(u) * radius;
+      const pinch = 0.34 + 0.66 * Math.pow(Math.sin(u), 1.6);
+      const y = Math.cos(u) * (radius * 0.35) * pinch;
+      pts.push(new THREE.Vector2(Math.max(0.001, r), y));
+    }
+    const geom = new THREE.LatheGeometry(pts, 24);
+    geom.computeVertexNormals();
+    return geom;
+  }
+
+  function init3DScene() {
+    const host = document.getElementById("webgl-canvas-host");
+    if (!host || typeof THREE === "undefined") {
+      state.webglAvailable = false;
+      return;
+    }
+
+    const w = host.clientWidth || 360;
+    const h = host.clientHeight || 330;
+
+    try {
+      scene3D = new THREE.Scene();
+      camera3D = new THREE.PerspectiveCamera(42, w / h, 0.1, 120);
+      camera3D.position.set(0, 0.4, state.camDist);
+
+      renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "default" });
+      renderer3D.setSize(w, h);
+      renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      host.appendChild(renderer3D.domElement);
+
+      const hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.25);
+      scene3D.add(hemiLight);
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+      keyLight.position.set(5, 8, 7);
+      scene3D.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.75);
+      rimLight.position.set(-6, 3, -5);
+      scene3D.add(rimLight);
+
+      const warmLight = new THREE.DirectionalLight(0xfda4af, 0.45);
+      warmLight.position.set(0, -6, 4);
+      scene3D.add(warmLight);
+
+      buildTensiometer3D();
+      buildArmCutaway3D();
+      buildArteryZoom3D();
+
+      setupPointerControls(host);
+      window.addEventListener("resize", handleResize);
+      state.webglAvailable = true;
+    } catch (err) {
+      console.warn("WebGL indisponible :", err);
+      state.webglAvailable = false;
+    }
+  }
+
+  // Scène 2 : Tensiomètre complet en 3D (brassard, tuyau, poire avec valve, boîtier LCD 256x256)
+  function buildTensiometer3D() {
+    tensiometerGroup = new THREE.Group();
+    scene3D.add(tensiometerGroup);
+
+    const cuffMat = new THREE.MeshPhongMaterial({
+      color: 0x1e3a5f,
+      shininess: 35,
+      side: THREE.DoubleSide
+    });
+    cuffMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.72, 1.45, 36, 1, true), cuffMat);
+    cuffMesh.position.set(-1.35, 0.15, 0.1);
+    cuffMesh.rotation.z = 0.18;
+    tensiometerGroup.add(cuffMesh);
+
+    const velcroStrip = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 1.25, 0.45),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 })
+    );
+    velcroStrip.position.set(-0.62, 0.15, 0.1);
+    velcroStrip.rotation.z = 0.18;
+    tensiometerGroup.add(velcroStrip);
+
+    const arteryMark = new THREE.Mesh(
+      new THREE.BoxGeometry(0.06, 0.42, 0.08),
+      new THREE.MeshBasicMaterial({ color: 0xef4444 })
+    );
+    arteryMark.position.set(-1.35, 0.15, 0.85);
+    tensiometerGroup.add(arteryMark);
+
+    const tubeCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-1.35, -0.55, 0.2),
+      new THREE.Vector3(-1.15, -1.05, 0.45),
+      new THREE.Vector3(-0.25, -1.05, 0.45),
+      new THREE.Vector3(0.45, -0.55, 0.25)
+    ]);
+    tubeMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(tubeCurve, 36, 0.045, 14, false),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4 })
+    );
+    tensiometerGroup.add(tubeMesh);
+
+    const pumpCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.35, -1.05, 0.45),
+      new THREE.Vector3(0.05, -1.18, 0.85),
+      new THREE.Vector3(0.42, -0.95, 1.05)
+    ]);
+    const pumpTube = new THREE.Mesh(
+      new THREE.TubeGeometry(pumpCurve, 24, 0.038, 12, false),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4 })
+    );
+    tensiometerGroup.add(pumpTube);
+
+    const bulbGeom = new THREE.SphereGeometry(0.24, 24, 20);
+    pumpBulbMesh = new THREE.Mesh(
+      bulbGeom,
+      new THREE.MeshPhongMaterial({ color: 0x0f172a, shininess: 45 })
+    );
+    pumpBulbMesh.scale.set(0.88, 1.38, 0.88);
+    pumpBulbMesh.position.set(0.55, -0.78, 1.12);
+    pumpBulbMesh.rotation.z = -0.35;
+    tensiometerGroup.add(pumpBulbMesh);
+
+    const valve = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.06, 0.06, 0.14, 16),
+      new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.6, roughness: 0.25 })
+    );
+    valve.position.set(0.65, -0.45, 1.16);
+    valve.rotation.z = -0.35;
+    tensiometerGroup.add(valve);
+
+    monitorBoxMesh = new THREE.Group();
+    const bodyBox = new THREE.Mesh(
+      new THREE.BoxGeometry(1.38, 1.62, 0.48),
+      new THREE.MeshPhongMaterial({ color: 0xf8fafc, shininess: 60 })
+    );
+    monitorBoxMesh.add(bodyBox);
+
+    screenCanvas = document.createElement("canvas");
+    screenCanvas.width = 256;
+    screenCanvas.height = 256;
+    screenTex = new THREE.CanvasTexture(screenCanvas);
+    updateTensiometerLCD("120", "80", "72");
+
+    const lcdPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.06, 1.06),
+      new THREE.MeshBasicMaterial({ map: screenTex })
+    );
+    lcdPlane.position.set(0, 0.14, 0.245);
+    monitorBoxMesh.add(lcdPlane);
+
+    const startBtn = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.14, 0.14, 0.06, 24),
+      new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3 })
+    );
+    startBtn.rotation.x = Math.PI / 2;
+    startBtn.position.set(0, -0.56, 0.245);
+    monitorBoxMesh.add(startBtn);
+
+    monitorBoxMesh.position.set(1.15, 0.12, 0.15);
+    monitorBoxMesh.rotation.y = -0.22;
+    tensiometerGroup.add(monitorBoxMesh);
+  }
+
+  function updateTensiometerLCD(sys, dia, pulse) {
+    if (!screenCanvas || !screenTex) return;
+    const ctx = screenCanvas.getContext("2d");
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(0, 0, 256, 256);
+
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(8, 8, 240, 240);
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "bold 18px sans-serif";
+    ctx.fillText("SYS mmHg", 22, 42);
+    ctx.fillText("DIA mmHg", 22, 128);
+    ctx.fillText("POULS /min", 22, 206);
+
+    ctx.fillStyle = "#ff2a55";
+    ctx.font = "900 54px sans-serif";
+    ctx.fillText(sys, 128, 76);
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "900 54px sans-serif";
+    ctx.fillText(dia, 128, 160);
+
+    ctx.fillStyle = "#4ade80";
+    ctx.font = "900 32px sans-serif";
+    ctx.fillText(pulse, 152, 224);
+
+    screenTex.needsUpdate = true;
+  }
+
+  // Scène 4 : Coupe anatomique du bras avec brassard gonflable et artère brachiale
+  function buildArmCutaway3D() {
+    armCutawayGroup = new THREE.Group();
+    scene3D.add(armCutawayGroup);
+
+    const armGeom = new THREE.CylinderGeometry(1.32, 1.18, 6.2, 36, 1, true);
+    armGeom.rotateZ(Math.PI / 2);
+    const armSkin = new THREE.Mesh(
+      armGeom,
+      new THREE.MeshPhongMaterial({
+        color: 0xfed7aa,
+        transparent: true,
+        opacity: 0.26,
+        shininess: 30,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      })
+    );
+    armCutawayGroup.add(armSkin);
+
+    const boneGeom = new THREE.CylinderGeometry(0.32, 0.32, 5.8, 24);
+    boneGeom.rotateZ(Math.PI / 2);
+    const boneMesh = new THREE.Mesh(
+      boneGeom,
+      new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.45 })
+    );
+    boneMesh.position.set(0, -0.42, -0.2);
+    armCutawayGroup.add(boneMesh);
+
+    const cuffGeom = new THREE.CylinderGeometry(1.42, 1.42, 2.15, 36, 1, true);
+    cuffGeom.rotateZ(Math.PI / 2);
+    armCuffBandMesh = new THREE.Mesh(
+      cuffGeom,
+      new THREE.MeshPhongMaterial({
+        color: 0x1e3a5f,
+        transparent: true,
+        opacity: 0.58,
+        shininess: 35,
+        side: THREE.DoubleSide
+      })
+    );
+    armCutawayGroup.add(armCuffBandMesh);
+
+    const artGeom = new THREE.CylinderGeometry(0.34, 0.34, 6.2, 32, 24, true);
+    artGeom.rotateZ(Math.PI / 2);
+    brachialArteryMesh = new THREE.Mesh(
+      artGeom,
+      new THREE.MeshPhongMaterial({
+        color: 0x991b1b,
+        transparent: true,
+        opacity: 0.45,
+        shininess: 50,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      })
+    );
+    brachialArteryMesh.position.set(0, 0.38, 0.22);
+    armCutawayGroup.add(brachialArteryMesh);
+
+    const rbcGeom = createBiconcaveRBCGeometry(0.14);
+    const rbcMat = new THREE.MeshPhongMaterial({ color: 0xef4444, shininess: 45, emissive: 0x7f1d1d, emissiveIntensity: 0.22 });
+    for (let i = 0; i < 22; i++) {
+      const m = new THREE.Mesh(rbcGeom, rbcMat);
+      armCutawayGroup.add(m);
+      armRbcList.push({
+        mesh: m,
+        x: -2.9 + (i / 22) * 5.8,
+        r: 0.06 + (i % 3) * 0.05,
+        angle: (i * 2.1) % (Math.PI * 2),
+        speed: 1.4 + (i % 4) * 0.2
+      });
+    }
+
+    armWaveRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.42, 0.04, 14, 32),
+      new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.85 })
+    );
+    armWaveRing.rotation.y = Math.PI / 2;
+    armWaveRing.position.set(0, 0.38, 0.22);
+    armCutawayGroup.add(armWaveRing);
+  }
+
+  // Scènes 5 & 10 : Immersion 3D à l'intérieur de l'artère brachiale
+  function buildArteryZoom3D() {
+    arteryZoomGroup = new THREE.Group();
+    scene3D.add(arteryZoomGroup);
+
+    const cyl = new THREE.CylinderGeometry(1.12, 1.12, 7.6, 40, 1, true);
+    cyl.rotateZ(Math.PI / 2);
+    arteryZoomWall = new THREE.Mesh(
+      cyl,
+      new THREE.MeshPhongMaterial({
+        color: 0x991b1b,
+        transparent: true,
+        opacity: 0.3,
+        shininess: 60,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      })
+    );
+    arteryZoomGroup.add(arteryZoomWall);
+
+    const rbcGeom = createBiconcaveRBCGeometry(0.2);
+    const rbcMat = new THREE.MeshPhongMaterial({ color: 0xef4444, shininess: 45, emissive: 0x7f1d1d, emissiveIntensity: 0.22 });
+
+    for (let i = 0; i < 24; i++) {
+      const m = new THREE.Mesh(rbcGeom, rbcMat);
+      arteryZoomGroup.add(m);
+      zoomRbcList.push({
+        mesh: m,
+        x: -3.5 + (i / 24) * 7.0,
+        r: 0.14 + (i % 5) * 0.13,
+        angle: (i * 1.9) % (Math.PI * 2),
+        speed: 1.45 + (i % 4) * 0.22
+      });
+    }
+
+    const ringGeom = new THREE.TorusGeometry(0.95, 0.055, 16, 40);
+    for (let k = 0; k < 4; k++) {
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xff2a55, transparent: true, opacity: 0.8 });
+      const ring = new THREE.Mesh(ringGeom, ringMat);
+      ring.rotation.y = Math.PI / 2;
+      arteryZoomGroup.add(ring);
+      zoomWaveRings.push({ mesh: ring, mat: ringMat, x: -3.2 + k * 2.1 });
+    }
+  }
+
+  // =========================================================================
+  // 5. CONTRÔLES DE ZOOM & ROTATION (3D + SVG/HTML)
+  // =========================================================================
+  function isCurrentScene3D() {
+    const s = state.currentScene;
+    return state.webglAvailable && (s === 1 || s === 3 || s === 4 || s === 9);
+  }
+
+  function applySvgZoom() {
+    const overlay = document.getElementById("overlay-layer");
+    if (!overlay) return;
+    if (!isCurrentScene3D()) {
+      const inner = overlay.firstElementChild;
+      if (inner) {
+        inner.style.transformOrigin = "top left";
+        inner.style.transform = `scale(${state.svgZoom.toFixed(2)})`;
+        inner.style.width = `${(100 * state.svgZoom).toFixed(0)}%`;
+      }
+    }
+  }
+
+  function zoomCamera(delta) {
+    playClick();
+    if (!isCurrentScene3D()) {
+      const step = delta < 0 ? 0.25 : -0.25;
+      state.svgZoom = Math.max(1.0, Math.min(2.5, state.svgZoom + step));
+      applySvgZoom();
+      return;
+    }
+    state.targetCamDist = Math.max(2.4, Math.min(11.5, state.targetCamDist + delta));
+  }
+
+  function resetCamera() {
+    playClick();
+    if (!isCurrentScene3D()) {
+      state.svgZoom = 1.0;
+      applySvgZoom();
+      const overlay = document.getElementById("overlay-layer");
+      if (overlay) overlay.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+      return;
+    }
+    state.s2AutoRotate = true;
+    state.targetCamYaw = 0.22;
+    state.targetCamPitch = 0.12;
+    state.targetCamDist = state.currentScene === 3 ? 5.8 : 5.4;
+  }
+
+  function setupPointerControls(host) {
+    let pinchDist = 0;
+    host.addEventListener("pointerdown", e => {
+      state.isDragging = true;
+      state.s2AutoRotate = false;
+      state.prevX = e.clientX;
+      state.prevY = e.clientY;
+    });
+    window.addEventListener("pointermove", e => {
+      if (!state.isDragging) return;
+      state.targetCamYaw -= (e.clientX - state.prevX) * 0.009;
+      state.targetCamPitch = Math.max(-0.8, Math.min(0.8, state.targetCamPitch + (e.clientY - state.prevY) * 0.007));
+      state.prevX = e.clientX;
+      state.prevY = e.clientY;
+    });
+    window.addEventListener("pointerup", () => { state.isDragging = false; });
+
+    host.addEventListener("touchstart", e => {
+      if (e.touches.length === 2) {
+        pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      }
+    }, { passive: true });
+
+    host.addEventListener("touchmove", e => {
+      if (e.touches.length === 2 && pinchDist > 0) {
+        e.preventDefault();
+        const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        state.targetCamDist = Math.max(2.4, Math.min(11.5, state.targetCamDist + (pinchDist - nd) * 0.018));
+        pinchDist = nd;
+      }
+    }, { passive: false });
+
+    const overlayEl = document.getElementById("overlay-layer");
+    let overlayPinch = 0;
+    overlayEl.addEventListener("touchstart", e => {
+      if (e.touches.length === 2) {
+        overlayPinch = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      }
+    }, { passive: true });
+    overlayEl.addEventListener("touchmove", e => {
+      if (e.touches.length === 2 && overlayPinch > 0 && !isCurrentScene3D()) {
+        e.preventDefault();
+        const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        state.svgZoom = Math.max(1.0, Math.min(2.5, state.svgZoom + (nd - overlayPinch) * 0.006));
+        overlayPinch = nd;
+        applySvgZoom();
+      }
+    }, { passive: false });
+  }
+
+  function handleResize() {
+    const host = document.getElementById("webgl-canvas-host");
+    if (!host || !renderer3D || !camera3D) return;
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    if (w > 0 && h > 0) {
+      camera3D.aspect = w / h;
+      camera3D.updateProjectionMatrix();
+      renderer3D.setSize(w, h);
+    }
+  }
+
+  // =========================================================================
+  // 6. BOUCLE D'ANIMATION TEMPS RÉEL (60 FPS)
+  // =========================================================================
+  let lastTs = 0;
+  let simTime = 0;
+
+  function animateLoop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.08, (ts - lastTs) / 1000);
+    lastTs = ts;
+    simTime += dt;
+
+    const s = state.currentScene;
+
+    if (state.autoPlay) {
+      state.sceneElapsed += dt;
+      if (state.sceneElapsed >= SCENES[s].durationSec) {
+        if (s < SCENES.length - 1) goToScene(s + 1, true);
+        else {
+          state.autoPlay = false;
+          document.getElementById("btn-auto").textContent = "▶ Auto";
+          document.getElementById("btn-auto").classList.remove("active");
+        }
+      }
+    }
+
+    const cyclePhase = (simTime * 1.15) % 1;
+    const systoleWave = Math.exp(-Math.pow((cyclePhase - 0.18) / 0.11, 2));
+
+    if (state.webglAvailable && renderer3D && camera3D && scene3D) {
+      if (s === 1 && state.s2AutoRotate && !state.isDragging) {
+        state.targetCamYaw += dt * 0.42;
+      }
+
+      state.camYaw += (state.targetCamYaw - state.camYaw) * 0.12;
+      state.camPitch += (state.targetCamPitch - state.camPitch) * 0.12;
+      state.camDist += (state.targetCamDist - state.camDist) * 0.12;
+
+      camera3D.position.x = Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+      camera3D.position.y = Math.sin(state.camPitch) * state.camDist + 0.18;
+      camera3D.position.z = Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+      camera3D.lookAt(0, 0.12, 0);
+
+      // Scène 2 : pulsation poire
+      if (tensiometerGroup && tensiometerGroup.visible && pumpBulbMesh) {
+        const sq = 1 - 0.08 * Math.sin(simTime * 4);
+        pumpBulbMesh.scale.set(0.88 * sq, 1.38, 0.88 * sq);
+      }
+
+      // Scène 4 : coupe anatomique du bras et compression artère brachiale
+      if (armCutawayGroup && armCutawayGroup.visible) {
+        const inf = state.s4Inflation;
+        armCuffBandMesh.scale.set(1, 1 + 0.08 * inf, 1 + 0.08 * inf);
+        const flowFactor = Math.max(0.03, 1 - inf * 1.1);
+
+        armRbcList.forEach(rbc => {
+          rbc.x += dt * rbc.speed * flowFactor;
+          if (rbc.x > 2.9) rbc.x = -2.9;
+          const underCuff = Math.max(0, 1 - Math.abs(rbc.x) / 1.25);
+          const pinch = 1 - inf * 0.72 * underCuff;
+          const ang = rbc.angle + simTime * 1.1;
+          rbc.mesh.position.set(
+            rbc.x,
+            0.38 + Math.sin(ang) * rbc.r * pinch,
+            0.22 + Math.cos(ang) * rbc.r * pinch
+          );
+          rbc.mesh.rotation.x += dt * 1.5 * flowFactor;
+        });
+
+        armWaveRing.position.x = -2.5 + ((simTime * 1.6) % 5.0);
+        armWaveRing.visible = inf < 0.75;
+      }
+
+      // Scènes 5 & 10 : intérieur artère brachiale 3D
+      if (arteryZoomGroup && arteryZoomGroup.visible) {
+        let speedMul = 1.0;
+        let waveColor = 0xff2a55;
+        let liveMmHg = Math.round(80 + 40 * systoleWave);
+
+        if (s === 4) {
+          state.s5DeflateProgress = Math.min(1, state.s5DeflateProgress + dt * 0.14);
+          speedMul = 0.25 + state.s5DeflateProgress * (0.65 + 1.35 * systoleWave);
+          liveMmHg = Math.round((80 + 40 * systoleWave) * (0.55 + 0.45 * state.s5DeflateProgress));
+        } else if (s === 9) {
+          if (state.s10Case === "normal") {
+            speedMul = 0.7 + 1.2 * systoleWave;
+            waveColor = 0x16a34a;
+            liveMmHg = Math.round(80 + 40 * systoleWave);
+          } else if (state.s10Case === "high") {
+            speedMul = 1.2 + 1.9 * systoleWave;
+            waveColor = 0xff2a55;
+            liveMmHg = Math.round(95 + 55 * systoleWave);
+          } else {
+            speedMul = 0.42 + 0.65 * systoleWave;
+            waveColor = 0x38bdf8;
+            liveMmHg = Math.round(60 + 30 * systoleWave);
+          }
+        }
+
+        const wallDilate = 1 + 0.13 * systoleWave;
+        arteryZoomWall.scale.set(1, wallDilate, wallDilate);
+
+        zoomRbcList.forEach(rbc => {
+          rbc.x += dt * rbc.speed * speedMul;
+          if (rbc.x > 3.6) rbc.x = -3.6;
+          const ang = rbc.angle + simTime * 1.2;
+          rbc.mesh.position.set(
+            rbc.x,
+            Math.sin(ang) * rbc.r * wallDilate,
+            Math.cos(ang) * rbc.r * wallDilate
+          );
+          rbc.mesh.rotation.x += dt * 1.7 * speedMul;
+          rbc.mesh.rotation.y += dt * 2.1 * speedMul;
+        });
+
+        zoomWaveRings.forEach(wr => {
+          wr.x += dt * 2.3 * speedMul;
+          if (wr.x > 3.6) wr.x = -3.6;
+          wr.mesh.position.x = wr.x;
+          wr.mesh.scale.setScalar(wallDilate);
+          wr.mat.color.setHex(waveColor);
+        });
+
+        const valEl = document.getElementById("s5-live-mmhg");
+        const barEl = document.getElementById("s5-live-bar");
+        const stEl = document.getElementById("s5-live-state");
+        if (valEl && barEl && stEl) {
+          valEl.textContent = `${liveMmHg} mmHg`;
+          const pct = ((liveMmHg - 50) / 110) * 100;
+          barEl.style.width = `${Math.max(10, Math.min(100, pct))}%`;
+          if (liveMmHg >= 110) {
+            valEl.style.color = "#ff2a55";
+            barEl.style.background = "#ff2a55";
+            stEl.textContent = "Onde systolique : pression maximale";
+          } else {
+            valEl.style.color = "#38bdf8";
+            barEl.style.background = "#38bdf8";
+            stEl.textContent = "Phase diastolique : pression minimale";
+          }
+        }
+      }
+
+      renderer3D.render(scene3D, camera3D);
+    }
+
+    requestAnimationFrame(animateLoop);
+  }
+
+  // =========================================================================
+  // 7. MODULE INTERACTIF DES 9 ÉTAPES (TENSIOMÈTRE CLASSIQUE & KOROTKOFF)
+  // =========================================================================
+  const CLASSIC_METHOD_STEPS = [
+    {
+      num: 1,
+      short: "Repos 5 min",
+      title: "Étape 1 : Installation et repos du patient",
+      text: "1. Installer le patient confortablement en position assise et le laisser au repos pendant 5 minutes.",
+      badge: "Préparation",
+      svg: `
+        <svg viewBox="0 0 600 185" style="width:100%; height:auto; background:#f0f9ff; border-radius:9px; border:1px solid #bae6fd;">
+          <rect x="115" y="118" width="76" height="12" rx="4" fill="#64748b"/>
+          <rect x="115" y="58" width="12" height="114" rx="4" fill="#64748b"/>
+          <circle cx="160" cy="44" r="20" fill="#fde68a" stroke="#0f172a" stroke-width="2"/>
+          <rect x="138" y="68" width="45" height="52" rx="12" fill="#38bdf8" stroke="#0f172a" stroke-width="2"/>
+          <path d="M183,118 L225,118 L225,164" fill="none" stroke="#1e3a5f" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="420" cy="88" r="48" fill="#ffffff" stroke="#0284c7" stroke-width="4"/>
+          <rect x="408" y="30" width="24" height="9" rx="3" fill="#0284c7"/>
+          <path d="M420,88 L420,54 A34,34 0 0,1 448,106 Z" fill="#bae6fd"/>
+          <line x1="420" y1="88" x2="420" y2="56" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+          <line x1="420" y1="88" x2="444" y2="100" stroke="#0284c7" stroke-width="3" stroke-linecap="round"/>
+          <text x="420" y="160" text-anchor="middle" font-size="12" font-weight="900" fill="#0369a1">⏱ Repos calme : 5 minutes</text>
+        </svg>
+      `
+    },
+    {
+      num: 2,
+      short: "Bras au cœur",
+      title: "Étape 2 : Positionnement du bras à hauteur du cœur",
+      text: "2. Dégager le bras et le placer à hauteur du cœur.",
+      badge: "Alignement",
+      svg: `
+        <svg viewBox="0 0 600 185" style="width:100%; height:auto; background:#f0f9ff; border-radius:9px; border:1px solid #bae6fd;">
+          <rect x="245" y="112" width="230" height="13" rx="5" fill="#94a3b8"/>
+          <rect x="275" y="125" width="14" height="48" fill="#64748b"/>
+          <rect x="435" y="125" width="14" height="48" fill="#64748b"/>
+          <circle cx="155" cy="46" r="20" fill="#fde68a" stroke="#0f172a" stroke-width="2"/>
+          <rect x="132" y="68" width="46" height="58" rx="12" fill="#38bdf8" stroke="#0f172a" stroke-width="2"/>
+          <path d="M178,86 L250,104 L355,104" fill="none" stroke="#fed7aa" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="163" cy="86" r="9" fill="#ef4444"/>
+          <line x1="163" y1="86" x2="465" y2="86" stroke="#ef4444" stroke-width="2" stroke-dasharray="6 4"/>
+          <text x="345" y="76" text-anchor="middle" font-size="11.5" font-weight="900" fill="#b91c1c">❤️ Bras dégagé placé à hauteur du cœur</text>
+        </svg>
+      `
+    },
+    {
+      num: 3,
+      short: "Brassard",
+      title: "Étape 3 : Mise en place du brassard",
+      text: "3. Enrouler le brassard autour du bras, au-dessus du pli du coude.",
+      badge: "Pose brassard",
+      svg: `
+        <svg viewBox="0 0 600 185" style="width:100%; height:auto; background:#f0f9ff; border-radius:9px; border:1px solid #bae6fd;">
+          <path d="M120,94 L300,94 L465,116" fill="none" stroke="#fed7aa" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+          <line x1="300" y1="64" x2="300" y2="132" stroke="#ea580c" stroke-width="2.5" stroke-dasharray="5 3"/>
+          <text x="300" y="156" text-anchor="middle" font-size="11" font-weight="900" fill="#9a3412">Pli du coude</text>
+          <rect x="175" y="66" width="95" height="56" rx="9" fill="#1e3a5f" stroke="#0284c7" stroke-width="3"/>
+          <line x1="270" y1="94" x2="300" y2="94" stroke="#16a34a" stroke-width="3"/>
+          <text x="222" y="48" text-anchor="middle" font-size="11.5" font-weight="900" fill="#1e3a5f">🩹 Brassard au-dessus du pli du coude</text>
+        </svg>
+      `
+    },
+    {
+      num: 4,
+      short: "Stéthoscope",
+      title: "Étape 4 : Placement du stéthoscope",
+      text: "4. Placer le pavillon du stéthoscope sur l'artère brachiale, au niveau du pli du coude.",
+      badge: "Auscultation",
+      svg: `
+        <svg viewBox="0 0 600 185" style="width:100%; height:auto; background:#f0f9ff; border-radius:9px; border:1px solid #bae6fd;">
+          <path d="M115,94 L305,94 L470,114" fill="none" stroke="#fed7aa" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="165" y="66" width="92" height="56" rx="9" fill="#1e3a5f"/>
+          <path d="M125,98 L305,98 L455,116" fill="none" stroke="#ef4444" stroke-width="6"/>
+          <circle cx="305" cy="102" r="15" fill="#e2e8f0" stroke="#0f172a" stroke-width="3"/>
+          <circle cx="305" cy="102" r="7" fill="#38bdf8"/>
+          <path d="M305,117 Q315,154 375,158" fill="none" stroke="#334155" stroke-width="4"/>
+          <text x="345" y="52" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0f293a">🩺 Pavillon du stéthoscope sur l'artère brachiale</text>
+          <text x="345" y="174" text-anchor="middle" font-size="10.5" font-weight="800" fill="#b91c1c">Au niveau du pli du coude</text>
+        </svg>
+      `
+    },
+    {
+      num: 5,
+      short: "Gonflage",
+      title: "Étape 5 : Fermeture de la valve et gonflage du brassard",
+      text: "5. Fermer la valve de la poire et gonfler le brassard jusqu'à disparition des bruits artériels, puis légèrement au-delà.",
+      badge: "Compression",
+      svg: ""
+    },
+    {
+      num: 6,
+      short: "Dégonflage",
+      title: "Étape 6 : Ouverture lente de la valve et dégonflage progressif",
+      text: "6. Ouvrir progressivement la valve pour dégonfler lentement le brassard.",
+      badge: "Dégonflage",
+      svg: ""
+    },
+    {
+      num: 7,
+      short: "1er bruit (Sys)",
+      title: "Étape 7 : Repérage de la pression systolique (1er bruit)",
+      text: "7. Repérer la valeur indiquée par le manomètre à l'apparition du premier bruit : elle correspond à la pression systolique (pression maximale).",
+      badge: "Pression max",
+      svg: ""
+    },
+    {
+      num: 8,
+      short: "Fin bruits (Dia)",
+      title: "Étape 8 : Repérage de la pression diastolique (disparition des bruits)",
+      text: "8. Repérer la valeur indiquée à la disparition des bruits : elle correspond à la pression diastolique (pression minimale).",
+      badge: "Pression min",
+      svg: ""
+    },
+    {
+      num: 9,
+      short: "Noter mmHg",
+      title: "Étape 9 : Inscription des deux valeurs en mmHg",
+      text: "9. Noter les deux valeurs obtenues en mmHg.",
+      badge: "Résultat",
+      svg: `
+        <svg viewBox="0 0 600 185" style="width:100%; height:auto; background:#f0fdf4; border-radius:9px; border:1px solid #86efac;">
+          <rect x="130" y="14" width="340" height="155" rx="14" fill="#ffffff" stroke="#16a34a" stroke-width="3"/>
+          <text x="300" y="40" text-anchor="middle" font-size="12" font-weight="900" fill="#14532d">📋 CARNET DE SANTÉ — MESURE OBTENUE</text>
+          <rect x="165" y="54" width="270" height="54" rx="10" fill="#0f172a"/>
+          <text x="300" y="90" text-anchor="middle" font-size="28" font-weight="900" fill="#4ade80">120 / 80 mmHg</text>
+          <text x="232" y="132" text-anchor="middle" font-size="11" font-weight="900" fill="#be123c">120 = Systolique (max)</text>
+          <text x="372" y="132" text-anchor="middle" font-size="11" font-weight="900" fill="#0369a1">80 = Diastolique (min)</text>
+          <text x="300" y="156" text-anchor="middle" font-size="10.5" font-weight="800" fill="#166534">Unité : millimètres de mercure (mmHg)</text>
+        </svg>
+      `
+    }
+  ];
+
+  const methodStepsState = {
+    stepIdx: 0,
+    maxUnlocked: 0,
+    direction: "deflate",
+    mmHg: 160,
+    running: false,
+    targetStop: 60,
+    firstSoundPlayed: false,
+    secondSoundPlayed: false,
+    beatAccum: 0,
+    airSoundAccum: 0,
+    rbcOffset: 0
+  };
+
+  let methodDeflateRaf = null;
+  let methodLastTs = 0;
+
+  function stopMethodDeflationLoop() {
+    methodStepsState.running = false;
+    if (methodDeflateRaf) {
+      cancelAnimationFrame(methodDeflateRaf);
+      methodDeflateRaf = null;
+    }
+  }
+
+  function startMethodInflation(fromMmHg = 0, targetStop = 160) {
+    playClick();
+    stopMethodDeflationLoop();
+    methodStepsState.direction = "inflate";
+    methodStepsState.mmHg = fromMmHg;
+    methodStepsState.targetStop = targetStop;
+    methodStepsState.firstSoundPlayed = false;
+    methodStepsState.secondSoundPlayed = false;
+    methodStepsState.beatAccum = 0;
+    methodStepsState.airSoundAccum = 0;
+    methodStepsState.running = true;
+    methodLastTs = 0;
+    playBulbPumpSound();
+    updateMethodDeflationVisuals();
+    methodDeflateRaf = requestAnimationFrame(stepMethodDeflationLoop);
+  }
+
+  function startMethodDeflation(fromMmHg = 160, targetStop = 60) {
+    playClick();
+    stopMethodDeflationLoop();
+    methodStepsState.direction = "deflate";
+    methodStepsState.mmHg = fromMmHg;
+    methodStepsState.targetStop = targetStop;
+    methodStepsState.firstSoundPlayed = (fromMmHg < 120);
+    methodStepsState.secondSoundPlayed = (fromMmHg <= 80);
+    methodStepsState.beatAccum = 0;
+    methodStepsState.airSoundAccum = 0;
+    methodStepsState.running = true;
+    methodLastTs = 0;
+    playValveHissSound();
+    updateMethodDeflationVisuals();
+    methodDeflateRaf = requestAnimationFrame(stepMethodDeflationLoop);
+  }
+
+  function jumpToMethodPressure(mmHgVal) {
+    playClick();
+    stopMethodDeflationLoop();
+    methodStepsState.mmHg = mmHgVal;
+    methodStepsState.firstSoundPlayed = (mmHgVal <= 120);
+    methodStepsState.secondSoundPlayed = (mmHgVal <= 80);
+    methodStepsState.beatAccum = 0.2;
+    if (mmHgVal === 120) playKorotkoffSound(1.35);
+    else if (mmHgVal === 80) playKorotkoffSound(0.55);
+    updateMethodDeflationVisuals();
+  }
+
+  function togglePauseMethodDeflation() {
+    playClick();
+    if (methodStepsState.running) {
+      stopMethodDeflationLoop();
+      updateMethodDeflationVisuals();
+    } else {
+      if (methodStepsState.direction === "inflate") {
+        if (methodStepsState.mmHg >= methodStepsState.targetStop - 0.2) {
+          startMethodInflation(0, methodStepsState.targetStop);
+          return;
+        }
+      } else if (methodStepsState.mmHg <= methodStepsState.targetStop + 0.2) {
+        startMethodDeflation(160, methodStepsState.targetStop);
+        return;
+      }
+      methodStepsState.running = true;
+      methodLastTs = 0;
+      updateMethodDeflationVisuals();
+      methodDeflateRaf = requestAnimationFrame(stepMethodDeflationLoop);
+    }
+  }
+
+  function stepMethodDeflationLoop(ts) {
+    if (!methodStepsState.running || !state.s3ShowMethod) return;
+    if (!methodLastTs) methodLastTs = ts;
+    const dt = Math.min(0.08, (ts - methodLastTs) / 1000);
+    methodLastTs = ts;
+
+    if (methodStepsState.direction === "inflate") {
+      const riseRate = 18.0;
+      methodStepsState.mmHg = Math.min(methodStepsState.targetStop, methodStepsState.mmHg + dt * riseRate);
+      const curMmHg = methodStepsState.mmHg;
+
+      methodStepsState.airSoundAccum += dt;
+      if (methodStepsState.airSoundAccum >= 0.52) {
+        methodStepsState.airSoundAccum -= 0.52;
+        playBulbPumpSound();
+      }
+
+      if (curMmHg <= 120) {
+        methodStepsState.beatAccum += dt;
+        if (methodStepsState.beatAccum >= 0.72) {
+          methodStepsState.beatAccum -= 0.72;
+          playKorotkoffSound(curMmHg > 80 ? 1.05 : 0.65);
+        }
+        const flowSpeed = curMmHg <= 80 ? 58 : 30;
+        methodStepsState.rbcOffset = (methodStepsState.rbcOffset + dt * flowSpeed) % 280;
+      }
+
+      updateMethodDeflationVisuals();
+
+      if (curMmHg >= methodStepsState.targetStop - 0.01) {
+        methodStepsState.running = false;
+        updateMethodDeflationVisuals();
+        return;
+      }
+    } else {
+      const dropRate = 6.5;
+      const prevMmHg = methodStepsState.mmHg;
+      methodStepsState.mmHg = Math.max(methodStepsState.targetStop, methodStepsState.mmHg - dt * dropRate);
+      const curMmHg = methodStepsState.mmHg;
+
+      methodStepsState.airSoundAccum += dt;
+      if (methodStepsState.airSoundAccum >= 0.34) {
+        methodStepsState.airSoundAccum -= 0.34;
+        playValveHissSound();
+      }
+
+      if (prevMmHg > 120 && curMmHg <= 120 && !methodStepsState.firstSoundPlayed) {
+        methodStepsState.firstSoundPlayed = true;
+        methodStepsState.beatAccum = 0;
+        playKorotkoffSound(1.35);
+      }
+
+      if (curMmHg <= 120 && curMmHg > 80) {
+        methodStepsState.beatAccum += dt;
+        if (methodStepsState.beatAccum >= 0.82) {
+          methodStepsState.beatAccum -= 0.82;
+          const intensity = 0.75 + ((curMmHg - 80) / 40) * 0.45;
+          playKorotkoffSound(intensity);
+        }
+      }
+
+      if (prevMmHg > 80 && curMmHg <= 80 && !methodStepsState.secondSoundPlayed) {
+        methodStepsState.secondSoundPlayed = true;
+        playKorotkoffSound(0.55);
+      }
+
+      if (curMmHg <= 120) {
+        const flowSpeed = curMmHg <= 80 ? 58 : 34;
+        methodStepsState.rbcOffset = (methodStepsState.rbcOffset + dt * flowSpeed) % 280;
+      }
+
+      updateMethodDeflationVisuals();
+
+      if (curMmHg <= methodStepsState.targetStop + 0.01) {
+        methodStepsState.running = false;
+        updateMethodDeflationVisuals();
+        return;
+      }
+    }
+
+    methodDeflateRaf = requestAnimationFrame(stepMethodDeflationLoop);
+  }
+
+  function updateMethodDeflationVisuals() {
+    const p = methodStepsState.mmHg;
+    const isInflate = methodStepsState.direction === "inflate";
+    const needle = document.getElementById("m-manometer-needle");
+    const readout = document.getElementById("m-manometer-readout");
+    const cuffRect = document.getElementById("m-cuff-pressure-rect");
+    const bulbEl = document.getElementById("m-inflate-bulb");
+    const wave1 = document.getElementById("m-acoustic-wave-1");
+    const wave2 = document.getElementById("m-acoustic-wave-2");
+    const statusBadge = document.getElementById("m-sound-status-badge");
+    const sysCard = document.getElementById("m-sys-locked-card");
+    const diaCard = document.getElementById("m-dia-locked-card");
+    const playPauseBtn = document.getElementById("m-btn-playpause");
+
+    if (playPauseBtn) {
+      if (isInflate) {
+        playPauseBtn.textContent = methodStepsState.running ? "⏸ Pause" : "▶ Reprendre";
+      } else {
+        playPauseBtn.textContent = methodStepsState.running ? "⏸ Pause" : "▶ Reprendre";
+      }
+    }
+
+    if (needle) {
+      const angleDeg = -65 + ((p - 120) / 40) * 80;
+      const rad = (angleDeg * Math.PI) / 180;
+      const nx = 140 + Math.cos(rad) * 48;
+      const ny = 104 + Math.sin(rad) * 48;
+      needle.setAttribute("x2", nx.toFixed(1));
+      needle.setAttribute("y2", ny.toFixed(1));
+      if (p > 120) {
+        needle.setAttribute("stroke", isInflate ? "#ff2a55" : "#64748b");
+      } else if (p > 80) {
+        needle.setAttribute("stroke", "#ff2a55");
+      } else {
+        needle.setAttribute("stroke", "#0284c7");
+      }
+    }
+
+    if (readout) {
+      readout.textContent = `${Math.round(p)} mmHg`;
+      readout.setAttribute("fill", p > 120 ? "#be123c" : (p > 80 ? "#e11d48" : "#0369a1"));
+    }
+
+    if (cuffRect) {
+      const squeeze = Math.max(0, Math.min(1, p / 150));
+      const h = 50 + squeeze * 22;
+      const y = 104 - h / 2;
+      cuffRect.setAttribute("y", y.toFixed(1));
+      cuffRect.setAttribute("height", h.toFixed(1));
+      cuffRect.setAttribute("fill-opacity", (0.25 + squeeze * 0.65).toFixed(2));
+    }
+
+    if (bulbEl) {
+      const sq = (isInflate && methodStepsState.running) ? (1 - 0.14 * Math.abs(Math.sin(p * 0.35))) : 1;
+      bulbEl.setAttribute("rx", (15 * sq).toFixed(1));
+    }
+
+    const isAudible = p <= 120 && p > 80;
+    const pulsePhase = Math.max(0, 1 - (methodStepsState.beatAccum / 0.45));
+    if (wave1 && wave2) {
+      if (isAudible && pulsePhase > 0) {
+        wave1.setAttribute("opacity", (pulsePhase * 0.95).toFixed(2));
+        wave1.setAttribute("r", (16 + (1 - pulsePhase) * 14).toFixed(1));
+        wave2.setAttribute("opacity", (pulsePhase * 0.6).toFixed(2));
+        wave2.setAttribute("r", (22 + (1 - pulsePhase) * 20).toFixed(1));
+      } else {
+        wave1.setAttribute("opacity", "0");
+        wave2.setAttribute("opacity", "0");
+      }
+    }
+
+    for (let i = 0; i < 4; i++) {
+      const rbc = document.getElementById(`m-rbc-${i}`);
+      if (rbc) {
+        if (p > 120) {
+          rbc.setAttribute("cx", (295 + i * 14).toString());
+        } else {
+          const x = 290 + ((methodStepsState.rbcOffset + i * 70) % 280);
+          rbc.setAttribute("cx", x.toFixed(1));
+        }
+      }
+    }
+
+    if (statusBadge) {
+      if (isInflate) {
+        if (p <= 80) {
+          statusBadge.textContent = "🩸 Artère ouverte (< 80 mmHg) : gonflage en cours, valve fermée...";
+          statusBadge.style.background = "#e0f2fe";
+          statusBadge.style.borderColor = "#38bdf8";
+          statusBadge.style.color = "#0c4a6e";
+        } else if (p <= 120) {
+          statusBadge.textContent = "🔊 Compression progressive (80 → 120 mmHg) : bruits artériels perçus";
+          statusBadge.style.background = "#fef3c7";
+          statusBadge.style.borderColor = "#f59e0b";
+          statusBadge.style.color = "#78350f";
+        } else if (p < 158) {
+          statusBadge.textContent = "🔇 Artère comprimée (> 120 mmHg) : disparition des bruits, marge...";
+          statusBadge.style.background = "#ffe4e6";
+          statusBadge.style.borderColor = "#f43f5e";
+          statusBadge.style.color = "#881337";
+        } else {
+          statusBadge.textContent = "✅ Gonflage terminé à 160 mmHg (au-delà de la disparition des bruits)";
+          statusBadge.style.background = "#dcfce7";
+          statusBadge.style.borderColor = "#16a34a";
+          statusBadge.style.color = "#14532d";
+        }
+      } else if (p > 120) {
+        statusBadge.textContent = "🔇 Silence : artère encore fermée (> 120 mmHg)";
+        statusBadge.style.background = "#f1f5f9";
+        statusBadge.style.borderColor = "#cbd5e1";
+        statusBadge.style.color = "#1e293b";
+      } else if (p > 80) {
+        statusBadge.textContent = "🔊 1er bruit : 120 mmHg = Pression systolique (maximale) • (« Toc ! »)";
+        statusBadge.style.background = "#ffe4e6";
+        statusBadge.style.borderColor = "#f43f5e";
+        statusBadge.style.color = "#881337";
+      } else {
+        statusBadge.textContent = "🔇 Disparition des bruits : 80 mmHg = Pression diastolique (minimale)";
+        statusBadge.style.background = "#e0f2fe";
+        statusBadge.style.borderColor = "#0ea5e9";
+        statusBadge.style.color = "#0c4a6e";
+      }
+    }
+
+    if (isInflate) {
+      if (sysCard) {
+        if (p > 120) {
+          sysCard.style.borderColor = "#f43f5e";
+          sysCard.style.background = "#fff1f2";
+          sysCard.innerHTML = `<div style="font-size:0.65rem; font-weight:900; color:#ff2a55;">✓ Seuil &gt; 120 mmHg : Disparition des bruits</div>`;
+        } else {
+          sysCard.style.borderColor = "#cbd5e1";
+          sysCard.style.background = "#f8fafc";
+          sysCard.innerHTML = `<div style="font-size:0.65rem; font-weight:700; color:#64748b;">1er seuil : Disparition des bruits...</div>`;
+        }
+      }
+      if (diaCard) {
+        if (p >= 158) {
+          diaCard.style.borderColor = "#16a34a";
+          diaCard.style.background = "#f0fdf4";
+          diaCard.innerHTML = `<div style="font-size:0.65rem; font-weight:900; color:#15803d;">✓ Marge atteinte : 160 mmHg</div>`;
+        } else {
+          diaCard.style.borderColor = "#cbd5e1";
+          diaCard.style.background = "#f8fafc";
+          diaCard.innerHTML = `<div style="font-size:0.65rem; font-weight:700; color:#64748b;">2e seuil : Marge 160 mmHg...</div>`;
+        }
+      }
+      return;
+    }
+
+    if (sysCard) {
+      if (p <= 120) {
+        sysCard.style.borderColor = "#f43f5e";
+        sysCard.style.background = "#fff1f2";
+        sysCard.innerHTML = `<div style="font-size:0.65rem; font-weight:900; color:#ff2a55;">✓ 1er bruit : 120 mmHg (Systolique max)</div>`;
+      } else {
+        sysCard.style.borderColor = "#cbd5e1";
+        sysCard.style.background = "#f8fafc";
+        sysCard.innerHTML = `<div style="font-size:0.65rem; font-weight:700; color:#64748b;">1er bruit (Systolique max) : en attente...</div>`;
+      }
+    }
+
+    if (diaCard) {
+      if (p <= 80) {
+        diaCard.style.borderColor = "#0ea5e9";
+        diaCard.style.background = "#f0f9ff";
+        diaCard.innerHTML = `<div style="font-size:0.65rem; font-weight:900; color:#0284c7;">✓ Fin bruits : 80 mmHg (Diastolique min)</div>`;
+      } else {
+        diaCard.style.borderColor = "#cbd5e1";
+        diaCard.style.background = "#f8fafc";
+        diaCard.innerHTML = `<div style="font-size:0.65rem; font-weight:700; color:#64748b;">2e repère (Diastolique min) : en attente...</div>`;
+      }
+    }
+  }
+
+  function renderInteractiveDeflationWidget(mode) {
+    const isInflateMode = mode === "step5";
+    const startVal = mode === "step8" ? 132 : 160;
+    const stopVal = mode === "step7" ? 120 : 60;
+
+    return `
+      <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:7px; display:flex; flex-direction:column; gap:6px;">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:5px;">
+          <span style="font-size:0.68rem; font-weight:900; text-transform:uppercase; color:#1e293b;">
+            ${isInflateMode ? "🎛️ Simulateur gonflage & compression" : "🎛️ Simulateur dégonflage & stéthoscope"}
+          </span>
+          <div style="display:flex; flex-wrap:wrap; gap:4px;">
+            <button id="m-btn-playpause" class="sim-btn" style="background:#0284c7;" onclick="togglePauseMethodDeflation()">⏸ Pause</button>
+            ${isInflateMode ? `
+              <button class="sim-btn" style="background:#e11d48;" onclick="jumpToMethodPressure(160)">🔒 160 mmHg</button>
+              <button class="sim-btn" style="background:#1e293b;" onclick="startMethodInflation(0, 160)">↺ Rejouer</button>
+            ` : `
+              <button class="sim-btn" style="background:#e11d48;" onclick="jumpToMethodPressure(120)">🔊 120 mmHg</button>
+              <button class="sim-btn" style="background:#0d9488;" onclick="jumpToMethodPressure(80)">🔇 80 mmHg</button>
+              <button class="sim-btn" style="background:#1e293b;" onclick="startMethodDeflation(${startVal}, ${stopVal})">↺ Rejouer</button>
+            `}
+          </div>
+        </div>
+
+        <svg viewBox="0 0 620 205" style="width:100%; height:auto; background:#ffffff; border-radius:8px; border:1px solid #e2e8f0;">
+          <circle cx="140" cy="104" r="76" fill="#f8fafc" stroke="#0f172a" stroke-width="4.5"/>
+          <circle cx="140" cy="104" r="65" fill="none" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="3 4"/>
+
+          <text x="140" y="164" text-anchor="middle" font-size="10" font-weight="800" fill="#64748b">0</text>
+          <text x="90" y="148" text-anchor="middle" font-size="10" font-weight="800" fill="#64748b">40</text>
+          <text x="84" y="88" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0284c7">80</text>
+          <circle cx="96" cy="92" r="4" fill="#38bdf8"/>
+          <text x="158" y="52" text-anchor="middle" font-size="11.5" font-weight="900" fill="#ff2a55">120</text>
+          <circle cx="155" cy="60" r="4" fill="#ff2a55"/>
+          <text x="198" y="108" text-anchor="middle" font-size="10" font-weight="800" fill="#64748b">160</text>
+
+          <line id="m-manometer-needle" x1="140" y1="104" x2="188" y2="96" stroke="#64748b" stroke-width="4.5" stroke-linecap="round"/>
+          <circle cx="140" cy="104" r="8" fill="#0f172a"/>
+          <text id="m-manometer-readout" x="140" y="194" text-anchor="middle" font-size="13" font-weight="900" fill="#334155">160 mmHg</text>
+
+          ${isInflateMode ? `
+            <ellipse id="m-inflate-bulb" cx="242" cy="148" rx="15" ry="24" fill="#0f172a"/>
+            <rect x="234" y="116" width="16" height="9" rx="2" fill="#ef4444"/>
+            <text x="242" y="186" text-anchor="middle" font-size="9.5" font-weight="900" fill="#b91c1c">🔒 Valve fermée</text>
+          ` : ""}
+
+          <path d="M275,104 L585,104" fill="none" stroke="#fed7aa" stroke-width="56" stroke-linecap="round"/>
+          <rect x="280" y="95" width="295" height="18" rx="9" fill="#fee2e2" stroke="#991b1b" stroke-width="2.5"/>
+
+          <circle id="m-rbc-0" cx="295" cy="104" r="6.5" fill="#ef4444"/>
+          <circle id="m-rbc-1" cx="309" cy="104" r="6.5" fill="#ef4444"/>
+          <circle id="m-rbc-2" cx="323" cy="104" r="6.5" fill="#ef4444"/>
+          <circle id="m-rbc-3" cx="337" cy="104" r="6.5" fill="#ef4444"/>
+
+          <rect id="m-cuff-pressure-rect" x="342" y="72" width="88" height="64" rx="10" fill="#1e3a5f" fill-opacity="0.88" stroke="#0284c7" stroke-width="2.5"/>
+          <text x="386" y="62" text-anchor="middle" font-size="10.5" font-weight="900" fill="#1e3a5f">Brassard</text>
+
+          <circle id="m-acoustic-wave-2" cx="468" cy="112" r="28" fill="none" stroke="#ff2a55" stroke-width="2" opacity="0"/>
+          <circle id="m-acoustic-wave-1" cx="468" cy="112" r="20" fill="none" stroke="#ff2a55" stroke-width="2.5" opacity="0"/>
+          <circle cx="468" cy="112" r="14" fill="#e2e8f0" stroke="#0f172a" stroke-width="3"/>
+          <circle cx="468" cy="112" r="6" fill="#38bdf8"/>
+          <path d="M468,126 Q478,164 535,168" fill="none" stroke="#334155" stroke-width="3.5"/>
+          <text x="515" y="185" text-anchor="middle" font-size="10.5" font-weight="900" fill="#0f293a">🩺 Stéthoscope</text>
+        </svg>
+
+        <div id="m-sound-status-badge" style="padding:5px 8px; border-radius:7px; background:#f1f5f9; border:1px solid #cbd5e1; color:#1e293b; font-size:0.7rem; font-weight:900; text-align:center;">
+          ${isInflateMode ? "🩸 Artère ouverte (< 80 mmHg) : gonflage en cours, valve fermée..." : "🔇 Silence : artère encore fermée (> 120 mmHg)"}
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; text-align:center;">
+          <div id="m-sys-locked-card" style="border-radius:7px; padding:4px 6px; border:1px solid #cbd5e1; background:#f8fafc;">
+            <div style="font-size:0.65rem; font-weight:700; color:#64748b;">1er bruit (Systolique max) : en attente...</div>
+          </div>
+          <div id="m-dia-locked-card" style="border-radius:7px; padding:4px 6px; border:1px solid #cbd5e1; background:#f8fafc;">
+            <div style="font-size:0.65rem; font-weight:700; color:#64748b;">2e repère (Diastolique min) : en attente...</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function openMethodStepsAt(stepIdx) {
+    playClick();
+    state.s3ShowMethod = true;
+    methodStepsState.stepIdx = Math.max(0, Math.min(CLASSIC_METHOD_STEPS.length - 1, stepIdx));
+    methodStepsState.maxUnlocked = Math.max(methodStepsState.maxUnlocked, methodStepsState.stepIdx);
+    if (state.currentScene !== 2) {
+      goToScene(2, true);
+    } else {
+      renderOverlay();
+      applySvgZoom();
+      renderLearnCard();
+    }
+  }
+
+  function goToMethodStep(idx) {
+    playClick();
+    stopMethodDeflationLoop();
+    methodStepsState.stepIdx = Math.max(0, Math.min(CLASSIC_METHOD_STEPS.length - 1, idx));
+    methodStepsState.maxUnlocked = Math.max(methodStepsState.maxUnlocked, methodStepsState.stepIdx);
+    renderOverlay();
+    applySvgZoom();
+  }
+
+  function renderMethodStepsInOverlay(overlay) {
+    const idx = methodStepsState.stepIdx;
+    const step = CLASSIC_METHOD_STEPS[idx];
+
+    let visualBlock = step.svg;
+    if (idx === 4) visualBlock = renderInteractiveDeflationWidget("step5");
+    else if (idx === 5) visualBlock = renderInteractiveDeflationWidget("step6");
+    else if (idx === 6) visualBlock = renderInteractiveDeflationWidget("step7");
+    else if (idx === 7) visualBlock = renderInteractiveDeflationWidget("step8");
+
+    overlay.innerHTML = `
+      <div class="ov-wrap">
+        <div class="ov-hdr">
+          <span>MÉTHODE : TENSIOMÈTRE CLASSIQUE (9 ÉTAPES) • Étape ${step.num}/9</span>
+          <button class="sim-btn" style="background:#0284c7;" onclick="state.s3ShowMethod=false; stopMethodDeflationLoop(); playClick(); renderOverlay(); applySvgZoom(); renderLearnCard();">
+            ↩ Installation patient
+          </button>
+        </div>
+
+        <div class="step-pill-grid">
+          ${CLASSIC_METHOD_STEPS.map((st, i) => {
+            const isActive = i === idx;
+            const isUnlocked = i <= methodStepsState.maxUnlocked;
+            const cls = isActive ? "step-pill-btn active" : (isUnlocked ? "step-pill-btn unlocked" : "step-pill-btn");
+            return `<button class="${cls}" onclick="goToMethodStep(${i})">${isUnlocked && !isActive ? '✓ ' : ''}${st.num}. ${st.short}</button>`;
+          }).join("")}
+        </div>
+
+        <div class="ov-card" style="border-color:#0284c7; display:flex; flex-direction:column; gap:7px;">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:5px;">
+            <span style="font-size:0.82rem; font-weight:900; color:#0f172a;">${step.title}</span>
+            <span style="padding:2px 8px; border-radius:20px; background:#e0f2fe; color:#0c4a6e; font-size:0.68rem; font-weight:900;">
+              ${step.badge} (${methodStepsState.maxUnlocked + 1}/9)
+            </span>
+          </div>
+
+          ${visualBlock}
+
+          <div style="background:#f0f9ff; border-left:4px solid #0369a1; border-radius:7px; padding:7px 10px; font-size:0.76rem; font-weight:800; color:#0f172a;">
+            ${step.text}
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+            <button class="toggle-chip" ${idx === 0 ? 'disabled style="opacity:0.45;"' : ''} onclick="goToMethodStep(${idx - 1})">⬅ Étape précédente</button>
+            ${idx < CLASSIC_METHOD_STEPS.length - 1
+              ? `<button class="toggle-chip active" onclick="goToMethodStep(${idx + 1})">Étape suivante (${idx + 2}/9) ➔</button>`
+              : `<button class="toggle-chip active" onclick="playSuccess(); showToast('Méthode en 9 étapes maîtrisée !'); state.s3ShowMethod=false; renderOverlay(); renderLearnCard();">✅ Terminer</button>`
+            }
+          </div>
+        </div>
+      </div>
+    `;
+
+    if (idx === 4) startMethodInflation(0, 160);
+    else if (idx === 5) startMethodDeflation(160, 60);
+    else if (idx === 6) startMethodDeflation(160, 120);
+    else if (idx === 7) startMethodDeflation(132, 60);
+  }
+
+  // =========================================================================
+  // 8. RENDU DES ÉTIQUETTES 3D & SCHÉMAS INTERACTIFS DES 13 SCÈNES
+  // =========================================================================
+  function renderOverlay() {
+    const overlay = document.getElementById("overlay-layer");
+    const s = state.currentScene;
+
+    // Scènes 3D natives (Scènes 2, 4, 5, 10)
+    if (state.webglAvailable && (s === 1 || s === 3 || s === 4 || s === 9)) {
+      overlay.classList.remove("interactive");
+
+      if (s === 1) {
+        overlay.innerHTML = `
+          <div class="tag-3d ${state.s2FocusPart === 'cuff' ? 'pmax' : ''}" style="left:24%; top:20%;">🩹 Brassard médical</div>
+          <div class="tag-3d ${state.s2FocusPart === 'tube' ? 'pmax' : ''}" style="left:28%; top:76%;">〰️ Tuyau flexible</div>
+          <div class="tag-3d ${state.s2FocusPart === 'pump' ? 'pmax' : ''}" style="left:66%; top:76%;">⚫ Pompe manuelle (poire)</div>
+          <div class="tag-3d ${state.s2FocusPart === 'screen' ? 'green' : ''}" style="left:75%; top:20%;">📟 Écran numérique (120/80)</div>
+        `;
+        return;
+      }
+
+      if (s === 3) {
+        overlay.innerHTML = `
+          <div class="tag-3d" style="left:26%; top:20%;">🩹 Brassard gonflé autour du bras</div>
+          <div class="tag-3d darkred" style="left:74%; top:20%;">🩸 Artère brachiale comprimée</div>
+          <div class="tag-3d pmax" style="left:50%; top:76%;">⏸ Arrêt temporaire de la circulation sanguine</div>
+        `;
+        return;
+      }
+
+      if (s === 4) {
+        overlay.innerHTML = `
+          <div class="live-gauge-hud">
+            <div style="font-size:0.62rem; font-weight:900; text-transform:uppercase; color:#7dd3fc;">Jauge numérique (mmHg)</div>
+            <div id="s5-live-mmhg" style="font-size:1.15rem; font-weight:900; color:#38bdf8; margin:2px 0;">82 mmHg</div>
+            <div style="width:100%; height:6px; background:#334155; border-radius:999px; overflow:hidden; margin-bottom:3px;">
+              <div id="s5-live-bar" style="height:100%; background:#38bdf8; width:35%; transition:width 0.08s;"></div>
+            </div>
+            <div id="s5-live-state" style="font-size:0.62rem; font-weight:700; color:#e2e8f0;">Dégonflage progressif du brassard</div>
+          </div>
+          <div class="tag-3d red" style="left:32%; top:24%;">🔴 Globules rouges (reprise du flux)</div>
+          <div class="tag-3d pmax" style="left:36%; top:76%;">💫 Ondes de pression lumineuses</div>
+        `;
+        return;
+      }
+
+      if (s === 9) {
+        const cases = {
+          normal: { label: "CAS 1 : Tension normale — 120 / 80 mmHg", color: "#16a34a", desc: "Flux sanguin régulier • Pression normale exercée sur les parois." },
+          high: { label: "CAS 2 : Tension élevée — 150 / 95 mmHg", color: "#ff2a55", desc: "Flux sanguin rapide • Pression élevée exercée sur les parois." },
+          low: { label: "CAS 3 : Tension basse — 90 / 60 mmHg", color: "#38bdf8", desc: "Flux sanguin plus lent • Pression faible exercée sur les parois." }
+        };
+        const c = cases[state.s10Case];
+        overlay.innerHTML = `
+          <div class="live-gauge-hud" style="border-color:${c.color};">
+            <div style="font-size:0.62rem; font-weight:900; text-transform:uppercase; color:#cbd5e1;">Simulation active</div>
+            <div id="s5-live-mmhg" style="font-size:1.15rem; font-weight:900; color:${c.color}; margin:2px 0;">120 mmHg</div>
+            <div style="width:100%; height:6px; background:#334155; border-radius:999px; overflow:hidden; margin-bottom:3px;">
+              <div id="s5-live-bar" style="height:100%; width:55%; background:${c.color}; transition:width 0.08s;"></div>
+            </div>
+            <div id="s5-live-state" style="font-size:0.62rem; font-weight:700; color:#e2e8f0;">${c.label}</div>
+          </div>
+          <div class="tag-3d" style="left:45%; top:76%; border-color:${c.color};">${c.desc}</div>
+        `;
+        return;
+      }
+    }
+
+    // Scènes vectorielles & infographies interactives
+    overlay.classList.add("interactive");
+
+    if (s === 0) {
+      // SCÈNE 1 : SITUATION DE DÉPART (Salle de consultation médicale)
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr">
+            <span>SALLE DE CONSULTATION MÉDICALE — CONTRÔLE DE SANTÉ D'UN ÉLÈVE</span>
+            <span class="ov-badge" style="background:rgba(14,165,233,0.22); color:#bae6fd; border:1px solid #38bdf8;">Observation clinique</span>
+          </div>
+
+          <svg viewBox="0 0 680 250" style="width:100%; height:auto; background:linear-gradient(to bottom, #f0f9ff, #ffffff); border-radius:12px; border:2px solid #cbd5e1;">
+            <rect x="20" y="18" width="165" height="90" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+            <text x="102" y="46" text-anchor="middle" font-size="11" font-weight="900" fill="#0369a1">CENTRE DE SANTÉ</text>
+            <text x="102" y="66" text-anchor="middle" font-size="10" font-weight="800" fill="#0f172a">Bilan médical scolaire</text>
+            <circle cx="102" cy="88" r="10" fill="#16a34a"/>
+            <path d="M97,88 L107,88 M102,83 L102,93" stroke="#ffffff" stroke-width="2.5"/>
+
+            <rect x="220" y="152" width="240" height="16" rx="6" fill="#94a3b8"/>
+            <rect x="240" y="168" width="16" height="65" fill="#64748b"/>
+            <rect x="424" y="168" width="16" height="65" fill="#64748b"/>
+
+            <circle cx="245" cy="82" r="24" fill="#fed7aa" stroke="#0f172a" stroke-width="2"/>
+            <rect x="215" y="108" width="60" height="72" rx="14" fill="#ffffff" stroke="#0284c7" stroke-width="2.5"/>
+            <text x="245" y="144" text-anchor="middle" font-size="10.5" font-weight="900" fill="#0369a1">Infirmier(ère)</text>
+
+            <circle cx="435" cy="86" r="23" fill="#fde68a" stroke="#0f172a" stroke-width="2"/>
+            <rect x="405" y="111" width="60" height="70" rx="14" fill="#38bdf8" stroke="#0f172a" stroke-width="2"/>
+            <text x="435" y="146" text-anchor="middle" font-size="10.5" font-weight="900" fill="#0f172a">Élève</text>
+
+            <rect x="308" y="122" width="64" height="30" rx="6" fill="#1e3a5f" stroke="#38bdf8" stroke-width="2"/>
+            <text x="340" y="141" text-anchor="middle" font-size="9.5" font-weight="900" fill="#38bdf8">120/80</text>
+            <text x="340" y="112" text-anchor="middle" font-size="10.5" font-weight="900" fill="#0f293a">🩺 Tensiomètre</text>
+          </svg>
+
+          <div style="background:#fffbeb; border-left:4px solid #f59e0b; border-radius:9px; padding:9px 11px; font-size:0.8rem; font-weight:900; color:#78350f;">
+            Question déclencheuse : « Comment les professionnels de santé mesurent-ils la tension artérielle ? »
+          </div>
+        </div>
+      `;
+    } else if (s === 1 || s === 3 || s === 4 || s === 9) {
+      // Fallback graphique SVG si WebGL indisponible
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr" style="justify-content:center; text-align:center;">${SCENES[s].title}</div>
+          <svg viewBox="0 0 640 220" style="width:100%; height:auto; background:#ffffff; border-radius:12px; border:2px solid #cbd5e1;">
+            <rect x="40" y="50" width="560" height="115" rx="55" fill="#fee2e2" stroke="#991b1b" stroke-width="5"/>
+            <circle cx="150" cy="100" r="16" fill="#ef4444"/><circle cx="240" cy="120" r="16" fill="#ef4444"/>
+            <circle cx="330" cy="95" r="16" fill="#ef4444"/><circle cx="430" cy="115" r="16" fill="#ef4444"/>
+            <circle cx="515" cy="105" r="16" fill="#ef4444"/>
+            <text x="320" y="34" text-anchor="middle" font-size="13" font-weight="900" fill="#0f293a">${SCENES[s].heading}</text>
+            <text x="320" y="198" text-anchor="middle" font-size="12" font-weight="900" fill="#be123c">120 / 80 mmHg • Flux sanguin artériel</text>
+          </svg>
+        </div>
+      `;
+    } else if (s === 2) {
+      // SCÈNE 3 : INSTALLATION DU PATIENT OU SIMULATEUR EN 9 ÉTAPES
+      if (state.s3ShowMethod) {
+        renderMethodStepsInOverlay(overlay);
+        return;
+      }
+
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr">
+            <span>INSTALLATION CORRECTE DU PATIENT POUR LA MESURE</span>
+            <button class="sim-btn" style="background:#0284c7;" onclick="openMethodStepsAt(0)">
+              🩺 Méthode en 9 étapes
+            </button>
+          </div>
+
+          <div class="ov-grid-2">
+            <div class="ov-card">
+              <svg viewBox="0 0 460 225" style="width:100%; height:auto; background:#f0f9ff; border-radius:8px;">
+                <rect x="65" y="140" width="75" height="12" rx="4" fill="#64748b"/>
+                <rect x="65" y="75" width="12" height="125" rx="4" fill="#64748b"/>
+                <circle cx="110" cy="56" r="22" fill="#fde68a" stroke="#0f172a" stroke-width="2"/>
+                <rect x="86" y="80" width="48" height="62" rx="12" fill="#38bdf8" stroke="#0f172a" stroke-width="2"/>
+                <path d="M134,98 L215,116 L310,116" fill="none" stroke="#fed7aa" stroke-width="20" stroke-linecap="round"/>
+                <rect x="195" y="128" width="185" height="12" rx="4" fill="#94a3b8"/>
+                <rect x="220" y="140" width="12" height="60" fill="#64748b"/>
+                <rect x="345" y="140" width="12" height="60" fill="#64748b"/>
+                <rect x="175" y="96" width="54" height="32" rx="6" fill="#1e3a5f" stroke="#16a34a" stroke-width="2.5"/>
+                <text x="202" y="86" text-anchor="middle" font-size="10" font-weight="900" fill="#1e3a5f">Brassard au niveau du bras</text>
+                <line x1="115" y1="100" x2="365" y2="100" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="5 3"/>
+                <text x="315" y="92" text-anchor="middle" font-size="9.5" font-weight="900" fill="#b91c1c">À hauteur du cœur</text>
+              </svg>
+            </div>
+
+            <div style="background:#f0fdf4; border:2px solid #16a34a; border-radius:12px; padding:10px; display:flex; flex-direction:column; justify-content:center; gap:7px;">
+              <div style="font-size:0.74rem; font-weight:900; text-transform:uppercase; color:#14532d;">Consignes obligatoires :</div>
+              <div style="background:#ffffff; border:1px solid #86efac; border-radius:8px; padding:7px 10px; font-size:0.78rem; font-weight:900; color:#14532d;">✓ Rester calme (repos 5 min)</div>
+              <div style="background:#ffffff; border:1px solid #86efac; border-radius:8px; padding:7px 10px; font-size:0.78rem; font-weight:900; color:#14532d;">✓ Ne pas parler</div>
+              <div style="background:#ffffff; border:1px solid #86efac; border-radius:8px; padding:7px 10px; font-size:0.78rem; font-weight:900; color:#14532d;">✓ Garder le bras immobile</div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (s === 5) {
+      // SCÈNE 6 : TENSION MAXIMALE (120 mmHg)
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr" style="background:#4c0519;">
+            <span>SYSTOLE CARDIAQUE : CONTRACTION DES VENTRICULES ➔ TENSION MAXIMALE</span>
+            <span class="ov-badge" style="background:#f43f5e; color:#ffffff;">✓ Pression systolique</span>
+          </div>
+
+          <div class="ov-grid-2">
+            <div class="ov-card" style="border-color:#f43f5e; display:flex; flex-direction:column; align-items:center;">
+              <div style="font-size:0.72rem; font-weight:900; text-transform:uppercase; color:#881337; margin-bottom:4px;">
+                À gauche : Cœur en contraction (Systole)
+              </div>
+              <svg viewBox="0 0 260 185" style="width:100%; height:145px; background:#fff1f2; border-radius:8px;">
+                <path d="M130,36 L130,14 Q165,14 165,48" fill="none" stroke="#991b1b" stroke-width="14" stroke-linecap="round"/>
+                <ellipse cx="122" cy="105" rx="46" ry="56" fill="#ef4444" stroke="#7f1d1d" stroke-width="3"/>
+                <path d="M72,105 L94,105 M172,105 L150,105" stroke="#ff2a55" stroke-width="4" stroke-linecap="round"/>
+                <path d="M130,68 L130,26" stroke="#fde047" stroke-width="4" stroke-linecap="round"/>
+                <text x="130" y="176" text-anchor="middle" font-size="11" font-weight="900" fill="#991b1b">Éjection puissante du sang dans l'aorte</text>
+              </svg>
+            </div>
+
+            <div style="background:#0f172a; border:2px solid #f43f5e; border-radius:12px; padding:12px; display:flex; flex-direction:column; justify-content:space-between; color:#ffffff;">
+              <div style="font-size:0.72rem; font-weight:900; text-transform:uppercase; color:#fda4af;">À droite : Affichage du tensiomètre</div>
+              <div style="margin:8px 0; padding:10px; border-radius:10px; background:rgba(244,63,94,0.2); border:2px solid #f43f5e; display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                  <div style="font-size:0.74rem; font-weight:900; color:#fecdd3;">TENSION MAXIMALE</div>
+                  <div style="font-size:0.68rem; font-weight:700; color:#ffe4e6;">Pression systolique</div>
+                </div>
+                <div style="font-size:1.55rem; font-weight:900; color:#ff2a55;">120 mmHg</div>
+              </div>
+              <div style="font-size:0.74rem; font-weight:700; color:#e2e8f0; line-height:1.4;">
+                « La tension maximale correspond à la pression du sang lorsque le cœur se contracte et propulse le sang dans les artères. »
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (s === 6) {
+      // SCÈNE 7 : TENSION MINIMALE (80 mmHg)
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr" style="background:#082f49;">
+            <span>DIASTOLE CARDIAQUE : RELÂCHEMENT DU CŒUR ➔ TENSION MINIMALE</span>
+            <span class="ov-badge" style="background:#38bdf8; color:#082f49;">✓ Pression diastolique</span>
+          </div>
+
+          <div class="ov-grid-2">
+            <div class="ov-card" style="border-color:#38bdf8; display:flex; flex-direction:column; align-items:center;">
+              <div style="font-size:0.72rem; font-weight:900; text-transform:uppercase; color:#0c4a6e; margin-bottom:4px;">
+                Cœur en phase de relâchement (Diastole)
+              </div>
+              <svg viewBox="0 0 260 185" style="width:100%; height:145px; background:#f0f9ff; border-radius:8px;">
+                <path d="M130,36 L130,14 Q165,14 165,48" fill="none" stroke="#991b1b" stroke-width="12" stroke-linecap="round"/>
+                <ellipse cx="122" cy="105" rx="54" ry="60" fill="#f87171" stroke="#991b1b" stroke-width="2.5"/>
+                <path d="M92,105 L70,105 M152,105 L174,105" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+                <text x="130" y="176" text-anchor="middle" font-size="11" font-weight="900" fill="#0369a1">Relâchement & remplissage entre 2 battements</text>
+              </svg>
+            </div>
+
+            <div style="background:#0f172a; border:2px solid #38bdf8; border-radius:12px; padding:12px; display:flex; flex-direction:column; justify-content:space-between; color:#ffffff;">
+              <div style="font-size:0.72rem; font-weight:900; text-transform:uppercase; color:#7dd3fc;">Affichage du tensiomètre</div>
+              <div style="margin:8px 0; padding:10px; border-radius:10px; background:rgba(56,189,248,0.2); border:2px solid #38bdf8; display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                  <div style="font-size:0.74rem; font-weight:900; color:#bae6fd;">TENSION MINIMALE</div>
+                  <div style="font-size:0.68rem; font-weight:700; color:#e0f2fe;">Pression diastolique</div>
+                </div>
+                <div style="font-size:1.55rem; font-weight:900; color:#38bdf8;">80 mmHg</div>
+              </div>
+              <div style="font-size:0.74rem; font-weight:700; color:#e2e8f0; line-height:1.4;">
+                « La tension minimale correspond à la pression du sang lorsque le cœur se relâche entre deux contractions. »
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (s === 7) {
+      // SCÈNE 8 : COMPARAISON DES DEUX VALEURS
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr" style="justify-content:center; text-align:center;">
+            COMPARAISON SYNCHRONISÉE DES DEUX VALEURS DE LA TENSION ARTÉRIELLE
+          </div>
+
+          <div class="ov-grid-2">
+            <div style="background:#fff1f2; border:2px solid #f43f5e; border-radius:12px; padding:11px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <span style="padding:2px 8px; border-radius:6px; background:#e11d48; color:#ffffff; font-size:0.7rem; font-weight:900;">TENSION MAXIMALE</span>
+                <span style="font-size:1.1rem; font-weight:900; color:#ff2a55;">120 mmHg</span>
+              </div>
+              <ul style="list-style:none; font-size:0.78rem; font-weight:800; color:#0f172a; line-height:1.55;">
+                <li>❤️ <strong>Cœur contracté</strong> (systole ventriculaire)</li>
+                <li>🩸 <strong>Éjection du sang</strong> dans les artères</li>
+                <li>📈 <strong>Pression élevée</strong> sur les parois artérielles</li>
+              </ul>
+            </div>
+
+            <div style="background:#f0f9ff; border:2px solid #38bdf8; border-radius:12px; padding:11px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <span style="padding:2px 8px; border-radius:6px; background:#0ea5e9; color:#ffffff; font-size:0.7rem; font-weight:900;">TENSION MINIMALE</span>
+                <span style="font-size:1.1rem; font-weight:900; color:#0284c7;">80 mmHg</span>
+              </div>
+              <ul style="list-style:none; font-size:0.78rem; font-weight:800; color:#0f172a; line-height:1.55;">
+                <li>🩵 <strong>Cœur relâché</strong> (diastole)</li>
+                <li>🔄 <strong>Remplissage du cœur</strong> entre deux battements</li>
+                <li>📉 <strong>Pression plus faible</strong> maintenue dans les artères</li>
+              </ul>
+            </div>
+          </div>
+
+          <div style="background:#f0fdf4; border-left:4px solid #16a34a; border-radius:9px; padding:9px 11px; font-size:0.78rem; font-weight:900; color:#14532d; text-align:center;">
+            Ces deux valeurs sont complémentaires : elles décrivent l'ensemble du cycle cardiaque (contraction + relâchement).
+          </div>
+        </div>
+      `;
+    } else if (s === 8) {
+      // SCÈNE 9 : EXEMPLE D'UNE MESURE NORMALE : 120 / 80 mmHg
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr" style="justify-content:center; text-align:center;">
+            NOTATION MÉDICALE D'UNE TENSION ARTÉRIELLE NORMALE
+          </div>
+
+          <svg viewBox="0 0 640 245" style="width:100%; height:auto; background:#ffffff; border-radius:12px; border:2px solid #16a34a;">
+            <rect x="145" y="24" width="350" height="86" rx="16" fill="#0f172a" stroke="#16a34a" stroke-width="4"/>
+            <text x="235" y="79" text-anchor="middle" font-size="44" font-weight="900" fill="#ff2a55">120</text>
+            <text x="305" y="79" text-anchor="middle" font-size="40" font-weight="900" fill="#ffffff">/</text>
+            <text x="370" y="79" text-anchor="middle" font-size="44" font-weight="900" fill="#38bdf8">80</text>
+            <text x="448" y="75" text-anchor="middle" font-size="18" font-weight="900" fill="#4ade80">mmHg</text>
+
+            <path d="M235,112 L165,152" stroke="#ff2a55" stroke-width="3.5" fill="none"/>
+            <polygon points="165,152 176,151 171,142" fill="#ff2a55"/>
+            <rect x="35" y="155" width="245" height="68" rx="12" fill="#fff1f2" stroke="#ff2a55" stroke-width="2.5"/>
+            <text x="157" y="182" text-anchor="middle" font-size="13" font-weight="900" fill="#be123c">120 → Tension maximale</text>
+            <text x="157" y="204" text-anchor="middle" font-size="11" font-weight="800" fill="#881337">(Pression systolique en mmHg)</text>
+
+            <path d="M370,112 L455,152" stroke="#0284c7" stroke-width="3.5" fill="none"/>
+            <polygon points="455,152 449,142 444,151" fill="#0284c7"/>
+            <rect x="355" y="155" width="250" height="68" rx="12" fill="#f0f9ff" stroke="#38bdf8" stroke-width="2.5"/>
+            <text x="480" y="182" text-anchor="middle" font-size="13" font-weight="900" fill="#0369a1">80 → Tension minimale</text>
+            <text x="480" y="204" text-anchor="middle" font-size="11" font-weight="800" fill="#0c4a6e">(Pression diastolique en mmHg)</text>
+          </svg>
+        </div>
+      `;
+    } else if (s === 10) {
+      // SCÈNE 11 : SCHÉMA DE SYNTHÈSE
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr" style="justify-content:center; text-align:center;">
+            SCHÉMA DE SYNTHÈSE — CHAÎNES CAUSALES DE LA TENSION ARTÉRIELLE
+          </div>
+
+          <div class="ov-grid-2">
+            <div style="background:#fff1f2; border:2px solid #f43f5e; border-radius:12px; padding:10px; display:flex; flex-direction:column; align-items:center; gap:5px;">
+              <div style="width:100%; padding:6px 8px; border-radius:8px; background:#ffffff; border:1.8px solid #fb7185; text-align:center; font-weight:900; font-size:0.75rem; color:#0f172a;">1. Contraction du cœur</div>
+              <div style="color:#e11d48; font-weight:900; font-size:0.95rem;">↓</div>
+              <div style="width:100%; padding:6px 8px; border-radius:8px; background:#ffffff; border:1.8px solid #fb7185; text-align:center; font-weight:900; font-size:0.75rem; color:#0f172a;">2. Éjection du sang dans les artères</div>
+              <div style="color:#e11d48; font-weight:900; font-size:0.95rem;">↓</div>
+              <div style="width:100%; padding:6px 8px; border-radius:8px; background:#ffffff; border:1.8px solid #fb7185; text-align:center; font-weight:900; font-size:0.75rem; color:#0f172a;">3. Augmentation de la pression</div>
+              <div style="color:#e11d48; font-weight:900; font-size:0.95rem;">↓</div>
+              <div style="width:100%; padding:8px; border-radius:8px; background:#ff2a55; text-align:center; font-weight:900; font-size:0.78rem; color:#ffffff;">
+                4. TENSION MAXIMALE (ex. 120 mmHg)
+              </div>
+            </div>
+
+            <div style="background:#f0f9ff; border:2px solid #38bdf8; border-radius:12px; padding:10px; display:flex; flex-direction:column; align-items:center; gap:5px;">
+              <div style="width:100%; padding:6px 8px; border-radius:8px; background:#ffffff; border:1.8px solid #38bdf8; text-align:center; font-weight:900; font-size:0.75rem; color:#0f172a;">1. Relâchement du cœur</div>
+              <div style="color:#0284c7; font-weight:900; font-size:0.95rem;">↓</div>
+              <div style="width:100%; padding:6px 8px; border-radius:8px; background:#ffffff; border:1.8px solid #38bdf8; text-align:center; font-weight:900; font-size:0.75rem; color:#0f172a;">2. Diminution de la pression</div>
+              <div style="color:#0284c7; font-weight:900; font-size:0.95rem;">↓</div>
+              <div style="width:100%; padding:8px; border-radius:8px; background:#38bdf8; text-align:center; font-weight:900; font-size:0.78rem; color:#082f49;">
+                3. TENSION MINIMALE (ex. 80 mmHg)
+              </div>
+              <div style="margin-top:4px; font-size:0.72rem; font-weight:800; color:#0c4a6e; text-align:center;">
+                (Maintenue entre deux contractions cardiaques)
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (s === 11) {
+      // SCÈNE 12 : SYNTHÈSE FINALE
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr" style="justify-content:center; text-align:center;">
+            SYNTHÈSE FINALE — CŒUR, ARTÈRES & TENSIOMÈTRE
+          </div>
+
+          <div class="ov-grid-2">
+            <div class="ov-card" style="border-color:#16a34a;">
+              <div style="font-weight:900; color:#14532d; font-size:0.8rem; margin-bottom:3px;">✓ 1. Rôle du tensiomètre</div>
+              <p style="font-size:0.76rem; font-weight:700; color:#1e293b;">Le tensiomètre mesure la tension artérielle au niveau du bras.</p>
+            </div>
+            <div class="ov-card" style="border-color:#f43f5e;">
+              <div style="font-weight:900; color:#881337; font-size:0.8rem; margin-bottom:3px;">✓ 2. Tension maximale</div>
+              <p style="font-size:0.76rem; font-weight:700; color:#1e293b;">La tension maximale est observée lorsque le cœur se contracte.</p>
+            </div>
+            <div class="ov-card" style="border-color:#0ea5e9;">
+              <div style="font-weight:900; color:#0c4a6e; font-size:0.8rem; margin-bottom:3px;">✓ 3. Tension minimale</div>
+              <p style="font-size:0.76rem; font-weight:700; color:#1e293b;">La tension minimale est observée lorsque le cœur se relâche.</p>
+            </div>
+            <div class="ov-card" style="border-color:#334155;">
+              <div style="font-weight:900; color:#0f172a; font-size:0.8rem; margin-bottom:3px;">✓ 4. Signification physique</div>
+              <p style="font-size:0.76rem; font-weight:700; color:#1e293b;">Les deux valeurs traduisent la pression exercée par le sang dans les artères.</p>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (s === 12) {
+      // SCÈNE 13 : CONCLUSION & INFOGRAPHIE RÉCAPITULATIVE FINALE
+      overlay.innerHTML = `
+        <div class="ov-wrap">
+          <div class="ov-hdr" style="justify-content:center; text-align:center;">
+            CONCLUSION & INFOGRAPHIE RÉCAPITULATIVE — LA MESURE DE LA TENSION ARTÉRIELLE
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:5px;">
+            <span style="padding:3px 9px; border-radius:20px; background:#dcfce7; border:1px solid #16a34a; color:#14532d; font-size:0.7rem; font-weight:900;">✓ Tensiomètre</span>
+            <span style="padding:3px 9px; border-radius:20px; background:#ffe4e6; border:1px solid #e11d48; color:#881337; font-size:0.7rem; font-weight:900;">✓ Tension maximale (pression systolique)</span>
+            <span style="padding:3px 9px; border-radius:20px; background:#e0f2fe; border:1px solid #0284c7; color:#0c4a6e; font-size:0.7rem; font-weight:900;">✓ Tension minimale (pression diastolique)</span>
+          </div>
+
+          <div style="background:#0f172a; color:#ffffff; border-radius:11px; padding:10px; display:flex; flex-wrap:wrap; justify-content:space-around; align-items:center; gap:8px; border:2px solid #22c55e;">
+            <div style="text-align:center;">
+              <div style="font-size:0.68rem; font-weight:700; color:#cbd5e1;">Exemple de mesure normale</div>
+              <div style="font-size:1.35rem; font-weight:900; color:#4ade80;">120 / 80 mmHg</div>
+            </div>
+            <div style="font-size:0.74rem; font-weight:900; line-height:1.45;">
+              <div style="color:#ff2a55;">• 120 = tension maximale (contraction du cœur)</div>
+              <div style="color:#38bdf8;">• 80 = tension minimale (relâchement du cœur)</div>
+            </div>
+          </div>
+
+          <div style="background:#f0f9ff; border-left:4px solid #0369a1; border-radius:9px; padding:9px 11px; font-size:0.76rem; font-weight:800; color:#0f172a; line-height:1.45;">
+            « Le tensiomètre permet de mesurer la tension artérielle. La valeur maximale correspond à la pression du sang lors de la contraction du cœur tandis que la valeur minimale correspond à la pression observée lorsque le cœur se relâche entre deux battements. »
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  // =========================================================================
+  // 9. ONGLET 1 : APPRENDRE (IDÉE CLÉ + CONTRÔLES INTERACTIFS PAR SCÈNE)
+  // =========================================================================
+  function focusTensiometerPart(part) {
+    playClick();
+    state.s2FocusPart = part;
+    state.s2AutoRotate = (part === "all");
+    if (part === "cuff") {
+      state.targetCamYaw = -0.35;
+      state.targetCamPitch = 0.1;
+      state.targetCamDist = 3.6;
+    } else if (part === "pump") {
+      state.targetCamYaw = 0.25;
+      state.targetCamPitch = -0.22;
+      state.targetCamDist = 3.5;
+    } else if (part === "screen") {
+      state.targetCamYaw = 0.35;
+      state.targetCamPitch = 0.12;
+      state.targetCamDist = 3.6;
+    } else {
+      state.targetCamYaw = 0.15;
+      state.targetCamPitch = 0.12;
+      state.targetCamDist = 5.4;
+    }
+    renderOverlay();
+    renderLearnCard();
+  }
+
+  function renderLearnCard() {
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    let extraControls = "";
+
+    if (s === 1) {
+      extraControls = `
+        <div class="ctrl-grid">
+          <button class="toggle-chip ${state.s2FocusPart === 'cuff' ? 'active' : ''}" onclick="focusTensiometerPart('cuff')">🩹 Zoom Brassard</button>
+          <button class="toggle-chip ${state.s2FocusPart === 'pump' ? 'active' : ''}" onclick="focusTensiometerPart('pump')">⚫ Zoom Pompe & Tuyau</button>
+          <button class="toggle-chip ${state.s2FocusPart === 'screen' ? 'active' : ''}" onclick="focusTensiometerPart('screen')">📟 Zoom Écran LCD</button>
+          <button class="toggle-chip ${state.s2FocusPart === 'all' ? 'active' : ''}" onclick="focusTensiometerPart('all')">🔄 Vue 360° complète</button>
+        </div>
+      `;
+    } else if (s === 2) {
+      extraControls = `
+        <button class="toggle-chip ${state.s3ShowMethod ? 'active' : ''}" style="width:100%; margin-top:6px;" onclick="state.s3ShowMethod=!state.s3ShowMethod; if(!state.s3ShowMethod) stopMethodDeflationLoop(); playClick(); renderOverlay(); applySvgZoom(); renderLearnCard();">
+          ${state.s3ShowMethod ? "↩ Revenir au schéma d'installation" : "🩺 Mode : Méthode classique en 9 étapes"}
+        </button>
+      `;
+    } else if (s === 3) {
+      extraControls = `
+        <div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">
+          <button class="toggle-chip ${state.s4Inflation > 0.5 ? 'active' : ''}" onclick="state.s4Inflation = state.s4Inflation > 0.5 ? 0.15 : 0.88; playClick(); renderLearnCard();">
+            ${state.s4Inflation > 0.5 ? '🩹 Brassard gonflé : artère comprimée (dégonfler)' : '💨 Brassard dégonflé : flux libre (regonfler)'}
+          </button>
+          <button class="toggle-chip" onclick="openMethodStepsAt(4)">
+            🩺 Voir les 9 étapes de mesure au tensiomètre classique
+          </button>
+        </div>
+      `;
+    } else if (s === 4) {
+      extraControls = `
+        <button class="toggle-chip active" style="width:100%; margin-top:6px;" onclick="state.s5DeflateProgress = 0; playClick();">
+          ↺ Rejouer le dégonflage progressif du brassard
+        </button>
+      `;
+    } else if (s === 9) {
+      extraControls = `
+        <div class="ctrl-grid-3">
+          <button class="toggle-chip ${state.s10Case === 'normal' ? 'active' : ''}" onclick="state.s10Case='normal'; playClick(); renderOverlay(); renderLearnCard();">CAS 1 : 120/80</button>
+          <button class="toggle-chip ${state.s10Case === 'high' ? 'active' : ''}" onclick="state.s10Case='high'; playClick(); renderOverlay(); renderLearnCard();">CAS 2 : 150/95</button>
+          <button class="toggle-chip ${state.s10Case === 'low' ? 'active' : ''}" onclick="state.s10Case='low'; playClick(); renderOverlay(); renderLearnCard();">CAS 3 : 90/60</button>
+        </div>
+      `;
+    } else if (s === 12) {
+      extraControls = `
+        <button class="toggle-chip active" style="width:100%; margin-top:6px;" onclick="switchTab('notes');">
+          📝 Ouvrir la trace écrite SVT complète
+        </button>
+      `;
+    }
+
+    document.getElementById("learn-card").innerHTML = `
+      <span class="badge-phase">${sc.phase} • Scène ${s + 1} / 13</span>
+      <h2 class="card-h2">${sc.heading}</h2>
+      <div class="${sc.alertStyle ? 'alert-box' : 'key-box'}">${sc.keyIdea}</div>
+      ${extraControls}
+    `;
+  }
+
+  // =========================================================================
+  // 10. ONGLET 2 : QUESTIONS (VALIDATION PAR SCÈNE 1 À 13)
+  // =========================================================================
+  function answerSceneQuiz(optIdx) {
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    state.quizAnswers[s] = optIdx;
+    if (optIdx === sc.correct) {
+      state.quizCorrect[s] = true;
+      playSuccess();
+    } else {
+      playError();
+    }
+    renderSceneStrip();
+    renderQuizCard();
+  }
+
+  function renderQuizCard() {
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    const picked = state.quizAnswers[s];
+    const solved = Boolean(state.quizCorrect[s]);
+    const totalSolved = Object.keys(state.quizCorrect).length;
+
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
+        <span class="badge-phase" style="margin:0;">Question • Scène ${s + 1}/13</span>
+        <span style="font-size:0.78rem; font-weight:900; color:#16a34a;">✅ Validées : ${totalSolved} / 13</span>
+      </div>
+      <div style="font-size:0.8rem; font-weight:800; color:#475569; margin-bottom:8px;">${sc.title}</div>
+      <div class="question-prompt">❓ ${sc.question}</div>
+      ${sc.options.map((opt, idx) => {
+        let cls = "opt-btn";
+        let icon = "○";
+        if (picked === idx) {
+          if (idx === sc.correct) { cls += " ok"; icon = "✅"; }
+          else { cls += " ko"; icon = "❌"; }
+        } else if (solved && idx === sc.correct) {
+          cls += " ok"; icon = "✅";
+        }
+        return `<button class="${cls}" onclick="answerSceneQuiz(${idx})">${icon} ${opt}</button>`;
+      }).join("")}
+      ${picked !== undefined ? `
+        <div class="fb-box ${picked === sc.correct ? 'fb-ok' : 'fb-ko'}">
+          ${picked === sc.correct ? "✅ " + sc.feedbackOk : "⚠️ " + sc.feedbackKo}
+        </div>
+      ` : ""}
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px;">
+        <button class="toggle-chip" onclick="prevScene()" ${s === 0 ? 'disabled style="opacity:0.45;"' : ''}>⬅ Précédente</button>
+        <button class="toggle-chip active" onclick="switchTab('learn')">👁️ Voir scène</button>
+        <button class="toggle-chip" onclick="nextScene()" ${s === SCENES.length - 1 ? 'disabled style="opacity:0.45;"' : ''}>Suivante ➔</button>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 11. ONGLET 3 : JEUX (6 MISSIONS INTERACTIVES PRÉSERVÉES INTÉGRALEMENT)
+  // =========================================================================
+  const GAME_CHALLENGES = [
+    {
+      badge: "Mission 1 • Le tensiomètre",
+      question: "Quel appareil médical permet de mesurer la tension artérielle au niveau du bras ?",
+      options: [
+        "Le tensiomètre",
+        "Le microscope optique",
+        "Le spiromètre",
+        "Le thermomètre médical"
+      ],
+      correctIndex: 0,
+      feedback: "Le tensiomètre (composé d'un brassard, d'un tuyau, d'une pompe et d'un écran ou manomètre) permet de mesurer la tension artérielle."
+    },
+    {
+      badge: "Mission 2 • Installation du patient",
+      question: "Quelle attitude le patient doit-il adopter pendant la mesure de sa tension artérielle ?",
+      options: [
+        "Rester calme, assis, ne pas parler et garder le bras immobile à hauteur du cœur",
+        "Serrer fortement le poing et parler pendant le gonflage",
+        "Courir sur place pour accélérer la circulation",
+        "Garder le bras levé au-dessus de la tête"
+      ],
+      correctIndex: 0,
+      feedback: "Rester calme, assis, silencieux et immobile garantit une mesure fidèle de la tension artérielle."
+    },
+    {
+      badge: "Mission 3 • Méthode classique (9 étapes)",
+      question: "Avec un tensiomètre classique et un stéthoscope, à quoi correspond la valeur lue à l'apparition du premier bruit artériel ?",
+      options: [
+        "À la pression systolique (tension maximale)",
+        "À la pression diastolique (tension minimale)",
+        "À la fréquence respiratoire",
+        "À la température corporelle"
+      ],
+      correctIndex: 0,
+      feedback: "Lors du dégonflage lent du brassard, l'apparition du premier bruit indique la pression systolique (maximale), et la disparition des bruits indique la pression diastolique (minimale)."
+    },
+    {
+      badge: "Mission 4 • Tension maximale",
+      question: "À quel moment du cycle cardiaque la tension maximale (ex. 120 mmHg) est-elle atteinte ?",
+      options: [
+        "Lorsque le cœur se contracte et propulse le sang dans les artères",
+        "Lorsque le cœur est complètement arrêté",
+        "Uniquement pendant le sommeil profond",
+        "Lorsque les veines se vident dans les poumons"
+      ],
+      correctIndex: 0,
+      feedback: "La tension maximale (pression systolique) correspond à la pression exercée par le sang lors de la contraction des ventricules."
+    },
+    {
+      badge: "Mission 5 • Tension minimale",
+      question: "Que représente la tension minimale (pression diastolique, ex. 80 mmHg) ?",
+      options: [
+        "La pression du sang dans les artères lorsque le cœur se relâche entre deux contractions",
+        "La pression maximale lors d'un effort intense",
+        "La quantité d'oxygène dans les poumons",
+        "Le volume du brassard dégonflé"
+      ],
+      correctIndex: 0,
+      feedback: "Entre deux battements, le cœur se relâche (diastole) et la pression sanguine redescend à sa valeur minimale."
+    },
+    {
+      badge: "Mission 6 • Lecture médicale 120 / 80 mmHg",
+      question: "Sur l'écran d'un tensiomètre affichant « 120 / 80 mmHg », quelle est la signification exacte de ces deux nombres ?",
+      options: [
+        "120 mmHg = tension maximale et 80 mmHg = tension minimale",
+        "120 mmHg = tension minimale et 80 mmHg = tension maximale",
+        "120 = nombre de globules rouges et 80 = nombre de globules blancs",
+        "120 = âge du patient et 80 = poids en kilogrammes"
+      ],
+      correctIndex: 0,
+      feedback: "La première valeur (120 mmHg) indique toujours la tension maximale (systolique) et la seconde (80 mmHg) la tension minimale (diastolique)."
+    }
+  ];
+
+  const game = { idx: 0, score: 0, streak: 0, answered: false, picked: null, finished: false };
+
+  function answerGame(idx) {
+    if (game.answered || game.finished) return;
+    const q = GAME_CHALLENGES[game.idx];
+    game.answered = true;
+    game.picked = idx;
+    if (idx === q.correctIndex) {
+      game.streak++;
+      game.score += 100 + (game.streak > 1 ? (game.streak - 1) * 25 : 0);
+      playSuccess();
+    } else {
+      game.streak = 0;
+      playError();
+    }
+    renderGameCard();
+  }
+
+  function nextGameStep() {
+    playClick();
+    if (game.idx < GAME_CHALLENGES.length - 1) {
+      game.idx++;
+      game.answered = false;
+      game.picked = null;
+    } else {
+      game.finished = true;
+    }
+    renderGameCard();
+  }
+
+  function restartGame() {
+    playClick();
+    game.idx = 0; game.score = 0; game.streak = 0; game.answered = false; game.picked = null; game.finished = false;
+    renderGameCard();
+  }
+
+  function renderGameCard() {
+    const card = document.getElementById("game-card");
+    const hud = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #e2e8f0;">
+        <span style="font-size:0.8rem; font-weight:900; color:#0f293a;">🎯 Mission ${Math.min(game.idx + 1, 6)} / 6</span>
+        <div style="display:flex; gap:6px;">
+          <span style="background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">⭐ ${game.score} pts</span>
+          <span style="background:#dcfce7; color:#14532d; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">🔥 Série ${game.streak}</span>
+        </div>
+      </div>
+    `;
+
+    if (game.finished) {
+      const ratio = game.score / (GAME_CHALLENGES.length * 100);
+      let rank = "📘 Apprenti secouriste SVT";
+      if (ratio >= 0.9) rank = "🏆 Expert en mesure de la tension artérielle !";
+      else if (ratio >= 0.65) rank = "🎖️ Explorateur confirmé SVT !";
+
+      card.innerHTML = `
+        ${hud}
+        <div style="text-align:center; padding:12px 4px;">
+          <h3 style="font-size:1.1rem; font-weight:900; color:#0f293a; margin-bottom:6px;">${rank}</h3>
+          <p style="font-size:0.88rem; color:#334155; font-weight:700; margin-bottom:14px;">Score final : <strong>${game.score} points</strong></p>
+          <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%;" onclick="restartGame()">🔁 Rejouer le défi</button>
+        </div>
+      `;
+      return;
+    }
+
+    const q = GAME_CHALLENGES[game.idx];
+    const isOk = game.answered && game.picked === q.correctIndex;
+
+    card.innerHTML = `
+      ${hud}
+      <span class="badge-phase">${q.badge}</span>
+      <h3 style="font-size:0.95rem; font-weight:900; color:#0f172a; margin-bottom:10px; line-height:1.4;">${q.question}</h3>
+      ${q.options.map((opt, idx) => {
+        let cls = "opt-btn";
+        if (game.answered) {
+          if (idx === q.correctIndex) cls += " ok";
+          else if (idx === game.picked) cls += " ko";
+        }
+        return `<button class="${cls}" ${game.answered ? "disabled" : ""} onclick="answerGame(${idx})"><strong>${["A","B","C","D"][idx]}.</strong> ${opt}</button>`;
+      }).join("")}
+      ${game.answered ? `
+        <div class="fb-box ${isOk ? 'fb-ok' : 'fb-ko'}">
+          ${isOk ? "✅ Bonne réponse ! " : "❌ À retenir : "} ${q.feedback}
+        </div>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%; margin-top:10px;" onclick="nextGameStep()">
+          ${game.idx < GAME_CHALLENGES.length - 1 ? "Mission suivante ➔" : "Voir mon résultat 🏆"}
+        </button>
+      ` : ""}
+    `;
+  }
+
+  // =========================================================================
+  // 12. NAVIGATION INTER-SCÈNES & ONGLETS MOBILES
+  // =========================================================================
+  function renderSceneStrip() {
+    const strip = document.getElementById("scene-strip");
+    strip.innerHTML = SCENES.map((sc, idx) => `
+      <button class="scene-pill ${idx === state.currentScene ? 'active' : ''} ${state.quizCorrect[idx] ? 'done' : ''}" onclick="goToScene(${idx})">
+        ${sc.tabLabel} ${state.quizCorrect[idx] ? '✓' : ''}
+      </button>
+    `).join("");
+    const activePill = strip.children[state.currentScene];
+    if (activePill) activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }
+
+  function goToScene(idx, keepAuto = false) {
+    if (!keepAuto) playClick();
+    stopMethodDeflationLoop();
+    state.currentScene = Math.max(0, Math.min(SCENES.length - 1, idx));
+    state.sceneElapsed = 0;
+
+    const s = state.currentScene;
+
+    if (tensiometerGroup) tensiometerGroup.visible = (s === 1);
+    if (armCutawayGroup) armCutawayGroup.visible = (s === 3);
+    if (arteryZoomGroup) arteryZoomGroup.visible = (s === 4 || s === 9);
+
+    document.getElementById("camera-controls").style.display = "flex";
+    state.svgZoom = 1.0;
+    applySvgZoom();
+
+    document.getElementById("stage-title").textContent = SCENES[s].title;
+    document.getElementById("btn-prev").disabled = (s === 0);
+    document.getElementById("btn-next").disabled = (s === SCENES.length - 1);
+    document.getElementById("progress-fill").style.width = `${(((s + 1) / SCENES.length) * 100).toFixed(0)}%`;
+
+    if (s === 1) {
+      state.s2FocusPart = "all";
+      state.s2AutoRotate = true;
+      state.targetCamYaw = 0.15;
+      state.targetCamPitch = 0.12;
+      state.targetCamDist = 5.4;
+    } else if (s === 3) {
+      state.s4Inflation = 0.85;
+      state.targetCamYaw = 0.15;
+      state.targetCamPitch = 0.14;
+      state.targetCamDist = 5.8;
+    } else if (s === 4) {
+      state.s5DeflateProgress = 0;
+      state.targetCamYaw = 0.12;
+      state.targetCamPitch = 0.08;
+      state.targetCamDist = 5.4;
+    } else if (s === 9) {
+      state.targetCamYaw = 0.12;
+      state.targetCamPitch = 0.08;
+      state.targetCamDist = 5.4;
+    }
+
+    renderSceneStrip();
+    renderOverlay();
+    applySvgZoom();
+    renderLearnCard();
+    renderQuizCard();
+  }
+
+  function prevScene() { goToScene(state.currentScene - 1); }
+  function nextScene() { goToScene(state.currentScene + 1); }
+
+  function toggleAutoPlay() {
+    playClick();
+    state.autoPlay = !state.autoPlay;
+    const btn = document.getElementById("btn-auto");
+    btn.textContent = state.autoPlay ? "⏸ Pause" : "▶ Auto";
+    btn.classList.toggle("active", state.autoPlay);
+    if (state.autoPlay && state.currentScene === SCENES.length - 1) goToScene(0, true);
+  }
+
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    const header = document.querySelector(".app-header");
+    const strip = document.getElementById("scene-strip");
+    const prog = document.querySelector(".progress-bar");
+    if (header) header.style.display = isNotes ? "none" : "flex";
+    if (strip) strip.style.display = isNotes ? "none" : "flex";
+    if (prog) prog.style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    const legend = document.querySelector(".legend-bar");
+    if (legend) legend.style.display = showStage ? "flex" : "none";
+    window.scrollTo({ top: 0, behavior: "instant" });
+    if (showStage) setTimeout(handleResize, 50);
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText
+      .replace("📋 Copier le cours", "")
+      .replace("🖨️ Enregistrer PDF", "")
+      .trim();
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      playSuccess();
+      showToast("Trace écrite copiée !");
+    } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  window.onload = function () {
+    init3DScene();
+    renderGameCard();
+    goToScene(0, true);
+    requestAnimationFrame(animateLoop);
+  };
+</script>
+</body>
+</html>
