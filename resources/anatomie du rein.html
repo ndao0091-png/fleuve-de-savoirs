@@ -1,0 +1,2824 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Organisation du Rein : Anatomie Interne &amp; Vascularisation — SVT 3D</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-deep: #050b14;
+      --bg-panel: #0a1526;
+      --bg-card: #10203a;
+      --bg-card-alt: #162b4d;
+      --border: #1e3a63;
+      --border-glow: #38bdf8;
+      --ink: #f8fafc;
+      --ink-muted: #cbd5e1;
+      --accent: #38bdf8;
+      --accent-strong: #0284c7;
+      --ok: #22c55e;
+      --ok-bg: rgba(34, 197, 94, 0.16);
+      --ko: #f87171;
+      --ko-bg: rgba(248, 113, 113, 0.16);
+      --gold: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      background: var(--bg-deep);
+      color: var(--ink);
+      font-size: 16px;
+      line-height: 1.45;
+      min-height: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      padding-bottom: 84px;
+    }
+
+    /* En-tête fixe */
+    .topbar {
+      background: linear-gradient(135deg, #040914 0%, #0b1930 55%, #0f2942 100%);
+      border-bottom: 1.5px solid var(--border);
+      padding: 10px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+    }
+
+    .topbar-title {
+      font-size: 1.12rem;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .topbar-sub {
+      font-size: 0.82rem;
+      color: #7dd3fc;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .top-btn {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1.5px solid rgba(56, 189, 248, 0.38);
+      color: #f8fafc;
+      border-radius: 10px;
+      min-height: 40px;
+      padding: 6px 10px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .top-btn:hover {
+      background: rgba(56, 189, 248, 0.25);
+    }
+
+    .top-btn.active {
+      background: #0284c7;
+      border-color: #7dd3fc;
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+    }
+
+    /* Ruban de navigation Intro + 12 Scènes */
+    .scene-strip {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .scene-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .scene-pill {
+      flex-shrink: 0;
+      background: var(--bg-card);
+      color: var(--ink-muted);
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: 7px 14px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+
+    .scene-pill.active {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      color: #ffffff;
+      border-color: #7dd3fc;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+    }
+
+    .scene-pill.solved {
+      border-color: var(--ok);
+    }
+
+    .progress-bar {
+      height: 4px;
+      background: #0f172a;
+      width: 100%;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 7.7%;
+      background: linear-gradient(90deg, #ef4444, #f59e0b, #38bdf8, #22c55e);
+      transition: width 0.25s ease;
+    }
+
+    .main-container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Légende anatomique médicale */
+    .legend-bar {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px 14px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #e2e8f0;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    /* Carte de visualisation 3D */
+    .stage-card {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5);
+    }
+
+    .stage-head {
+      background: #081222;
+      border-bottom: 1px solid var(--border);
+      padding: 9px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stage-title {
+      font-size: 0.96rem;
+      font-weight: 900;
+      color: #7dd3fc;
+      text-transform: uppercase;
+      line-height: 1.25;
+    }
+
+    .stage-arrows {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .arrow-btn {
+      background: #0284c7;
+      color: #ffffff;
+      border: 1px solid #7dd3fc;
+      border-radius: 8px;
+      padding: 6px 13px;
+      font-size: 0.94rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .arrow-btn:disabled {
+      background: #1e293b;
+      border-color: #334155;
+      color: #64748b;
+      cursor: default;
+    }
+
+    .viewport-wrap {
+      position: relative;
+      width: 100%;
+      height: 365px;
+      background: radial-gradient(circle at 50% 45%, #132544 0%, #070e1b 72%, #030711 100%);
+      overflow: hidden;
+    }
+
+    @media (min-width: 640px) {
+      .viewport-wrap {
+        height: 445px;
+      }
+    }
+
+    #canvas-host,
+    #fallback-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    #fallback-canvas {
+      display: none;
+    }
+
+    #fallback-canvas.active {
+      display: block;
+    }
+
+    #labels-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .label-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(6, 13, 24, 0.92);
+      border: 1.8px solid #38bdf8;
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 3px 9px;
+      font-size: 0.8rem;
+      font-weight: 900;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .label-pin.highlight {
+      background: #0284c7;
+      border-color: #fde047;
+      color: #ffffff;
+      transform: translate(-50%, -50%) scale(1.08);
+      z-index: 15;
+    }
+
+    .cam-bar {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      z-index: 14;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      background: rgba(11, 22, 40, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 5px 9px;
+    }
+
+    .cam-btn {
+      background: #0284c7;
+      color: #ffffff;
+      border: none;
+      border-radius: 7px;
+      min-width: 32px;
+      min-height: 32px;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .flow-banner {
+      background: #081222;
+      border-top: 1px solid var(--border);
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #fde047;
+      text-align: center;
+      letter-spacing: 0.01em;
+    }
+
+    /* Cartes d'exploration guidée */
+    .card {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      font-size: 0.78rem;
+      font-weight: 900;
+      padding: 3px 10px;
+      border-radius: 7px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .card-title {
+      font-size: 1.14rem;
+      font-weight: 900;
+      color: #ffffff;
+      margin-bottom: 8px;
+      line-height: 1.3;
+    }
+
+    .info-callout {
+      background: var(--bg-card);
+      border-left: 4px solid var(--accent);
+      border-radius: 9px;
+      padding: 11px 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #f1f5f9;
+      line-height: 1.48;
+      margin-bottom: 0;
+    }
+
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    @media (min-width: 640px) {
+      .toggle-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .toggle-btn {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      min-height: 44px;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+
+    .toggle-btn.active {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: var(--ok);
+      color: #86efac;
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    /* Onglets compacts sans défilement superflu */
+    html.compact-mode,
+    body.compact-mode {
+      overflow: hidden !important;
+      height: 100vh !important;
+      max-height: 100vh !important;
+      padding-bottom: 0 !important;
+    }
+
+    .compact-card {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      height: calc(100vh - 154px);
+      max-height: calc(100vh - 154px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    .compact-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .compact-tag {
+      font-size: 0.9rem;
+      font-weight: 900;
+      color: #7dd3fc;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 8px;
+    }
+
+    .compact-score {
+      font-size: 0.95rem;
+      font-weight: 900;
+      color: #4ade80;
+    }
+
+    .quiz-prompt {
+      background: rgba(251, 191, 36, 0.14);
+      border-left: 4px solid var(--gold);
+      border-radius: 9px;
+      padding: 10px 13px;
+      font-size: 1.06rem;
+      font-weight: 900;
+      color: #fef08a;
+      line-height: 1.35;
+    }
+
+    .quiz-opts {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quiz-opt {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-card);
+      border: 1.6px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      min-height: 46px;
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: #f8fafc;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .quiz-opt:hover {
+      border-color: var(--accent);
+    }
+
+    .quiz-opt.ok {
+      background: var(--ok-bg);
+      border-color: var(--ok);
+      color: #86efac;
+    }
+
+    .quiz-opt.ko {
+      background: var(--ko-bg);
+      border-color: var(--ko);
+      color: #fecaca;
+    }
+
+    .feedback-box {
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-size: 0.94rem;
+      font-weight: 800;
+      line-height: 1.35;
+    }
+
+    .feedback-box.ok {
+      background: var(--ok-bg);
+      border: 1.5px solid var(--ok);
+      color: #86efac;
+    }
+
+    .feedback-box.ko {
+      background: var(--ko-bg);
+      border: 1.5px solid var(--ko);
+      color: #fecaca;
+    }
+
+    .feedback-box.neutral {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--ink-muted);
+    }
+
+    .footer-nav-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .nav-action-btn {
+      border: none;
+      border-radius: 10px;
+      min-height: 42px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    /* Activité finale (Scène 12 / Jeu Final) */
+    .game-layout {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 10px;
+      flex: 1 1 auto;
+      overflow: hidden;
+    }
+
+    @media (max-width: 720px) {
+      .game-layout {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1.1fr 0.9fr;
+      }
+    }
+
+    .diagram-box {
+      position: relative;
+      background: radial-gradient(circle at 50% 45%, #132544 0%, #070e1b 100%);
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #game-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .pin-target {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(6, 13, 24, 0.92);
+      border: 2px solid #94a3b8;
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: 0.76rem;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .pin-target.selected {
+      border-color: #fde047;
+      background: #0284c7;
+      transform: translate(-50%, -50%) scale(1.1);
+      box-shadow: 0 0 12px rgba(253, 224, 71, 0.55);
+    }
+
+    .pin-target.solved {
+      border-color: var(--ok);
+      background: #14532d;
+      color: #86efac;
+    }
+
+    .bank-box {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      overflow: hidden;
+    }
+
+    .bank-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .bank-btn {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 6px 8px;
+      min-height: 36px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .bank-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--bg-card-alt);
+    }
+
+    .bank-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    /* Trace écrite */
+    .notes-mode-btn {
+      border: 1.5px solid var(--border);
+      background: var(--bg-card);
+      color: #7dd3fc;
+      border-radius: 8px;
+      padding: 5px 12px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .notes-mode-btn.active {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #7dd3fc;
+    }
+
+    .notes-heading {
+      font-size: 1.2rem;
+      font-weight: 900;
+      color: #7dd3fc;
+    }
+
+    .notes-highlight {
+      background: var(--bg-card);
+      border-left: 5px solid var(--accent);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.4;
+    }
+
+    .notes-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    /* Barre de navigation inférieure fixe */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 55;
+      background: #040914;
+      border-top: 1.5px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 6px;
+      gap: 4px;
+      box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.65);
+    }
+
+    .nav-tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      min-height: 54px;
+      padding: 5px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      color: #94a3b8;
+      font-size: 0.78rem;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .nav-tab-btn .ico {
+      font-size: 1.25rem;
+      line-height: 1;
+    }
+
+    .nav-tab-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+    }
+
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      background: #0284c7;
+      color: #ffffff;
+      border: 1.5px solid #fde047;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 0.92rem;
+      font-weight: 900;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+      display: none;
+    }
+
+    html.is-fullscreen, body.is-fullscreen {
+      width: 100%;
+      min-height: 100vh;
+      height: auto;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 84px;
+    }
+
+    html.is-fullscreen.compact-mode, body.is-fullscreen.compact-mode {
+      overflow: hidden !important;
+      height: 100vh !important;
+      max-height: 100vh !important;
+      padding-bottom: 0 !important;
+    }
+
+    body.is-fullscreen .viewport-wrap {
+      height: 52vh;
+      min-height: 320px;
+      max-height: 540px;
+    }
+
+    @media print {
+      .topbar, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav {
+        display: none !important;
+      }
+      body { background: #ffffff; color: #0f172a; padding-bottom: 0; }
+      .view-section { display: none !important; }
+      #view-notes { display: block !important; }
+      .compact-card { height: auto; max-height: none; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; }
+      .notes-heading, .notes-highlight, .notes-list { color: #0f172a !important; background: #f8fafc !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div>
+      <div class="topbar-title">🫘 ORGANISATION DU REIN — SVT 3D</div>
+    </div>
+    <div class="topbar-actions">
+      <button id="btn-fullscreen" class="top-btn" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="top-btn" onclick="toggleAutoPlay()">▶ Auto</button>
+      <button id="btn-spin" class="top-btn" onclick="toggleSpin360()">↻ 360°</button>
+      <button class="top-btn" onclick="resetCamera()" title="Réinitialiser caméra">↺ Caméra</button>
+    </div>
+  </header>
+
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main id="main-container" class="main-container">
+    <!-- Légende anatomique médicale -->
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="swatch" style="background:#f3d2c1;"></i>Capsule rénale</span>
+      <span class="legend-item"><i class="swatch" style="background:#d97059;"></i>Cortex &amp; Colonnes</span>
+      <span class="legend-item"><i class="swatch" style="background:#7f1d1d;"></i>Médulla &amp; 7 Pyramides</span>
+      <span class="legend-item"><i class="swatch" style="background:#fde047;"></i>Calices &amp; Bassinet</span>
+      <span class="legend-item"><i class="swatch" style="background:#f5f5dc;"></i>Uretère</span>
+      <span class="legend-item"><i class="swatch" style="background:#ef4444;"></i>Artère rénale</span>
+      <span class="legend-item"><i class="swatch" style="background:#2563eb;"></i>Veine rénale</span>
+    </div>
+
+    <!-- Scène 3D / Repli 2D haute précision -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-head">
+        <span id="stage-title" class="stage-title">INTRODUCTION — LE REIN HUMAIN EN 3D</span>
+        <div class="stage-arrows">
+          <button id="btn-prev" class="arrow-btn" onclick="prevScene()">⬅</button>
+          <button id="btn-next" class="arrow-btn" onclick="nextScene()">➔</button>
+        </div>
+      </div>
+
+      <div class="viewport-wrap">
+        <div id="canvas-host"></div>
+        <canvas id="fallback-canvas"></canvas>
+        <div id="labels-overlay"></div>
+
+        <div class="cam-bar">
+          <span style="font-size:0.8rem; font-weight:800; color:#cbd5e1;">Zoom</span>
+          <button class="cam-btn" onclick="zoomCamera(-1.2)" aria-label="Zoomer">+</button>
+          <button class="cam-btn" onclick="zoomCamera(1.2)" aria-label="Dézoomer">−</button>
+          <button class="cam-btn" style="width:auto; padding:0 9px; font-size:0.82rem;" onclick="resetCamera()">↺</button>
+        </div>
+      </div>
+
+      <div id="flow-banner" class="flow-banner">
+        Trajet physiologique : Artère rénale ➔ Cortex ➔ Médulla ➔ Pyramides ➔ Calices ➔ Bassinet ➔ Uretère
+      </div>
+    </section>
+
+    <!-- 1. ONGLET ANATOMIE 3D -->
+    <section id="view-anatomy" class="view-section active">
+      <div class="card">
+        <div class="toggle-grid">
+          <button id="btn-cut" class="toggle-btn" onclick="toggleCutView()">🔪 Coupe frontale</button>
+          <button id="btn-capsule" class="toggle-btn active" onclick="toggleCapsule()">🛡️ Capsule rénale</button>
+          <button id="btn-vessels" class="toggle-btn active" onclick="toggleVessels()">🩸 Artère &amp; Veine</button>
+          <button id="btn-labels" class="toggle-btn active" onclick="toggleLabels()">🏷️ Étiquettes 3D</button>
+        </div>
+
+        <span id="anat-badge" class="badge">Observation guidée</span>
+        <h2 id="anat-heading" class="card-title">INTRODUCTION — COMMENT UN REIN FILTRE-T-IL LE SANG ?</h2>
+        <div id="anat-summary" class="info-callout">
+          « Comment un rein peut-il filtrer des centaines de litres de sang chaque jour ? Découvrons ensemble son organisation interne. »
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ONGLET QUESTIONS -->
+    <section id="view-quiz" class="view-section">
+      <div id="quiz-card" class="compact-card"></div>
+    </section>
+
+    <!-- 3. ONGLET JEU FINAL (SCÈNE 12) -->
+    <section id="view-game" class="view-section">
+      <div id="game-card" class="compact-card"></div>
+    </section>
+
+    <!-- 4. ONGLET TRACE ÉCRITE -->
+    <section id="view-notes" class="view-section">
+      <div id="notes-card" class="compact-card"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-tab-btn active" data-tab="anatomy" onclick="switchTab('anatomy')">
+      <span class="ico">🫘</span>
+      <span>ANATOMIE 3D</span>
+    </button>
+    <button class="nav-tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">❓</span>
+      <span>QUESTIONS</span>
+    </button>
+    <button class="nav-tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🎯</span>
+      <span>JEU FINAL</span>
+    </button>
+    <button class="nav-tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">📝</span>
+      <span>TRACE ÉCRITE</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. DONNÉES PÉDAGOGIQUES (INTRO + 12 SCÈNES + QUIZ + JEU FINAL + TRACE ÉCRITE)
+    // =========================================================================
+    const SCENES = [
+      {
+        id: 0,
+        pill: "Intro",
+        title: "INTRODUCTION — LE REIN HUMAIN EN 3D",
+        kicker: "PROBLÉMATIQUE • FILTRATION DE CENTAINES DE LITRES DE SANG",
+        main: "Découverte du rein humain",
+        sub: "Rotation 360° et approche progressive",
+        narration: "Comment un rein peut-il filtrer des centaines de litres de sang chaque jour ? Découvrons ensemble son organisation interne.",
+        summary: "« Comment un rein peut-il filtrer des centaines de litres de sang chaque jour ? Découvrons ensemble son organisation interne. » Observez le rein entier en rotation avant son ouverture.",
+        notesKey: "Le rein filtre le sang en continu et élimine les déchets métaboliques sous forme d'urine.",
+        notesBullets: [
+          "Organe pair situé dans la région lombaire.",
+          "Filtre environ 180 litres de plasma par jour."
+        ],
+        cut: false,
+        focus: "all",
+        spin: true,
+        cam: { yaw: 0.25, pitch: 0.14, dist: 11.0, target: [0, 0, 0] },
+        question: {
+          prompt: "Intro • Quel est le rôle principal des reins dans l'organisme humain ?",
+          options: [
+            "Filtrer le sang et produire l'urine",
+            "Pomper le sang vers les poumons",
+            "Digérer les aliments dans l'estomac"
+          ],
+          correct: 0,
+          ok: "Exact : les reins filtrent le sang en continu et éliminent les déchets sous forme d'urine.",
+          ko: "Les reins assurent la filtration du sang et la formation de l'urine."
+        }
+      },
+      {
+        id: 1,
+        pill: "Scène 1 : Externe",
+        title: "SCÈNE 1 — DÉCOUVERTE EXTERNE DU REIN",
+        kicker: "MORPHOLOGIE EXTERNE • FORME DE HARICOT • BORD CONVEXE • HILE RÉNAL",
+        main: "Morphologie externe",
+        sub: "Bord convexe externe et hile concave interne",
+        narration: "Observons l'aspect externe du rein : il possède une forme caractéristique de haricot, un bord externe convexe et une échancrure interne appelée le hile rénal.",
+        summary: "Le rein humain présente une forme caractéristique de haricot : un bord latéral convexe lisse, deux pôles arrondis et un bord médial concave creusé du hile rénal par où passent les vaisseaux et l'uretère.",
+        notesKey: "Morphologie externe en haricot : bord externe convexe et hile rénal concave.",
+        notesBullets: [
+          "Hile rénal : porte d'entrée de l'artère rénale et de sortie de la veine et de l'uretère.",
+          "Couleur rouge-brun caractéristique du parenchyme."
+        ],
+        cut: false,
+        focus: "external",
+        spin: false,
+        cam: { yaw: 0.18, pitch: 0.1, dist: 9.8, target: [0.1, 0, 0] },
+        question: {
+          prompt: "Scène 1 • Quelle forme générale observes-tu pour le rein humain ?",
+          options: [
+            "Une forme de haricot avec un bord convexe et un hile concave",
+            "Une sphère parfaitement ronde sans ouverture",
+            "Un tube rectiligne creux"
+          ],
+          correct: 0,
+          ok: "Bravo ! Le rein a une forme de haricot avec un bord convexe et une dépression interne : le hile rénal.",
+          ko: "Observe sa silhouette : le rein a la forme d'un haricot avec un bord convexe et le hile rénal."
+        }
+      },
+      {
+        id: 2,
+        pill: "Scène 2 : Ouverture",
+        title: "SCÈNE 2 — OUVERTURE FRONTALE DU REIN",
+        kicker: "COUPE ANATOMIQUE FRONTALE • RÉVÉLATION DES STRUCTURES INTERNES",
+        main: "Coupe frontale du rein",
+        sub: "Écartement des deux demi-coques rénales",
+        narration: "Le rein s'ouvre selon un plan frontal. Les deux moitiés s'écartent et révèlent la capsule externe, le cortex périphérique clair, la médulla interne sombre avec ses pyramides, les calices et le bassinet.",
+        summary: "La coupe frontale du rein révèle l'organisation interne : la capsule fibreuse externe, le cortex périphérique granulé, la médulla interne striée en pyramides, les calices et le bassinet logé dans le sinus rénal.",
+        notesKey: "La coupe frontale montre deux régions : le cortex (périphérique) et la médulla (interne).",
+        notesBullets: [
+          "Cortex clair prolongé entre les pyramides (colonnes de Bertin).",
+          "Sinus rénal abritant les calices, le bassinet et les vaisseaux."
+        ],
+        cut: true,
+        focus: "all",
+        spin: false,
+        cam: { yaw: 0.04, pitch: 0.06, dist: 9.4, target: [0.15, 0, 0] },
+        question: {
+          prompt: "Scène 2 • Quelles nouvelles structures apparaissent dans la coupe frontale ?",
+          options: [
+            "Cortex périphérique, médulla à pyramides, calices et bassinet",
+            "Uniquement des alvéoles pulmonaires remplies d'air",
+            "Des ventricules cardiaques et des valvules"
+          ],
+          correct: 0,
+          ok: "Parfait ! La coupe révèle le cortex, la médulla avec ses pyramides rénales, les calices et le bassinet.",
+          ko: "Dans la coupe frontale apparaissent le cortex, la médulla (pyramides), les calices et le bassinet."
+        }
+      },
+      {
+        id: 3,
+        pill: "Scène 3 : Capsule",
+        title: "SCÈNE 3 — LA CAPSULE RÉNALE",
+        kicker: "ENVELOPPE FIBREUSE NACRÉE • PROTECTION DU REIN",
+        main: "Capsule rénale",
+        sub: "Membrane fibreuse protectrice périphérique",
+        narration: "La capsule rénale est une membrane fibreuse fine, lisse et nacrée qui enveloppe entièrement le rein et le protège.",
+        summary: "La capsule fibreuse rénale est une fine enveloppe nacrée translucide qui épouse exactement tout le contour externe du rein et protège le parenchyme sous-jacent.",
+        notesKey: "Capsule rénale : fine enveloppe fibreuse externe protectrice.",
+        notesBullets: [
+          "Épouse étroitement le bord convexe et les pôles du rein.",
+          "Protège les tissus rénaux fragiles contre les frottements."
+        ],
+        cut: true,
+        focus: "capsule",
+        spin: false,
+        cam: { yaw: -0.22, pitch: 0.14, dist: 8.6, target: [-0.35, 0.3, 0] },
+        question: {
+          prompt: "Scène 3 • Quel est le rôle de cette structure externe (la capsule rénale) ?",
+          options: [
+            "Protéger le rein et envelopper ses tissus internes",
+            "Transporter l'urine directement jusqu'à la vessie",
+            "Apporter le sang oxygéné depuis l'aorte"
+          ],
+          correct: 0,
+          ok: "Exact : la capsule rénale est une membrane protectrice qui recouvre et protège le rein.",
+          ko: "La capsule rénale assure la protection mécanique de l'ensemble du rein."
+        }
+      },
+      {
+        id: 4,
+        pill: "Scène 4 : Cortex",
+        title: "SCÈNE 4 — LE CORTEX RÉNAL & COLONNES DE BERTIN",
+        kicker: "RÉGION PÉRIPHÉRIQUE • RICHESSE EN NÉPHRONS & VASCULARISATION",
+        main: "Cortex rénal",
+        sub: "Couche externe granulée et colonnes rénales",
+        narration: "Le cortex forme la région externe du rein. Il se prolonge entre les pyramides sous forme de colonnes rénales et contient de très nombreux néphrons responsables de la filtration du sang.",
+        summary: "Le cortex rénal forme la couche périphérique granulée située entre la capsule et la base des pyramides. Il s'insinue entre chaque pyramide pour former les colonnes rénales (colonnes de Bertin) où cheminent les vaisseaux.",
+        notesKey: "Cortex rénal : zone externe claire contenant les néphrons (filtration du sang).",
+        notesBullets: [
+          "Se prolonge entre les pyramides par les colonnes rénales.",
+          "Richement irrigué par les artères et veines arquées et corticales."
+        ],
+        cut: true,
+        focus: "cortex",
+        spin: false,
+        cam: { yaw: -0.15, pitch: 0.12, dist: 8.4, target: [-0.4, 0.4, 0] },
+        question: {
+          prompt: "Scène 4 • Le cortex est-il situé au centre ou à la périphérie du rein ?",
+          options: [
+            "À la périphérie du rein, juste sous la capsule",
+            "Tout au centre au niveau du hile rénal",
+            "À l'extérieur du rein le long de l'uretère"
+          ],
+          correct: 0,
+          ok: "Exact ! Le cortex rénal forme la région périphérique (externe) du rein.",
+          ko: "Le cortex est situé à la périphérie du rein, entre la capsule et la médulla."
+        }
+      },
+      {
+        id: 5,
+        pill: "Scène 5 : Médulla",
+        title: "SCÈNE 5 — LA MÉDULLA RÉNALE",
+        kicker: "RÉGION INTERNE • ORGANISATION EN 7 PYRAMIDES RÉNALES",
+        main: "Médulla rénale",
+        sub: "Zone interne sombre structurée en pyramides",
+        narration: "La médulla constitue la région interne du rein. Elle est plus sombre et organisée en pyramides rénales striées radialement.",
+        summary: "La médulla rénale constitue la région interne du rein, plus sombre que le cortex. Elle est découpée en 7 masses coniques striées : les pyramides rénales (pyramides de Malpighi).",
+        notesKey: "Médulla rénale : région interne sombre organisée en pyramides rénales.",
+        notesBullets: [
+          "Contient les anses de Henlé et les tubes collecteurs.",
+          "Séparée en pyramides par les colonnes rénales du cortex."
+        ],
+        cut: true,
+        focus: "medulla",
+        spin: false,
+        cam: { yaw: 0.05, pitch: 0.06, dist: 8.2, target: [-0.1, 0, 0] },
+        question: {
+          prompt: "Scène 5 • Comment se nomment les structures triangulaires visibles dans la médulla ?",
+          options: [
+            "Les pyramides rénales (pyramides de Malpighi)",
+            "Les calices rénaux majeurs",
+            "Les artérioles afférentes"
+          ],
+          correct: 0,
+          ok: "Bravo ! Les structures triangulaires de la médulla sont les pyramides rénales.",
+          ko: "Dans la médulla, les structures triangulaires se nomment les pyramides rénales."
+        }
+      },
+      {
+        id: 6,
+        pill: "Scène 6 : Pyramides",
+        title: "SCÈNE 6 — LES PYRAMIDES RÉNALES (DE MALPIGHI)",
+        kicker: "BASE COURBE VERS LE CORTEX • SOMMET (PAPILLE) VERS LES CALICES",
+        main: "Pyramides rénales",
+        sub: "Stries radiales et écoulement vers la papille",
+        narration: "Les pyramides rénales collectent l'urine produite par les néphrons et la dirigent le long de leurs tubes collecteurs vers leur sommet appelé papille rénale.",
+        summary: "Chaque pyramide rénale présente une base courbe tournée vers le cortex, de fines stries radiales (tubes collecteurs) et un sommet arrondi — la papille rénale — s'ouvrant dans un calice mineur.",
+        notesKey: "Pyramides rénales : collectent l'urine de leur base vers leur sommet (papille).",
+        notesBullets: [
+          "Aspect strié dû aux faisceaux de tubes collecteurs parallèles.",
+          "La papille rénale déverse l'urine dans un calice mineur."
+        ],
+        cut: true,
+        focus: "pyramids",
+        spin: false,
+        cam: { yaw: -0.05, pitch: 0.08, dist: 6.4, target: [-0.25, 0.45, 0] },
+        question: {
+          prompt: "Scène 6 • Vers quelle région de la pyramide l'urine est-elle dirigée ?",
+          options: [
+            "Vers le sommet (la papille rénale) s'ouvrant dans un calice",
+            "Vers la capsule fibreuse externe",
+            "Vers l'artère rénale"
+          ],
+          correct: 0,
+          ok: "Parfait ! L'urine s'écoule vers le sommet (papille) de chaque pyramide rénale.",
+          ko: "L'urine descend vers le sommet (papille) de la pyramide pour rejoindre les calices."
+        }
+      },
+      {
+        id: 7,
+        pill: "Scène 7 : Calices",
+        title: "SCÈNE 7 — LES CALICES RÉNAUX (MINEURS & MAJEURS)",
+        kicker: "CALICES MINEURS COIFFANT LES PAPILLES ➔ 3 CALICES MAJEURS",
+        main: "Calices rénaux",
+        sub: "Entonnoirs recueillant l'urine des papilles",
+        narration: "Les calices mineurs coiffent exactement le sommet de chaque pyramide rénale et se réunissent en calices majeurs pour recueillir l'urine.",
+        summary: "Les calices mineurs forment des entonnoirs jaune pâle coiffant chaque papille rénale. Ils convergent en 3 calices majeurs qui acheminent l'urine vers le bassinet.",
+        notesKey: "Calices rénaux : recueillent l'urine à la pointe des pyramides vers le bassinet.",
+        notesBullets: [
+          "Calices mineurs coiffant les papilles rénales.",
+          "Convergence en calices majeurs puis vers le bassinet."
+        ],
+        cut: true,
+        focus: "calices",
+        spin: false,
+        cam: { yaw: 0.08, pitch: 0.05, dist: 6.8, target: [0.25, 0.1, 0] },
+        question: {
+          prompt: "Scène 7 • Quel est le rôle des calices rénaux ?",
+          options: [
+            "Recueillir l'urine au sommet des pyramides et la conduire au bassinet",
+            "Filtrer les globules rouges du sang",
+            "Envelopper l'extérieur du rein"
+          ],
+          correct: 0,
+          ok: "Exact : les calices recueillent l'urine provenant du sommet des pyramides rénales.",
+          ko: "Les calices rénaux recueillent l'urine issue des pyramides rénales."
+        }
+      },
+      {
+        id: 8,
+        pill: "Scène 8 : Bassinet",
+        title: "SCÈNE 8 — LE BASSINET (PELVIS RÉNAL)",
+        kicker: "CAVITÉ COLLECTRICE DU SINUS RÉNAL • CONVERGENCE DES CALICES",
+        main: "Bassinet (Pelvis rénal)",
+        sub: "Réservoir en entonnoir jaune pâle dans le sinus",
+        narration: "Le bassinet rassemble toute l'urine provenant des différents calices avant son départ vers l'uretère.",
+        summary: "Le bassinet (ou pelvis rénal) est une cavité dilatée en entonnoir logée dans le sinus rénal au niveau du hile. Il collecte l'urine des calices majeurs avant son évacuation par l'uretère.",
+        notesKey: "Bassinet (pelvis rénal) : rassemble l'urine des calices avant l'uretère.",
+        notesBullets: [
+          "Situé au niveau du hile rénal.",
+          "Se rétrécit vers le bas pour former l'uretère."
+        ],
+        cut: true,
+        focus: "pelvis",
+        spin: false,
+        cam: { yaw: 0.12, pitch: 0.04, dist: 6.6, target: [0.65, -0.05, 0] },
+        question: {
+          prompt: "Scène 8 • Quelle structure reçoit directement l'urine rassemblée par les calices ?",
+          options: [
+            "Le bassinet (pelvis rénal)",
+            "Le cortex rénal",
+            "La veine rénale"
+          ],
+          correct: 0,
+          ok: "Bravo ! Le bassinet reçoit l'urine provenant des différents calices.",
+          ko: "L'urine des calices converge dans le bassinet (pelvis rénal)."
+        }
+      },
+      {
+        id: 9,
+        pill: "Scène 9 : Uretère",
+        title: "SCÈNE 9 — L'URETÈRE",
+        kicker: "CONDUIT EXCRÉTEUR • TRANSPORT DE L'URINE VERS LA VESSIE",
+        main: "Uretère",
+        sub: "Conduit beige clair sortant du hile vers le bas",
+        narration: "L'uretère prolonge le bassinet hors du hile rénal et transporte l'urine de façon continue vers la vessie.",
+        summary: "L'uretère est un conduit musculaire beige clair qui prolonge verticalement le bassinet hors du hile rénal et transporte l'urine jusqu'à la vessie.",
+        notesKey: "Uretère : conduit qui transporte l'urine du bassinet jusqu'à la vessie.",
+        notesBullets: [
+          "Prolonge le bassinet à la sortie du hile rénal.",
+          "Achemine l'urine vers la vessie où elle est stockée."
+        ],
+        cut: true,
+        focus: "ureter",
+        spin: false,
+        cam: { yaw: 0.14, pitch: -0.08, dist: 8.6, target: [1.1, -1.2, 0] },
+        question: {
+          prompt: "Scène 9 • Quel organe recevra ensuite l'urine transportée par l'uretère ?",
+          options: [
+            "La vessie",
+            "Le cœur",
+            "Le foie"
+          ],
+          correct: 0,
+          ok: "Exact : l'uretère transporte l'urine du rein jusqu'à la vessie.",
+          ko: "L'uretère conduit l'urine vers la vessie où elle est stockée avant la miction."
+        }
+      },
+      {
+        id: 10,
+        pill: "Scène 10 : Vaisseaux",
+        title: "SCÈNE 10 — LES VAISSEAUX SANGUINS (ARTÈRE & VEINE RÉNALES)",
+        kicker: "HILE • ARTÈRES & VEINES INTERLOBAIRES (COLONNES) & ARQUÉES",
+        main: "Vascularisation rénale",
+        sub: "Artère rénale (rouge) et Veine rénale (bleue)",
+        narration: "L'artère rénale en rouge apporte le sang à filtrer jusqu'au cortex via les colonnes rénales, tandis que la veine rénale en bleu évacue le sang filtré.",
+        summary: "Au niveau du hile rénal, l'artère rénale (rouge vif) se divise en artères interlobaires cheminant dans les colonnes de Bertin puis en artères arquées à la base des pyramides. La veine rénale (bleue) suit le trajet inverse pour évacuer le sang filtré.",
+        notesKey: "Artère rénale : apporte le sang à filtrer ; Veine rénale : évacue le sang filtré.",
+        notesBullets: [
+          "Ramification interne : artères segmentaires → interlobaires → arquées.",
+          "Tout le réseau vasculaire est logé à l'intérieur du sinus et des colonnes."
+        ],
+        cut: true,
+        focus: "vessels",
+        spin: false,
+        cam: { yaw: 0.16, pitch: 0.08, dist: 8.8, target: [0.85, 0.15, 0] },
+        question: {
+          prompt: "Scène 10 • Quel vaisseau apporte le sang à filtrer au rein ?",
+          options: [
+            "L'artère rénale (en rouge vif)",
+            "La veine rénale (en bleu)",
+            "L'uretère (en beige clair)"
+          ],
+          correct: 0,
+          ok: "Exact : l'artère rénale apporte le sang à filtrer, tandis que la veine rénale évacue le sang filtré.",
+          ko: "C'est l'artère rénale qui apporte le sang à filtrer au rein."
+        }
+      },
+      {
+        id: 11,
+        pill: "Scène 11 : Synthèse",
+        title: "SCÈNE 11 — SYNTHÈSE DYNAMIQUE DE L'ORGANISATION DU REIN",
+        kicker: "ARTÈRE RÉNALE ➔ CORTEX ➔ MÉDULLA ➔ PYRAMIDES ➔ CALICES ➔ BASSINET ➔ URETÈRE",
+        main: "Synthèse dynamique",
+        sub: "Vue d'ensemble annotée de toutes les structures",
+        narration: "Synthèse complète : le sang entre par l'artère rénale, est filtré dans le cortex et la médulla, puis l'urine suit les pyramides, les calices, le bassinet et l'uretère.",
+        summary: "Trajet complet : Artère rénale → Cortex rénal → Médulla rénale → Pyramides rénales → Calices rénaux → Bassinet → Uretère (tandis que le sang filtré repart par la veine rénale).",
+        notesKey: "Artère rénale → Cortex → Médulla → Pyramides → Calices → Bassinet → Uretère.",
+        notesBullets: [
+          "Filtration du sang dans les néphrons (cortex et médulla).",
+          "Collecte de l'urine des papilles jusqu'à l'uretère."
+        ],
+        cut: true,
+        focus: "synthesis",
+        spin: false,
+        cam: { yaw: 0.06, pitch: 0.06, dist: 9.8, target: [0.25, -0.15, 0] },
+        question: {
+          prompt: "Scène 11 • Quel est l'ordre exact de circulation de l'urine après sa formation ?",
+          options: [
+            "Pyramides rénales → Calices → Bassinet → Uretère",
+            "Uretère → Bassinet → Calices → Pyramides rénales",
+            "Bassinet → Capsule rénale → Artère rénale"
+          ],
+          correct: 0,
+          ok: "Parfait ! L'urine passe des pyramides rénales aux calices, puis au bassinet et enfin dans l'uretère.",
+          ko: "L'urine s'écoule dans l'ordre : Pyramides rénales → Calices → Bassinet → Uretère."
+        }
+      },
+      {
+        id: 12,
+        pill: "Scène 12 : Activité",
+        title: "SCÈNE 12 — ACTIVITÉ FINALE SUR LA COUPE ANATOMIQUE",
+        kicker: "ÉVALUATION INTERACTIVE • REPLACER LES 9 STRUCTURES DU REIN",
+        main: "Activité finale (9 structures)",
+        sub: "Cliquez sur un repère puis sur son nom scientifique",
+        narration: "À vous de jouer ! Replacez les neuf structures anatomiques sur la coupe du rein pour valider vos acquis.",
+        summary: "Exercice d'identification complet : replacez la capsule rénale, le cortex rénal, la médulla rénale, les pyramides rénales, les calices rénaux, le bassinet, l'uretère, l'artère rénale et la veine rénale.",
+        notesKey: "9 structures clés à maîtriser sur la coupe frontale du rein.",
+        notesBullets: [
+          "Enveloppe & zones : capsule, cortex, médulla, pyramides.",
+          "Voies urinaires & vaisseaux : calices, bassinet, uretère, artère et veine rénales."
+        ],
+        cut: true,
+        focus: "synthesis",
+        spin: false,
+        cam: { yaw: 0.04, pitch: 0.05, dist: 9.8, target: [0.25, -0.15, 0] },
+        question: {
+          prompt: "Scène 12 • Quelle structure collecte l'urine de tous les calices avant l'uretère ?",
+          options: [
+            "Le bassinet (pelvis rénal)",
+            "La capsule rénale",
+            "Le cortex rénal"
+          ],
+          correct: 0,
+          ok: "Bravo ! Passez à l'onglet « JEU FINAL » ci-dessous pour placer les 9 légendes sur la coupe.",
+          ko: "Le bassinet collecte l'urine provenant des calices avant son départ vers l'uretère."
+        }
+      }
+    ];
+
+    const ANATOMY_TARGETS = [
+      { id: "capsule", label: "Capsule rénale", x: 17, y: 19, info: "Fine membrane fibreuse nacrée qui entoure et protège le rein." },
+      { id: "cortex", label: "Cortex rénal", x: 23, y: 36, info: "Région périphérique granulée contenant les néphrons qui filtrent le sang." },
+      { id: "medulla", label: "Médulla rénale", x: 25, y: 63, info: "Région interne sombre organisée en pyramides rénales." },
+      { id: "pyramides", label: "Pyramides rénales", x: 37, y: 47, info: "Structures coniques striées dirigeant l'urine vers leur sommet (papille)." },
+      { id: "calices", label: "Calices rénaux", x: 51, y: 41, info: "Entonnoirs coiffant les papilles pour recueillir l'urine des pyramides." },
+      { id: "bassinet", label: "Bassinet", x: 64, y: 52, info: "Cavité centrale jaune pâle rassemblant l'urine des calices." },
+      { id: "artere", label: "Artère rénale", x: 82, y: 33, info: "Vaisseau rouge vif apportant le sang à filtrer au rein par le hile." },
+      { id: "veine", label: "Veine rénale", x: 84, y: 49, info: "Vaisseau bleu évacuant le sang filtré hors du rein." },
+      { id: "uretere", label: "Uretère", x: 76, y: 82, info: "Conduit beige clair transportant l'urine du bassinet vers la vessie." }
+    ];
+
+    // =========================================================================
+    // 2. ÉTAT GLOBAL DE L'APPLICATION
+    // =========================================================================
+    function makeVec3(x, y, z) {
+      if (typeof THREE !== "undefined" && THREE.Vector3) {
+        return new THREE.Vector3(x, y, z);
+      }
+      return {
+        x, y, z,
+        set(nx, ny, nz) { this.x = nx; this.y = ny; this.z = nz; return this; },
+        lerp(v, a) {
+          this.x += (v.x - this.x) * a;
+          this.y += (v.y - this.y) * a;
+          this.z += (v.z - this.z) * a;
+          return this;
+        }
+      };
+    }
+
+    const state = {
+      activeSceneId: 0,
+      activeTab: "anatomy",
+      cutOpen: false,
+      cutProgress: 0,
+      showCapsule: true,
+      showVessels: true,
+      showLabels: true,
+      autoPlay: false,
+      spin360: true,
+      webglReady: false,
+      notesFullMode: false,
+
+      quizAnswers: {},
+      quizSolved: {},
+
+      selectedPinId: "capsule",
+      gamePlaced: {},
+      gameFeedback: null,
+
+      yaw: 0.25,
+      pitch: 0.14,
+      dist: 11.0,
+      targetYaw: 0.25,
+      targetPitch: 0.14,
+      targetDist: 11.0,
+      center: makeVec3(0, 0, 0),
+      targetCenter: makeVec3(0, 0, 0),
+      dragging: false,
+      lastX: 0,
+      lastY: 0
+    };
+
+    // =========================================================================
+    // 3. EFFETS SONORES WEB AUDIO & NOTIFICATIONS
+    // =========================================================================
+    let actx = null;
+    function tone(freq, dur = 0.08, type = "triangle", vol = 0.04) {
+      try {
+        if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === "suspended") actx.resume();
+        const o = actx.createOscillator();
+        const g = actx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, actx.currentTime);
+        g.gain.setValueAtTime(0.001, actx.currentTime);
+        g.gain.linearRampToValueAtTime(vol, actx.currentTime + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+        o.connect(g);
+        g.connect(actx.destination);
+        o.start();
+        o.stop(actx.currentTime + dur + 0.01);
+      } catch (e) {}
+    }
+
+    function clickSound() { tone(520, 0.05, "triangle", 0.035); }
+    function okSound() {
+      tone(523.25, 0.1, "triangle", 0.05);
+      setTimeout(() => tone(659.25, 0.13, "triangle", 0.05), 85);
+    }
+    function koSound() { tone(210, 0.14, "sawtooth", 0.04); }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      if (!t) return;
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => { t.style.display = "none"; }, 2200);
+    }
+
+    // =========================================================================
+    // 4. PLEIN ÉCRAN & CONTRÔLES CAMÉRA
+    // =========================================================================
+    function isFullScreenActive() {
+      return Boolean(
+        document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        document.documentElement.classList.contains("is-fullscreen")
+      );
+    }
+
+    function syncFullScreenUI() {
+      const active = isFullScreenActive();
+      document.documentElement.classList.toggle("is-fullscreen", active);
+      document.body.classList.toggle("is-fullscreen", active);
+      const btn = document.getElementById("btn-fullscreen");
+      if (btn) {
+        btn.textContent = active ? "🗗" : "⛶";
+        btn.classList.toggle("active", active);
+      }
+      setTimeout(resizeViewports, 60);
+    }
+
+    function toggleFullScreen() {
+      clickSound();
+      const rootEl = document.documentElement;
+      if (!isFullScreenActive()) {
+        const req = rootEl.requestFullscreen || rootEl.webkitRequestFullscreen;
+        if (req) {
+          try {
+            const p = req.call(rootEl);
+            if (p && typeof p.catch === "function") {
+              p.catch(() => {
+                rootEl.classList.add("is-fullscreen");
+                document.body.classList.add("is-fullscreen");
+                syncFullScreenUI();
+              });
+              return;
+            }
+          } catch (e) {}
+        }
+        rootEl.classList.add("is-fullscreen");
+        document.body.classList.add("is-fullscreen");
+        syncFullScreenUI();
+      } else {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+          try {
+            const p = exit.call(document);
+            if (p && typeof p.catch === "function") {
+              p.catch(() => {
+                rootEl.classList.remove("is-fullscreen");
+                document.body.classList.remove("is-fullscreen");
+                syncFullScreenUI();
+              });
+              return;
+            }
+          } catch (e) {}
+        }
+        rootEl.classList.remove("is-fullscreen");
+        document.body.classList.remove("is-fullscreen");
+        syncFullScreenUI();
+      }
+    }
+
+    document.addEventListener("fullscreenchange", syncFullScreenUI);
+    document.addEventListener("webkitfullscreenchange", syncFullScreenUI);
+
+    function toggleSpin360() {
+      state.spin360 = !state.spin360;
+      document.getElementById("btn-spin").classList.toggle("active", state.spin360);
+      clickSound();
+    }
+
+    function toggleAutoPlay() {
+      state.autoPlay = !state.autoPlay;
+      const btn = document.getElementById("btn-auto");
+      btn.classList.toggle("active", state.autoPlay);
+      btn.textContent = state.autoPlay ? "⏸ Auto" : "▶ Auto";
+      clickSound();
+    }
+
+    function zoomCamera(delta) {
+      clickSound();
+      state.targetDist = Math.max(4.5, Math.min(18, state.targetDist + delta));
+    }
+
+    function resetCamera() {
+      clickSound();
+      const sc = SCENES.find(s => s.id === state.activeSceneId) || SCENES[0];
+      state.targetYaw = sc.cam.yaw;
+      state.targetPitch = sc.cam.pitch;
+      state.targetDist = sc.cam.dist;
+      state.targetCenter.set(sc.cam.target[0], sc.cam.target[1], sc.cam.target[2]);
+    }
+
+    // =========================================================================
+    // 5. TEXTURES PROCÉDURALES & MOTEUR 3D ANATOMIQUE RÉALISTE (THREE.JS r128)
+    // =========================================================================
+    let scene = null, camera = null, renderer = null;
+    let kidneyRoot = null, frontHalfGroup = null, backHalfGroup = null;
+    let capsuleFrontMesh = null, capsuleBackMesh = null;
+    let cortexMesh = null, sinusMesh = null, pelvisMesh = null, ureterMesh = null;
+    let vesselsGroup = null, arcuateVesselsGroup = null;
+    const pyramidMeshes = [];
+    const minorCalyxMeshes = [];
+    const majorCalyxMeshes = [];
+    const arterialParticles = [];
+    const venousParticles = [];
+    const urineParticles = [];
+    const labelPins3D = [];
+    let animPhase = 0;
+
+    // Génération de texture procédurale granulée pour le cortex et la surface externe du rein
+    function createOrganTexture(baseHex, speckHex1, speckHex2, radialStripes = false) {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 256, 256);
+
+      if (radialStripes) {
+        // Fines stries longitudinales des tubes collecteurs dans les pyramides de Malpighi
+        for (let x = 0; x < 256; x += 3) {
+          ctx.fillStyle = (x % 6 === 0) ? speckHex1 : speckHex2;
+          ctx.globalAlpha = 0.28;
+          ctx.fillRect(x, 0, 1.5, 256);
+        }
+      } else {
+        // Aspect finement granulé du cortex rénal (corpuscules rénaux et tubes contournés)
+        for (let i = 0; i < 2400; i++) {
+          const x = (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1 * 256;
+          const y = (Math.sin(i * 78.233) * 29413.123 % 1 + 1) % 1 * 256;
+          const r = 0.8 + (i % 3) * 0.55;
+          ctx.fillStyle = (i % 2 === 0) ? speckHex1 : speckHex2;
+          ctx.globalAlpha = 0.22;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 2);
+      return tex;
+    }
+
+    // Contour anatomique du rein humain en haricot (bord latéral convexe à gauche, hile concave à droite)
+    function createBeanShape(scaleX = 1, scaleY = 1) {
+      const pts = [];
+      const steps = 128;
+      for (let i = 0; i <= steps; i++) {
+        const t = (i / steps) * Math.PI * 2;
+        const cosT = Math.cos(t);
+        const sinT = Math.sin(t);
+        // Échancrure réaliste du hile rénal au bord médial (cosT > 0)
+        const hilumIndent = 0.92 * Math.exp(-Math.pow(sinT / 0.42, 2)) * Math.max(0, cosT);
+        // Légère asymétrie naturelle entre pôle supérieur et pôle inférieur
+        const poleTilt = -0.14 * sinT;
+        const x = (2.22 * cosT - hilumIndent + poleTilt - 0.12) * scaleX;
+        const y = (3.48 * sinT + 0.14 * Math.sin(2 * t)) * scaleY;
+        pts.push(new THREE.Vector2(x, y));
+      }
+      return new THREE.Shape(pts);
+    }
+
+    // Cavité centrale du sinus rénal logeant les calices, le bassinet et le pédicule vasculaire
+    function createSinusShape() {
+      const s = new THREE.Shape();
+      s.moveTo(0.88, 0.92);
+      s.quadraticCurveTo(0.05, 1.38, -0.42, 0.88);
+      s.quadraticCurveTo(-0.75, 0.0, -0.42, -0.88);
+      s.quadraticCurveTo(0.05, -1.38, 0.88, -0.92);
+      s.quadraticCurveTo(1.22, -0.38, 1.28, 0.0);
+      s.quadraticCurveTo(1.22, 0.38, 0.88, 0.92);
+      return s;
+    }
+
+    function buildTube(pts, radius, hex, segs = 36, radSegs = 12, roughness = 0.35) {
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const geom = new THREE.TubeGeometry(curve, segs, radius, radSegs, false);
+      const mat = new THREE.MeshStandardMaterial({
+        color: hex,
+        roughness: roughness,
+        metalness: 0.05
+      });
+      return { mesh: new THREE.Mesh(geom, mat), curve };
+    }
+
+    function init3D() {
+      const host = document.getElementById("canvas-host");
+      const fb = document.getElementById("fallback-canvas");
+      if (!host || typeof THREE === "undefined") {
+        state.webglReady = false;
+        if (fb) fb.classList.add("active");
+        createLabels();
+        drawFallback2D();
+        return;
+      }
+
+      const w = host.clientWidth || 360;
+      const h = host.clientHeight || 365;
+
+      try {
+        const testCanvas = document.createElement("canvas");
+        const gl = testCanvas.getContext("webgl2") || testCanvas.getContext("webgl") || testCanvas.getContext("experimental-webgl");
+        if (!gl) throw new Error("WebGL non disponible");
+
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(39, Math.max(1, w) / Math.max(1, h), 0.1, 120);
+        camera.position.set(0, 0.25, state.dist);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(Math.max(1, w), Math.max(1, h));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        host.innerHTML = "";
+        host.appendChild(renderer.domElement);
+
+        // Éclairage anatomique de studio médical
+        scene.add(new THREE.HemisphereLight(0xfff7ed, 0x1e293b, 1.15));
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.3);
+        keyLight.position.set(6, 9, 11);
+        scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.7);
+        rimLight.position.set(-8, 4, -8);
+        scene.add(rimLight);
+
+        const fillLight = new THREE.PointLight(0xfde68a, 0.5, 22);
+        fillLight.position.set(2, -2, 6);
+        scene.add(fillLight);
+
+        kidneyRoot = new THREE.Group();
+        scene.add(kidneyRoot);
+
+        backHalfGroup = new THREE.Group();
+        frontHalfGroup = new THREE.Group();
+        kidneyRoot.add(backHalfGroup);
+        kidneyRoot.add(frontHalfGroup);
+
+        buildRealisticKidney3D();
+        createLabels();
+
+        if (fb) fb.classList.remove("active");
+        state.webglReady = true;
+      } catch (e) {
+        state.webglReady = false;
+        if (fb) fb.classList.add("active");
+        createLabels();
+        drawFallback2D();
+      }
+    }
+
+    function buildRealisticKidney3D() {
+      const cortexTex = createOrganTexture("#d66853", "#b84a39", "#f09a86", false);
+      const outerTex = createOrganTexture("#8a2b1d", "#631910", "#a83c2a", false);
+      const pyramidTex = createOrganTexture("#7f1d1d", "#4c0519", "#be123c", true);
+
+      // 1. Parenchyme cortical (moitié postérieure ouverte en coupe frontale)
+      // Comprend naturellement la zone corticale périphérique ET les colonnes de Bertin entre les pyramides
+      const cortexShape = createBeanShape(1.0, 1.0);
+      const cortexGeom = new THREE.ExtrudeGeometry(cortexShape, {
+        depth: 0.96,
+        bevelEnabled: true,
+        bevelSegments: 7,
+        steps: 1,
+        bevelSize: 0.2,
+        bevelThickness: 0.2
+      });
+      cortexGeom.translate(0, 0, -1.06);
+      cortexMesh = new THREE.Mesh(
+        cortexGeom,
+        new THREE.MeshStandardMaterial({
+          map: cortexTex,
+          color: 0xe07a64,
+          roughness: 0.52,
+          metalness: 0.04,
+          transparent: true,
+          opacity: 0.98
+        })
+      );
+      backHalfGroup.add(cortexMesh);
+
+      // 2. Capsule fibreuse rénale (fine enveloppe translucide nacrée épousant exactement le rein)
+      const capBackShape = createBeanShape(1.032, 1.028);
+      const capBackGeom = new THREE.ExtrudeGeometry(capBackShape, {
+        depth: 1.01,
+        bevelEnabled: true,
+        bevelSegments: 7,
+        steps: 1,
+        bevelSize: 0.22,
+        bevelThickness: 0.22
+      });
+      capBackGeom.translate(0, 0, -1.11);
+      capsuleBackMesh = new THREE.Mesh(
+        capBackGeom,
+        new THREE.MeshPhysicalMaterial({
+          color: 0xfde8d7,
+          roughness: 0.22,
+          metalness: 0.05,
+          transparent: true,
+          opacity: 0.32,
+          side: THREE.DoubleSide
+        })
+      );
+      backHalfGroup.add(capsuleBackMesh);
+
+      // 3. Demi-coque antérieure (fermée en vue externe, s'écarte lors de la Scène 2)
+      const frontShape = createBeanShape(1.01, 1.008);
+      const frontGeom = new THREE.ExtrudeGeometry(frontShape, {
+        depth: 0.92,
+        bevelEnabled: true,
+        bevelSegments: 8,
+        steps: 1,
+        bevelSize: 0.24,
+        bevelThickness: 0.24
+      });
+      frontGeom.translate(0, 0, 0.04);
+      const frontBody = new THREE.Mesh(
+        frontGeom,
+        new THREE.MeshStandardMaterial({
+          map: outerTex,
+          color: 0x993222,
+          roughness: 0.42,
+          metalness: 0.06
+        })
+      );
+      frontHalfGroup.add(frontBody);
+
+      capsuleFrontMesh = new THREE.Mesh(
+        frontGeom.clone(),
+        new THREE.MeshPhysicalMaterial({
+          color: 0xffedd5,
+          roughness: 0.2,
+          transparent: true,
+          opacity: 0.22
+        })
+      );
+      capsuleFrontMesh.scale.set(1.018, 1.018, 1.03);
+      frontHalfGroup.add(capsuleFrontMesh);
+
+      // 4. Sinus rénal (cavité interne sombre abritant calices, bassinet et ramifications vasculaires)
+      const sinusGeom = new THREE.ExtrudeGeometry(createSinusShape(), {
+        depth: 0.14,
+        bevelEnabled: true,
+        bevelSegments: 4,
+        steps: 1,
+        bevelSize: 0.06,
+        bevelThickness: 0.06
+      });
+      sinusGeom.translate(0, 0, 0.01);
+      sinusMesh = new THREE.Mesh(
+        sinusGeom,
+        new THREE.MeshStandardMaterial({
+          color: 0x3b0d14,
+          roughness: 0.65
+        })
+      );
+      backHalfGroup.add(sinusMesh);
+
+      // 5. 7 Pyramides rénales (pyramides de Malpighi) striées radialement, séparées par les colonnes de Bertin
+      // Chaque pyramide a sa base courbe vers le cortex périphérique et son sommet (papille) vers le sinus rénal
+      const pyrSpecs = [
+        { bx: -0.35, by: 2.38, px: 0.02, py: 1.32, w: 0.44, major: 0 },
+        { bx: -1.12, by: 1.75, px: -0.36, py: 0.96, w: 0.46, major: 0 },
+        { bx: -1.56, by: 0.88, px: -0.58, py: 0.46, w: 0.46, major: 1 },
+        { bx: -1.68, by: -0.05, px: -0.64, py: -0.02, w: 0.48, major: 1 },
+        { bx: -1.52, by: -0.98, px: -0.55, py: -0.52, w: 0.46, major: 1 },
+        { bx: -1.02, by: -1.82, px: -0.32, py: -1.02, w: 0.45, major: 2 },
+        { bx: -0.25, by: -2.38, px: 0.06, py: -1.34, w: 0.44, major: 2 }
+      ];
+
+      pyramidMeshes.length = 0;
+      minorCalyxMeshes.length = 0;
+      majorCalyxMeshes.length = 0;
+
+      const majorHubs = [
+        new THREE.Vector3(0.36, 0.72, 0.16),  // Calice majeur supérieur
+        new THREE.Vector3(0.24, 0.0, 0.16),   // Calice majeur moyen
+        new THREE.Vector3(0.36, -0.72, 0.16)  // Calice majeur inférieur
+      ];
+
+      pyrSpecs.forEach((cfg, idx) => {
+        const dx = cfg.px - cfg.bx;
+        const dy = cfg.py - cfg.by;
+        const len = Math.hypot(dx, dy);
+        const angle = Math.atan2(dy, dx) - Math.PI / 2;
+
+        // Géométrie de pyramide rénale avec base arrondie et papille émoussée
+        const pyrGeom = new THREE.CylinderGeometry(0.11, cfg.w, len, 22, 1);
+        pyrGeom.scale(1.0, 1.0, 0.36);
+        const pyrMat = new THREE.MeshStandardMaterial({
+          map: pyramidTex,
+          color: 0x881337,
+          roughness: 0.48,
+          emissive: 0x000000
+        });
+        const pyrMesh = new THREE.Mesh(pyrGeom, pyrMat);
+        pyrMesh.position.set((cfg.bx + cfg.px) * 0.5, (cfg.by + cfg.py) * 0.5, 0.15);
+        pyrMesh.rotation.z = angle;
+        pyrMesh.userData = {
+          basePos: pyrMesh.position.clone(),
+          index: idx
+        };
+        backHalfGroup.add(pyrMesh);
+        pyramidMeshes.push(pyrMesh);
+
+        // Calice mineur : coupe en entonnoir coiffant exactement la papille rénale
+        const hub = majorHubs[cfg.major];
+        const cupStart = new THREE.Vector3(cfg.px - (dx / len) * 0.05, cfg.py - (dy / len) * 0.05, 0.16);
+        const cupMid = new THREE.Vector3((cfg.px + hub.x) * 0.5, (cfg.py + hub.y) * 0.5, 0.16);
+
+        const minorTube = buildTube([cupStart, cupMid, hub], 0.115, 0xfef08a, 16, 10, 0.3);
+        backHalfGroup.add(minorTube.mesh);
+        minorCalyxMeshes.push(minorTube.mesh);
+
+        // Collerette du calice mineur autour de la papille
+        const cupCollar = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.16, 0.11, 0.16, 16, 1, true),
+          new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.3, side: THREE.DoubleSide })
+        );
+        cupCollar.scale.set(1.0, 1.0, 0.45);
+        cupCollar.position.set(cfg.px, cfg.py, 0.16);
+        cupCollar.rotation.z = angle;
+        backHalfGroup.add(cupCollar);
+        minorCalyxMeshes.push(cupCollar);
+
+        // Gouttelettes d'urine s'écoulant de la papille vers le calice majeur
+        const uDot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.052, 8, 8),
+          new THREE.MeshBasicMaterial({ color: 0xfef9c3 })
+        );
+        backHalfGroup.add(uDot);
+        urineParticles.push({ mesh: uDot, curve: minorTube.curve, t: idx / pyrSpecs.length, speed: 0.42 });
+      });
+
+      // 6. 3 Calices majeurs convergeant vers le bassinet (pelvis rénal)
+      const pelvisCenter = new THREE.Vector3(0.86, -0.05, 0.16);
+      majorHubs.forEach((hub, mIdx) => {
+        const maj = buildTube([
+          hub,
+          new THREE.Vector3((hub.x + pelvisCenter.x) * 0.5, (hub.y + pelvisCenter.y) * 0.5, 0.16),
+          pelvisCenter
+        ], 0.155, 0xfde047, 16, 10, 0.3);
+        backHalfGroup.add(maj.mesh);
+        majorCalyxMeshes.push(maj.mesh);
+
+        const mDot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.058, 8, 8),
+          new THREE.MeshBasicMaterial({ color: 0xfef9c3 })
+        );
+        backHalfGroup.add(mDot);
+        urineParticles.push({ mesh: mDot, curve: maj.curve, t: mIdx / 3, speed: 0.48 });
+      });
+
+      // 7. Bassinet (pelvis rénal) en entonnoir jaune pâle logé dans le sinus rénal
+      const pelvisShape = new THREE.Shape();
+      pelvisShape.moveTo(0.45, 0.58);
+      pelvisShape.quadraticCurveTo(0.95, 0.48, 1.28, 0.05);
+      pelvisShape.quadraticCurveTo(1.36, -0.35, 1.24, -0.78);
+      pelvisShape.quadraticCurveTo(0.82, -0.58, 0.45, -0.58);
+      pelvisShape.quadraticCurveTo(0.55, 0.0, 0.45, 0.58);
+
+      const pelvisGeom = new THREE.ExtrudeGeometry(pelvisShape, {
+        depth: 0.2,
+        bevelEnabled: true,
+        bevelSegments: 4,
+        steps: 1,
+        bevelSize: 0.06,
+        bevelThickness: 0.06
+      });
+      pelvisGeom.translate(0, 0, 0.06);
+      pelvisMesh = new THREE.Mesh(
+        pelvisGeom,
+        new THREE.MeshStandardMaterial({
+          color: 0xfacc15,
+          roughness: 0.28,
+          emissive: 0x000000
+        })
+      );
+      backHalfGroup.add(pelvisMesh);
+
+      // 8. Uretère (conduit beige clair descendant verticalement depuis le bassinet hors du hile)
+      const ureterTube = buildTube([
+        new THREE.Vector3(1.22, -0.62, 0.16),
+        new THREE.Vector3(1.36, -1.55, 0.16),
+        new THREE.Vector3(1.42, -2.75, 0.16),
+        new THREE.Vector3(1.4, -4.05, 0.16)
+      ], 0.165, 0xf3e8c8, 28, 12, 0.38);
+      ureterMesh = ureterTube.mesh;
+      backHalfGroup.add(ureterMesh);
+
+      for (let i = 0; i < 5; i++) {
+        const uDrop = new THREE.Mesh(
+          new THREE.SphereGeometry(0.062, 8, 8),
+          new THREE.MeshBasicMaterial({ color: 0xfde047 })
+        );
+        backHalfGroup.add(uDrop);
+        urineParticles.push({ mesh: uDrop, curve: ureterTube.curve, t: i / 5, speed: 0.44 });
+      }
+
+      // 9. Vascularisation rénale anatomique (strictement confinée au hile, aux colonnes de Bertin et à la jonction cortico-médullaire)
+      vesselsGroup = new THREE.Group();
+      backHalfGroup.add(vesselsGroup);
+
+      // Artère rénale (rouge vif) entrant par le hile
+      const arteryTrunk = buildTube([
+        new THREE.Vector3(3.45, 0.58, 0.24),
+        new THREE.Vector3(2.15, 0.52, 0.24),
+        new THREE.Vector3(1.15, 0.42, 0.22),
+        new THREE.Vector3(0.55, 0.36, 0.2)
+      ], 0.165, 0xef4444, 24, 12, 0.28);
+      vesselsGroup.add(arteryTrunk.mesh);
+
+      // Artères interlobaires cheminant dans les colonnes de Bertin ENTRE les pyramides rénales
+      const interlobarArtPaths = [
+        [new THREE.Vector3(0.58, 0.38, 0.2), new THREE.Vector3(-0.18, 1.15, 0.19), new THREE.Vector3(-0.72, 2.08, 0.18)],
+        [new THREE.Vector3(0.55, 0.36, 0.2), new THREE.Vector3(-0.48, 0.72, 0.19), new THREE.Vector3(-1.35, 1.32, 0.18)],
+        [new THREE.Vector3(0.55, 0.32, 0.2), new THREE.Vector3(-0.56, -0.26, 0.19), new THREE.Vector3(-1.58, -0.52, 0.18)],
+        [new THREE.Vector3(0.58, 0.28, 0.2), new THREE.Vector3(-0.22, -1.16, 0.19), new THREE.Vector3(-0.65, -2.1, 0.18)]
+      ];
+      interlobarArtPaths.forEach((pts, i) => {
+        const br = buildTube(pts, 0.068, 0xef4444, 20, 10, 0.3);
+        vesselsGroup.add(br.mesh);
+        for (let p = 0; p < 3; p++) {
+          const dot = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+          vesselsGroup.add(dot);
+          arterialParticles.push({ mesh: dot, curve: br.curve, t: (p + i * 0.25) / 3, speed: 0.46 });
+        }
+      });
+
+      for (let p = 0; p < 4; p++) {
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.066, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        vesselsGroup.add(dot);
+        arterialParticles.push({ mesh: dot, curve: arteryTrunk.curve, t: p / 4, speed: 0.55 });
+      }
+
+      // Veine rénale (bleue) sortant par le hile
+      const veinTrunk = buildTube([
+        new THREE.Vector3(0.55, -0.02, 0.28),
+        new THREE.Vector3(1.18, 0.02, 0.28),
+        new THREE.Vector3(2.15, 0.06, 0.28),
+        new THREE.Vector3(3.45, 0.1, 0.28)
+      ], 0.19, 0x2563eb, 24, 12, 0.28);
+      vesselsGroup.add(veinTrunk.mesh);
+
+      // Veines interlobaires parallèles dans les colonnes de Bertin ramenant le sang filtré vers le hile
+      const interlobarVeinPaths = [
+        [new THREE.Vector3(-0.64, 2.02, 0.2), new THREE.Vector3(-0.12, 1.08, 0.23), new THREE.Vector3(0.58, 0.02, 0.26)],
+        [new THREE.Vector3(-1.28, 1.24, 0.2), new THREE.Vector3(-0.42, 0.65, 0.23), new THREE.Vector3(0.55, 0.0, 0.26)],
+        [new THREE.Vector3(-1.52, -0.58, 0.2), new THREE.Vector3(-0.5, -0.32, 0.23), new THREE.Vector3(0.55, -0.04, 0.26)],
+        [new THREE.Vector3(-0.58, -2.04, 0.2), new THREE.Vector3(-0.16, -1.08, 0.23), new THREE.Vector3(0.58, -0.06, 0.26)]
+      ];
+      interlobarVeinPaths.forEach((pts, i) => {
+        const br = buildTube(pts, 0.072, 0x3b82f6, 20, 10, 0.3);
+        vesselsGroup.add(br.mesh);
+        for (let p = 0; p < 3; p++) {
+          const dot = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), new THREE.MeshBasicMaterial({ color: 0x93c5fd }));
+          vesselsGroup.add(dot);
+          venousParticles.push({ mesh: dot, curve: br.curve, t: (p + i * 0.25) / 3, speed: 0.44 });
+        }
+      });
+
+      for (let p = 0; p < 4; p++) {
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.066, 8, 8), new THREE.MeshBasicMaterial({ color: 0x93c5fd }));
+        vesselsGroup.add(dot);
+        venousParticles.push({ mesh: dot, curve: veinTrunk.curve, t: p / 4, speed: 0.52 });
+      }
+
+      // 10. Vaisseaux arqués à la jonction cortico-médullaire (strictement à l'intérieur du parenchyme)
+      arcuateVesselsGroup = new THREE.Group();
+      const arcuateArt = buildTube([
+        new THREE.Vector3(-0.32, 2.52, 0.17),
+        new THREE.Vector3(-1.24, 1.88, 0.17),
+        new THREE.Vector3(-1.76, 0.94, 0.17),
+        new THREE.Vector3(-1.88, -0.05, 0.17),
+        new THREE.Vector3(-1.72, -1.04, 0.17),
+        new THREE.Vector3(-1.14, -1.94, 0.17),
+        new THREE.Vector3(-0.24, -2.52, 0.17)
+      ], 0.042, 0xf87171, 44, 8, 0.3);
+      arcuateVesselsGroup.add(arcuateArt.mesh);
+
+      const arcuateVein = buildTube([
+        new THREE.Vector3(-0.26, 2.46, 0.18),
+        new THREE.Vector3(-1.18, 1.82, 0.18),
+        new THREE.Vector3(-1.7, 0.9, 0.18),
+        new THREE.Vector3(-1.82, -0.05, 0.18),
+        new THREE.Vector3(-1.66, -1.0, 0.18),
+        new THREE.Vector3(-1.08, -1.88, 0.18),
+        new THREE.Vector3(-0.18, -2.46, 0.18)
+      ], 0.045, 0x60a5fa, 44, 8, 0.3);
+      arcuateVesselsGroup.add(arcuateVein.mesh);
+      vesselsGroup.add(arcuateVesselsGroup);
+    }
+
+    function createLabels() {
+      const layer = document.getElementById("labels-overlay");
+      if (!layer) return;
+      layer.innerHTML = "";
+      labelPins3D.length = 0;
+
+      const defs = [
+        { id: "capsule", text: "Capsule rénale", pos: makeVec3(-1.6, 2.8, 0.2), scenes: [1, 2, 3, 11] },
+        { id: "cortex", text: "Cortex rénal", pos: makeVec3(-2.05, 1.35, 0.2), scenes: [2, 4, 11] },
+        { id: "medulla", text: "Médulla rénale", pos: makeVec3(-1.62, -0.82, 0.2), scenes: [2, 5, 11] },
+        { id: "pyramids", text: "Pyramides rénales", pos: makeVec3(-0.95, 0.72, 0.25), scenes: [2, 5, 6, 11] },
+        { id: "calices", text: "Calices rénaux", pos: makeVec3(0.08, 0.58, 0.25), scenes: [2, 7, 11] },
+        { id: "pelvis", text: "Bassinet", pos: makeVec3(0.92, -0.22, 0.25), scenes: [2, 8, 11] },
+        { id: "ureter", text: "Uretère", pos: makeVec3(1.48, -2.8, 0.2), scenes: [1, 2, 9, 11] },
+        { id: "artery", text: "Artère rénale", pos: makeVec3(2.8, 0.85, 0.25), scenes: [1, 2, 10, 11] },
+        { id: "vein", text: "Veine rénale", pos: makeVec3(2.8, -0.18, 0.28), scenes: [1, 2, 10, 11] },
+        { id: "hilum", text: "Hile rénal", pos: makeVec3(1.38, 0.2, 0.35), scenes: [1] }
+      ];
+
+      defs.forEach(d => {
+        const el = document.createElement("div");
+        el.className = "label-pin";
+        el.textContent = d.text;
+        layer.appendChild(el);
+        labelPins3D.push({ ...d, el });
+      });
+    }
+
+    function applySceneVisualFocus() {
+      const sc = SCENES.find(s => s.id === state.activeSceneId) || SCENES[0];
+      const f = sc.focus;
+
+      if (capsuleBackMesh) capsuleBackMesh.visible = state.showCapsule;
+      if (capsuleFrontMesh) capsuleFrontMesh.visible = state.showCapsule;
+      if (vesselsGroup) vesselsGroup.visible = state.showVessels;
+      if (arcuateVesselsGroup) arcuateVesselsGroup.visible = state.showVessels && (f === "cortex" || f === "vessels" || f === "synthesis");
+
+      if (!state.webglReady) {
+        drawFallback2D();
+        return;
+      }
+
+      if (cortexMesh && cortexMesh.material) {
+        cortexMesh.material.opacity = (f === "medulla" || f === "pyramids") ? 0.38 : 0.98;
+        cortexMesh.material.emissive.setHex(f === "cortex" ? 0x7c2d12 : 0x000000);
+      }
+      if (capsuleBackMesh && capsuleBackMesh.material) {
+        capsuleBackMesh.material.opacity = (f === "capsule") ? 0.65 : 0.3;
+        capsuleBackMesh.material.emissive.setHex(f === "capsule" ? 0x9a3412 : 0x000000);
+      }
+      if (sinusMesh && sinusMesh.material) {
+        sinusMesh.material.emissive.setHex(f === "medulla" ? 0x3b0712 : 0x000000);
+      }
+      if (pelvisMesh && pelvisMesh.material) {
+        pelvisMesh.material.emissive.setHex(f === "pelvis" ? 0x854d0e : 0x000000);
+      }
+      if (ureterMesh && ureterMesh.material) {
+        ureterMesh.material.emissive.setHex(f === "ureter" ? 0x713f12 : 0x000000);
+      }
+
+      minorCalyxMeshes.forEach(m => {
+        if (m.material) m.material.emissive.setHex(f === "calices" ? 0x854d0e : 0x000000);
+      });
+      majorCalyxMeshes.forEach(m => {
+        if (m.material) m.material.emissive.setHex(f === "calices" ? 0x854d0e : 0x000000);
+      });
+
+      pyramidMeshes.forEach((m, idx) => {
+        const activeIdx = Math.floor(animPhase * 1.5) % pyramidMeshes.length;
+        const isLit = (f === "pyramids" && idx === 1) || (f === "medulla" && idx === activeIdx) || (f === "synthesis" && idx === activeIdx);
+        if (m.material) {
+          m.material.emissive.setHex(isLit ? 0xbe123c : 0x000000);
+        }
+        const offset = (f === "pyramids" && idx === 1) ? 0.24 + 0.07 * Math.sin(animPhase * 3) : 0;
+        m.position.z = m.userData.basePos.z + offset;
+      });
+    }
+
+    function projectPins3D() {
+      const layer = document.getElementById("labels-overlay");
+      if (!layer) return;
+      const w = layer.clientWidth || 360;
+      const h = layer.clientHeight || 365;
+      const sc = SCENES.find(s => s.id === state.activeSceneId) || SCENES[0];
+
+      labelPins3D.forEach(p => {
+        const visibleInScene = state.showLabels && state.activeSceneId !== 12 && p.scenes.includes(state.activeSceneId);
+        if (!visibleInScene) {
+          p.el.style.opacity = "0";
+          return;
+        }
+
+        const isFocused = (
+          (sc.focus === "capsule" && p.id === "capsule") ||
+          (sc.focus === "cortex" && p.id === "cortex") ||
+          (sc.focus === "medulla" && (p.id === "medulla" || p.id === "pyramids")) ||
+          (sc.focus === "pyramids" && p.id === "pyramids") ||
+          (sc.focus === "calices" && p.id === "calices") ||
+          (sc.focus === "pelvis" && p.id === "pelvis") ||
+          (sc.focus === "ureter" && p.id === "ureter") ||
+          (sc.focus === "vessels" && (p.id === "artery" || p.id === "vein"))
+        );
+        p.el.classList.toggle("highlight", isFocused);
+
+        if (state.webglReady && camera && typeof THREE !== "undefined") {
+          const v = new THREE.Vector3(p.pos.x, p.pos.y, p.pos.z).project(camera);
+          if (v.z > 1) {
+            p.el.style.opacity = "0";
+            return;
+          }
+          p.el.style.left = `${((v.x * 0.5 + 0.5) * w).toFixed(1)}px`;
+          p.el.style.top = `${((-v.y * 0.5 + 0.5) * h).toFixed(1)}px`;
+          p.el.style.opacity = "1";
+        } else {
+          const px = Math.max(60, Math.min(w - 60, w * 0.45 + (p.pos.x / 3.8) * (w * 0.36)));
+          const py = Math.max(28, Math.min(h - 28, h * 0.48 - (p.pos.y / 3.8) * (h * 0.38)));
+          p.el.style.left = `${px.toFixed(1)}px`;
+          p.el.style.top = `${py.toFixed(1)}px`;
+          p.el.style.opacity = "1";
+        }
+      });
+    }
+
+    // Repli Canvas 2D haute précision (fidèle au modèle 3D : colonnes de Bertin, 7 pyramides striées, calices, vaisseaux interlobaires)
+    function renderKidney2DOnCanvas(canvas, options = {}) {
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      const w = canvas.width || 400;
+      const h = canvas.height || 340;
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w * 0.43;
+      const cy = h * 0.48;
+      const s = Math.min(w, h) / 340;
+      const focus = options.focus || "synthesis";
+      const isCut = options.cut !== undefined ? options.cut : true;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(s, s);
+
+      // Capsule fibreuse externe nacrée
+      if (options.showCapsule !== false) {
+        ctx.beginPath();
+        ctx.moveTo(0, -124);
+        ctx.bezierCurveTo(-110, -128, -124, 128, 0, 124);
+        ctx.bezierCurveTo(64, 122, 64, 48, 34, 24);
+        ctx.bezierCurveTo(18, 10, 18, -10, 34, -24);
+        ctx.bezierCurveTo(64, -48, 64, -122, 0, -124);
+        ctx.closePath();
+        ctx.fillStyle = focus === "capsule" ? "rgba(253, 232, 215, 0.42)" : "rgba(253, 232, 215, 0.22)";
+        ctx.fill();
+        ctx.lineWidth = focus === "capsule" ? 5 : 2.8;
+        ctx.strokeStyle = focus === "capsule" ? "#fde047" : "#fed7aa";
+        ctx.stroke();
+      }
+
+      // Parenchyme cortical (se prolonge entre les pyramides par les colonnes rénales)
+      ctx.beginPath();
+      ctx.moveTo(0, -117);
+      ctx.bezierCurveTo(-103, -121, -116, 121, 0, 117);
+      ctx.bezierCurveTo(57, 115, 57, 44, 29, 20);
+      ctx.bezierCurveTo(15, 8, 15, -8, 29, -20);
+      ctx.bezierCurveTo(57, -44, 57, -115, 0, -117);
+      ctx.closePath();
+      ctx.fillStyle = isCut ? (focus === "cortex" ? "#f97316" : "#dc735c") : "#8c2d19";
+      ctx.fill();
+
+      if (isCut) {
+        // Sinus rénal central
+        ctx.beginPath();
+        ctx.moveTo(28, -36);
+        ctx.quadraticCurveTo(-8, -50, -24, -26);
+        ctx.quadraticCurveTo(-36, 0, -24, 26);
+        ctx.quadraticCurveTo(-8, 50, 28, 36);
+        ctx.closePath();
+        ctx.fillStyle = "#3b0d14";
+        ctx.fill();
+
+        // 7 Pyramides rénales (de Malpighi) + calices mineurs et majeurs
+        const pyrs = [
+          { bx: -14, by: -92, px: 2, py: -50 },
+          { bx: -46, by: -68, px: -14, py: -36 },
+          { bx: -66, by: -34, px: -22, py: -18 },
+          { bx: -72, by: 2, px: -24, py: 1 },
+          { bx: -64, by: 38, px: -20, py: 20 },
+          { bx: -42, by: 70, px: -12, py: 38 },
+          { bx: -10, by: 92, px: 4, py: 52 }
+        ];
+
+        pyrs.forEach((p, idx) => {
+          const ang = Math.atan2(p.py - p.by, p.px - p.bx);
+          const nx = -Math.sin(ang) * 14;
+          const ny = Math.cos(ang) * 14;
+
+          // Calice mineur coiffant la papille
+          ctx.strokeStyle = focus === "calices" ? "#fef08a" : "#facc15";
+          ctx.lineWidth = 6.5;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(p.px, p.py);
+          ctx.lineTo(26, p.py * 0.45);
+          ctx.stroke();
+
+          // Pyramide triangulaire à base courbe
+          ctx.beginPath();
+          ctx.moveTo(p.bx + nx, p.by + ny);
+          ctx.quadraticCurveTo(p.bx - Math.cos(ang) * 7, p.by - Math.sin(ang) * 7, p.bx - nx, p.by - ny);
+          ctx.lineTo(p.px, p.py);
+          ctx.closePath();
+          const lit = (focus === "pyramids" && idx === 1) || (focus === "medulla" && idx === Math.floor(animPhase * 2) % pyrs.length);
+          ctx.fillStyle = lit ? "#e11d48" : "#881337";
+          ctx.fill();
+        });
+
+        // Bassinet (pelvis rénal)
+        ctx.beginPath();
+        ctx.moveTo(16, -24);
+        ctx.quadraticCurveTo(44, -20, 54, 12);
+        ctx.lineTo(42, 26);
+        ctx.quadraticCurveTo(28, 20, 16, 24);
+        ctx.closePath();
+        ctx.fillStyle = focus === "pelvis" ? "#fef08a" : "#facc15";
+        ctx.fill();
+
+        // Uretère
+        ctx.strokeStyle = focus === "ureter" ? "#fef08a" : "#f3e8c8";
+        ctx.lineWidth = 10;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(48, 22);
+        ctx.quadraticCurveTo(56, 75, 54, 142);
+        ctx.stroke();
+      }
+
+      // Artère rénale (rouge) et Veine rénale (bleue) + branches interlobaires dans les colonnes
+      if (options.showVessels !== false) {
+        if (isCut) {
+          ctx.strokeStyle = "rgba(239, 68, 68, 0.85)";
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ctx.moveTo(26, -14); ctx.lineTo(-32, -80);
+          ctx.moveTo(26, -14); ctx.lineTo(-68, -16);
+          ctx.moveTo(26, -14); ctx.lineTo(-30, 80);
+          ctx.stroke();
+
+          ctx.strokeStyle = "rgba(59, 130, 246, 0.85)";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(-28, -76); ctx.lineTo(26, 2);
+          ctx.moveTo(-64, -12); ctx.lineTo(26, 2);
+          ctx.moveTo(-26, 76); ctx.lineTo(26, 2);
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 9.5;
+        ctx.beginPath();
+        ctx.moveTo(136, -20);
+        ctx.lineTo(26, -14);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#2563eb";
+        ctx.lineWidth = 10.5;
+        ctx.beginPath();
+        ctx.moveTo(136, 2);
+        ctx.lineTo(26, 2);
+        ctx.stroke();
+
+        const tFlow = (animPhase * 0.6) % 1;
+        ctx.fillStyle = "#fef08a";
+        ctx.beginPath();
+        ctx.arc(136 - 110 * tFlow, -20 + 6 * tFlow, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#93c5fd";
+        ctx.beginPath();
+        ctx.arc(26 + 110 * tFlow, 2, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawFallback2D() {
+      const fb = document.getElementById("fallback-canvas");
+      if (!fb || !fb.classList.contains("active")) return;
+      const sc = SCENES.find(s => s.id === state.activeSceneId) || SCENES[0];
+      renderKidney2DOnCanvas(fb, {
+        focus: sc.focus,
+        cut: state.cutOpen,
+        showCapsule: state.showCapsule,
+        showVessels: state.showVessels
+      });
+    }
+
+    function bindPointerControls(host) {
+      let pinch = 0;
+      host.addEventListener("pointerdown", e => {
+        state.dragging = true;
+        state.lastX = e.clientX;
+        state.lastY = e.clientY;
+      });
+      window.addEventListener("pointermove", e => {
+        if (!state.dragging) return;
+        state.targetYaw -= (e.clientX - state.lastX) * 0.0085;
+        state.targetPitch = Math.max(-1.1, Math.min(1.1, state.targetPitch + (e.clientY - state.lastY) * 0.007));
+        state.lastX = e.clientX;
+        state.lastY = e.clientY;
+      });
+      window.addEventListener("pointerup", () => { state.dragging = false; });
+
+      host.addEventListener("touchstart", e => {
+        if (e.touches.length === 2) {
+          pinch = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        }
+      }, { passive: true });
+
+      host.addEventListener("touchmove", e => {
+        if (e.touches.length === 2 && pinch > 0) {
+          e.preventDefault();
+          const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          state.targetDist = Math.max(4.5, Math.min(18, state.targetDist + (pinch - nd) * 0.025));
+          pinch = nd;
+        }
+      }, { passive: false });
+    }
+
+    function resizeViewports() {
+      const host = document.getElementById("canvas-host");
+      const fb = document.getElementById("fallback-canvas");
+      if (host && renderer && camera) {
+        const w = host.clientWidth;
+        const h = host.clientHeight;
+        if (w > 0 && h > 0) {
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        }
+      }
+      if (fb && fb.parentElement) {
+        fb.width = fb.parentElement.clientWidth || 360;
+        fb.height = fb.parentElement.clientHeight || 365;
+        drawFallback2D();
+      }
+      const gc = document.getElementById("game-canvas");
+      if (gc && gc.parentElement) {
+        gc.width = gc.parentElement.clientWidth || 360;
+        gc.height = gc.parentElement.clientHeight || 280;
+        renderKidney2DOnCanvas(gc, { focus: "synthesis", cut: true, showCapsule: true, showVessels: true });
+      }
+    }
+
+    let lastFrame = 0;
+    function renderLoop(ts) {
+      const now = typeof ts === "number" ? ts : performance.now();
+      if (!lastFrame) lastFrame = now;
+      const dt = Math.min(0.08, Math.max(0.001, (now - lastFrame) / 1000));
+      lastFrame = now;
+      animPhase += dt;
+
+      if (state.autoPlay) {
+        const idx = SCENES.findIndex(s => s.id === state.activeSceneId);
+        if (Math.floor(now / 5500) !== Math.floor((now - dt * 1000) / 5500)) {
+          const nextIdx = (idx + 1) % SCENES.length;
+          selectScene(SCENES[nextIdx].id, true);
+        }
+      }
+
+      if (state.spin360) {
+        state.targetYaw += dt * 0.65;
+      }
+
+      state.yaw += (state.targetYaw - state.yaw) * 0.12;
+      state.pitch += (state.targetPitch - state.pitch) * 0.12;
+      state.dist += (state.targetDist - state.dist) * 0.12;
+      if (state.center && state.targetCenter && typeof state.center.lerp === "function") {
+        state.center.lerp(state.targetCenter, 0.12);
+      }
+
+      const targetCut = state.cutOpen ? 1 : 0;
+      state.cutProgress += (targetCut - state.cutProgress) * 0.1;
+
+      if (state.webglReady && renderer && camera && scene) {
+        if (frontHalfGroup) {
+          frontHalfGroup.position.x = -state.cutProgress * 2.8;
+          frontHalfGroup.position.z = state.cutProgress * 1.1;
+          frontHalfGroup.rotation.y = -state.cutProgress * 0.55;
+          frontHalfGroup.visible = state.cutProgress < 0.94;
+        }
+
+        applySceneVisualFocus();
+
+        camera.position.x = state.center.x + Math.sin(state.yaw) * Math.cos(state.pitch) * state.dist;
+        camera.position.y = state.center.y + Math.sin(state.pitch) * state.dist;
+        camera.position.z = state.center.z + Math.cos(state.yaw) * Math.cos(state.pitch) * state.dist;
+        camera.lookAt(state.center.x, state.center.y, state.center.z);
+
+        arterialParticles.forEach(p => {
+          p.t = (p.t + dt * p.speed) % 1;
+          p.mesh.position.copy(p.curve.getPointAt(p.t));
+        });
+        venousParticles.forEach(p => {
+          p.t = (p.t + dt * p.speed) % 1;
+          p.mesh.position.copy(p.curve.getPointAt(p.t));
+        });
+        urineParticles.forEach(p => {
+          p.t = (p.t + dt * p.speed) % 1;
+          p.mesh.position.copy(p.curve.getPointAt(p.t));
+        });
+
+        renderer.render(scene, camera);
+      } else {
+        drawFallback2D();
+      }
+
+      projectPins3D();
+      requestAnimationFrame(renderLoop);
+    }
+
+    // =========================================================================
+    // 6. NAVIGATION ENTRE LES SCÈNES & ONGLETS PÉDAGOGIQUES
+    // =========================================================================
+    function renderSceneStrip() {
+      const strip = document.getElementById("scene-strip");
+      strip.innerHTML = SCENES.map(sc => {
+        const solved = Boolean(state.quizSolved[sc.id]);
+        return `<button class="scene-pill ${sc.id === state.activeSceneId ? 'active' : ''} ${solved ? 'solved' : ''}" onclick="selectScene(${sc.id})">${sc.pill}${solved ? ' ✓' : ''}</button>`;
+      }).join("");
+
+      const idx = SCENES.findIndex(s => s.id === state.activeSceneId);
+      document.getElementById("progress-fill").style.width = `${(((idx + 1) / SCENES.length) * 100).toFixed(1)}%`;
+      document.getElementById("btn-prev").disabled = (idx <= 0);
+      document.getElementById("btn-next").disabled = (idx >= SCENES.length - 1);
+
+      const pill = strip.children[idx];
+      if (pill) pill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
+
+    function selectScene(sceneId, silent = false) {
+      if (!silent) clickSound();
+      const sc = SCENES.find(s => s.id === sceneId) || SCENES[0];
+      state.activeSceneId = sc.id;
+      state.cutOpen = Boolean(sc.cut);
+      state.spin360 = Boolean(sc.spin);
+
+      document.getElementById("btn-cut").classList.toggle("active", state.cutOpen);
+      document.getElementById("btn-spin").classList.toggle("active", state.spin360);
+
+      state.targetYaw = sc.cam.yaw;
+      state.targetPitch = sc.cam.pitch;
+      state.targetDist = sc.cam.dist;
+      state.targetCenter.set(sc.cam.target[0], sc.cam.target[1], sc.cam.target[2]);
+
+      document.getElementById("stage-title").textContent = sc.title;
+      document.getElementById("anat-heading").textContent = sc.title;
+      document.getElementById("anat-summary").textContent = sc.summary;
+
+      renderSceneStrip();
+      applySceneVisualFocus();
+      renderQuizTab();
+      renderNotesTab();
+    }
+
+    function prevScene() {
+      const idx = SCENES.findIndex(s => s.id === state.activeSceneId);
+      if (idx > 0) selectScene(SCENES[idx - 1].id);
+    }
+
+    function nextScene() {
+      const idx = SCENES.findIndex(s => s.id === state.activeSceneId);
+      if (idx < SCENES.length - 1) selectScene(SCENES[idx + 1].id);
+    }
+
+    function toggleCutView() {
+      clickSound();
+      state.cutOpen = !state.cutOpen;
+      document.getElementById("btn-cut").classList.toggle("active", state.cutOpen);
+      applySceneVisualFocus();
+    }
+
+    function toggleCapsule() {
+      clickSound();
+      state.showCapsule = !state.showCapsule;
+      document.getElementById("btn-capsule").classList.toggle("active", state.showCapsule);
+      applySceneVisualFocus();
+    }
+
+    function toggleVessels() {
+      clickSound();
+      state.showVessels = !state.showVessels;
+      document.getElementById("btn-vessels").classList.toggle("active", state.showVessels);
+      applySceneVisualFocus();
+    }
+
+    function toggleLabels() {
+      clickSound();
+      state.showLabels = !state.showLabels;
+      document.getElementById("btn-labels").classList.toggle("active", state.showLabels);
+    }
+
+    // =========================================================================
+    // 7. ONGLET QUESTIONS (1 QUESTION INTERACTIVE PAR SCÈNE)
+    // =========================================================================
+    function answerSceneQuestion(sceneId, optIdx) {
+      const sc = SCENES.find(s => s.id === sceneId) || SCENES[0];
+      state.quizAnswers[sceneId] = optIdx;
+      if (optIdx === sc.question.correct) {
+        state.quizSolved[sceneId] = true;
+        okSound();
+      } else {
+        koSound();
+      }
+      renderSceneStrip();
+      renderQuizTab();
+    }
+
+    function renderQuizTab() {
+      const card = document.getElementById("quiz-card");
+      if (!card) return;
+      const sc = SCENES.find(s => s.id === state.activeSceneId) || SCENES[0];
+      const q = sc.question;
+      const picked = state.quizAnswers[sc.id];
+      const hasAnswered = picked !== undefined;
+      const isRight = picked === q.correct;
+      const totalSolved = Object.keys(state.quizSolved).length;
+      const idx = SCENES.findIndex(s => s.id === sc.id);
+
+      card.innerHTML = `
+        <div class="compact-header">
+          <span class="compact-tag">${sc.pill} • Question interactive</span>
+          <span class="compact-score">✅ ${totalSolved} / ${SCENES.length}</span>
+        </div>
+
+        <div class="quiz-prompt">${q.prompt}</div>
+
+        <div class="quiz-opts">
+          ${q.options.map((opt, oIdx) => {
+            let cls = "quiz-opt";
+            let prefix = ["A.", "B.", "C."][oIdx];
+            if (hasAnswered) {
+              if (oIdx === q.correct) { cls += " ok"; prefix = "✅ " + prefix; }
+              else if (oIdx === picked) { cls += " ko"; prefix = "❌ " + prefix; }
+            }
+            return `<button class="${cls}" onclick="answerSceneQuestion(${sc.id}, ${oIdx})"><strong>${prefix}</strong> ${opt}</button>`;
+          }).join("")}
+        </div>
+
+        ${hasAnswered
+          ? `<div class="feedback-box ${isRight ? 'ok' : 'ko'}">${isRight ? q.ok : q.ko}</div>`
+          : `<div class="feedback-box neutral">Choisissez une réponse ci-dessus pour valider votre observation de la scène.</div>`
+        }
+
+        <div class="footer-nav-row">
+          <button class="nav-action-btn" style="background:#1e293b; color:#f8fafc;" onclick="prevScene()" ${idx <= 0 ? 'disabled style="opacity:0.4;"' : ''}>⬅ Précédent</button>
+          <button class="nav-action-btn" style="background:rgba(56,189,248,0.2); color:#7dd3fc; border:1px solid #38bdf8;" onclick="switchTab('anatomy')">🫘 Scène 3D</button>
+          <button class="nav-action-btn" style="background:#0284c7; color:#ffffff;" onclick="nextScene()" ${idx >= SCENES.length - 1 ? 'disabled style="opacity:0.4;"' : ''}>Suivant ➔</button>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. ONGLET JEU FINAL (SCÈNE 12 : REPLACER LES 9 STRUCTURES SUR LA COUPE)
+    // =========================================================================
+    function selectPinTarget(targetId) {
+      clickSound();
+      state.selectedPinId = targetId;
+      renderGameTab();
+    }
+
+    function assignLabelToSelectedPin(labelId) {
+      const target = ANATOMY_TARGETS.find(t => t.id === state.selectedPinId);
+      const chosen = ANATOMY_TARGETS.find(t => t.id === labelId);
+      if (!target || !chosen) return;
+
+      if (target.id === chosen.id) {
+        state.gamePlaced[target.id] = true;
+        state.gameFeedback = {
+          ok: true,
+          text: `✅ Bravo ! ${chosen.label} : ${chosen.info}`
+        };
+        okSound();
+        const nextUnsolved = ANATOMY_TARGETS.find(t => !state.gamePlaced[t.id]);
+        if (nextUnsolved) state.selectedPinId = nextUnsolved.id;
+      } else {
+        state.gameFeedback = {
+          ok: false,
+          text: `❌ Ce repère n'est pas « ${chosen.label} ». Indice : ${target.info}`
+        };
+        koSound();
+      }
+      renderGameTab();
+    }
+
+    function resetGameActivity() {
+      clickSound();
+      state.gamePlaced = {};
+      state.selectedPinId = "capsule";
+      state.gameFeedback = null;
+      renderGameTab();
+    }
+
+    function renderGameTab() {
+      const card = document.getElementById("game-card");
+      if (!card) return;
+      const placedCount = Object.keys(state.gamePlaced).length;
+
+      card.innerHTML = `
+        <div class="compact-header">
+          <span class="compact-tag">🎯 Scène 12 • Coupe anatomique du rein</span>
+          <span class="compact-score">🏆 ${placedCount} / ${ANATOMY_TARGETS.length}</span>
+        </div>
+
+        <div class="game-layout">
+          <div class="diagram-box">
+            <canvas id="game-canvas"></canvas>
+            ${ANATOMY_TARGETS.map((t, idx) => {
+              const isSolved = Boolean(state.gamePlaced[t.id]);
+              const isSel = state.selectedPinId === t.id && !isSolved;
+              return `<button class="pin-target ${isSel ? 'selected' : ''} ${isSolved ? 'solved' : ''}" style="left:${t.x}%; top:${t.y}%;" onclick="selectPinTarget('${t.id}')">${isSolved ? '✓ ' + t.label : 'Repère ' + (idx + 1)}</button>`;
+            }).join("")}
+          </div>
+
+          <div class="bank-box">
+            <div style="font-size:0.86rem; font-weight:800; color:#fde047;">
+              1. Touchez un repère numéroté sur la coupe, puis son nom :
+            </div>
+            <div class="bank-grid">
+              ${ANATOMY_TARGETS.map(t => {
+                const used = Boolean(state.gamePlaced[t.id]);
+                return `<button class="bank-btn" ${used ? 'disabled' : ''} onclick="assignLabelToSelectedPin('${t.id}')">${t.label}</button>`;
+              }).join("")}
+            </div>
+            ${state.gameFeedback
+              ? `<div class="feedback-box ${state.gameFeedback.ok ? 'ok' : 'ko'}" style="font-size:0.82rem; padding:7px 10px;">${state.gameFeedback.text}</div>`
+              : `<div class="feedback-box neutral" style="font-size:0.82rem; padding:7px 10px;">Repère actif : sélectionnez la légende correspondante.</div>`
+            }
+          </div>
+        </div>
+
+        <div class="footer-nav-row">
+          <button class="nav-action-btn" style="background:#1e293b; color:#f8fafc;" onclick="resetGameActivity()">↺ Recommencer</button>
+          <button class="nav-action-btn" style="background:rgba(56,189,248,0.2); color:#7dd3fc; border:1px solid #38bdf8;" onclick="switchTab('anatomy')">🫘 Scène 3D</button>
+          <button class="nav-action-btn" style="background:#0284c7; color:#ffffff;" onclick="switchTab('notes')">📝 Trace écrite</button>
+        </div>
+      `;
+
+      setTimeout(() => {
+        const gc = document.getElementById("game-canvas");
+        if (gc && gc.parentElement) {
+          gc.width = gc.parentElement.clientWidth || 360;
+          gc.height = gc.parentElement.clientHeight || 260;
+          renderKidney2DOnCanvas(gc, { focus: "synthesis", cut: true, showCapsule: true, showVessels: true });
+        }
+      }, 20);
+    }
+
+    // =========================================================================
+    // 9. ONGLET TRACE ÉCRITE (PAR SCÈNE OU BILAN GLOBAL)
+    // =========================================================================
+    function toggleNotesMode() {
+      clickSound();
+      state.notesFullMode = !state.notesFullMode;
+      renderNotesTab();
+    }
+
+    function renderNotesTab() {
+      const card = document.getElementById("notes-card");
+      if (!card) return;
+      const sc = SCENES.find(s => s.id === state.activeSceneId) || SCENES[0];
+
+      if (state.notesFullMode) {
+        card.innerHTML = `
+          <div class="compact-header">
+            <span class="compact-tag">📝 Bilan • Organisation du rein</span>
+            <button class="notes-mode-btn active" onclick="toggleNotesMode()">Voir scène</button>
+          </div>
+
+          <div class="notes-heading">1. Grandes parties du rein</div>
+          <div class="notes-highlight">
+            Protégé par la <strong>capsule rénale</strong>, le rein comprend le <strong>cortex rénal</strong> (périphérique, clair) et la <strong>médulla rénale</strong> (interne, sombre, organisée en <strong>pyramides rénales</strong>), suivis des <strong>calices</strong>, du <strong>bassinet</strong> et de l'<strong>uretère</strong>.
+          </div>
+
+          <div class="notes-heading">2. Rôle du rein &amp; vascularisation</div>
+          <ul class="notes-list">
+            <li>• <strong>Rôle :</strong> Filtrer le sang en continu et produire l'urine (trajet : Pyramides ➔ Calices ➔ Bassinet ➔ Uretère ➔ Vessie).</li>
+            <li>• <strong>Vascularisation :</strong> L'<strong>artère rénale</strong> apporte le sang à filtrer ; la <strong>veine rénale</strong> évacue le sang filtré.</li>
+          </ul>
+
+          <div class="footer-nav-row">
+            <button class="nav-action-btn" style="background:rgba(56,189,248,0.2); color:#7dd3fc; border:1px solid #38bdf8;" onclick="copyNotes()">📋 Copier</button>
+            <button class="nav-action-btn" style="background:#1e293b; color:#f8fafc;" onclick="switchTab('anatomy')">🫘 Scène 3D</button>
+            <button class="nav-action-btn" style="background:#0284c7; color:#ffffff;" onclick="window.print()">🖨️ Imprimer</button>
+          </div>
+        `;
+        return;
+      }
+
+      card.innerHTML = `
+        <div class="compact-header">
+          <span class="compact-tag">📝 ${sc.pill}</span>
+          <button class="notes-mode-btn" onclick="toggleNotesMode()">Bilan complet</button>
+        </div>
+
+        <div class="notes-heading">${sc.title}</div>
+        <div class="notes-highlight">${sc.notesKey}</div>
+        <ul class="notes-list">
+          ${sc.notesBullets.map(b => `<li>• ${b}</li>`).join("")}
+        </ul>
+
+        <div class="footer-nav-row">
+          <button class="nav-action-btn" style="background:rgba(56,189,248,0.2); color:#7dd3fc; border:1px solid #38bdf8;" onclick="copyNotes()">📋 Copier</button>
+          <button class="nav-action-btn" style="background:#1e293b; color:#f8fafc;" onclick="switchTab('anatomy')">🫘 Scène 3D</button>
+          <button class="nav-action-btn" style="background:#0284c7; color:#ffffff;" onclick="window.print()">🖨️ Imprimer</button>
+        </div>
+      `;
+    }
+
+    function copyNotes() {
+      const sc = SCENES.find(s => s.id === state.activeSceneId) || SCENES[0];
+      const txt = state.notesFullMode
+        ? "ORGANISATION DU REIN : Protégé par la capsule rénale, le rein comprend le cortex rénal (périphérique) et la médulla rénale (interne, pyramides rénales). Trajet de l'urine : Pyramides -> Calices -> Bassinet -> Uretère (vessie). Vaisseaux au hile : Artère rénale (sang à filtrer) et Veine rénale (sang filtré)."
+        : `${sc.title} — ${sc.notesKey} (${sc.notesBullets.join(" ; ")})`;
+      const ta = document.createElement("textarea");
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        okSound();
+        showToast("Trace écrite copiée !");
+      } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // 10. NAVIGATION ENTRE LES 4 ONGLETS INFÉRIEURS
+    // =========================================================================
+    function switchTab(tabName) {
+      clickSound();
+      state.activeTab = tabName;
+
+      document.querySelectorAll(".nav-tab-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === tabName);
+      });
+      document.querySelectorAll(".view-section").forEach(sec => {
+        sec.classList.remove("active");
+      });
+      const activeSec = document.getElementById(`view-${tabName}`);
+      if (activeSec) activeSec.classList.add("active");
+
+      const isCompact = (tabName === "quiz" || tabName === "game" || tabName === "notes");
+      document.documentElement.classList.toggle("compact-mode", isCompact);
+      document.body.classList.toggle("compact-mode", isCompact);
+
+      const legend = document.getElementById("legend-bar");
+      const stage = document.getElementById("stage-card");
+      if (legend) legend.style.display = isCompact ? "none" : "flex";
+      if (stage) stage.style.display = isCompact ? "none" : "block";
+
+      window.scrollTo({ top: 0, behavior: "instant" });
+
+      if (tabName === "quiz") {
+        renderQuizTab();
+      } else if (tabName === "game") {
+        renderGameTab();
+      } else if (tabName === "notes") {
+        renderNotesTab();
+      } else {
+        setTimeout(resizeViewports, 40);
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", function () {
+      try {
+        init3D();
+      } catch (e) {
+        state.webglReady = false;
+        const fb = document.getElementById("fallback-canvas");
+        if (fb) fb.classList.add("active");
+        createLabels();
+      }
+
+      const host = document.getElementById("canvas-host");
+      if (host) {
+        try { bindPointerControls(host); } catch (e) {}
+      }
+      window.addEventListener("resize", resizeViewports);
+
+      resizeViewports();
+      selectScene(0, true);
+      renderGameTab();
+      renderNotesTab();
+      requestAnimationFrame(renderLoop);
+    });
+  </script>
+</body>
+</html>
