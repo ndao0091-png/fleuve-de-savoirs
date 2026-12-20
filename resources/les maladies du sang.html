@@ -1,0 +1,2758 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Les Maladies du Sang : Anémie, Drépanocytose &amp; Leucémie — Studio 3D SVT</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --primary: #0f293a;
+      --primary-mid: #16425b;
+      --primary-soft: #e0f2fe;
+      --rbc-normal: #ef4444;
+      --rbc-sickle: #7f1d1d;
+      --wbc-blue: #dbeafe;
+      --hb-glow: #ff2a55;
+      --patho-alert: #ea580c;
+      --green: #15803d;
+      --green-soft: #dcfce7;
+      --red: #b91c1c;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      font-size: 16px;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    body {
+      padding-bottom: 78px;
+    }
+
+    /* EN-TÊTE COMPACT COLLANT */
+    header#appHeader {
+      background: linear-gradient(90deg, #0f293a 0%, #1e3a5f 55%, #4c0519 100%);
+      color: #ffffff;
+      padding: 10px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.25);
+    }
+
+    .app-title {
+      font-size: 0.92rem;
+      font-weight: 900;
+      line-height: 1.2;
+      letter-spacing: 0.01em;
+    }
+
+    .app-sub {
+      font-size: 0.72rem;
+      color: #bae6fd;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .hdr-btns {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-mini {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1.5px solid rgba(255, 255, 255, 0.38);
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-mini.active {
+      background: #0f766e;
+      border-color: #5eead4;
+    }
+
+    /* RUBAN DES 11 SCÈNES */
+    nav#stepsBar {
+      background: #ffffff;
+      border-bottom: 1.5px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    nav#stepsBar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .step-tab {
+      flex-shrink: 0;
+      padding: 6px 11px;
+      border-radius: 20px;
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .step-tab.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 6px rgba(15, 41, 58, 0.28);
+    }
+
+    .step-tab.done {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: #86efac;
+    }
+
+    /* CONTENEUR PRINCIPAL */
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 10px 12px;
+    }
+
+    .view-screen {
+      display: none;
+    }
+
+    .view-screen.active {
+      display: block;
+    }
+
+    .card-box {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      margin-bottom: 10px;
+    }
+
+    .stage-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1.5px solid #f1f5f9;
+    }
+
+    .stage-title {
+      font-size: 0.88rem;
+      font-weight: 900;
+      color: var(--primary);
+    }
+
+    .nav-arrows {
+      display: flex;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .nav-arrow {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 7px;
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .nav-arrow:disabled {
+      background: #cbd5e1;
+      color: #64748b;
+    }
+
+    /* CODE COULEUR OFFICIEL */
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      color: #0f172a;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 9px;
+      padding: 6px 9px;
+      margin-bottom: 8px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    /* SCÈNE 3D / 2D HYBRIDE */
+    .stage-wrapper {
+      position: relative;
+      width: 100%;
+      height: 365px;
+      background: radial-gradient(circle at 50% 42%, #ffffff 0%, #e2e8f0 100%);
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    @media (min-width: 640px) {
+      .stage-wrapper {
+        height: 430px;
+      }
+    }
+
+    #webgl-canvas-host {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+      z-index: 1;
+    }
+
+    #webgl-canvas-host:active {
+      cursor: grabbing;
+    }
+
+    #webgl-canvas-host canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    #overlay-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    #overlay-layer.interactive {
+      pointer-events: auto;
+      background: rgba(248, 250, 252, 0.97);
+      overflow-y: auto;
+      padding: 10px;
+    }
+
+    #scene-bottom-cards {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 9px 11px;
+      margin-bottom: 8px;
+      z-index: 15;
+    }
+
+    .tag-3d {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.96);
+      border: 2px solid #0f293a;
+      color: #0f172a;
+      border-radius: 9px;
+      padding: 4px 8px;
+      font-size: 0.7rem;
+      font-weight: 900;
+      max-width: 44%;
+      text-align: center;
+      line-height: 1.2;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+      pointer-events: none;
+    }
+
+    .tag-3d.red { border-color: #ef4444; color: #b91c1c; }
+    .tag-3d.darkred { border-color: #7f1d1d; color: #7f1d1d; background: #fef2f2; }
+    .tag-3d.wbc { border-color: #3b82f6; color: #1e3a8a; background: #eff6ff; }
+    .tag-3d.hb { border-color: #ff2a55; color: #9f1239; background: #fff1f2; }
+    .tag-3d.orange { border-color: #ea580c; color: #9a3412; background: #fff7ed; }
+    .tag-3d.gold { border-color: #ca8a04; color: #854d0e; background: #fefce8; }
+    .tag-3d.teal { border-color: #0f766e; color: #115e59; background: #f0fdfa; }
+
+    .floating-scene-title {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      z-index: 12;
+      background: rgba(15, 41, 58, 0.95);
+      color: #ffffff;
+      border: 1.5px solid rgba(125, 211, 252, 0.7);
+      border-radius: 9px;
+      padding: 5px 10px;
+      font-size: 0.74rem;
+      font-weight: 900;
+      max-width: 68%;
+      line-height: 1.2;
+      pointer-events: none;
+    }
+
+    .camera-badge {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      right: 8px;
+      z-index: 14;
+      background: rgba(255, 255, 255, 0.95);
+      border: 1.5px solid #94a3b8;
+      color: #0f172a;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .zoom-controls {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .zoom-btn {
+      background: #0f293a;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      width: 26px;
+      height: 26px;
+      font-size: 0.98rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .zoom-btn:hover {
+      background: #0284c7;
+    }
+
+    .stage-caption {
+      background: #0f293a;
+      color: #ffffff;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .badge-live {
+      background: #f59e0b;
+      color: #0f172a;
+      font-weight: 900;
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* ENCARTS SCIENTIFIQUES & BOUTONS */
+    .key-statement-box {
+      background: #f0f9ff;
+      border-left: 5px solid #0284c7;
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #0c4a6e;
+      line-height: 1.45;
+      margin-bottom: 9px;
+    }
+
+    .alert-statement-box {
+      background: #fff7ed;
+      border-left: 5px solid #ea580c;
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #7c2d12;
+      line-height: 1.45;
+      margin-bottom: 9px;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      background: #f8fafc;
+      border: 1.5px solid #94a3b8;
+      color: #0f172a;
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+      margin-bottom: 7px;
+      line-height: 1.38;
+    }
+
+    .option-btn:hover {
+      background: #e0f2fe;
+      border-color: #0284c7;
+    }
+
+    .option-btn.ok {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #14532d;
+    }
+
+    .option-btn.ko {
+      background: #fee2e2;
+      border-color: #dc2626;
+      color: #7f1d1d;
+    }
+
+    .btn-action {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--primary);
+      border: 1.8px solid var(--primary);
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    @media (min-width: 640px) {
+      .grid-3 {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .sub-card {
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 0.78rem;
+      line-height: 1.38;
+    }
+
+    .question-box {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-left: 5px solid #0284c7;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    .quiz-scene-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .quiz-scene-label {
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: #0369a1;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .quiz-scene-name {
+      font-size: 0.92rem;
+      font-weight: 900;
+      color: #0f172a;
+      margin-top: 2px;
+    }
+
+    .quiz-statement {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #0c4a6e;
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+
+    .q-badge {
+      font-size: 0.74rem;
+      font-weight: 900;
+      color: #0369a1;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .q-prompt {
+      font-size: 0.95rem;
+      font-weight: 900;
+      color: #0f172a;
+      line-height: 1.42;
+      margin-bottom: 12px;
+    }
+
+    .quiz-opt-btn {
+      width: 100%;
+      min-height: 50px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+      background: #f8fafc;
+      border: 1.8px solid #94a3b8;
+      color: #0f172a;
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      cursor: pointer;
+      margin-bottom: 9px;
+      line-height: 1.38;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .quiz-opt-btn:last-of-type {
+      margin-bottom: 0;
+    }
+
+    .quiz-opt-btn:hover {
+      background: #e0f2fe;
+      border-color: #0284c7;
+    }
+
+    .quiz-opt-letter {
+      flex-shrink: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: #e2e8f0;
+      color: #0f172a;
+      font-size: 0.8rem;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .quiz-opt-btn.ok {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #14532d;
+    }
+
+    .quiz-opt-btn.ok .quiz-opt-letter {
+      background: #16a34a;
+      color: #ffffff;
+    }
+
+    .quiz-opt-btn.ko {
+      background: #fee2e2;
+      border-color: #dc2626;
+      color: #7f1d1d;
+    }
+
+    .quiz-opt-btn.ko .quiz-opt-letter {
+      background: #dc2626;
+      color: #ffffff;
+    }
+
+    .feedback-ok {
+      background: #f0fdf4;
+      border: 1.5px solid #22c55e;
+      color: #14532d;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      line-height: 1.44;
+      margin-top: 12px;
+    }
+
+    .feedback-ko {
+      background: #fef2f2;
+      border: 1.5px solid #ef4444;
+      color: #991b1b;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      line-height: 1.44;
+      margin-top: 12px;
+    }
+
+    /* FICHES COLORÉES DE TRACE ÉCRITE */
+    .fiche-card {
+      border-radius: 12px;
+      padding: 12px 13px;
+      margin-bottom: 10px;
+      border: 1.5px solid;
+      background: #ffffff;
+    }
+
+    .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+    .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+    .fiche-amber { border-color: #d97706; background: #fffbeb; }
+
+    .fiche-title { font-size: 0.92rem; font-weight: 900; margin-bottom: 5px; }
+    .fiche-blue .fiche-title { color: #0369a1; }
+    .fiche-green .fiche-title { color: #14532d; }
+    .fiche-amber .fiche-title { color: #92400e; }
+
+    .fiche-body { font-size: 0.86rem; line-height: 1.52; color: #1e293b; }
+
+    /* BARRE FIXE INFÉRIEURE À 4 ONGLETS */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: #ffffff;
+      border-top: 2px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 5px 4px;
+      box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.1);
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-radius: 9px;
+      padding: 6px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+      color: #475569;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .tab-btn .ico { font-size: 1.12rem; line-height: 1; }
+    .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+    .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+    .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+    .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+    .toast {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      background: #0f293a;
+      color: #ffffff;
+      border: 1.5px solid #38bdf8;
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      display: none;
+    }
+
+    @media print {
+      .bottom-nav, .toast, #view-notes .print-hide {
+        display: none !important;
+      }
+      body {
+        padding-bottom: 0;
+        background: #ffffff;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- EN-TÊTE COMPACT COLLANT -->
+  <header id="appHeader">
+    <div>
+      <div class="app-title">🩸 MALADIES DU SANG — STUDIO 3D SVT</div>
+      <div class="app-sub">BST de Podor • Anémie, Drépanocytose &amp; Leucémie</div>
+    </div>
+    <div class="hdr-btns">
+      <button type="button" class="btn-mini" id="btnFullscreen" title="Plein écran">⛶</button>
+      <button type="button" class="btn-mini" id="btnReset" title="Réinitialiser">↺</button>
+    </div>
+  </header>
+
+  <!-- RUBAN DES 11 SCÈNES -->
+  <nav id="stepsBar" aria-label="Séquences de l'animation">
+    <button type="button" class="step-tab active" data-scene="0">1. Intro</button>
+    <button type="button" class="step-tab" data-scene="1">2. Sang normal</button>
+    <button type="button" class="step-tab" data-scene="2">3. Anémie</button>
+    <button type="button" class="step-tab" data-scene="3">4. Drépanocytose</button>
+    <button type="button" class="step-tab" data-scene="4">5. Analyses</button>
+    <button type="button" class="step-tab" data-scene="5">6. Leucémie</button>
+    <button type="button" class="step-tab" data-scene="6">7. Hérédité</button>
+    <button type="button" class="step-tab" data-scene="7">8. Consanguinité</button>
+    <button type="button" class="step-tab" data-scene="8">9. Prévention</button>
+    <button type="button" class="step-tab" data-scene="9">10. Synthèse</button>
+    <button type="button" class="step-tab" data-scene="10">11. Conclusion</button>
+  </nav>
+
+  <main class="container">
+
+    <!-- ONGLET 1 : APPRENDRE -->
+    <section class="view-screen active" id="view-learn">
+      <div class="card-box">
+        <div class="stage-top-bar">
+          <span class="stage-title" id="stageStatusText">1. Intro — Circulation sanguine normale</span>
+          <div class="nav-arrows">
+            <button type="button" class="nav-arrow" id="btnNavPrev" disabled>⬅</button>
+            <button type="button" class="nav-arrow" id="btnNavNext">➔</button>
+            <button type="button" class="btn-outline" id="btnOpenSceneQuestion" style="padding:5px 9px; font-size:0.76rem;" onclick="openQuestionForCurrentScene()">❓ Question</button>
+          </div>
+        </div>
+
+        <!-- CODE COULEUR OFFICIEL -->
+        <div class="legend-bar">
+          <span class="legend-item"><i class="legend-dot" style="background:#ef4444;"></i>GR normaux</span>
+          <span class="legend-item"><i class="legend-dot" style="background:#7f1d1d;"></i>Drépanocytes</span>
+          <span class="legend-item"><i class="legend-dot" style="background:#dbeafe; border:1px solid #3b82f6;"></i>Globules blancs</span>
+          <span class="legend-item"><i class="legend-dot" style="background:#ff2a55;"></i>Hémoglobine</span>
+          <span class="legend-item"><i class="legend-dot" style="background:#ea580c;"></i>Zone pathologique</span>
+        </div>
+
+        <!-- SCÈNE 3D / 2D HYBRIDE -->
+        <div class="stage-wrapper" id="stage-wrapper">
+          <div id="webgl-canvas-host"></div>
+          <div id="overlay-layer"></div>
+          <div id="floating-scene-title" class="floating-scene-title">SCÈNE 1 : INTRODUCTION</div>
+          <div id="camera-badge" class="camera-badge">
+            <span>🖱️ Pivoter • Molette / Pincer : Zoom</span>
+            <div class="zoom-controls">
+              <button type="button" class="zoom-btn" title="Zoomer (+)" onclick="zoomCamera(-0.85)">+</button>
+              <button type="button" class="zoom-btn" title="Dézoomer (−)" onclick="zoomCamera(0.85)">−</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ENCART EXPLICATIF SOUS LA SCÈNE (SCÈNES 4 ET 6) -->
+        <div id="scene-bottom-cards" style="display:none;"></div>
+
+        <!-- LÉGENDE DYNAMIQUE -->
+        <div class="stage-caption">
+          <span class="badge-live" id="captionBadge">Scène 1/11</span>
+          <span id="captionMessage">Adolescent en bonne santé → Zoom immersif dans un vaisseau.</span>
+        </div>
+
+        <!-- ÉNONCÉ SCIENTIFIQUE & CONTRÔLES SPÉCIFIQUES DE LA SCÈNE -->
+        <div id="learn-scene-panel"></div>
+
+        <!-- NAVIGATION PRÉCÉDENT / SUIVANT -->
+        <div class="grid-2" style="margin-top:8px;">
+          <button type="button" class="option-btn" style="margin:0; text-align:center;" onclick="prevScene()">⬅ Précédent</button>
+          <button type="button" class="btn-action" onclick="nextScene()">Scène suivante ➔</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ONGLET 2 : QUESTIONS -->
+    <section class="view-screen" id="view-quiz">
+      <div class="card-box">
+        <div class="stage-top-bar">
+          <span class="stage-title" id="quizSceneTitle">Question de la scène ouverte</span>
+          <button type="button" class="btn-outline" onclick="openCurrentSceneInLearn()">⬅ Voir Scène</button>
+        </div>
+        <div id="quiz-list"></div>
+        <div class="grid-2" style="margin-top:10px;">
+          <button type="button" class="option-btn" id="btnQuizPrevScene" style="margin:0; text-align:center;" onclick="stepSceneAndQuestion(-1)">⬅ Scène préc.</button>
+          <button type="button" class="btn-action" id="btnQuizNextScene" onclick="stepSceneAndQuestion(1)">Scène suiv. ➔</button>
+        </div>
+        <button type="button" class="btn-outline" style="width:100%; margin-top:8px;" onclick="openCurrentSceneInLearn()">⬅ Retour à la scène dans Apprendre</button>
+      </div>
+    </section>
+
+    <!-- ONGLET 3 : JEUX -->
+    <section class="view-screen" id="view-game">
+      <div class="card-box">
+        <div class="stage-top-bar">
+          <span class="stage-title">🎯 DÉFI SVT : LES MALADIES DU SANG</span>
+          <button type="button" class="btn-outline" onclick="switchTab('learn')">⬅ Apprendre</button>
+        </div>
+
+        <div id="game-eval-container"></div>
+
+        <div style="margin-top:12px; padding-top:10px; border-top:1.5px solid #e2e8f0;">
+          <div style="font-size:0.82rem; font-weight:900; color:var(--primary); margin-bottom:7px;">
+            Accès rapide aux scènes clés :
+          </div>
+          <div class="grid-2">
+            <button type="button" class="option-btn" style="margin:0;" onclick="switchTab('learn'); goToScene(1);">🩸 Sang normal</button>
+            <button type="button" class="option-btn" style="margin:0;" onclick="switchTab('learn'); goToScene(2);">🪫 Anémie</button>
+            <button type="button" class="option-btn" style="margin:0;" onclick="switchTab('learn'); goToScene(3);">🌙 Drépanocytose</button>
+            <button type="button" class="option-btn" style="margin:0;" onclick="switchTab('learn'); goToScene(5);">🔬 Leucémie</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ONGLET 4 : TRACE ÉCRITE -->
+    <section class="view-screen" id="view-notes">
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">🩸 Sang normal &amp; Anémie</div>
+        <div class="fiche-body">
+          • <strong>Sang normal :</strong> plasma, plaquettes, globules blancs et globules rouges (disques biconcaves souples à <strong>hémoglobine</strong> transportant le dioxygène).<br />
+          • <strong>Anémie :</strong> baisse des globules rouges ou de l'<strong>hémoglobine</strong> ➔ moins de dioxygène aux organes (fatigue, pâleur, essoufflement, vertiges).
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">🌙 Drépanocytose &amp; Leucémie</div>
+        <div class="fiche-body">
+          • <strong>Drépanocytose :</strong> globules rouges déformés en faucille (<strong>drépanocytes</strong> rigides), obstruant les capillaires (crises douloureuses, fatigue).<br />
+          • <strong>Leucémie :</strong> production excessive et anormale de globules blancs (cancer du sang ➔ fatigue, infections, fièvre, saignements).
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">🧬 Prévention &amp; Conclusion</div>
+        <div class="fiche-body">
+          • <strong>Hérédité &amp; prévention :</strong> transmission familiale (risque accru en cas de consanguinité) ; prévention par <strong>dépistage avant mariage</strong>, conseil génétique et information.<br />
+          • <strong>Conclusion :</strong> les maladies du sang altèrent la quantité ou la qualité des cellules sanguines ; le dépistage et la prévention en réduisent les risques.
+        </div>
+      </div>
+
+      <div id="summary-text" style="display:none;">Sang normal : plasma, plaquettes, globules blancs et globules rouges (disques biconcaves souples à hémoglobine transportant le dioxygène).
+Anémie : baisse des globules rouges ou de l'hémoglobine ➔ moins de dioxygène aux organes (fatigue, pâleur, essoufflement, vertiges).
+Drépanocytose : globules rouges déformés en faucille (drépanocytes rigides), obstruant les capillaires (crises douloureuses, fatigue).
+Leucémie : production excessive et anormale de globules blancs (cancer du sang ➔ fatigue, infections, fièvre, saignements).
+Prévention : transmission héréditaire (risque accru avec la consanguinité) ; dépistage avant mariage, conseil génétique et information.
+Conclusion : les maladies du sang altèrent la quantité ou la qualité des cellules sanguines ; le dépistage et la prévention en réduisent les risques.</div>
+
+      <div class="grid-2 print-hide" style="margin-top:8px;">
+        <button type="button" class="btn-outline" onclick="copyNotesText()">📋 Copier</button>
+        <button type="button" class="btn-action" onclick="window.print()">🖨️ PDF</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BARRE FIXE INFÉRIEURE À 4 ONGLETS -->
+  <nav class="bottom-nav">
+    <button type="button" class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>Apprendre</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>Questions</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>Jeux</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURATION DES 11 SCÈNES PÉDAGOGIQUES
+    // =========================================================================
+    const SCENES = [
+      {
+        id: 0,
+        durationSec: 18,
+        banner: "SCÈNE 1 : INTRODUCTION — L'ADOLESCENT & LE VOYAGE DANS LE VAISSEAU",
+        floatingTitle: "SCÈNE 1 : INTRODUCTION",
+        phase: "DÉCOUVERTE",
+        shortTitle: "Adolescent en bonne santé → Zoom immersif dans un vaisseau",
+        caption: "Adolescent en bonne santé → Zoom immersif dans un vaisseau."
+      },
+      {
+        id: 1,
+        durationSec: 20,
+        banner: "SCÈNE 2 : LE SANG NORMAL — STRUCTURE & RÔLE DE L'HÉMOGLOBINE",
+        floatingTitle: "SCÈNE 2 : LE SANG NORMAL",
+        phase: "PHYSIOLOGIE NORMALE",
+        shortTitle: "Globules rouges, globules blancs, plaquettes, plasma & hémoglobine",
+        caption: "Globules rouges, globules blancs, plaquettes, plasma & hémoglobine."
+      },
+      {
+        id: 2,
+        durationSec: 22,
+        banner: "SCÈNE 3 : DÉCOUVERTE DE L'ANÉMIE — DÉFICIENCE EN HÉMOGLOBINE",
+        floatingTitle: "L'ANÉMIE",
+        phase: "PATHOLOGIE (1/3)",
+        shortTitle: "Manifestations cliniques & comparaison Sang normal vs Sang anémié",
+        caption: "Manifestations cliniques & comparaison Sang normal vs Sang anémié."
+      },
+      {
+        id: 3,
+        durationSec: 24,
+        banner: "SCÈNE 4 : DÉCOUVERTE DE LA DRÉPANOCYTOSE — DRÉPANOCYTES & OBSTRUCTION",
+        floatingTitle: "LA DRÉPANOCYTOSE",
+        phase: "PATHOLOGIE (2/3)",
+        shortTitle: "Globule rouge normal vs Drépanocyte en faucille & bouchon capillaire",
+        caption: "Globule rouge normal vs Drépanocyte en faucille & bouchon capillaire."
+      },
+      {
+        id: 4,
+        durationSec: 20,
+        banner: "SCÈNE 5 : COMPARAISON D'ANALYSES SANGUINES — MICROSCOPE VIRTUEL",
+        floatingTitle: "SCÈNE 5 : ANALYSES SANGUINES",
+        phase: "DIAGNOSTIC BIOLOGIQUE",
+        shortTitle: "Sang normal vs Sang anémié vs Sang drépanocytaire",
+        caption: "Sang normal vs Sang anémié vs Sang drépanocytaire."
+      },
+      {
+        id: 5,
+        durationSec: 22,
+        banner: "SCÈNE 6 : DÉCOUVERTE DE LA LEUCÉMIE — MOELLE OSSEUSE & ENVAHISSEMENT",
+        floatingTitle: "LA LEUCÉMIE",
+        phase: "PATHOLOGIE (3/3)",
+        shortTitle: "Moelle osseuse normale vs leucémique & manifestations",
+        caption: "Moelle osseuse normale vs leucémique & manifestations."
+      },
+      {
+        id: 6,
+        durationSec: 20,
+        banner: "SCÈNE 7 : ORIGINE HÉRÉDITAIRE DE LA DRÉPANOCYTOSE",
+        floatingTitle: "TRANSMISSION HÉRÉDITAIRE",
+        phase: "GÉNÉTIQUE & FAMILLE",
+        shortTitle: "Comment la drépanocytose est-elle transmise ?",
+        caption: "Comment la drépanocytose est-elle transmise ?"
+      },
+      {
+        id: 7,
+        durationSec: 20,
+        banner: "SCÈNE 8 : RISQUES LIÉS AUX MARIAGES CONSANGUINS",
+        floatingTitle: "MARIAGES CONSANGUINS & RISQUES",
+        phase: "PRÉVENTION GÉNÉTIQUE",
+        shortTitle: "Pourquoi les mariages consanguins augmentent-ils certains risques ?",
+        caption: "Pourquoi les mariages consanguins augmentent-ils certains risques ?"
+      },
+      {
+        id: 8,
+        durationSec: 22,
+        banner: "SCÈNE 9 : PRÉVENTION DE LA DRÉPANOCYTOSE",
+        floatingTitle: "PRÉVENTION DE LA DRÉPANOCYTOSE",
+        phase: "SANTÉ PUBLIQUE",
+        shortTitle: "Enquête d'élèves : dépistage avant mariage & conseil génétique",
+        caption: "Enquête d'élèves : dépistage avant mariage & conseil génétique."
+      },
+      {
+        id: 9,
+        durationSec: 20,
+        banner: "SCÈNE 10 : SYNTHÈSE COMPARATIVE DES TROIS MALADIES DU SANG",
+        floatingTitle: "SCÈNE 10 : SYNTHÈSE COMPARATIVE",
+        phase: "BILAN COMPARATIF",
+        shortTitle: "Anémie • Drépanocytose • Leucémie côte à côte",
+        caption: "Anémie • Drépanocytose • Leucémie côte à côte."
+      },
+      {
+        id: 10,
+        durationSec: 24,
+        banner: "SCÈNE 11 : CONCLUSION & INFOGRAPHIE RÉCAPITULATIVE SVT",
+        floatingTitle: "SCÈNE 11 : CONCLUSION",
+        phase: "BILAN FINAL SVT",
+        shortTitle: "Mots-clés validés & infographie complète",
+        caption: "Mots-clés validés & infographie complète."
+      }
+    ];
+
+    const QUESTIONS = [
+      {
+        title: "1. Introduction",
+        statement: "« Le sang transporte l'oxygène et les nutriments indispensables à la vie. Mais certaines maladies peuvent perturber son fonctionnement. »",
+        question: "Que se passe-t-il lorsque les cellules du sang deviennent anormales ?",
+        opts: [
+          "Le sang continue de fonctionner exactement de la même manière sans aucun symptôme.",
+          "Le transport d'oxygène, la circulation dans les capillaires ou la défense de l'organisme sont perturbés."
+        ],
+        correct: 1,
+        okMsg: "Une modification de la quantité ou de la forme des cellules sanguines perturbe les fonctions vitales du sang.",
+        koMsg: "Observe le vaisseau sanguin : des cellules modifiées ou en nombre anormal altèrent la circulation et l'apport d'O₂."
+      },
+      {
+        title: "2. Le sang normal",
+        statement: "« Les globules rouges transportent l'oxygène grâce à une protéine appelée hémoglobine. »",
+        question: "Quelles caractéristiques permettent aux globules rouges normaux d'assurer leur rôle ?",
+        opts: [
+          "Une forme de disque biconcave souple et la présence d'hémoglobine fixant l'oxygène.",
+          "Une forme rigide en croissant dépourvue d'hémoglobine."
+        ],
+        correct: 0,
+        okMsg: "Leur forme biconcave souple leur permet de se faufiler dans les plus fins capillaires pour livrer l'O₂.",
+        koMsg: "Regarde la forme ronde et creusée au centre des globules rouges normaux ainsi que leur noyau d'hémoglobine."
+      },
+      {
+        title: "3. L'anémie",
+        statement: "« L'anémie est une diminution du nombre de globules rouges ou de la quantité d'hémoglobine transportée par le sang. »",
+        question: "Quelle est la conséquence directe d'une déficience en hémoglobine sur l'organisme ?",
+        opts: [
+          "Les organes reçoivent moins d'oxygène, provoquant fatigue, faiblesse, essoufflement, pâleur et vertiges.",
+          "Les organes reçoivent un excès d'oxygène et ne ressentent aucune fatigue."
+        ],
+        correct: 0,
+        okMsg: "✓ Déficience en hémoglobine : moins d'hémoglobine = moins d'O₂ transporté vers les muscles et le cerveau.",
+        koMsg: "Sans suffisamment d'hémoglobine, le sang ne peut plus transporter assez de dioxygène aux cellules."
+      },
+      {
+        title: "4. La drépanocytose",
+        statement: "« Les drépanocytes circulent difficilement et peuvent obstruer certains vaisseaux sanguins. »",
+        question: "Pourquoi les drépanocytes provoquent-ils des crises douloureuses dans les os et les articulations ?",
+        opts: [
+          "Parce qu'ils sont souples et traversent les capillaires trop rapidement.",
+          "Parce qu'ils ont une forme de faucille rigide et fragile qui s'accumule et bouche les petits capillaires, privant les tissus d'O₂."
+        ],
+        correct: 1,
+        okMsg: "✓ Drépanocyte : rigide et déformé en croissant, il forme un bouchon circulatoire responsable de douleurs intenses.",
+        koMsg: "Observe le rétrécissement en 3D : les drépanocytes rigides s'y bloquent et ralentissent le flux sanguin."
+      },
+      {
+        title: "5. Comparaison d'analyses",
+        statement: "L'observation au microscope virtuel permet d'identifier précisément chaque anomalie cellulaire.",
+        question: "Comment distingue-t-on un frottis sanguin drépanocytaire d'un frottis anémié ?",
+        opts: [
+          "Le sang drépanocytaire présente des globules rouges déformés en faucille (drépanocytes), alors que le sang anémié montre surtout une baisse du nombre de GR ou d'hémoglobine.",
+          "Les deux examens présentent exactement les mêmes cellules."
+        ],
+        correct: 0,
+        okMsg: "L'analyse microscopique révèle la déformation en croissant caractéristique des drépanocytes.",
+        koMsg: "Compare les trois cercles microscopiques : forme en faucille (drépanocytose) vs baisse de quantité (anémie)."
+      },
+      {
+        title: "6. La leucémie",
+        statement: "« La leucémie est un cancer du sang caractérisé par une production excessive et anormale de globules blancs. »",
+        question: "Où prend naissance cette production excessive et quelles en sont les manifestations ?",
+        opts: [
+          "Dans l'estomac, provoquant uniquement une amélioration de l'immunité.",
+          "Dans la moelle osseuse, entraînant un envahissement du sang, une fatigue importante, des infections fréquentes, de la fièvre et des saignements faciles."
+        ],
+        correct: 1,
+        okMsg: "La moelle osseuse produit un excès de globules blancs anormaux qui envahissent la circulation sanguine.",
+        koMsg: "La leucémie affecte la moelle osseuse où sont fabriquées les cellules sanguines."
+      },
+      {
+        title: "7. Origine héréditaire",
+        statement: "La drépanocytose est une maladie génétique héréditaire transmise au sein des familles.",
+        question: "Dans quelle situation un enfant peut-il naître atteint de drépanocytose ?",
+        opts: [
+          "Lorsque les deux parents sont porteurs du gène responsable et lui transmettent chacun une copie.",
+          "Par simple contact avec un camarade de classe."
+        ],
+        correct: 0,
+        okMsg: "La drépanocytose n'est pas contagieuse : elle est transmise héréditairement par les deux parents porteurs.",
+        koMsg: "Observe l'arbre familial : il faut que l'enfant reçoive deux copies du gène (une de chaque parent)."
+      },
+      {
+        title: "8. Mariages consanguins",
+        statement: "« Les mariages consanguins augmentent la probabilité qu'un enfant reçoive deux copies du gène responsable de la drépanocytose. »",
+        question: "Pourquoi les unions entre personnes apparentées augmentent-elles ce risque génétique ?",
+        opts: [
+          "Parce que deux personnes apparentées partagent des ancêtres communs et ont davantage de chances de porter le même gène.",
+          "Parce que la consanguinité crée de nouveaux microbes dans le sang."
+        ],
+        correct: 0,
+        okMsg: "✓ Risques liés aux mariages consanguins : probabilité accrue que les deux conjoints soient porteurs du même gène familial.",
+        koMsg: "Deux personnes de la même famille ont plus de probabilité d'avoir hérité du même gène d'un ancêtre commun."
+      },
+      {
+        title: "9. Prévention",
+        statement: "Enquête des élèves : le dépistage avant mariage et l'information permettent d'agir efficacement.",
+        question: "Quel examen simple permet à un couple de connaître son risque avant le mariage ?",
+        opts: [
+          "Le dépistage sanguin avant mariage associé au conseil génétique et à la consultation médicale.",
+          "Une simple prise de température corporelle."
+        ],
+        correct: 0,
+        okMsg: "Le dépistage avant mariage, le conseil génétique et l'information permettent de prévenir la drépanocytose.",
+        koMsg: "Le dépistage sanguin prénuptial identifie les personnes porteuses du gène avant le mariage."
+      },
+      {
+        title: "10. Synthèse comparative",
+        statement: "Chaque maladie du sang touche une lignée cellulaire ou une fonction précise.",
+        question: "Quelle association maladie / anomalie principale est exacte ?",
+        opts: [
+          "Anémie = déficience en hémoglobine ; Drépanocytose = drépanocytes obstruant les vaisseaux ; Leucémie = prolifération anormale de globules blancs.",
+          "Anémie = excès de globules blancs ; Leucémie = manque d'hémoglobine."
+        ],
+        correct: 0,
+        okMsg: "Tu distingues parfaitement les mécanismes de l'anémie, de la drépanocytose et de la leucémie.",
+        koMsg: "Relis les trois colonnes du tableau comparatif illustré au microscope."
+      },
+      {
+        title: "11. Conclusion",
+        statement: "Les maladies du sang modifient la quantité ou la qualité des cellules sanguines.",
+        question: "Comment peut-on réduire les risques liés aux maladies héréditaires comme la drépanocytose ?",
+        opts: [
+          "Grâce à l'information, la sensibilisation, le dépistage avant mariage et le conseil génétique.",
+          "En évitant toute consultation médicale."
+        ],
+        correct: 0,
+        okMsg: "Bilan complet validé ! Tu maîtrises l'ensemble du chapitre SVT sur les maladies du sang.",
+        koMsg: "Le dépistage et la prévention sont les moyens essentiels pour réduire les risques de drépanocytose."
+      }
+    ];
+
+    const GAME_CHALLENGES = [
+      {
+        badge: "Mission 1 • Le sang normal",
+        question: "Quelle protéine contenue dans les globules rouges permet de transporter le dioxygène dans tout l'organisme ?",
+        options: [
+          "L'hémoglobine",
+          "Le plasma liquide",
+          "Les plaquettes sanguines",
+          "Le dioxyde de carbone"
+        ],
+        correctIndex: 0,
+        feedback: "Les globules rouges (disques biconcaves souples) transportent l'oxygène grâce à une protéine appelée hémoglobine."
+      },
+      {
+        badge: "Mission 2 • L'anémie",
+        question: "Quelle est la cause biologique de l'anémie et sa principale conséquence sur les organes ?",
+        options: [
+          "Un excès de globules blancs qui augmente le transport d'oxygène",
+          "Une diminution du nombre de globules rouges ou une déficience en hémoglobine, réduisant l'apport d'oxygène aux cellules",
+          "La transformation des plaquettes en os",
+          "Une augmentation de la vitesse du sang dans les artères"
+        ],
+        correctIndex: 1,
+        feedback: "L'anémie correspond à une déficience en hémoglobine ou une baisse des globules rouges, entraînant fatigue, pâleur, essoufflement et vertiges."
+      },
+      {
+        badge: "Mission 3 • La drépanocytose",
+        question: "Pourquoi les drépanocytes provoquent-ils des crises douloureuses dans les os et les articulations ?",
+        options: [
+          "Ils ont une forme de faucille rigide et fragile qui obstrue les petits capillaires sanguins",
+          "Ils sont trop petits et traversent les parois des os",
+          "Ils disparaissent complètement pendant le sommeil",
+          "Ils produisent un excès de globules blancs"
+        ],
+        correctIndex: 0,
+        feedback: "Les drépanocytes (rouge foncé) sont rigides et en forme de croissant : ils s'accumulent dans les capillaires, forment un bouchon et privent les tissus d'oxygène."
+      },
+      {
+        badge: "Mission 4 • La leucémie",
+        question: "Comment caractérise-t-on la leucémie au niveau de la moelle osseuse et du sang ?",
+        options: [
+          "Une simple carence passagère en vitamines",
+          "Un cancer du sang caractérisé par une production excessive et anormale de globules blancs",
+          "Une déformation en faucille des globules rouges",
+          "L'absence totale de plasma sanguin"
+        ],
+        correctIndex: 1,
+        feedback: "La leucémie est un cancer du sang où la moelle osseuse produit un excès de globules blancs anormaux, causant fatigue, infections fréquentes, fièvre et saignements."
+      },
+      {
+        badge: "Mission 5 • Hérédité & consanguinité",
+        question: "Pourquoi les mariages consanguins augmentent-ils le risque de drépanocytose chez les enfants ?",
+        options: [
+          "Parce que la drépanocytose est une infection contagieuse",
+          "Parce que deux personnes apparentées ont davantage de chances de porter le même gène et de transmettre deux copies à leur enfant",
+          "Parce que l'hémoglobine disparaît après le mariage",
+          "Parce que le dépistage est interdit entre cousins"
+        ],
+        correctIndex: 1,
+        feedback: "Deux personnes apparentées partagent un patrimoine génétique commun et ont plus de probabilité d'être toutes deux porteuses du gène responsable."
+      },
+      {
+        badge: "Mission 6 • Prévention de la drépanocytose",
+        question: "Quel moyen permet d'informer un futur couple et de prévenir la transmission de la drépanocytose ?",
+        options: [
+          "Le dépistage avant mariage, le conseil génétique, l'information et la consultation médicale",
+          "L'arrêt complet de toute activité physique",
+          "La consommation exclusive d'eau salée",
+          "Ignorer les antécédents familiaux"
+        ],
+        correctIndex: 0,
+        feedback: "La sensibilisation, le dépistage sanguin avant mariage, le conseil génétique et la connaissance des antécédents familiaux permettent de prévenir la drépanocytose."
+      }
+    ];
+
+    // =========================================================================
+    // 2. ÉTAT GLOBAL DE L'APPLICATION
+    // =========================================================================
+    const state = {
+      currentScene: 0,
+      speed: 1.0,
+      soundEnabled: true,
+      webglAvailable: false,
+
+      camYaw: 0,
+      camPitch: 0.08,
+      camDist: 7.4,
+      targetCamYaw: 0,
+      targetCamPitch: 0.08,
+      targetCamDist: 7.4,
+      isDragging: false,
+      prevX: 0,
+      prevY: 0,
+
+      s1Progress: 0,
+      s1UserZoomed: false,
+      s2ZoomHb: false,
+      s2ShowWBC: true,
+      s4ObstructionLevel: 0.72,
+      s6Mode: "leukemic",
+
+      qAnswers: QUESTIONS.map(() => ({ choice: null, revealed: false }))
+    };
+
+    const gameEval = {
+      idx: 0,
+      score: 0,
+      streak: 0,
+      answered: false,
+      picked: null,
+      finished: false,
+      seconds: 0
+    };
+
+    let gameEvalTimer = null;
+    let audioCtx = null;
+
+    function startGameEvalTimer() {
+      stopGameEvalTimer();
+      gameEvalTimer = setInterval(() => {
+        if (!gameEval.finished) {
+          gameEval.seconds += 1;
+          const el = document.getElementById("game-eval-chrono");
+          if (el) el.textContent = `⏱ ${formatEvalSeconds(gameEval.seconds)}`;
+        }
+      }, 1000);
+    }
+
+    // =========================================================================
+    // 3. AUDIO & UTILITAIRES
+    // =========================================================================
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, dur = 0.12, type = "sine", vol = 0.05) {
+      if (!state.soundEnabled) return;
+      try {
+        ensureAudioContext();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur + 0.01);
+      } catch (e) {}
+    }
+
+    function playClick() { playTone(460, 0.06, "triangle", 0.04); }
+    function playSuccess() {
+      playTone(523.25, 0.12, "triangle", 0.07);
+      setTimeout(() => playTone(659.25, 0.16, "triangle", 0.07), 100);
+    }
+    function playError() { playTone(210, 0.18, "sawtooth", 0.05); }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => { el.style.display = "none"; }, 2200);
+    }
+
+    // =========================================================================
+    // 4. MOTEUR 3D THREE.JS (TOUTES GÉOMÉTRIES & ANIMATIONS CONSERVÉES)
+    // =========================================================================
+    let scene3D, camera3D, renderer3D;
+    let bodyGroup, vesselGroup, vesselWallMat, narrowingRing;
+    let normalRBCList = [], sickleRBCList = [], wbcList = [], plateletList = [], o2List = [];
+    let bodyPulseList = [], heartMeshGroup, lungsMeshGroup;
+    let mainVesselCurve;
+
+    function createBiconcaveRBCGeometry(radius = 0.21) {
+      const pts = [];
+      const steps = 18;
+      for (let i = 0; i <= steps; i++) {
+        const u = (i / steps) * Math.PI;
+        const r = Math.sin(u) * radius;
+        const pinch = 0.34 + 0.66 * Math.pow(Math.sin(u), 1.6);
+        const y = Math.cos(u) * (radius * 0.34) * pinch;
+        pts.push(new THREE.Vector2(Math.max(0.001, r), y));
+      }
+      const geom = new THREE.LatheGeometry(pts, 28);
+      geom.computeVertexNormals();
+      return geom;
+    }
+
+    function createSickleCellGeometry() {
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.24, -0.14, 0),
+        new THREE.Vector3(-0.1, 0.08, 0.02),
+        new THREE.Vector3(0.08, 0.12, 0),
+        new THREE.Vector3(0.24, -0.1, -0.02)
+      ]);
+      const geom = new THREE.TubeGeometry(curve, 24, 0.058, 12, false);
+      const pos = geom.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const taper = Math.max(0.18, 1 - Math.pow(Math.abs(x) / 0.26, 2.2));
+        pos.setY(i, pos.getY(i) * (0.45 + 0.55 * taper));
+        pos.setZ(i, pos.getZ(i) * taper * 0.75);
+      }
+      geom.computeVertexNormals();
+      return geom;
+    }
+
+    function init3DScene() {
+      const host = document.getElementById("webgl-canvas-host");
+      if (!host || typeof THREE === "undefined") {
+        state.webglAvailable = false;
+        return;
+      }
+
+      const w = host.clientWidth || 360;
+      const h = host.clientHeight || 365;
+
+      try {
+        scene3D = new THREE.Scene();
+        camera3D = new THREE.PerspectiveCamera(42, w / h, 0.1, 120);
+        camera3D.position.set(0, 0.25, state.camDist);
+
+        renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer3D.setSize(w, h);
+        renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer3D.physicallyCorrectLights = true;
+        renderer3D.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer3D.toneMappingExposure = 1.08;
+        host.appendChild(renderer3D.domElement);
+
+        scene3D.add(new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.45));
+
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.9);
+        keyLight.position.set(5, 8, 7);
+        scene3D.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.15);
+        rimLight.position.set(-6, 3, -5);
+        scene3D.add(rimLight);
+
+        const warmLight = new THREE.DirectionalLight(0xfda4af, 0.75);
+        warmLight.position.set(0, -6, 4);
+        scene3D.add(warmLight);
+
+        buildAdolescentBodyGroup();
+        buildMicroscopicVesselGroup();
+        setupPointerControls(host);
+
+        if (typeof ResizeObserver !== "undefined") {
+          const ro = new ResizeObserver(() => handleResize());
+          ro.observe(host);
+          const wrapper = document.getElementById("stage-wrapper");
+          if (wrapper) ro.observe(wrapper);
+        }
+        window.addEventListener("resize", handleResize);
+        setTimeout(handleResize, 60);
+
+        state.webglAvailable = true;
+      } catch (e) {
+        state.webglAvailable = false;
+      }
+    }
+
+    function buildAdolescentBodyGroup() {
+      bodyGroup = new THREE.Group();
+      scene3D.add(bodyGroup);
+
+      const glassBodyMat = new THREE.MeshPhysicalMaterial({
+        color: 0xdbeafe,
+        emissive: 0x0ea5e9,
+        emissiveIntensity: 0.08,
+        transparent: true,
+        opacity: 0.17,
+        roughness: 0.18,
+        clearcoat: 0.85,
+        depthWrite: false
+      });
+
+      const fresnelMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        uniforms: {
+          rimColor: { value: new THREE.Color(0x0284c7) },
+          rimPower: { value: 2.5 },
+          rimStrength: { value: 0.42 }
+        },
+        vertexShader: `
+          varying vec3 vNormalView;
+          varying vec3 vViewDir;
+          void main() {
+            vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+            vNormalView = normalize(normalMatrix * normal);
+            vViewDir = normalize(-mvPos.xyz);
+            gl_Position = projectionMatrix * mvPos;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 rimColor;
+          uniform float rimPower;
+          uniform float rimStrength;
+          varying vec3 vNormalView;
+          varying vec3 vViewDir;
+          void main() {
+            float fresnel = pow(1.0 - abs(dot(vNormalView, vViewDir)), rimPower);
+            gl_FragColor = vec4(rimColor, fresnel * rimStrength);
+          }
+        `
+      });
+
+      function addPart(geom, pos, rot, scale) {
+        const m = new THREE.Mesh(geom, glassBodyMat);
+        const r = new THREE.Mesh(geom, fresnelMat);
+        if (pos) { m.position.set(...pos); r.position.set(...pos); }
+        if (rot) { m.rotation.set(...rot); r.rotation.set(...rot); }
+        if (scale) { m.scale.set(...scale); r.scale.set(...scale); }
+        bodyGroup.add(m);
+        bodyGroup.add(r);
+      }
+
+      addPart(new THREE.SphereGeometry(0.48, 28, 28), [0, 2.42, -0.02], null, [0.88, 1.06, 0.95]);
+      addPart(new THREE.CylinderGeometry(0.2, 0.25, 0.42, 22), [0, 1.74, 0]);
+
+      const torsoProfile = [
+        new THREE.Vector2(0.01, -0.8),
+        new THREE.Vector2(0.55, -0.76),
+        new THREE.Vector2(0.72, -0.52),
+        new THREE.Vector2(0.65, -0.14),
+        new THREE.Vector2(0.72, 0.25),
+        new THREE.Vector2(0.86, 0.68),
+        new THREE.Vector2(0.92, 1.04),
+        new THREE.Vector2(0.74, 1.3),
+        new THREE.Vector2(0.24, 1.46),
+        new THREE.Vector2(0.01, 1.48)
+      ];
+      addPart(new THREE.LatheGeometry(torsoProfile, 32), [0, 0.14, 0], null, [1.05, 1.0, 0.62]);
+
+      [-1, 1].forEach(side => {
+        addPart(new THREE.SphereGeometry(0.21, 18, 18), [side * 0.94, 1.22, 0]);
+        addPart(new THREE.CylinderGeometry(0.16, 0.12, 1.75, 18), [side * 1.12, 0.36, 0.04], [0, 0, side * -0.14]);
+        addPart(new THREE.CylinderGeometry(0.25, 0.14, 2.05, 20), [side * 0.4, -1.72, 0.01]);
+      });
+
+      heartMeshGroup = new THREE.Group();
+      const hLeft = new THREE.Mesh(
+        new THREE.SphereGeometry(0.23, 24, 22),
+        new THREE.MeshPhysicalMaterial({ color: 0xef4444, roughness: 0.28, clearcoat: 0.55, emissive: 0x7f1d1d, emissiveIntensity: 0.22 })
+      );
+      hLeft.scale.set(0.95, 1.38, 0.88);
+      hLeft.position.set(0.08, -0.06, 0.05);
+      hLeft.rotation.z = 0.25;
+      heartMeshGroup.add(hLeft);
+
+      const hRight = new THREE.Mesh(
+        new THREE.SphereGeometry(0.2, 22, 20),
+        new THREE.MeshPhysicalMaterial({ color: 0x1d4ed8, roughness: 0.32, clearcoat: 0.5, emissive: 0x1e3a8a, emissiveIntensity: 0.2 })
+      );
+      hRight.scale.set(0.9, 1.28, 0.84);
+      hRight.position.set(-0.08, -0.04, 0.06);
+      hRight.rotation.z = 0.22;
+      heartMeshGroup.add(hRight);
+
+      heartMeshGroup.position.set(0.06, 0.88, 0.12);
+      bodyGroup.add(heartMeshGroup);
+
+      lungsMeshGroup = new THREE.Group();
+      const lungMat = new THREE.MeshPhysicalMaterial({ color: 0xfb7185, roughness: 0.4, transparent: true, opacity: 0.82 });
+      [-0.44, 0.46].forEach(lx => {
+        const l = new THREE.Mesh(new THREE.SphereGeometry(0.36, 22, 20), lungMat);
+        l.scale.set(0.76, 1.38, 0.68);
+        l.position.set(lx, 0.96, 0.02);
+        lungsMeshGroup.add(l);
+      });
+      bodyGroup.add(lungsMeshGroup);
+
+      const brain = new THREE.Mesh(
+        new THREE.SphereGeometry(0.32, 24, 22),
+        new THREE.MeshPhysicalMaterial({ color: 0xf472b6, roughness: 0.38 })
+      );
+      brain.scale.set(1.05, 0.85, 1.22);
+      brain.position.set(0, 2.46, 0.02);
+      bodyGroup.add(brain);
+
+      const artMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.25, emissive: 0x991b1b, emissiveIntensity: 0.26 });
+      const veinMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.25, emissive: 0x172554, emissiveIntensity: 0.26 });
+
+      const curvesCfg = [
+        { pts: [[0.06, 1.12, 0.06], [0.08, 1.8, 0.05], [0.06, 2.42, 0.04]], r: 0.032, mat: artMat, art: true },
+        { pts: [[-0.08, 2.42, 0.04], [-0.1, 1.8, 0.05], [-0.08, 1.1, 0.07]], r: 0.03, mat: veinMat, art: false },
+        { pts: [[0.06, 1.12, 0.05], [0.95, 1.18, 0.02], [1.22, -0.35, 0.06]], r: 0.026, mat: artMat, art: true },
+        { pts: [[-0.04, 1.12, 0.05], [-0.95, 1.18, 0.02], [-1.22, -0.35, 0.06]], r: 0.026, mat: artMat, art: true },
+        { pts: [[0.06, 0.74, 0.04], [0.06, -0.55, 0.04], [0.4, -2.55, 0.02]], r: 0.038, mat: artMat, art: true },
+        { pts: [[0.06, -0.55, 0.04], [-0.4, -2.55, 0.02]], r: 0.036, mat: artMat, art: true },
+        { pts: [[-0.36, -2.55, 0.04], [-0.12, -0.55, 0.06], [-0.1, 0.84, 0.08]], r: 0.038, mat: veinMat, art: false },
+        { pts: [[0.36, -2.55, 0.04], [-0.12, -0.55, 0.06]], r: 0.034, mat: veinMat, art: false }
+      ];
+
+      const pGeom = new THREE.SphereGeometry(0.028, 10, 10);
+      const pArtMat = new THREE.MeshBasicMaterial({ color: 0xff2a55 });
+      const pVeinMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+      curvesCfg.forEach((cfg, idx) => {
+        const curve = new THREE.CatmullRomCurve3(cfg.pts.map(p => new THREE.Vector3(...p)));
+        const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 32, cfg.r, 12, false), cfg.mat);
+        bodyGroup.add(mesh);
+
+        for (let k = 0; k < 2; k++) {
+          const pm = new THREE.Mesh(pGeom, cfg.art ? pArtMat : pVeinMat);
+          bodyGroup.add(pm);
+          bodyPulseList.push({ mesh: pm, curve, t: (idx * 0.21 + k * 0.5) % 1, speed: 0.25 + (idx % 3) * 0.04 });
+        }
+      });
+    }
+
+    function buildMicroscopicVesselGroup() {
+      vesselGroup = new THREE.Group();
+      scene3D.add(vesselGroup);
+
+      mainVesselCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-4.0, -0.35, 0),
+        new THREE.Vector3(-1.3, 0.18, 0.1),
+        new THREE.Vector3(1.3, -0.15, -0.08),
+        new THREE.Vector3(4.0, 0.35, 0)
+      ]);
+
+      vesselWallMat = new THREE.MeshPhysicalMaterial({
+        color: 0xf43f5e,
+        transparent: true,
+        opacity: 0.2,
+        roughness: 0.15,
+        clearcoat: 0.65,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+
+      const tubeMesh = new THREE.Mesh(new THREE.TubeGeometry(mainVesselCurve, 56, 0.95, 32, false), vesselWallMat);
+      vesselGroup.add(tubeMesh);
+
+      narrowingRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.76, 0.14, 16, 36),
+        new THREE.MeshPhysicalMaterial({
+          color: 0xea580c,
+          emissive: 0xea580c,
+          emissiveIntensity: 0.55,
+          transparent: true,
+          opacity: 0.55,
+          roughness: 0.25
+        })
+      );
+      narrowingRing.rotation.y = Math.PI / 2;
+      narrowingRing.position.set(0.55, -0.06, 0);
+      vesselGroup.add(narrowingRing);
+
+      const rbcGeom = createBiconcaveRBCGeometry(0.22);
+      const hbHaloGeom = new THREE.SphereGeometry(0.11, 14, 14);
+      const hbHaloMat = new THREE.MeshBasicMaterial({ color: 0xff2a55, transparent: true, opacity: 0.85 });
+
+      for (let i = 0; i < 24; i++) {
+        const mat = new THREE.MeshPhysicalMaterial({
+          color: 0xef4444,
+          roughness: 0.25,
+          clearcoat: 0.5,
+          emissive: 0x991b1b,
+          emissiveIntensity: 0.18
+        });
+        const mesh = new THREE.Mesh(rbcGeom, mat);
+        const hbCore = new THREE.Mesh(hbHaloGeom, hbHaloMat);
+        mesh.add(hbCore);
+        vesselGroup.add(mesh);
+
+        normalRBCList.push({
+          mesh,
+          hbCore,
+          t: i / 24,
+          laneRadius: 0.15 + (i % 5) * 0.12,
+          angle: (i * 1.9) % (Math.PI * 2),
+          speed: 0.15 + (i % 4) * 0.022
+        });
+      }
+
+      const sickleGeom = createSickleCellGeometry();
+      for (let i = 0; i < 18; i++) {
+        const mat = new THREE.MeshPhysicalMaterial({
+          color: 0x7f1d1d,
+          roughness: 0.38,
+          clearcoat: 0.25,
+          emissive: 0x450a0a,
+          emissiveIntensity: 0.3
+        });
+        const mesh = new THREE.Mesh(sickleGeom, mat);
+        vesselGroup.add(mesh);
+        sickleRBCList.push({
+          mesh,
+          t: i / 18,
+          laneRadius: 0.12 + (i % 4) * 0.14,
+          angle: (i * 2.3) % (Math.PI * 2),
+          speed: 0.09 + (i % 3) * 0.015,
+          jammed: i < 11
+        });
+      }
+
+      const wbcGeom = new THREE.IcosahedronGeometry(0.28, 2);
+      const wbcMat = new THREE.MeshPhysicalMaterial({
+        color: 0xdbeafe,
+        emissive: 0x60a5fa,
+        emissiveIntensity: 0.22,
+        roughness: 0.35,
+        clearcoat: 0.4
+      });
+
+      for (let i = 0; i < 20; i++) {
+        const mesh = new THREE.Mesh(wbcGeom, wbcMat);
+        vesselGroup.add(mesh);
+        wbcList.push({
+          mesh,
+          t: i / 20,
+          laneRadius: 0.16 + (i % 4) * 0.14,
+          angle: (i * 1.4 + 0.6) % (Math.PI * 2),
+          speed: 0.12 + (i % 3) * 0.02
+        });
+      }
+
+      const platGeom = new THREE.DodecahedronGeometry(0.065, 0);
+      const platMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.35, emissive: 0xca8a04, emissiveIntensity: 0.25 });
+      for (let i = 0; i < 16; i++) {
+        const mesh = new THREE.Mesh(platGeom, platMat);
+        vesselGroup.add(mesh);
+        plateletList.push({
+          mesh,
+          t: i / 16,
+          laneRadius: 0.25 + (i % 3) * 0.16,
+          angle: (i * 2.7) % (Math.PI * 2),
+          speed: 0.17 + (i % 3) * 0.025
+        });
+      }
+
+      const o2Geom = new THREE.SphereGeometry(0.065, 12, 12);
+      const o2Mat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      for (let i = 0; i < 18; i++) {
+        const mesh = new THREE.Mesh(o2Geom, o2Mat);
+        vesselGroup.add(mesh);
+        o2List.push({
+          mesh,
+          t: i / 18,
+          laneRadius: 0.18 + (i % 4) * 0.13,
+          angle: (i * 1.8) % (Math.PI * 2),
+          speed: 0.18 + (i % 3) * 0.02
+        });
+      }
+    }
+
+    function zoomCamera(delta) {
+      playClick();
+      state.s1UserZoomed = true;
+      state.targetCamDist = Math.max(2.2, Math.min(11.5, state.targetCamDist + delta));
+    }
+
+    function setupPointerControls(host) {
+      const stage = document.getElementById("stage-wrapper") || host;
+      let pinchStartDist = 0;
+
+      stage.addEventListener("pointerdown", e => {
+        if (e.target.closest("button") || e.target.closest("#overlay-layer.interactive")) return;
+        state.isDragging = true;
+        state.prevX = e.clientX;
+        state.prevY = e.clientY;
+      });
+
+      window.addEventListener("pointermove", e => {
+        if (!state.isDragging) return;
+        const dx = e.clientX - state.prevX;
+        const dy = e.clientY - state.prevY;
+        state.prevX = e.clientX;
+        state.prevY = e.clientY;
+        state.targetCamYaw -= dx * 0.008;
+        state.targetCamPitch = Math.max(-0.8, Math.min(0.8, state.targetCamPitch + dy * 0.006));
+      });
+
+      window.addEventListener("pointerup", () => {
+        state.isDragging = false;
+      });
+
+      stage.addEventListener("wheel", e => {
+        if (document.getElementById("overlay-layer").classList.contains("interactive")) return;
+        e.preventDefault();
+        state.s1UserZoomed = true;
+        state.targetCamDist = Math.max(2.2, Math.min(11.5, state.targetCamDist + e.deltaY * 0.0045));
+      }, { passive: false });
+
+      stage.addEventListener("touchstart", e => {
+        if (e.touches.length === 2) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          pinchStartDist = Math.hypot(dx, dy);
+        }
+      }, { passive: true });
+
+      stage.addEventListener("touchmove", e => {
+        if (e.touches.length === 2 && pinchStartDist > 0) {
+          if (document.getElementById("overlay-layer").classList.contains("interactive")) return;
+          e.preventDefault();
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const newDist = Math.hypot(dx, dy);
+          const diff = (pinchStartDist - newDist) * 0.015;
+          pinchStartDist = newDist;
+          state.s1UserZoomed = true;
+          state.targetCamDist = Math.max(2.2, Math.min(11.5, state.targetCamDist + diff));
+        }
+      }, { passive: false });
+    }
+
+    function resetCamera() {
+      playClick();
+      state.s1UserZoomed = true;
+      state.targetCamYaw = 0;
+      state.targetCamPitch = 0.08;
+      state.targetCamDist = (state.currentScene === 0 || state.currentScene === 10) ? 7.4 : 5.6;
+    }
+
+    function handleResize() {
+      const host = document.getElementById("webgl-canvas-host");
+      if (!host || !renderer3D || !camera3D) return;
+      const w = host.clientWidth;
+      const h = host.clientHeight;
+      if (w > 0 && h > 0) {
+        camera3D.aspect = w / h;
+        camera3D.updateProjectionMatrix();
+        renderer3D.setSize(w, h);
+      }
+    }
+
+    let lastTs = 0;
+    let simTime = 0;
+
+    function animateLoop(ts) {
+      if (!lastTs) lastTs = ts;
+      const rawDt = Math.min(0.08, (ts - lastTs) / 1000);
+      lastTs = ts;
+      const dt = rawDt * state.speed;
+      simTime += dt;
+
+      if (state.webglAvailable && renderer3D && camera3D && scene3D) {
+        state.camYaw += (state.targetCamYaw - state.camYaw) * 0.1;
+        state.camPitch += (state.targetCamPitch - state.camPitch) * 0.1;
+        state.camDist += (state.targetCamDist - state.camDist) * 0.1;
+
+        camera3D.position.x = Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+        camera3D.position.y = Math.sin(state.camPitch) * state.camDist + 0.22;
+        camera3D.position.z = Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+        camera3D.lookAt(0, 0.15, 0);
+
+        const s = state.currentScene;
+
+        const beat = 1 + 0.085 * Math.pow(Math.max(0, Math.sin(simTime * 5.0)), 6);
+        if (heartMeshGroup) heartMeshGroup.scale.set(beat, beat, beat);
+        if (lungsMeshGroup) {
+          const br = 1 + 0.025 * Math.sin(simTime * 2.0);
+          lungsMeshGroup.scale.set(br, 1, br);
+        }
+
+        if (bodyGroup && bodyGroup.visible) {
+          bodyPulseList.forEach(p => {
+            p.t = (p.t + dt * p.speed) % 1;
+            p.mesh.position.copy(p.curve.getPointAt(p.t));
+          });
+        }
+
+        if (s === 0) {
+          state.s1Progress = Math.min(1, state.s1Progress + dt * 0.1);
+          const inVesselPhase = state.s1Progress > 0.56;
+          if (bodyGroup) bodyGroup.visible = !inVesselPhase;
+          if (vesselGroup) vesselGroup.visible = inVesselPhase;
+
+          if (!state.isDragging && !state.s1UserZoomed) {
+            if (!inVesselPhase) {
+              state.targetCamDist = 7.4 - (state.s1Progress / 0.56) * 4.4;
+            } else {
+              state.targetCamDist = 5.6;
+            }
+          }
+          updateScene1Overlay();
+        }
+
+        if (vesselGroup && vesselGroup.visible) {
+          const isScene1 = s === 0;
+          const isScene2 = s === 1;
+          const isScene4 = s === 3;
+          const isScene6 = s === 5;
+
+          if (isScene4) {
+            vesselWallMat.color.setHex(0xea580c);
+            narrowingRing.visible = true;
+            narrowingRing.scale.setScalar(1 + 0.06 * Math.sin(simTime * 5));
+          } else if (isScene6 && state.s6Mode === "leukemic") {
+            vesselWallMat.color.setHex(0xea580c);
+            narrowingRing.visible = false;
+          } else {
+            vesselWallMat.color.setHex(0xf43f5e);
+            narrowingRing.visible = false;
+          }
+
+          const activeNormalRBC = isScene1 ? 22 : isScene2 ? 24 : isScene4 ? 9 : (isScene6 ? (state.s6Mode === "leukemic" ? 7 : 22) : 0);
+          normalRBCList.forEach((item, idx) => {
+            item.mesh.visible = idx < activeNormalRBC;
+            if (!item.mesh.visible) return;
+            item.hbCore.visible = isScene2 || isScene1;
+            const hbPulse = isScene2 && state.s2ZoomHb ? (1.25 + 0.25 * Math.sin(simTime * 6)) : 1.0;
+            item.hbCore.scale.setScalar(hbPulse);
+
+            const speedFactor = isScene4 ? 0.55 : 1.0;
+            item.t = (item.t + dt * item.speed * speedFactor) % 1;
+            const pos = mainVesselCurve.getPointAt(item.t);
+            const ang = item.angle + simTime * 1.4;
+            item.mesh.position.set(
+              pos.x,
+              pos.y + Math.sin(ang) * item.laneRadius,
+              pos.z + Math.cos(ang) * item.laneRadius
+            );
+            item.mesh.rotation.x += dt * 1.6;
+            item.mesh.rotation.y += dt * 2.1;
+          });
+
+          sickleRBCList.forEach((item, idx) => {
+            item.mesh.visible = isScene4;
+            if (!item.mesh.visible) return;
+
+            if (item.jammed && state.s4ObstructionLevel > 0.3) {
+              const jamTargetT = 0.52 + (idx % 5) * 0.018;
+              if (item.t > jamTargetT - 0.04 && item.t < jamTargetT + 0.06) {
+                item.t += dt * 0.008;
+              } else {
+                item.t = (item.t + dt * item.speed) % 1;
+              }
+            } else {
+              item.t = (item.t + dt * item.speed * 0.65) % 1;
+            }
+
+            const pos = mainVesselCurve.getPointAt(item.t % 1);
+            const ang = item.angle + simTime * 0.6;
+            const squeeze = (item.t > 0.48 && item.t < 0.64) ? 0.55 : 1.0;
+            item.mesh.position.set(
+              pos.x,
+              pos.y + Math.sin(ang) * item.laneRadius * squeeze,
+              pos.z + Math.cos(ang) * item.laneRadius * squeeze
+            );
+            item.mesh.rotation.z = Math.sin(simTime * 2 + idx) * 0.45;
+          });
+
+          const activeWBC = isScene1 ? 3 : isScene2 ? (state.s2ShowWBC ? 4 : 0) : isScene6 ? (state.s6Mode === "leukemic" ? 20 : 4) : 0;
+          wbcList.forEach((item, idx) => {
+            item.mesh.visible = idx < activeWBC;
+            if (!item.mesh.visible) return;
+            item.t = (item.t + dt * item.speed) % 1;
+            const pos = mainVesselCurve.getPointAt(item.t);
+            const ang = item.angle + simTime * 1.1;
+            item.mesh.position.set(
+              pos.x,
+              pos.y + Math.sin(ang) * item.laneRadius,
+              pos.z + Math.cos(ang) * item.laneRadius
+            );
+            item.mesh.rotation.y += dt * 1.2;
+          });
+
+          const activePlat = isScene1 ? 10 : isScene2 ? 16 : 0;
+          plateletList.forEach((item, idx) => {
+            item.mesh.visible = idx < activePlat;
+            if (!item.mesh.visible) return;
+            item.t = (item.t + dt * item.speed) % 1;
+            const pos = mainVesselCurve.getPointAt(item.t);
+            const ang = item.angle + simTime * 2.2;
+            item.mesh.position.set(
+              pos.x,
+              pos.y + Math.sin(ang) * item.laneRadius,
+              pos.z + Math.cos(ang) * item.laneRadius
+            );
+          });
+
+          const activeO2 = isScene1 ? 14 : isScene2 ? 18 : isScene4 ? 5 : 0;
+          o2List.forEach((item, idx) => {
+            item.mesh.visible = idx < activeO2;
+            if (!item.mesh.visible) return;
+            const speedMul = (isScene4 && item.t > 0.5) ? 0.35 : 1.0;
+            item.t = (item.t + dt * item.speed * speedMul) % 1;
+            const pos = mainVesselCurve.getPointAt(item.t);
+            const ang = item.angle + simTime * 2.4;
+            item.mesh.position.set(
+              pos.x,
+              pos.y + Math.sin(ang) * item.laneRadius,
+              pos.z + Math.cos(ang) * item.laneRadius
+            );
+          });
+        }
+
+        renderer3D.render(scene3D, camera3D);
+      }
+
+      requestAnimationFrame(animateLoop);
+    }
+
+    function init3DScene() {
+      const host = document.getElementById("webgl-canvas-host");
+      if (!host || typeof THREE === "undefined") {
+        state.webglAvailable = false;
+        return;
+      }
+
+      const w = host.clientWidth || 360;
+      const h = host.clientHeight || 365;
+
+      try {
+        scene3D = new THREE.Scene();
+        camera3D = new THREE.PerspectiveCamera(42, w / h, 0.1, 120);
+        camera3D.position.set(0, 0.25, state.camDist);
+
+        renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer3D.setSize(w, h);
+        renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer3D.physicallyCorrectLights = true;
+        renderer3D.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer3D.toneMappingExposure = 1.08;
+        host.appendChild(renderer3D.domElement);
+
+        scene3D.add(new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.45));
+
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.9);
+        keyLight.position.set(5, 8, 7);
+        scene3D.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.15);
+        rimLight.position.set(-6, 3, -5);
+        scene3D.add(rimLight);
+
+        const warmLight = new THREE.DirectionalLight(0xfda4af, 0.75);
+        warmLight.position.set(0, -6, 4);
+        scene3D.add(warmLight);
+
+        buildAdolescentBodyGroup();
+        buildMicroscopicVesselGroup();
+        setupPointerControls(host);
+
+        if (typeof ResizeObserver !== "undefined") {
+          const ro = new ResizeObserver(() => handleResize());
+          ro.observe(host);
+          const wrapper = document.getElementById("stage-wrapper");
+          if (wrapper) ro.observe(wrapper);
+        }
+        window.addEventListener("resize", handleResize);
+        setTimeout(handleResize, 60);
+
+        state.webglAvailable = true;
+      } catch (e) {
+        state.webglAvailable = false;
+      }
+    }
+
+    // =========================================================================
+    // 5. RENDU DE LA SCÈNE, DES CONTRÔLES, DES QUESTIONS & DU JEU ÉVALUATION
+    // =========================================================================
+    function updateScene1Overlay() {
+      const overlay = document.getElementById("overlay-layer");
+      if (!overlay || state.currentScene !== 0) return;
+      overlay.className = "";
+      const inVessel = state.s1Progress > 0.56;
+      if (!inVessel) {
+        overlay.innerHTML = `
+          <div class="tag-3d teal" style="left:24%; top:24%;">🧑 Adolescent en bonne santé</div>
+          <div class="tag-3d red" style="left:74%; top:34%;">❤️ Cœur &amp; artères (sang oxygéné)</div>
+          <div class="tag-3d wbc" style="left:74%; top:64%;">🩸 Réseau veineux &amp; capillaires</div>
+        `;
+      } else {
+        overlay.innerHTML = `
+          <div class="tag-3d red" style="left:24%; top:24%;">🔴 Globules rouges normaux</div>
+          <div class="tag-3d hb" style="left:75%; top:24%;">✨ Hémoglobine &amp; transport d'O₂</div>
+          <div class="tag-3d wbc" style="left:25%; top:76%;">⚪ Globule blanc</div>
+          <div class="tag-3d gold" style="left:75%; top:76%;">🟡 Plaquettes &amp; plasma</div>
+        `;
+      }
+    }
+
+    function renderOverlay() {
+      const overlay = document.getElementById("overlay-layer");
+      const bottomCards = document.getElementById("scene-bottom-cards");
+      const s = state.currentScene;
+
+      document.getElementById("floating-scene-title").textContent = SCENES[s].floatingTitle;
+
+      if (bottomCards) {
+        bottomCards.style.display = "none";
+        bottomCards.innerHTML = "";
+      }
+
+      if (s === 0) {
+        updateScene1Overlay();
+        return;
+      }
+
+      if (s === 1) {
+        overlay.className = "";
+        overlay.innerHTML = `
+          <div class="tag-3d red" style="left:22%; top:22%;">🔴 Globule rouge (disque biconcave souple)</div>
+          <div class="tag-3d hb" style="left:76%; top:22%;">✨ Hémoglobine (protéine fixant l'O₂)</div>
+          <div class="tag-3d wbc" style="left:23%; top:74%;">⚪ Globule blanc (blanc bleuté)</div>
+          <div class="tag-3d gold" style="left:76%; top:74%;">🟡 Plaquettes &amp; plasma</div>
+        `;
+        return;
+      }
+
+      if (s === 3) {
+        overlay.className = "";
+        overlay.innerHTML = `
+          <div class="tag-3d red" style="left:22%; top:20%;">🔴 Globule rouge normal</div>
+          <div class="tag-3d darkred" style="left:76%; top:20%;">🌙 Drépanocyte (faucille)</div>
+          <div class="tag-3d orange" style="left:55%; top:75%;">⚠️ Bouchon capillaire</div>
+        `;
+        if (bottomCards) {
+          bottomCards.style.display = "block";
+          bottomCards.innerHTML = `
+            <div class="grid-3">
+              <div class="sub-card" style="background:#fff1f2; border:1px solid #fda4af;">
+                <div style="font-weight:900; color:#881337; margin-bottom:2px;">🧑 Manifestations chez l'adolescent</div>
+                <div style="font-weight:700; color:#1e293b;">• Fatigue chronique • Crises douloureuses (os, articulations) • Retard de croissance possible • Jaunisse légère éventuelle.</div>
+              </div>
+              <div class="sub-card" style="background:#fef2f2; border:1px solid #f87171;">
+                <div style="font-weight:900; color:#7f1d1d; margin-bottom:2px;">✓ Drépanocyte vs Globule normal</div>
+                <div style="font-weight:700; color:#1e293b;">Normal : <strong>rond, souple</strong>. Drépanocyte : <strong>en faucille/croissant, rigide, fragile</strong>.</div>
+              </div>
+              <div class="sub-card" style="background:#fff7ed; border:1px solid #fb923c;">
+                <div style="font-weight:900; color:#9a3412; margin-bottom:2px;">⚠️ Conséquence circulatoire</div>
+                <div style="font-weight:700; color:#1e293b;">Obstruction des petits capillaires ➔ ralentissement du sang et <strong>manque d'oxygène</strong> dans les tissus.</div>
+              </div>
+            </div>
+          `;
+        }
+        requestAnimationFrame(handleResize);
+        return;
+      }
+
+      if (s === 5) {
+        overlay.className = "";
+        overlay.innerHTML = `
+          <div class="tag-3d wbc" style="left:28%; top:20%;">⚪ Globules blancs anormaux</div>
+          <div class="tag-3d orange" style="left:74%; top:75%;">⚠️ Envahissement du sang</div>
+        `;
+        if (bottomCards) {
+          bottomCards.style.display = "block";
+          bottomCards.innerHTML = `
+            <div class="grid-3">
+              <div class="sub-card" style="background:#f0f9ff; border:1px solid #7dd3fc;">
+                <div style="font-weight:900; color:#0c4a6e; margin-bottom:2px;">🦴 Moelle osseuse normale</div>
+                <div style="font-weight:700; color:#1e293b;">Production équilibrée des globules rouges, globules blancs et plaquettes.</div>
+              </div>
+              <div class="sub-card" style="background:#fff7ed; border:1px solid #fb923c;">
+                <div style="font-weight:900; color:#9a3412; margin-bottom:2px;">⚠️ Moelle osseuse leucémique</div>
+                <div style="font-weight:700; color:#1e293b;">Production <strong>excessive et anormale</strong> de globules blancs qui envahissent le sang.</div>
+              </div>
+              <div class="sub-card" style="background:#fff1f2; border:1px solid #fda4af;">
+                <div style="font-weight:900; color:#881337; margin-bottom:2px;">🩺 Manifestations cliniques</div>
+                <div style="font-weight:700; color:#1e293b;">• Fatigue importante • Infections fréquentes • Fièvre • Saignements faciles • Pâleur.</div>
+              </div>
+            </div>
+          `;
+        }
+        requestAnimationFrame(handleResize);
+        return;
+      }
+
+      overlay.className = "interactive";
+
+      if (s === 2) {
+        overlay.innerHTML = `
+          <div style="background:#0f293a; color:#fff; border-radius:10px; padding:8px 11px; font-size:0.8rem; font-weight:900; margin-bottom:8px;">
+            L'ANÉMIE — MANIFESTATIONS &amp; DÉFICIENCE EN HÉMOGLOBINE
+          </div>
+          <div class="sub-card" style="background:#fffbeb; border:1.5px solid #f59e0b; margin-bottom:8px;">
+            <div style="font-weight:900; color:#78350f; margin-bottom:4px;">1. Manifestations chez l'élève</div>
+            <div style="font-weight:700; color:#1e293b;">
+              😴 Fatigue persistante • 🪫 Faiblesse musculaire • 😮‍💨 Essoufflement rapide • 😶 Pâleur du visage &amp; des lèvres • 💫 Vertiges
+            </div>
+          </div>
+          <svg viewBox="0 0 520 235" style="width:100%; height:auto; background:#f8fafc; border-radius:10px; border:1px solid #cbd5e1;">
+            <rect x="14" y="14" width="234" height="206" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="2.2"/>
+            <text x="131" y="36" text-anchor="middle" font-size="12" font-weight="900" fill="#14532d">SANG NORMAL</text>
+            <circle cx="131" cy="108" r="56" fill="#fee2e2" stroke="#ef4444" stroke-width="3"/>
+            <circle cx="105" cy="92" r="13" fill="#ef4444"/><circle cx="105" cy="92" r="6" fill="#ff2a55"/>
+            <circle cx="142" cy="84" r="13" fill="#ef4444"/><circle cx="142" cy="84" r="6" fill="#ff2a55"/>
+            <circle cx="158" cy="116" r="13" fill="#ef4444"/><circle cx="158" cy="116" r="6" fill="#ff2a55"/>
+            <circle cx="118" cy="128" r="13" fill="#ef4444"/><circle cx="118" cy="128" r="6" fill="#ff2a55"/>
+            <circle cx="131" cy="106" r="13" fill="#ef4444"/><circle cx="131" cy="106" r="6" fill="#ff2a55"/>
+            <text x="131" y="185" text-anchor="middle" font-size="10.5" font-weight="800" fill="#14532d">Hémoglobine normale</text>
+            <text x="131" y="203" text-anchor="middle" font-size="10.5" font-weight="900" fill="#0284c7">O₂ abondant vers les organes ✓</text>
+
+            <rect x="272" y="14" width="234" height="206" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="2.5"/>
+            <text x="389" y="36" text-anchor="middle" font-size="12" font-weight="900" fill="#9a3412">SANG ANÉMIÉ</text>
+            <circle cx="389" cy="108" r="56" fill="#ffedd5" stroke="#ea580c" stroke-width="3"/>
+            <circle cx="366" cy="95" r="12" fill="#fca5a5" stroke="#ef4444" stroke-width="1.5"/>
+            <circle cx="412" cy="122" r="12" fill="#fca5a5" stroke="#ef4444" stroke-width="1.5"/>
+            <text x="389" y="185" text-anchor="middle" font-size="10.5" font-weight="900" fill="#9a3412">↓ Globules rouges / ↓ Hémoglobine</text>
+            <text x="389" y="203" text-anchor="middle" font-size="10.5" font-weight="900" fill="#dc2626">Apport insuffisant d'O₂ aux cellules ⚠️</text>
+          </svg>
+        `;
+      } else if (s === 4) {
+        overlay.innerHTML = `
+          <div style="background:#0f293a; color:#fff; border-radius:10px; padding:8px 11px; font-size:0.78rem; font-weight:900; margin-bottom:8px; text-align:center;">
+            TABLEAU MÉDICAL ANIMÉ — COMPARAISON DE TROIS ANALYSES SANGUINES AU MICROSCOPE
+          </div>
+          <div class="grid-3">
+            <div class="sub-card" style="background:#ffffff; border:2px solid #16a34a; text-align:center;">
+              <div style="font-weight:900; color:#14532d; margin-bottom:6px;">1. SANG NORMAL</div>
+              <svg viewBox="0 0 180 140" style="width:110px; height:86px; border-radius:999px; background:#fff1f2; border:3px solid #334155; margin:0 auto 6px; display:block;">
+                <circle cx="58" cy="52" r="14" fill="#ef4444"/><circle cx="58" cy="52" r="6" fill="#ff2a55"/>
+                <circle cx="115" cy="48" r="14" fill="#ef4444"/><circle cx="115" cy="48" r="6" fill="#ff2a55"/>
+                <circle cx="88" cy="74" r="14" fill="#ef4444"/><circle cx="88" cy="74" r="6" fill="#ff2a55"/>
+                <circle cx="54" cy="96" r="14" fill="#ef4444"/><circle cx="54" cy="96" r="6" fill="#ff2a55"/>
+                <circle cx="122" cy="94" r="14" fill="#ef4444"/><circle cx="122" cy="94" r="6" fill="#ff2a55"/>
+                <circle cx="90" cy="32" r="11" fill="#dbeafe" stroke="#3b82f6" stroke-width="2"/>
+              </svg>
+              <div style="text-align:left; font-weight:700;">✅ Nombre normal de globules rouges.<br/>✅ Hémoglobine normale.<br/>✅ Cellules rondes et souples.</div>
+            </div>
+
+            <div class="sub-card" style="background:#ffffff; border:2px solid #ea580c; text-align:center;">
+              <div style="font-weight:900; color:#9a3412; margin-bottom:6px;">2. SANG ANÉMIÉ</div>
+              <svg viewBox="0 0 180 140" style="width:110px; height:86px; border-radius:999px; background:#fffbeb; border:3px solid #ea580c; margin:0 auto 6px; display:block;">
+                <circle cx="62" cy="60" r="13" fill="#fca5a5" stroke="#ef4444" stroke-width="2"/>
+                <circle cx="118" cy="86" r="13" fill="#fca5a5" stroke="#ef4444" stroke-width="2"/>
+                <circle cx="92" cy="36" r="11" fill="#dbeafe" stroke="#3b82f6" stroke-width="2"/>
+              </svg>
+              <div style="text-align:left; font-weight:700;">⚠️ Diminution de l'hémoglobine.<br/>⚠️ Diminution du nombre de globules rouges.<br/>⚠️ Transport d'O₂ réduit.</div>
+            </div>
+
+            <div class="sub-card" style="background:#ffffff; border:2px solid #7f1d1d; text-align:center;">
+              <div style="font-weight:900; color:#7f1d1d; margin-bottom:6px;">3. SANG DRÉPANOCYTAIRE</div>
+              <svg viewBox="0 0 180 140" style="width:110px; height:86px; border-radius:999px; background:#fef2f2; border:3px solid #7f1d1d; margin:0 auto 6px; display:block;">
+                <path d="M42,46 Q62,32 76,56 Q58,50 42,46 Z" fill="#7f1d1d"/>
+                <path d="M102,42 Q128,36 132,64 Q116,52 102,42 Z" fill="#7f1d1d"/>
+                <path d="M68,84 Q92,72 104,98 Q84,90 68,84 Z" fill="#7f1d1d"/>
+                <path d="M110,96 Q134,88 138,112 Q120,104 110,96 Z" fill="#7f1d1d"/>
+                <circle cx="56" cy="96" r="12" fill="#ef4444"/>
+              </svg>
+              <div style="text-align:left; font-weight:700;">⚠️ Présence de drépanocytes.<br/>⚠️ Déformation en faucille rigide.<br/>⚠️ Risque d'obstruction.</div>
+            </div>
+          </div>
+        `;
+      } else if (s === 6) {
+        overlay.innerHTML = `
+          <div style="background:#0f293a; color:#fff; border-radius:10px; padding:8px 11px; font-size:0.78rem; font-weight:900; margin-bottom:8px; text-align:center;">
+            COMMENT LA DRÉPANOCYTOSE EST-ELLE TRANSMISE ? (HÉRÉDITÉ FAMILIALE)
+          </div>
+          <svg viewBox="0 0 720 310" style="width:100%; height:auto; background:#ffffff; border-radius:10px; border:1px solid #cbd5e1;">
+            <rect x="65" y="24" width="230" height="82" rx="14" fill="#fffbeb" stroke="#d97706" stroke-width="2.5"/>
+            <text x="180" y="50" text-anchor="middle" font-size="13" font-weight="900" fill="#78350f">👨 PARENT PORTEUR</text>
+            <text x="180" y="70" text-anchor="middle" font-size="11" font-weight="800" fill="#92400e">Porte 1 copie du gène</text>
+            <circle cx="162" cy="89" r="8" fill="#16a34a"/><circle cx="198" cy="89" r="8" fill="#ea580c"/>
+
+            <text x="360" y="72" text-anchor="middle" font-size="26" font-weight="900" fill="#0f293a">+</text>
+
+            <rect x="425" y="24" width="230" height="82" rx="14" fill="#fffbeb" stroke="#d97706" stroke-width="2.5"/>
+            <text x="540" y="50" text-anchor="middle" font-size="13" font-weight="900" fill="#78350f">👩 PARENT PORTEUR</text>
+            <text x="540" y="70" text-anchor="middle" font-size="11" font-weight="800" fill="#92400e">Porte 1 copie du gène</text>
+            <circle cx="522" cy="89" r="8" fill="#16a34a"/><circle cx="558" cy="89" r="8" fill="#ea580c"/>
+
+            <path d="M180,106 L180,148 L540,148 L540,106" fill="none" stroke="#64748b" stroke-width="2.5"/>
+            <line x1="145" y1="148" x2="145" y2="180" stroke="#16a34a" stroke-width="3"/>
+            <line x1="360" y1="148" x2="360" y2="180" stroke="#d97706" stroke-width="3"/>
+            <line x1="575" y1="148" x2="575" y2="180" stroke="#dc2626" stroke-width="3.5"/>
+
+            <rect x="40" y="184" width="200" height="102" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+            <text x="140" y="208" text-anchor="middle" font-size="11.5" font-weight="900" fill="#14532d">Enfant non porteur</text>
+            <circle cx="126" cy="228" r="8" fill="#16a34a"/><circle cx="154" cy="228" r="8" fill="#16a34a"/>
+            <text x="140" y="256" text-anchor="middle" font-size="10.5" font-weight="700" fill="#166534">Globules rouges normaux</text>
+            <text x="140" y="273" text-anchor="middle" font-size="10" font-weight="800" fill="#15803d">(0 copie transmise)</text>
+
+            <rect x="260" y="184" width="200" height="102" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+            <text x="360" y="208" text-anchor="middle" font-size="11.5" font-weight="900" fill="#78350f">Enfant porteur sain</text>
+            <circle cx="346" cy="228" r="8" fill="#16a34a"/><circle cx="374" cy="228" r="8" fill="#ea580c"/>
+            <text x="360" y="256" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400e">Ne développe pas la maladie</text>
+            <text x="360" y="273" text-anchor="middle" font-size="10" font-weight="800" fill="#b45309">(1 copie transmise)</text>
+
+            <rect x="480" y="184" width="200" height="102" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.8"/>
+            <text x="580" y="208" text-anchor="middle" font-size="11.5" font-weight="900" fill="#991b1b">Enfant drépanocytaire</text>
+            <circle cx="566" cy="228" r="8" fill="#ea580c"/><circle cx="594" cy="228" r="8" fill="#ea580c"/>
+            <text x="580" y="256" text-anchor="middle" font-size="10.5" font-weight="800" fill="#7f1d1d">Reçoit 2 copies du gène</text>
+            <text x="580" y="273" text-anchor="middle" font-size="10" font-weight="900" fill="#dc2626">(1 de chaque parent)</text>
+          </svg>
+        `;
+      } else if (s === 7) {
+        overlay.innerHTML = `
+          <div style="background:#0f293a; color:#fff; border-radius:10px; padding:8px 11px; font-size:0.78rem; font-weight:900; margin-bottom:8px; text-align:center;">
+            POURQUOI LES MARIAGES CONSANGUINS AUGMENTENT-ILS CERTAINS RISQUES ?
+          </div>
+          <svg viewBox="0 0 720 275" style="width:100%; height:auto; background:#ffffff; border-radius:10px; border:1px solid #cbd5e1;">
+            <rect x="245" y="16" width="230" height="54" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="2.5"/>
+            <text x="360" y="39" text-anchor="middle" font-size="12" font-weight="900" fill="#9a3412">ANCÊTRE COMMUN PORTEUR</text>
+            <text x="360" y="57" text-anchor="middle" font-size="10.5" font-weight="800" fill="#c2410c">Transmet le même gène dans la lignée</text>
+            <path d="M310,70 L190,112 M410,70 L530,112" stroke="#64748b" stroke-width="2.5"/>
+            <rect x="85" y="112" width="210" height="60" rx="11" fill="#fffbeb" stroke="#d97706" stroke-width="2.2"/>
+            <text x="190" y="137" text-anchor="middle" font-size="11.5" font-weight="900" fill="#78350f">Personne apparentée A</text>
+            <text x="190" y="156" text-anchor="middle" font-size="10.5" font-weight="800" fill="#b45309">Probabilité élevée de porter le gène</text>
+            <rect x="425" y="112" width="210" height="60" rx="11" fill="#fffbeb" stroke="#d97706" stroke-width="2.2"/>
+            <text x="530" y="137" text-anchor="middle" font-size="11.5" font-weight="900" fill="#78350f">Personne apparentée B</text>
+            <text x="530" y="156" text-anchor="middle" font-size="10.5" font-weight="800" fill="#b45309">Probabilité élevée de porter le gène</text>
+            <line x1="295" y1="142" x2="425" y2="142" stroke="#ea580c" stroke-width="3" stroke-dasharray="5 3"/>
+            <line x1="360" y1="142" x2="360" y2="192" stroke="#ea580c" stroke-width="3.5"/>
+            <rect x="130" y="194" width="460" height="66" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/>
+            <text x="360" y="220" text-anchor="middle" font-size="12" font-weight="900" fill="#991b1b">Probabilité accrue qu'un enfant reçoive deux copies du gène</text>
+            <text x="360" y="241" text-anchor="middle" font-size="11" font-weight="700" fill="#7f1d1d">D'où l'importance de l'information médicale et du dépistage avant mariage.</text>
+          </svg>
+        `;
+      } else if (s === 8) {
+        const items = [
+          { icon: "📢", title: "Information et sensibilisation", desc: "Comprendre la maladie et son mode de transmission héréditaire." },
+          { icon: "🧪", title: "Dépistage avant mariage", desc: "Analyse sanguine simple pour connaître son statut." },
+          { icon: "🧬", title: "Conseil génétique", desc: "Accompagnement médical pour éclairer le futur couple." },
+          { icon: "🩺", title: "Consultation médicale", desc: "Suivi précoce et prise en charge adaptée." },
+          { icon: "🌳", title: "Antécédents familiaux", desc: "Identifier les cas connus dans la famille." }
+        ];
+        overlay.innerHTML = `
+          <div style="background:#065f46; color:#fff; border-radius:10px; padding:8px 11px; font-size:0.78rem; font-weight:900; margin-bottom:8px; text-align:center;">
+            COMMENT PRÉVENIR LA DRÉPANOCYTOSE ? — ENQUÊTE DES ÉLÈVES
+          </div>
+          <div class="grid-2">
+            ${items.map(it => `
+              <div class="sub-card" style="background:#ffffff; border:1.5px solid #16a34a;">
+                <div style="font-weight:900; color:#14532d;">${it.icon} ✓ ${it.title}</div>
+                <div style="font-weight:600; color:#334155; margin-top:2px;">${it.desc}</div>
+              </div>
+            `).join("")}
+            <div class="sub-card" style="background:#f0f9ff; border:1.5px solid #0284c7;">
+              <div style="font-weight:900; color:#0c4a6e;">💑🏥 Dépistage avant mariage</div>
+              <div style="font-weight:700; color:#0369a1; margin-top:2px;">Un test sanguin simple permet au couple de connaître son statut génétique et de bénéficier d'un conseil médical.</div>
+            </div>
+          </div>
+        `;
+      } else if (s === 9) {
+        overlay.innerHTML = `
+          <div style="background:#0f293a; color:#fff; border-radius:10px; padding:8px 11px; font-size:0.78rem; font-weight:900; margin-bottom:8px; text-align:center;">
+            SYNTHÈSE COMPARATIVE DES TROIS MALADIES DU SANG
+          </div>
+          <div class="grid-3">
+            <div class="sub-card" style="background:#ffffff; border:2px solid #ea580c;">
+              <div style="font-weight:900; color:#9a3412; background:#ffedd5; padding:4px; border-radius:6px; text-align:center; margin-bottom:5px;">1. ANÉMIE</div>
+              <div style="font-weight:700;">• Déficience en hémoglobine ou globules rouges.<br/>• Diminution du transport d'oxygène vers les organes.</div>
+            </div>
+            <div class="sub-card" style="background:#ffffff; border:2px solid #7f1d1d;">
+              <div style="font-weight:900; color:#7f1d1d; background:#fee2e2; padding:4px; border-radius:6px; text-align:center; margin-bottom:5px;">2. DRÉPANOCYTOSE</div>
+              <div style="font-weight:700;">• Présence de drépanocytes (rigides).<br/>• Obstruction de certains vaisseaux.<br/>• Maladie héréditaire.</div>
+            </div>
+            <div class="sub-card" style="background:#ffffff; border:2px solid #2563eb;">
+              <div style="font-weight:900; color:#1e3a8a; background:#dbeafe; padding:4px; border-radius:6px; text-align:center; margin-bottom:5px;">3. LEUCÉMIE</div>
+              <div style="font-weight:700;">• Production anormale et excessive de globules blancs.<br/>• Cancer du sang (moelle osseuse).</div>
+            </div>
+          </div>
+        `;
+      } else if (s === 10) {
+        const keywords = ["Anémie", "Drépanocytose", "Leucémie", "Drépanocytes", "Hémoglobine", "Prévention", "Dépistage"];
+        overlay.innerHTML = `
+          <div style="background:#0f293a; color:#fff; border-radius:10px; padding:8px 11px; font-size:0.78rem; font-weight:900; margin-bottom:7px; text-align:center;">
+            CONCLUSION &amp; INFOGRAPHIE RÉCAPITULATIVE — LES MALADIES DU SANG
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:4px; justify-content:center; margin-bottom:7px;">
+            ${keywords.map(kw => `<span style="background:#dcfce7; border:1px solid #16a34a; color:#14532d; border-radius:999px; padding:2px 8px; font-size:0.68rem; font-weight:900;">✓ ${kw}</span>`).join("")}
+          </div>
+          <div class="sub-card" style="background:#f0f9ff; border-left:4px solid #0284c7; font-weight:800; color:#0f172a;">
+            « Les maladies du sang peuvent modifier la quantité ou la qualité des cellules sanguines. L'anémie réduit le transport de l'oxygène, la drépanocytose déforme les globules rouges et la leucémie provoque une prolifération anormale des globules blancs. La prévention et le dépistage permettent de réduire les risques de certaines maladies héréditaires comme la drépanocytose. »
+          </div>
+        `;
+      }
+    }
+
+    function renderLearnPanel() {
+      const s = state.currentScene;
+      const qData = QUESTIONS[s];
+      const panel = document.getElementById("learn-scene-panel");
+      const isAlert = (s === 2 || s === 3 || s === 5 || s === 7);
+
+      let extraControls = "";
+      if (s === 0) {
+        extraControls = `
+          <button type="button" class="option-btn text-center" onclick="state.s1Progress=0; state.s1UserZoomed=false; state.targetCamDist=7.4; playClick();">
+            ↺ Rejouer l'adolescent → zoom vaisseau
+          </button>
+        `;
+      } else if (s === 1) {
+        extraControls = `
+          <div class="grid-2" style="margin-bottom:7px;">
+            <button type="button" class="option-btn ${state.s2ZoomHb ? 'ok' : ''}" style="margin:0; text-align:center;" onclick="state.s2ZoomHb=!state.s2ZoomHb; playClick(); renderLearnPanel();">
+              ${state.s2ZoomHb ? '✨ Hémoglobine : Zoom ON' : '✨ Zoomer Hémoglobine'}
+            </button>
+            <button type="button" class="option-btn ${state.s2ShowWBC ? 'ok' : ''}" style="margin:0; text-align:center;" onclick="state.s2ShowWBC=!state.s2ShowWBC; playClick(); renderLearnPanel();">
+              ${state.s2ShowWBC ? '⚪ Globules blancs : ON' : '⚪ Globules blancs : OFF'}
+            </button>
+          </div>
+        `;
+      } else if (s === 3) {
+        extraControls = `
+          <button type="button" class="option-btn text-center" onclick="state.s4ObstructionLevel = state.s4ObstructionLevel > 0.5 ? 0.1 : 0.85; playClick(); renderLearnPanel();">
+            ${state.s4ObstructionLevel > 0.5 ? '⚠️ Bouchon de drépanocytes : ACTIF (basculer)' : '🔄 Flux ralenti sans bouchon total (basculer)'}
+          </button>
+        `;
+      } else if (s === 5) {
+        extraControls = `
+          <div class="grid-2" style="margin-bottom:7px;">
+            <button type="button" class="option-btn ${state.s6Mode === 'normal' ? 'ok' : ''}" style="margin:0; text-align:center;" onclick="state.s6Mode='normal'; playClick(); renderLearnPanel();">
+              Moelle normale
+            </button>
+            <button type="button" class="option-btn ${state.s6Mode === 'leukemic' ? 'ko' : ''}" style="margin:0; text-align:center;" onclick="state.s6Mode='leukemic'; playClick(); renderLearnPanel();">
+              Moelle leucémique
+            </button>
+          </div>
+        `;
+      }
+
+      panel.innerHTML = `
+        <div class="${isAlert ? 'alert-statement-box' : 'key-statement-box'}">
+          ${qData.statement}
+        </div>
+        ${extraControls}
+      `;
+    }
+
+    function submitQuestionAnswer(sceneIdx, optIdx, isCorrect) {
+      state.qAnswers[sceneIdx].choice = optIdx;
+      if (isCorrect) {
+        state.qAnswers[sceneIdx].revealed = true;
+        playSuccess();
+      } else {
+        playError();
+      }
+      renderQuizList();
+    }
+
+    function renderQuizList() {
+      const idx = state.currentScene;
+      const q = QUESTIONS[idx];
+      const sceneNum = idx + 1;
+      const sceneTitle = SCENES[idx] ? SCENES[idx].title : q.title;
+      const ans = state.qAnswers[idx];
+
+      const headerTitle = document.getElementById("quizSceneTitle");
+      if (headerTitle) {
+        headerTitle.textContent = `Question • Scène ${sceneNum} / 11`;
+      }
+
+      const btnLearnTop = document.querySelector("#view-quiz .stage-top-bar .btn-outline");
+      if (btnLearnTop) {
+        btnLearnTop.textContent = `⬅ Voir Scène ${sceneNum}`;
+      }
+
+      const btnQuizPrev = document.getElementById("btnQuizPrevScene");
+      const btnQuizNext = document.getElementById("btnQuizNextScene");
+      if (btnQuizPrev) btnQuizPrev.disabled = (idx === 0);
+      if (btnQuizNext) btnQuizNext.disabled = (idx === SCENES.length - 1);
+
+      const container = document.getElementById("quiz-list");
+      if (!container || !q) return;
+
+      container.innerHTML = `
+        <div class="quiz-scene-banner">
+          <div>
+            <div class="quiz-scene-label">Scène ouverte (${sceneNum} / 11)</div>
+            <div class="quiz-scene-name">${sceneTitle}</div>
+          </div>
+          <button type="button" class="btn-outline"
+                  onclick="openCurrentSceneInLearn()">
+            ⬅ Voir Scène ${sceneNum}
+          </button>
+        </div>
+
+        <div class="question-box">
+          <div class="quiz-statement">${q.statement}</div>
+          <div class="q-prompt">❓ ${q.question}</div>
+          <div>
+            ${q.opts.map((optText, oIdx) => {
+              const isOk = oIdx === q.correct;
+              const letter = oIdx === 0 ? "A" : "B";
+              let cls = "";
+              if (ans.revealed && isOk) { cls = "ok"; }
+              else if (ans.choice === oIdx && !isOk) { cls = "ko"; }
+              return `
+                <button type="button" class="quiz-opt-btn ${cls}" onclick="submitQuestionAnswer(${idx}, ${oIdx}, ${isOk})">
+                  <span class="quiz-opt-letter">${letter}</span>
+                  <span>${optText}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+          ${ans.choice !== null && !ans.revealed ? `<div class="feedback-ko">⚠️ ${q.koMsg}</div>` : ""}
+          ${ans.revealed ? `<div class="feedback-ok">✅ ${q.okMsg}</div>` : ""}
+        </div>
+      `;
+    }
+
+    function classifySortingItem(isGoodCol) {
+    }
+
+    function stopGameEvalTimer() {
+      if (gameEvalTimer) {
+        clearInterval(gameEvalTimer);
+        gameEvalTimer = null;
+      }
+    }
+
+    function formatEvalSeconds(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function restartGameEvaluation() {
+      playClick();
+      gameEval.idx = 0;
+      gameEval.score = 0;
+      gameEval.streak = 0;
+      gameEval.answered = false;
+      gameEval.picked = null;
+      gameEval.finished = false;
+      gameEval.seconds = 0;
+      startGameEvalTimer();
+      renderGameEvaluation();
+    }
+
+    function answerGameEvaluation(optIdx) {
+      if (gameEval.answered || gameEval.finished) return;
+      const current = GAME_CHALLENGES[gameEval.idx];
+      gameEval.answered = true;
+      gameEval.picked = optIdx;
+
+      if (optIdx === current.correctIndex) {
+        gameEval.streak += 1;
+        const comboBonus = gameEval.streak > 1 ? (gameEval.streak - 1) * 25 : 0;
+        gameEval.score += 100 + comboBonus;
+        playSuccess();
+      } else {
+        gameEval.streak = 0;
+        playError();
+      }
+      renderGameEvaluation();
+    }
+
+    function nextGameEvaluationStep() {
+      playClick();
+      if (gameEval.idx < GAME_CHALLENGES.length - 1) {
+        gameEval.idx += 1;
+        gameEval.answered = false;
+        gameEval.picked = null;
+      } else {
+        gameEval.finished = true;
+        stopGameEvalTimer();
+      }
+      renderGameEvaluation();
+    }
+
+    function renderGameEvaluation() {
+      const container = document.getElementById("game-eval-container");
+      if (!container) return;
+
+      const hud = `
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:10px; padding:8px 10px; margin-bottom:10px; font-size:0.78rem; font-weight:900;">
+          <span>Étape ${Math.min(gameEval.idx + 1, GAME_CHALLENGES.length)} / ${GAME_CHALLENGES.length}</span>
+          <span style="color:#92400e;">⭐ Score : ${gameEval.score} pts</span>
+          <span style="color:#14532d;">🔥 Série : ${gameEval.streak}</span>
+          <span id="game-eval-chrono">⏱ ${formatEvalSeconds(gameEval.seconds)}</span>
+        </div>
+      `;
+
+      if (gameEval.finished) {
+        const ratio = gameEval.score / (GAME_CHALLENGES.length * 100);
+        let rank = "Apprenti hématologue";
+        if (ratio >= 0.9) rank = "Expert en hématologie & prévention SVT !";
+        else if (ratio >= 0.65) rank = "Explorateur confirmé SVT !";
+
+        container.innerHTML = `
+          ${hud}
+          <div class="question-box" style="text-align:center; padding:16px;">
+            <div class="q-badge" style="color:#15803d;">🏆 Évaluation formative terminée</div>
+            <h3 style="font-size:1.05rem; font-weight:900; margin-bottom:6px;">${rank}</h3>
+            <p style="font-size:0.86rem; color:#334155; margin-bottom:12px;">
+              Tu as terminé les ${GAME_CHALLENGES.length} missions en <strong>${formatEvalSeconds(gameEval.seconds)}</strong> avec un total de <strong>${gameEval.score} points</strong>.
+            </p>
+            <button type="button" class="btn-action" onclick="restartGameEvaluation()">🔁 Rejouer une partie</button>
+          </div>
+        `;
+        return;
+      }
+
+      const q = GAME_CHALLENGES[gameEval.idx];
+      const isOk = gameEval.answered && gameEval.picked === q.correctIndex;
+
+      container.innerHTML = `
+        ${hud}
+        <div class="question-box">
+          <div class="q-badge">${q.badge}</div>
+          <div class="q-prompt">${q.question}</div>
+          ${q.options.map((opt, idx) => {
+            let cls = "";
+            if (gameEval.answered) {
+              if (idx === q.correctIndex) cls = "ok";
+              else if (idx === gameEval.picked) cls = "ko";
+            }
+            const letter = ["A", "B", "C", "D"][idx];
+            return `
+              <button type="button" class="option-btn ${cls}" ${gameEval.answered ? "disabled" : ""} onclick="answerGameEvaluation(${idx})">
+                <strong>${letter}.</strong> ${opt}
+              </button>
+            `;
+          }).join("")}
+          ${gameEval.answered ? `
+            <div class="${isOk ? 'feedback-ok' : 'feedback-ko'}">
+              ${isOk ? "✅ Bonne réponse ! " : "❌ À retenir : "} ${q.feedback}
+            </div>
+            <button type="button" class="btn-action" style="margin-top:8px;" onclick="nextGameEvaluationStep()">
+              ${gameEval.idx < GAME_CHALLENGES.length - 1 ? "Mission suivante ➔" : "Afficher mon bilan 🏆"}
+            </button>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    function goToScene(idx) {
+      playClick();
+      state.currentScene = Math.max(0, Math.min(SCENES.length - 1, idx));
+      const s = state.currentScene;
+
+      document.querySelectorAll("#stepsBar .step-tab").forEach(t => {
+        const sc = +t.dataset.scene;
+        t.classList.remove("active");
+        if (sc < s) t.classList.add("done");
+        if (sc === s) t.classList.add("active");
+      });
+
+      document.getElementById("stageStatusText").textContent = `${SCENES[s].title} — ${SCENES[s].shortTitle}`;
+      document.getElementById("captionBadge").textContent = `Scène ${s + 1}/11`;
+      document.getElementById("captionMessage").textContent = SCENES[s].caption;
+      document.getElementById("btnNavPrev").disabled = s === 0;
+      document.getElementById("btnNavNext").disabled = s === SCENES.length - 1;
+
+      if (bodyGroup) bodyGroup.visible = (s === 0 || s === 10);
+      if (vesselGroup) vesselGroup.visible = (s === 1 || s === 3 || s === 5);
+
+      const has3D = state.webglAvailable && (s === 0 || s === 1 || s === 3 || s === 5);
+      document.getElementById("camera-badge").style.display = has3D ? "flex" : "none";
+
+      if (s === 0) {
+        state.s1Progress = 0;
+        state.s1UserZoomed = false;
+        state.targetCamYaw = 0;
+        state.targetCamPitch = 0.08;
+        state.targetCamDist = 7.4;
+      } else if (s === 1 || s === 3 || s === 5) {
+        state.targetCamYaw = 0.06;
+        state.targetCamPitch = 0.06;
+        state.targetCamDist = 5.6;
+      }
+
+      renderOverlay();
+      renderLearnPanel();
+      requestAnimationFrame(handleResize);
+    }
+
+    function nextScene() { goToScene(state.currentScene + 1); }
+    function prevScene() { goToScene(state.currentScene - 1); }
+
+    function openQuestionForCurrentScene() {
+      playClick();
+      renderQuizList();
+      switchTab("quiz");
+    }
+
+    function openCurrentSceneInLearn() {
+      playClick();
+      switchTab("learn");
+      goToScene(state.currentScene);
+    }
+
+    function stepSceneAndQuestion(delta) {
+      const target = Math.max(0, Math.min(SCENES.length - 1, state.currentScene + delta));
+      if (target === state.currentScene) return;
+      goToScene(target);
+      renderQuizList();
+    }
+
+    function switchTab(tabName) {
+      playClick();
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+      document.querySelectorAll(".view-screen").forEach(sec => sec.classList.remove("active"));
+      document.getElementById("view-" + tabName).classList.add("active");
+
+      const isNotes = (tabName === "notes");
+      document.getElementById("appHeader").style.display = isNotes ? "none" : "flex";
+      document.getElementById("stepsBar").style.display = isNotes ? "none" : "flex";
+
+      if (tabName === "quiz") {
+        renderQuizList();
+      } else if (tabName === "game") {
+        startGameEvalTimer();
+        renderGameEvaluation();
+      } else {
+        stopGameEvalTimer();
+      }
+
+      if (tabName === "learn") {
+        goToScene(state.currentScene);
+        requestAnimationFrame(handleResize);
+      }
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    function copyNotesText() {
+      const txt = document.getElementById("summary-text").innerText.trim();
+      const ta = document.createElement("textarea");
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        playSuccess();
+        showToast("Trace écrite copiée !");
+      } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    document.querySelectorAll("#stepsBar .step-tab").forEach(t => {
+      t.onclick = () => {
+        switchTab("learn");
+        goToScene(+t.dataset.scene);
+      };
+    });
+
+    document.getElementById("btnNavPrev").onclick = prevScene;
+    document.getElementById("btnNavNext").onclick = nextScene;
+
+    document.getElementById("btnFullscreen").onclick = () => {
+      const el = document.documentElement;
+      if (!document.fullscreenElement) {
+        const req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (req) {
+          try { const p = req.call(el); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+        }
+      } else {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) {
+          try { const p = exit.call(document); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+        }
+      }
+    };
+
+    document.getElementById("btnReset").onclick = () => {
+      playClick();
+      state.s1Progress = 0;
+      state.s1UserZoomed = false;
+      state.s2ZoomHb = false;
+      state.s2ShowWBC = true;
+      state.s4ObstructionLevel = 0.72;
+      state.s6Mode = "leukemic";
+      state.qAnswers = QUESTIONS.map(() => ({ choice: null, revealed: false }));
+      restartGameEvaluation();
+      stopGameEvalTimer();
+      renderQuizList();
+      switchTab("learn");
+      goToScene(0);
+    };
+
+    window.onload = function () {
+      init3DScene();
+      renderQuizList();
+      renderGameEvaluation();
+      goToScene(0);
+      requestAnimationFrame(animateLoop);
+    };
+  </script>
+</body>
+</html>
