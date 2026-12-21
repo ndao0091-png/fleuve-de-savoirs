@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Laboratoire Virtuel 3D — Recherche et identification des constituants des aliments (SVT 5e) • M. NDAO</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #064e3b;
+    --primary-mid: #0f293a;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --accent: #0284c7;
+    --amber: #d97706;
+    --green: #16a34a;
+    --purple: #6d28d9;
+    --red: #dc2626;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body { padding-bottom: 84px; }
+
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 11px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.24);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .app-title { font-size: 0.87rem; font-weight: 900; line-height: 1.2; letter-spacing: 0.01em; }
+  .app-sub { font-size: 0.71rem; color: #a7f3d0; font-weight: 600; margin-top: 2px; }
+  .header-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .btn-mini.active { background: #0f766e; border-color: #5eead4; }
+
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .scene-strip::-webkit-scrollbar { display: none; }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(6, 78, 59, 0.25);
+  }
+  .scene-pill.priority { border-color: #d97706; background: #fef3c7; color: #92400e; }
+  .scene-pill.priority.active { background: #b45309; color: #ffffff; border-color: #78350f; }
+
+  .progress-bar { height: 4px; background: #e2e8f0; width: 100%; }
+  .progress-fill {
+    height: 100%;
+    width: 9%;
+    background: linear-gradient(90deg, #0284c7, #16a34a, #eab308, #dc2626, #6d28d9);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .legend-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 12px;
+    font-size: 0.70rem;
+    font-weight: 800;
+    color: #1e293b;
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+  .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    display: inline-block; border: 1px solid rgba(15, 23, 42, 0.22);
+  }
+
+  .stage-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .stage-title { font-size: 0.77rem; font-weight: 900; color: var(--primary); text-transform: uppercase; }
+  .stage-nav-btns { display: flex; gap: 5px; flex-shrink: 0; }
+  .nav-arrow {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .nav-arrow:disabled { background: #cbd5e1; color: #64748b; }
+
+  .stage-viewport {
+    position: relative;
+    width: 100%;
+    height: 365px;
+    background: radial-gradient(circle at 50% 42%, #f8fafc 0%, #cbd5e1 100%);
+    overflow: hidden;
+  }
+  @media (min-width: 640px) {
+    .stage-viewport { height: 425px; }
+  }
+
+  #lab-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: manipulation;
+  }
+
+  .hud-pill {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 12;
+    background: rgba(15, 23, 42, 0.90);
+    color: #f8fafc;
+    border: 1px solid #34d399;
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 0.69rem;
+    font-weight: 800;
+    pointer-events: none;
+    max-width: 66%;
+  }
+
+  .stage-controls-right {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 12;
+    display: flex;
+    gap: 5px;
+  }
+
+  .view-chip {
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid #94a3b8;
+    color: #0f172a;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(15,23,42,0.12);
+  }
+  .view-chip.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+
+  .stage-quick-bar {
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .stage-quick-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+  }
+
+  .toggle-chip {
+    background: #ffffff;
+    border: 1.5px solid #94a3b8;
+    border-radius: 9px;
+    padding: 7px 9px;
+    font-size: 0.73rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: center;
+    cursor: pointer;
+    flex: 1 1 0;
+    min-width: 92px;
+    transition: all 0.12s ease;
+  }
+  .toggle-chip.active { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+  .toggle-chip.blue-act { background: #e0f2fe; border-color: #0284c7; color: #0369a1; }
+  .toggle-chip.danger { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+  .toggle-chip.amber-act { background: #fef3c7; border-color: #d97706; color: #78350f; }
+  .toggle-chip.purple-act { background: #ede9fe; border-color: #6d28d9; color: #4c1d95; }
+  .toggle-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-phase {
+    display: inline-block;
+    background: #dcfce7;
+    color: #14532d;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+  .badge-priority {
+    display: inline-block;
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #d97706;
+    font-size: 0.68rem;
+    font-weight: 900;
+    padding: 2px 7px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-left: 5px;
+  }
+
+  .card-h2 { font-size: 1.0rem; font-weight: 900; color: var(--primary); margin-bottom: 8px; }
+  .key-box {
+    background: #f0fdf4;
+    border-left: 4px solid #16a34a;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #14532d;
+    line-height: 1.48;
+    margin-bottom: 10px;
+  }
+  .warn-box {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #78350f;
+    line-height: 1.42;
+    margin-top: 8px;
+  }
+  .rigor-box {
+    background: #fef2f2;
+    border-left: 4px solid #dc2626;
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #7f1d1d;
+    line-height: 1.42;
+    margin-top: 8px;
+  }
+
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: #78350f;
+    margin-bottom: 8px;
+    line-height: 1.45;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #94a3b8;
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 0.81rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 7px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+  .opt-btn.ok { background: #dcfce7; border-color: #16a34a; color: #14532d; font-weight: 800; }
+  .opt-btn.ko { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 0.81rem;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+  .fb-ok { background: #f0fdf4; border: 1.5px solid #22c55e; color: #14532d; }
+  .fb-ko { background: #fef2f2; border: 1.5px solid #ef4444; color: #991b1b; }
+  .fb-info { background: #f0f9ff; border: 1.5px solid #0284c7; color: #0c4a6e; }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.72rem;
+    margin-top: 8px;
+    background: #ffffff;
+  }
+  .data-table th, .data-table td {
+    border: 1px solid #cbd5e1;
+    padding: 5px 5px;
+    text-align: center;
+    vertical-align: middle;
+  }
+  .data-table th { background: var(--primary); color: #ffffff; font-weight: 900; }
+  .data-table td:first-child { text-align: left; font-weight: 800; }
+
+  .cell-pos { background: #dcfce7; color: #14532d; font-weight: 900; }
+  .cell-neg { background: #f1f5f9; color: #475569; font-weight: 700; }
+  .cell-todo { background: #fffbeb; color: #92400e; font-style: italic; }
+
+  .view-panel { display: none; }
+  .view-panel.active { display: block; }
+
+  .notes-hero {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  .notes-hero h2 { font-size: 1.01rem; font-weight: 900; margin-bottom: 3px; }
+  .notes-hero p { font-size: 0.77rem; color: #a7f3d0; font-weight: 600; }
+
+  .fiche-card {
+    border-radius: 12px; padding: 13px 14px; margin-bottom: 10px;
+    border: 1.5px solid; background: #ffffff;
+  }
+  .fiche-amber { border-color: #d97706; background: #fffbeb; }
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+  .fiche-purple { border-color: #6d28d9; background: #f5f3ff; }
+  .fiche-red { border-color: #dc2626; background: #fef2f2; }
+  .fiche-title { font-size: 0.89rem; font-weight: 900; margin-bottom: 6px; }
+  .fiche-body { font-size: 0.83rem; line-height: 1.5; color: #1e293b; }
+  .fiche-body ul { padding-left: 18px; margin-top: 5px; }
+
+  .export-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .btn-export {
+    border: none; border-radius: 10px; padding: 11px;
+    font-size: 0.84rem; font-weight: 900; cursor: pointer; text-align: center;
+  }
+
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+    background: #ffffff; border-top: 2px solid var(--border);
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px; box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+  .tab-btn {
+    background: transparent; border: none; border-radius: 10px; padding: 6px 2px;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    cursor: pointer; color: #475569; font-size: 0.72rem; font-weight: 800;
+  }
+  .tab-btn .ico { font-size: 1.15rem; line-height: 1; }
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast {
+    position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+    z-index: 100; background: var(--primary); color: #ffffff;
+    border: 1.5px solid #34d399; border-radius: 10px; padding: 8px 14px;
+    font-size: 0.8rem; font-weight: 800; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    display: none;
+  }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row { display: none !important; }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div>
+      <div class="app-title">🧪 RECHERCHE & IDENTIFICATION DES CONSTITUANTS DES ALIMENTS</div>
+      <div class="app-sub">SVT Classe de Cinquième — Programme Sénégalais • M. NDAO</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#f472b6"></i>Eau (CoCl₂ bleu➔rose / CuSO₄ blanc➔bleu)</span>
+      <span class="legend-item"><i class="dot" style="background:#facc15"></i>Sels min. (AgNO₃ / Flamme Na⁺)</span>
+      <span class="legend-item"><i class="dot" style="background:#1e1b4b"></i>Amidon (Eau iodée bleu-noir)</span>
+      <span class="legend-item"><i class="dot" style="background:#dc2626"></i>Sucres réd. (Fehling rouge brique)</span>
+      <span class="legend-item"><i class="dot" style="background:#7e22ce"></i>Protéines (Biuret violet)</span>
+    </div>
+
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">1. INTRODUCTION ET SITUATION-PROBLÈME</span>
+        <div class="stage-nav-btns">
+          <button id="btn-prev" class="nav-arrow" onclick="prevScene()">⬅</button>
+          <button id="btn-next" class="nav-arrow" onclick="nextScene()">➔</button>
+        </div>
+      </div>
+
+      <div id="stage-viewport" class="stage-viewport">
+        <div id="hud-pill" class="hud-pill">🧪 Laboratoire de biochimie alimentaire</div>
+        <div class="stage-controls-right">
+          <button id="btn-macro" class="view-chip" onclick="toggleMacro()">🔍 Zoom / Macro</button>
+          <button class="view-chip" onclick="resetCurrentExp()">↺ Recommencer</button>
+        </div>
+        <canvas id="lab-canvas"></canvas>
+      </div>
+
+      <div id="stage-quick-bar" class="stage-quick-bar"></div>
+    </section>
+
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+      <div id="analysis-table-card" class="card" style="margin-top:10px; display:none;"></div>
+    </section>
+
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <section id="view-notes" class="view-panel">
+      <div class="notes-hero">
+        <h2>📘 TRACE ÉCRITE — CONSTITUANTS DES ALIMENTS (SVT 5e)</h2>
+        <p>Eau, sels minéraux, glucides, lipides, protéines et démarche d'analyse • M. NDAO</p>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">💧 1. Recherche de l'eau</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Papier au chlorure de cobalt :</strong> vire du <strong>bleu au rose</strong> en présence d'eau.</li>
+            <li><strong>Sulfate de cuivre anhydre :</strong> passe du <strong>blanc au bleu</strong> en présence d'eau.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">🧂 2. Recherche des sels minéraux</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Ions chlorure (Cl⁻) :</strong> le <strong>nitrate d'argent</strong> forme un <strong>précipité blanc</strong> de chlorure d'argent.</li>
+            <li><strong>Sodium (Na⁺) :</strong> coloration <strong>jaune</strong> caractéristique de la flamme.</li>
+            <li><strong>Iode alimentaire :</strong> ne doit <strong>jamais</strong> être confondu avec l'eau iodée utilisée pour tester l'amidon. Il est recherché par des méthodes analytiques spécifiques (dosage / documents).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">🍞 3. Recherche des glucides (amidon et sucres réducteurs)</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Amidon :</strong> l'<strong>eau iodée</strong> (jaune-orangé) donne une coloration <strong>bleu-noir</strong>.</li>
+            <li><strong>Sucres réducteurs (ex. glucose) :</strong> la <strong>liqueur de Fehling à chaud</strong> (bain-marie sécurisé) donne un <strong>précipité rouge brique</strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-red">
+        <div class="fiche-title">🥜 4. Recherche des lipides</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Papier filtre :</strong> formation d'une <strong>tache translucide persistante</strong> qui ne disparaît pas au séchage.</li>
+            <li><strong>Rouge Soudan III :</strong> colore les matières grasses en rouge-orangé vif.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-purple">
+        <div class="fiche-title">🥚 5. Recherche des protéines</div>
+        <div class="fiche-body">
+          Le <strong>réactif du Biuret</strong> (soude + sulfate de cuivre dilué) donne une coloration <strong>violette</strong> en présence de protéines.
+          <br><em>Remarque importante :</em> un test négatif signifie « présence non mise en évidence » dans les conditions du test, et non obligatoirement une absence absolue.
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#dcfce7; color:#064e3b;" onclick="copyNotesText()">📋 Copier le cours</button>
+        <button class="btn-export" style="background:#064e3b; color:#ffffff;" onclick="window.print()">🖨️ Enregistrer PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')"><span class="ico">🟢</span><span>Apprendre</span></button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')"><span class="ico">🔵</span><span>Évaluation</span></button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')"><span class="ico">🟠</span><span>Jeux</span></button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')"><span class="ico">🔴</span><span>Trace écrite</span></button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. LES 11 SCÈNES PÉDAGOGIQUES
+  // =========================================================================
+  const SCENES = [
+    { id: 0, tabLabel: "1. Situation", phase: "SITUATION-PROBLÈME", priority: "", title: "1. Introduction et situation-problème", heading: "Que contiennent réellement les aliments que nous consommons ?", keyIdea: "Nos aliments (riz, lait, arachide, poisson, banane, farine de mil...) ne sont pas de simples masses uniformes. Ils sont constitués d'eau, de sels minéraux, de glucides, de lipides et de protéines. L'apparence ne suffit pas : il faut expérimenter !" },
+    { id: 1, tabLabel: "2. Labo 3D", phase: "DÉCOUVERTE DU MATÉRIEL", priority: "", title: "2. Découverte du laboratoire virtuel", heading: "Matériel et règles de sécurité en biochimie alimentaire", keyIdea: "Découvre les tubes à essai, le porte-tubes, la pipette, le mortier et pilon, le papier filtre, le bain-marie sécurisé et les flacons de réactifs. Consigne de sécurité : ne jamais goûter les échantillons ni les réactifs." },
+    { id: 2, tabLabel: "3. Eau", phase: "EXPÉRIENCE 1", priority: "", title: "3. Recherche de l'eau", heading: "Papier au chlorure de cobalt & sulfate de cuivre anhydre", keyIdea: "Teste un aliment frais (banane) ou sec (farine). Le papier au chlorure de cobalt passe du bleu au rose en présence d'eau ; le sulfate de cuivre anhydre passe du blanc au bleu." },
+    { id: 3, tabLabel: "4. Sels min.", phase: "EXPÉRIENCE 2", priority: "", title: "4. Recherche des sels minéraux", heading: "Chlorures (AgNO₃), Sodium (flamme) & distinction avec l'iode", keyIdea: "Le nitrate d'argent donne un précipité blanc avec les ions chlorure (Cl⁻). Le sodium colore la flamme en jaune. Attention : l'iode alimentaire est dosé par une méthode analytique spécifique — ne le confonds jamais avec l'eau iodée qui détecte l'amidon !" },
+    { id: 4, tabLabel: "5. Glucides", phase: "EXPÉRIENCE 3", priority: "", title: "5. Recherche des glucides", heading: "Amidon (eau iodée) vs Sucres réducteurs (Fehling à chaud)", keyIdea: "L'eau iodée (jaune-orangé) vire au bleu-noir en présence d'amidon. La liqueur de Fehling chauffée au bain-marie donne un précipité rouge brique en présence de certains sucres réducteurs (comme le glucose)." },
+    { id: 5, tabLabel: "6. Lipides", phase: "EXPÉRIENCE 4", priority: "", title: "6. Recherche des lipides", heading: "Tache translucide sur papier filtre & rouge Soudan III", keyIdea: "Un aliment riche en lipides (huile, arachide) laisse une tache translucide persistante sur le papier filtre (contrairement à l'eau qui s'évapore) et se colore en rouge vif au rouge Soudan III." },
+    { id: 6, tabLabel: "7. Protéines", phase: "EXPÉRIENCE 5", priority: "", title: "7. Recherche des protéines", heading: "Réaction du Biuret (coloration violette)", keyIdea: "Le réactif du Biuret (solution alcaline de sulfate de cuivre) prend une coloration violette en présence de protéines (blanc d'œuf, lait, poisson)." },
+    { id: 7, tabLabel: "8. Aliments inconnus ★", phase: "PRIORITÉ ABSOLUE — MISSION D'ANALYSE", priority: "PRIORITÉ ABSOLUE", title: "8. Laboratoire d'identification d'aliments inconnus", heading: "Deviens technicien de laboratoire : analyse les échantillons A à H + aliment composé !", keyIdea: "La composition des échantillons A à H est secrète au départ ! Sélectionne un échantillon, choisis toi-même le réactif adapté (avec aides progressives en cas d'erreur), dépose le réactif, chauffe si nécessaire, observe la réaction et valide ton tableau d'analyse." },
+    { id: 8, tabLabel: "9. Documents", phase: "EXPLOITATION DOCUMENTAIRE", priority: "", title: "9. Exploitation de documents scientifiques", heading: "Analyse de 6 documents variés", keyIdea: "Observe chaque document (réactions chimiques, tableaux, schémas expérimentaux, composition alimentaire) et relie les observations aux constituants." },
+    { id: 9, tabLabel: "10. Synthèse", phase: "SYNTHÈSE INTERACTIVE", priority: "", title: "10. Synthèse interactive", heading: "Les 5 grandes catégories de constituants des aliments", keyIdea: "Clique sur chaque catégorie pour revoir un aliment exemple, le test, le réactif, le résultat positif et son interprétation." },
+    { id: 10, tabLabel: "11. Évaluation", phase: "BILAN FINAL", priority: "", title: "11. Évaluation interactive", heading: "25 exercices variés + mission finale sur aliment composé", keyIdea: "Passe à l'onglet Évaluation pour tester tes connaissances avec retour immédiat, aides progressives et bouton de retour vers la scène correspondante." }
+  ];
+
+  // =========================================================================
+  // 2. BANQUE D'ÉCHANTILLONS INCONNUS (SCÈNE 8 — COMPOSITION SECRÈTE)
+  // =========================================================================
+  // Clés des tests : eau, cl, na, amidon, sucre, lipide, proteine
+  const UNKNOWN_SAMPLES = [
+    { id: "A", realName: "Riz", form: "Grains / extrait", obs: "Solide blanc nacré", water: true, cl: false, na: false, amidon: true, sucre: false, lipide: false, proteine: true },
+    { id: "B", realName: "Lait", form: "Liquide blanc", obs: "Liquide opaque homogène", water: true, cl: true, na: true, amidon: false, sucre: true, lipide: true, proteine: true },
+    { id: "C", realName: "Arachide", form: "Graines broyées", obs: "Pâte beige huileuse", water: false, cl: false, na: false, amidon: true, sucre: false, lipide: true, proteine: true },
+    { id: "D", realName: "Blanc d'œuf", form: "Liquide visqueux", obs: "Fluide transparent/pâle", water: true, cl: true, na: true, amidon: false, sucre: false, lipide: false, proteine: true },
+    { id: "E", realName: "Poisson", form: "Chair écrasée / extrait", obs: "Chair fibreuse humide", water: true, cl: true, na: true, amidon: false, sucre: false, lipide: true, proteine: true },
+    { id: "F", realName: "Huile d'arachide", form: "Liquide jaune", obs: "Liquide visqueux brillant", water: false, cl: false, na: false, amidon: false, sucre: false, lipide: true, proteine: false },
+    { id: "G", realName: "Banane", form: "Pulpe écrasée", obs: "Purée molle sucrée", water: true, cl: false, na: false, amidon: true, sucre: true, lipide: false, proteine: false },
+    { id: "H", realName: "Farine de mil", form: "Poudre beige", obs: "Poudre fine sèche", water: false, cl: false, na: false, amidon: true, sucre: false, lipide: false, proteine: true },
+    { id: "X", realName: "Aliment composé (Bouillie de mil sucrée au lait)", form: "Mélange épais", obs: "Mission complémentaire finale", water: true, cl: true, na: true, amidon: true, sucre: true, lipide: true, proteine: true }
+  ];
+
+  const REAGENTS = [
+    { id: "cobalt", label: "Papier CoCl₂", target: "eau", heat: false, hint1: "Ce réactif recherche l'eau.", hint2: "Il passe du bleu au rose au contact de l'eau." },
+    { id: "cuso4", label: "CuSO₄ anhydre", target: "eau", heat: false, hint1: "Ce réactif recherche l'eau.", hint2: "Il passe du blanc au bleu au contact de l'eau." },
+    { id: "agno3", label: "Nitrate d'argent", target: "cl", heat: false, hint1: "Ce réactif recherche les ions chlorure (Cl⁻).", hint2: "Il forme un précipité blanc de chlorure d'argent." },
+    { id: "flamme", label: "Test de flamme", target: "na", heat: true, hint1: "Ce test recherche le sodium (Na⁺).", hint2: "Il produit une flamme jaune caractéristique." },
+    { id: "iode", label: "Eau iodée", target: "amidon", heat: false, hint1: "Ce réactif recherche l'amidon (glucide).", hint2: "Il vire du jaune-orangé au bleu-noir." },
+    { id: "fehling", label: "Liqueur de Fehling", target: "sucre", heat: true, hint1: "Ce réactif recherche les sucres réducteurs.", hint2: "À chaud, il forme un précipité rouge brique." },
+    { id: "papier", label: "Papier filtre / Soudan III", target: "lipide", heat: false, hint1: "Ce test recherche les lipides.", hint2: "Il laisse une tache translucide persistante ou colore en rouge." },
+    { id: "biuret", label: "Réactif du Biuret", target: "proteine", heat: false, hint1: "Ce réactif recherche les protéines.", hint2: "Il donne une coloration violette." }
+  ];
+
+  // =========================================================================
+  // 3. ÉTAT GLOBAL
+  // =========================================================================
+  const state = {
+    currentScene: 0,
+    activeTab: "learn",
+    soundEnabled: true,
+    macro: false,
+
+    // Scènes guidées (3 à 7)
+    eauMode: "cobalt", eauSample: "banane", eauDone: false,
+    selMode: "cl", selDone: false,
+    glucMode: "amidon", glucHeated: false, glucDone: false,
+    lipMode: "papier", lipDone: false,
+    protDone: false,
+
+    // Scène 8 : Laboratoire d'identification des aliments inconnus
+    unkIdx: 0,
+    unkTargetConstituent: "amidon",
+    unkSelectedReagent: "iode",
+    unkLoaded: false,
+    unkHeated: false,
+    unkTested: false,
+    unkAnimProg: 0,
+    unkWrongStreak: 0,
+    unkScore: 0,
+    unkRevealed: false,
+    unkResults: {}, // { "A": { eau: true/false, cl: ..., ... } }
+
+    // Scène 9 : Documents
+    activeDoc: 0,
+
+    // Scène 10 : Synthèse
+    synthCat: "eau",
+
+    // Évaluation (25 exercices)
+    quizIdx: 0,
+    quizAnswers: {},
+    quizHintShown: {},
+
+    // Jeux
+    gameIdx: 0
+  };
+
+  // Initialiser le tableau vide pour chaque échantillon
+  UNKNOWN_SAMPLES.forEach(s => {
+    state.unkResults[s.id] = { eau: null, cl: null, na: null, amidon: null, sucre: null, lipide: null, proteine: null };
+  });
+
+  // =========================================================================
+  // 4. AUDIO & UTILITAIRES
+  // =========================================================================
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!state.soundEnabled) return null;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+  function playTone(freq, dur = 0.08, type = "triangle", vol = 0.035) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(now); osc.stop(now + dur + 0.01);
+  }
+  function playClick() { playTone(480, 0.05, "triangle", 0.03); }
+  function playSuccess() { playTone(523.25, 0.1, "triangle", 0.05); setTimeout(() => playTone(659.25, 0.13, "triangle", 0.05), 85); }
+  function playError() { playTone(210, 0.14, "sawtooth", 0.04); }
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg; t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2600);
+  }
+  function toggleFullScreen() {
+    playClick();
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.().catch(() => {});
+  }
+  function toggleMacro() {
+    playClick();
+    state.macro = !state.macro;
+    document.getElementById("btn-macro").classList.toggle("active", state.macro);
+  }
+
+  // =========================================================================
+  // 5. PRIMITIVES GRAPHIQUES (TUBE À ESSAI, PAPIER, FLAMME, BADGES)
+  // =========================================================================
+  function drawBadge(ctx, x, y, text, bg, fg) {
+    ctx.save();
+    ctx.font = "bold 11.5px sans-serif";
+    const tw = ctx.measureText(text).width + 18;
+    ctx.fillStyle = bg; ctx.strokeStyle = "rgba(15,23,42,0.18)"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.roundRect(x - tw / 2, y - 12, tw, 24, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = fg; ctx.textAlign = "center";
+    ctx.fillText(text, x, y + 4);
+    ctx.restore();
+  }
+
+  function drawTestTube(ctx, x, y, liquidColor, opts = {}) {
+    const scale = opts.scale || 1.0;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    // Ombre portée
+    ctx.fillStyle = "rgba(15,23,42,0.12)";
+    ctx.beginPath(); ctx.ellipse(0, 62, 22, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Flamme de chauffage (si activé)
+    if (opts.heat) {
+      const flick = Math.sin(animTime * 16) * 4;
+      ctx.fillStyle = "rgba(249, 115, 22, 0.9)";
+      ctx.beginPath();
+      ctx.moveTo(-16, 86);
+      ctx.quadraticCurveTo(0, 48 + flick, 16, 86);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "rgba(253, 224, 71, 0.92)";
+      ctx.beginPath();
+      ctx.moveTo(-8, 86);
+      ctx.quadraticCurveTo(0, 60 + flick * 0.6, 8, 86);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Corps du tube en verre
+    ctx.beginPath();
+    ctx.moveTo(-20, -68);
+    ctx.lineTo(-20, 32);
+    ctx.arc(0, 32, 20, Math.PI, 0, true);
+    ctx.lineTo(20, -68);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(248, 250, 252, 0.78)";
+    ctx.fill();
+
+    // Liquide à l'intérieur
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = liquidColor || "#e2e8f0";
+    ctx.fillRect(-20, -14, 40, 70);
+
+    // Précipité éventuel au fond
+    if (opts.precipitate) {
+      ctx.fillStyle = opts.precipitate;
+      ctx.beginPath();
+      ctx.ellipse(0, 44, 16, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Bulles si chauffage actif
+    if (opts.heat) {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+      for (let b = 0; b < 4; b++) {
+        const bx = -10 + b * 7;
+        const by = 36 - ((animTime * 38 + b * 14) % 44);
+        ctx.beginPath(); ctx.arc(bx, by, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    // Contour du verre et reflet
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-20, -68);
+    ctx.lineTo(-20, 32);
+    ctx.arc(0, 32, 20, Math.PI, 0, true);
+    ctx.lineTo(20, -68);
+    ctx.stroke();
+
+    // Rebord supérieur du tube
+    ctx.fillStyle = "#cbd5e1";
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.roundRect(-24, -73, 48, 7, 3); ctx.fill(); ctx.stroke();
+
+    // Reflet vertical
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-12, -56); ctx.lineTo(-12, 28); ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawReagentBottle(ctx, x, y, label, liquidColor, capColor = "#334155") {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = "rgba(15,23,42,0.10)";
+    ctx.beginPath(); ctx.ellipse(0, 42, 24, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(-22, -14, 44, 54, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = liquidColor;
+    ctx.beginPath(); ctx.roundRect(-19, 8, 38, 29, 5); ctx.fill();
+    ctx.fillStyle = capColor;
+    ctx.beginPath(); ctx.roundRect(-11, -28, 22, 15, 4); ctx.fill();
+    ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect(-19, -2, 38, 17, 3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 9px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(label, 0, 9);
+    ctx.restore();
+  }
+
+  function drawProcessArrow(ctx, x1, y1, x2, y2, label) {
+    ctx.save();
+    ctx.strokeStyle = "#0f293a"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.fillStyle = "#0f293a";
+    ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - 8, y2 - 5); ctx.lineTo(x2 - 8, y2 + 5); ctx.closePath(); ctx.fill();
+    if (label) {
+      ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(label, (x1 + x2) / 2, y1 - 8);
+    }
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // 6. BOUCLE DE RENDU PRINCIPAL (CANVAS 2D)
+  // =========================================================================
+  let lastTs = 0, animTime = 0;
+
+  function renderFrame(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    animTime += dt;
+
+    if (state.unkTested && state.unkAnimProg < 1) {
+      state.unkAnimProg = Math.min(1, state.unkAnimProg + dt * 1.4);
+    }
+
+    const canvas = document.getElementById("lab-canvas");
+    const host = document.getElementById("stage-viewport");
+    if (!canvas || !host) { requestAnimationFrame(renderFrame); return; }
+    const w = host.clientWidth || 640;
+    const h = host.clientHeight || 380;
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w; canvas.height = h;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, w, h);
+
+    const bg = ctx.createRadialGradient(w * 0.5, h * 0.35, 30, w * 0.5, h * 0.5, w * 0.75);
+    bg.addColorStop(0, "#f8fafc");
+    bg.addColorStop(1, "#cbd5e1");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+    // Paillasse
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(0, h * 0.78, w, h * 0.22);
+    ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, h * 0.78); ctx.lineTo(w, h * 0.78); ctx.stroke();
+
+    const cx = w * 0.5, cy = h * 0.5;
+    const sc = state.macro ? 1.25 : 1.0;
+    const s = state.currentScene;
+    const hud = document.getElementById("hud-pill");
+
+    if (s === 0) {
+      hud.textContent = "🥗 Aliments quotidiens du Sénégal";
+      drawTestTube(ctx, cx - 120, cy + 8, "#38bdf8", { scale: 0.9 });
+      drawTestTube(ctx, cx - 40, cy + 8, "#1e1b4b", { scale: 0.9 });
+      drawTestTube(ctx, cx + 40, cy + 8, "#dc2626", { scale: 0.9, precipitate: "#991b1b" });
+      drawTestTube(ctx, cx + 120, cy + 8, "#7e22ce", { scale: 0.9 });
+      drawBadge(ctx, cx, h - 26, "Eau • Sels minéraux • Glucides • Lipides • Protéines", "#dcfce7", "#14532d");
+    } else if (s === 1) {
+      hud.textContent = "🧰 Laboratoire virtuel : matériel & sécurité";
+      drawTestTube(ctx, cx - 110, cy + 8, "#e2e8f0", { scale: 0.95 });
+      drawTestTube(ctx, cx, cy + 8, "#fef3c7", { scale: 0.95 });
+      drawTestTube(ctx, cx + 110, cy + 8, "#e0f2fe", { scale: 0.95 });
+      drawBadge(ctx, cx, h - 26, "⚠️ Sécurité : ne jamais goûter les échantillons ni les réactifs", "#fef3c7", "#92400e");
+    } else if (s === 2) {
+      // EAU
+      const hasWater = (state.eauSample === "banane");
+      hud.textContent = state.eauDone ? (hasWater ? "💧 Eau présente !" : "🌵 Échantillon sec") : "💧 Test de l'eau";
+      drawReagentBottle(ctx, cx - 145, cy + 12, state.eauMode === "cobalt" ? "CoCl₂" : "CuSO₄", state.eauMode === "cobalt" ? "#3b82f6" : "#f8fafc", "#0284c7");
+      drawProcessArrow(ctx, cx - 108, cy + 10, cx - 72, cy + 10, "ajout");
+      ctx.fillStyle = state.eauMode === "cobalt"
+        ? (state.eauDone && hasWater ? "#f472b6" : "#3b82f6")
+        : (state.eauDone && hasWater ? "#2563eb" : "#f8fafc");
+      ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(cx - 58 * sc, cy - 32 * sc, 152 * sc, 68 * sc, 12); ctx.fill(); ctx.stroke();
+      drawBadge(ctx, cx + 18, cy - 48, `Échantillon : ${state.eauSample === "banane" ? "Banane fraîche" : "Farine sèche"}`, "#ffffff", "#0f172a");
+      drawBadge(ctx, cx, h - 26, state.eauMode === "cobalt"
+        ? (state.eauDone && hasWater ? "Produit : CoCl₂ • BLEU ➔ ROSE (Eau présente)" : "Produit : Papier CoCl₂ bleu")
+        : (state.eauDone && hasWater ? "Produit : CuSO₄ anhydre • BLANC ➔ BLEU (Eau présente)" : "Produit : Sulfate de cuivre anhydre blanc"), "#ffffff", "#0f172a");
+    } else if (s === 3) {
+      // SELS MINÉRAUX
+      hud.textContent = state.selMode === "cl" ? "🧂 Chlorures (Nitrate d'argent)" : (state.selMode === "na" ? "🔥 Sodium (Test de flamme)" : "ℹ️ Iode alimentaire (méthode spécifique)");
+      if (state.selMode === "cl") {
+        drawReagentBottle(ctx, cx - 120, cy + 14, "AgNO₃", "#e0f2fe", "#475569");
+        drawProcessArrow(ctx, cx - 86, cy + 14, cx - 42, cy + 14, "gouttes");
+        drawTestTube(ctx, cx + 12, cy + 6, "#e0f2fe", { scale: sc, precipitate: state.selDone ? "#ffffff" : null });
+        drawBadge(ctx, cx, h - 26, state.selDone ? "Produit : AgNO₃ • Précipité blanc (Cl⁻ présents)" : "Extrait + nitrate d'argent (AgNO₃)", "#ffffff", "#0f172a");
+      } else if (state.selMode === "na") {
+        const f = Math.sin(animTime * 15) * 6;
+        ctx.fillStyle = state.selDone ? "#facc15" : "#3b82f6";
+        ctx.beginPath();
+        ctx.moveTo(cx - 38, cy + 60);
+        ctx.quadraticCurveTo(cx, cy - 85 + f, cx + 38, cy + 60);
+        ctx.fill();
+        drawBadge(ctx, cx, h - 26, state.selDone ? "Test de flamme : JAUNE (Sodium Na⁺)" : "Bec de laboratoire (test de flamme)", "#fef9c3", "#854d0e");
+      } else {
+        drawBadge(ctx, cx, cy, "L'iode alimentaire ≠ eau iodée (test de l'amidon) !", "#fee2e2", "#7f1d1d");
+        drawBadge(ctx, cx, h - 26, "Méthode analytique spécifique / exploitation de documents", "#e0f2fe", "#0369a1");
+      }
+    } else if (s === 4) {
+      // GLUCIDES
+      hud.textContent = state.glucMode === "amidon" ? "🌾 Test à l'eau iodée (Amidon)" : "🍬 Liqueur de Fehling à chaud (Sucres réducteurs)";
+      if (state.glucMode === "amidon") {
+        drawReagentBottle(ctx, cx - 120, cy + 14, "Eau iodée", "#f59e0b", "#78350f");
+        drawProcessArrow(ctx, cx - 86, cy + 14, cx - 42, cy + 14, "gouttes");
+        drawTestTube(ctx, cx + 12, cy + 6, state.glucDone ? "#1e1b4b" : "#f59e0b", { scale: sc });
+        drawBadge(ctx, cx, h - 26, state.glucDone ? "Produit : Eau iodée • Coloration BLEU-NOIR (Amidon)" : "Produit : Eau iodée (jaune-orangé)", "#e0e7ff", "#1e1b4b");
+      } else {
+        drawReagentBottle(ctx, cx - 120, cy + 14, "Fehling", "#0284c7", "#0369a1");
+        drawProcessArrow(ctx, cx - 86, cy + 14, cx - 42, cy + 14, "+ chaleur");
+        const col = (state.glucDone && state.glucHeated) ? "#dc2626" : "#0284c7";
+        drawTestTube(ctx, cx + 12, cy + 6, col, { scale: sc, heat: state.glucHeated, precipitate: (state.glucDone && state.glucHeated) ? "#991b1b" : null });
+        drawBadge(ctx, cx, h - 26, (state.glucDone && state.glucHeated) ? "Produit : Fehling + chaleur • Précipité ROUGE BRIQUE" : "Produit : Liqueur de Fehling bleue + chauffage requis", "#fee2e2", "#7f1d1d");
+      }
+    } else if (s === 5) {
+      // LIPIDES
+      hud.textContent = state.lipMode === "papier" ? "📄 Test de la tache translucide" : "🔴 Coloration au rouge Soudan III";
+      if (state.lipMode === "papier") {
+        ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(cx - 105 * sc, cy - 58 * sc, 210 * sc, 116 * sc, 10); ctx.fill(); ctx.stroke();
+        if (state.lipDone) {
+          ctx.fillStyle = "rgba(253, 224, 71, 0.55)";
+          ctx.beginPath(); ctx.arc(cx, cy, 42 * sc, 0, Math.PI * 2); ctx.fill();
+        }
+        drawBadge(ctx, cx, h - 26, state.lipDone ? "Papier filtre : tache translucide persistante (Lipides)" : "Papier filtre vierge", "#fef9c3", "#854d0e");
+      } else {
+        drawReagentBottle(ctx, cx - 120, cy + 14, "Soudan III", "#ef4444", "#7f1d1d");
+        drawProcessArrow(ctx, cx - 86, cy + 14, cx - 42, cy + 14, "gouttes");
+        drawTestTube(ctx, cx + 12, cy + 6, state.lipDone ? "#ef4444" : "#fef08a", { scale: sc });
+        drawBadge(ctx, cx, h - 26, state.lipDone ? "Produit : Rouge Soudan III • Coloration rouge vif (Lipides)" : "Extrait + rouge Soudan III", "#fee2e2", "#7f1d1d");
+      }
+    } else if (s === 6) {
+      // PROTÉINES
+      hud.textContent = state.protDone ? "🟣 Coloration violette (Protéines présentes)" : "🥚 Test du Biuret";
+      drawReagentBottle(ctx, cx - 120, cy + 14, "Biuret", "#38bdf8", "#581c87");
+      drawProcessArrow(ctx, cx - 86, cy + 14, cx - 42, cy + 14, "ajout");
+      drawTestTube(ctx, cx + 12, cy + 6, state.protDone ? "#7e22ce" : "#38bdf8", { scale: sc });
+      drawBadge(ctx, cx, h - 26, state.protDone ? "Produit : Réactif du Biuret • Coloration VIOLETTE (Protéines)" : "Blanc d'œuf + réactif du Biuret", "#f3e8ff", "#581c87");
+    } else if (s === 7) {
+      // SCÈNE 8 — PRIORITÉ ABSOLUE : LABORATOIRE D'IDENTIFICATION DES ALIMENTS INCONNUS
+      const smp = UNKNOWN_SAMPLES[state.unkIdx];
+      const rg = REAGENTS.find(r => r.id === state.unkSelectedReagent);
+      const isPos = smp[rg.target];
+      const displayName = state.unkRevealed ? `Échantillon ${smp.id} : ${smp.realName}` : `Échantillon ${smp.id} (Inconnu — ${smp.form})`;
+      hud.textContent = `🔬 ${displayName} • Score : ${state.unkScore} pts`;
+
+      let liq = "#e2e8f0", precip = null, heatOn = state.unkHeated;
+      if (state.unkTested) {
+        if (rg.target === "eau") liq = isPos ? (rg.id === "cobalt" ? "#f472b6" : "#2563eb") : (rg.id === "cobalt" ? "#3b82f6" : "#f8fafc");
+        if (rg.target === "cl") { liq = "#e0f2fe"; if (isPos) precip = "#ffffff"; }
+        if (rg.target === "na") liq = isPos ? "#facc15" : "#3b82f6";
+        if (rg.target === "amidon") liq = isPos ? "#1e1b4b" : "#f59e0b";
+        if (rg.target === "sucre") { liq = (isPos && state.unkHeated) ? "#dc2626" : "#0284c7"; if (isPos && state.unkHeated) precip = "#991b1b"; }
+        if (rg.target === "lipide") liq = isPos ? "#ef4444" : "#fef08a";
+        if (rg.target === "proteine") liq = isPos ? "#7e22ce" : "#38bdf8";
+      }
+
+      drawReagentBottle(ctx, cx - 125, cy + 12, rg.label.split(" ")[0], liq, "#0f293a");
+      drawProcessArrow(ctx, cx - 88, cy + 12, cx - 40, cy + 12, rg.heat ? "+ chaleur" : "ajout");
+      drawTestTube(ctx, cx + 14, cy + 4, liq, { scale: sc, precipitate: precip, heat: heatOn });
+      const resTxt = state.unkTested
+        ? (isPos ? `✅ ${rg.label} : présence mise en évidence !` : `➖ ${rg.label} : présence non mise en évidence`)
+        : `Observation : ${smp.obs}`;
+      drawBadge(ctx, cx, h - 26, resTxt, state.unkTested ? (isPos ? "#dcfce7" : "#f1f5f9") : "#ffffff", "#0f172a");
+    } else if (s === 8) {
+      hud.textContent = `📄 Document scientifique n°${state.activeDoc + 1} / 6`;
+      drawTestTube(ctx, cx, cy + 6, DOCS[state.activeDoc].color, { scale: 1.0 });
+      drawBadge(ctx, cx, h - 24, DOCS[state.activeDoc].title, "#e0f2fe", "#0369a1");
+    } else {
+      hud.textContent = s === 9 ? "✅ Synthèse : 5 catégories de constituants" : "📝 Évaluation finale (25 exercices)";
+      drawTestTube(ctx, cx - 90, cy + 8, "#3b82f6", { scale: 0.85 });
+      drawTestTube(ctx, cx - 30, cy + 8, "#1e1b4b", { scale: 0.85 });
+      drawTestTube(ctx, cx + 30, cy + 8, "#dc2626", { scale: 0.85 });
+      drawTestTube(ctx, cx + 90, cy + 8, "#7e22ce", { scale: 0.85 });
+      drawBadge(ctx, cx, h - 26, "Un même aliment peut contenir plusieurs constituants !", "#dcfce7", "#14532d");
+    }
+
+    requestAnimationFrame(renderFrame);
+  }
+
+  // =========================================================================
+  // 7. DOCUMENTS & SYNTHÈSE
+  // =========================================================================
+  const DOCS = [
+    { title: "Doc 1 — Papier CoCl₂ & CuSO₄", color: "#f472b6", text: "Un fragment de banane fait virer le papier au chlorure de cobalt du bleu au rose et le sulfate de cuivre anhydre du blanc au bleu : présence d'eau." },
+    { title: "Doc 2 — Nitrate d'argent & Flamme", color: "#facc15", text: "Sur un filtrat de lait ou de poisson, le nitrate d'argent forme un précipité blanc (chlorures Cl⁻). La flamme jaune révèle le sodium (Na⁺)." },
+    { title: "Doc 3 — Eau iodée vs Iode alimentaire", color: "#1e1b4b", text: "L'eau iodée est un réactif qui détecte l'amidon (coloration bleu-noir). L'iode alimentaire est un sel minéral dosé par une méthode analytique spécifique." },
+    { title: "Doc 4 — Liqueur de Fehling à chaud", color: "#dc2626", text: "En présence de sucres réducteurs (banane mûre, lait), la liqueur de Fehling chauffée au bain-marie donne un précipité rouge brique." },
+    { title: "Doc 5 — Papier filtre & Rouge Soudan", color: "#ef4444", text: "L'huile d'arachide laisse une tache translucide persistante sur le papier filtre et se colore en rouge au rouge Soudan III." },
+    { title: "Doc 6 — Réaction du Biuret", color: "#7e22ce", text: "Le blanc d'œuf, le lait et le poisson prennent une coloration violette avec le réactif du Biuret : ils contiennent des protéines." }
+  ];
+
+  // =========================================================================
+  // 8. COMMANDES RAPIDES & TABLEAU D'ANALYSE DES INCONNUS
+  // =========================================================================
+  function runUnknownTest() {
+    const smp = UNKNOWN_SAMPLES[state.unkIdx];
+    const rg = REAGENTS.find(r => r.id === state.unkSelectedReagent);
+    if (rg.target !== state.unkTargetConstituent) {
+      state.unkWrongStreak++;
+      playError();
+      const hintMsg = state.unkWrongStreak === 1 ? rg.hint1 : (state.unkWrongStreak === 2 ? `Indice : pour rechercher « ${state.unkTargetConstituent} », vérifie le principe du test !` : `Utilise le bon réactif pour ce constituant.`);
+      showToast(`❌ Mauvais réactif ! ${hintMsg}`);
+      renderLearnCard();
+      return;
+    }
+    if (rg.heat && !state.unkHeated) {
+      playError();
+      showToast("🔥 Ce protocole nécessite un chauffage ! Clique d'abord sur « Chauffer ».");
+      return;
+    }
+    state.unkWrongStreak = 0;
+    state.unkTested = true;
+    state.unkAnimProg = 0;
+    const isPos = smp[rg.target];
+    state.unkResults[smp.id][rg.target] = isPos;
+    state.unkScore += 15;
+    playSuccess();
+    showToast(isPos ? `✅ ${rg.label} : présence mise en évidence ! (+15 pts)` : `➖ ${rg.label} : présence non mise en évidence (+15 pts)`);
+    renderLearnCard();
+    renderAnalysisTable();
+  }
+
+  function renderAnalysisTable() {
+    const card = document.getElementById("analysis-table-card");
+    if (state.currentScene !== 7) { card.style.display = "none"; return; }
+    card.style.display = "block";
+    const fmt = v => v === null ? `<span class="cell-todo">—</span>` : (v ? `<span class="cell-pos">+ Présent</span>` : `<span class="cell-neg">Non dét.</span>`);
+    card.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+        <span style="font-size:0.84rem; font-weight:900; color:#064e3b;">📋 CARNET D'ANALYSE DES ÉCHANTILLONS INCONNUS (A–H + X)</span>
+        <button class="toggle-chip ${state.unkRevealed?'active':'amber-act'}" style="flex:0 0 auto; padding:5px 10px;" onclick="state.unkRevealed=!state.unkRevealed; playSuccess(); renderAnalysisTable();">
+          ${state.unkRevealed ? "🙈 Masquer les noms" : "✔️ Valider & révéler les aliments"}
+        </button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead>
+            <tr><th>Échantillon</th><th>Eau</th><th>Cl⁻</th><th>Na⁺</th><th>Amidon</th><th>Sucre réd.</th><th>Lipides</th><th>Protéines</th></tr>
+          </thead>
+          <tbody>
+            ${UNKNOWN_SAMPLES.map(s => {
+              const r = state.unkResults[s.id];
+              return `<tr onclick="state.unkIdx=${UNKNOWN_SAMPLES.indexOf(s)}; state.unkTested=false; state.unkHeated=false; renderLearnCard();" style="cursor:pointer; ${UNKNOWN_SAMPLES[state.unkIdx].id===s.id?'background:#f0fdf4;':''}">
+                <td><strong>${s.id}</strong>${state.unkRevealed ? ` — ${s.realName}` : ""}</td>
+                <td>${fmt(r.eau)}</td><td>${fmt(r.cl)}</td><td>${fmt(r.na)}</td>
+                <td>${fmt(r.amidon)}</td><td>${fmt(r.sucre)}</td><td>${fmt(r.lipide)}</td><td>${fmt(r.proteine)}</td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function renderStageQuickBar() {
+    const bar = document.getElementById("stage-quick-bar");
+    const s = state.currentScene;
+
+    if (s === 0) {
+      bar.innerHTML = `<div class="stage-quick-row">
+        <button class="toggle-chip active" onclick="goToScene(2)">💧 Eau</button>
+        <button class="toggle-chip amber-act" onclick="goToScene(4)">🌾 Glucides</button>
+        <button class="toggle-chip danger" onclick="goToScene(7)">🔬 Labo Aliments Inconnus ★</button>
+      </div>`;
+    } else if (s === 1) {
+      bar.innerHTML = `<div class="stage-quick-row"><button class="toggle-chip active" onclick="goToScene(2)">Commencer les tests (Eau) ➔</button></div>`;
+    } else if (s === 2) {
+      bar.innerHTML = `<div class="stage-quick-row">
+        <button class="toggle-chip ${state.eauMode==='cobalt'?'blue-act':''}" onclick="state.eauMode='cobalt'; state.eauDone=false; playClick(); renderStageQuickBar();">Papier CoCl₂</button>
+        <button class="toggle-chip ${state.eauMode==='cuso4'?'blue-act':''}" onclick="state.eauMode='cuso4'; state.eauDone=false; playClick(); renderStageQuickBar();">CuSO₄ anhydre</button>
+        <button class="toggle-chip ${state.eauSample==='banane'?'active':''}" onclick="state.eauSample='banane'; state.eauDone=false; playClick(); renderStageQuickBar();">🍌 Banane</button>
+        <button class="toggle-chip ${state.eauSample==='farine'?'active':''}" onclick="state.eauSample='farine'; state.eauDone=false; playClick(); renderStageQuickBar();">🌾 Farine sèche</button>
+        <button class="toggle-chip amber-act" onclick="state.eauDone=true; playSuccess(); renderStageQuickBar();">Tester</button>
+      </div>`;
+    } else if (s === 3) {
+      bar.innerHTML = `<div class="stage-quick-row">
+        <button class="toggle-chip ${state.selMode==='cl'?'blue-act':''}" onclick="state.selMode='cl'; state.selDone=false; playClick(); renderStageQuickBar();">Chlorures (AgNO₃)</button>
+        <button class="toggle-chip ${state.selMode==='na'?'amber-act':''}" onclick="state.selMode='na'; state.selDone=false; playClick(); renderStageQuickBar();">Sodium (Flamme)</button>
+        <button class="toggle-chip ${state.selMode==='iode'?'purple-act':''}" onclick="state.selMode='iode'; state.selDone=false; playClick(); renderStageQuickBar();">Iode alimentaire</button>
+        <button class="toggle-chip active" onclick="state.selDone=true; playSuccess(); renderStageQuickBar();">Observer le test</button>
+      </div>`;
+    } else if (s === 4) {
+      bar.innerHTML = `<div class="stage-quick-row">
+        <button class="toggle-chip ${state.glucMode==='amidon'?'blue-act':''}" onclick="state.glucMode='amidon'; state.glucHeated=false; state.glucDone=false; playClick(); renderStageQuickBar();">Amidon (Eau iodée)</button>
+        <button class="toggle-chip ${state.glucMode==='sucre'?'danger':''}" onclick="state.glucMode='sucre'; state.glucDone=false; playClick(); renderStageQuickBar();">Sucres réd. (Fehling)</button>
+        ${state.glucMode==='sucre'?`<button class="toggle-chip amber-act" onclick="state.glucHeated=true; playClick(); renderStageQuickBar();">🔥 Chauffer</button>`:''}
+        <button class="toggle-chip active" onclick="state.glucDone=true; playSuccess(); renderStageQuickBar();">Tester</button>
+      </div>`;
+    } else if (s === 5) {
+      bar.innerHTML = `<div class="stage-quick-row">
+        <button class="toggle-chip ${state.lipMode==='papier'?'amber-act':''}" onclick="state.lipMode='papier'; state.lipDone=false; playClick(); renderStageQuickBar();">Papier filtre</button>
+        <button class="toggle-chip ${state.lipMode==='soudan'?'danger':''}" onclick="state.lipMode='soudan'; state.lipDone=false; playClick(); renderStageQuickBar();">Rouge Soudan III</button>
+        <button class="toggle-chip active" onclick="state.lipDone=true; playSuccess(); renderStageQuickBar();">Déposer l'huile</button>
+      </div>`;
+    } else if (s === 6) {
+      bar.innerHTML = `<div class="stage-quick-row">
+        <button class="toggle-chip purple-act" onclick="state.protDone=true; playSuccess(); renderStageQuickBar();">Ajouter le réactif du Biuret</button>
+      </div>`;
+    } else if (s === 7) {
+      const smp = UNKNOWN_SAMPLES[state.unkIdx];
+      bar.innerHTML = `
+        <div class="stage-quick-row">
+          ${UNKNOWN_SAMPLES.map((it, i) => `<button class="toggle-chip ${state.unkIdx===i?'active':''}" style="min-width:44px; padding:5px 4px;" onclick="state.unkIdx=${i}; state.unkTested=false; state.unkHeated=false; playClick(); renderLearnCard();">${it.id}</button>`).join("")}
+        </div>
+        <div class="stage-quick-row">
+          <select id="sel-target" onchange="state.unkTargetConstituent=this.value; state.unkWrongStreak=0;" style="padding:6px; border-radius:8px; border:1.5px solid #94a3b8; font-size:0.74rem; font-weight:800;">
+            <option value="eau" ${state.unkTargetConstituent==='eau'?'selected':''}>Rechercher : Eau</option>
+            <option value="cl" ${state.unkTargetConstituent==='cl'?'selected':''}>Rechercher : Chlorures (Cl⁻)</option>
+            <option value="na" ${state.unkTargetConstituent==='na'?'selected':''}>Rechercher : Sodium (Na⁺)</option>
+            <option value="amidon" ${state.unkTargetConstituent==='amidon'?'selected':''}>Rechercher : Amidon</option>
+            <option value="sucre" ${state.unkTargetConstituent==='sucre'?'selected':''}>Rechercher : Sucres réd.</option>
+            <option value="lipide" ${state.unkTargetConstituent==='lipide'?'selected':''}>Rechercher : Lipides</option>
+            <option value="proteine" ${state.unkTargetConstituent==='proteine'?'selected':''}>Rechercher : Protéines</option>
+          </select>
+          <select id="sel-reagent" onchange="state.unkSelectedReagent=this.value; state.unkTested=false; state.unkHeated=false;" style="padding:6px; border-radius:8px; border:1.5px solid #94a3b8; font-size:0.74rem; font-weight:800;">
+            ${REAGENTS.map(r => `<option value="${r.id}" ${state.unkSelectedReagent===r.id?'selected':''}>Réactif : ${r.label}</option>`).join("")}
+          </select>
+        </div>
+        <div class="stage-quick-row">
+          <button class="toggle-chip amber-act" onclick="state.unkHeated=!state.unkHeated; playClick(); renderStageQuickBar();">🔥 Chauffage : ${state.unkHeated?'ON':'OFF'}</button>
+          <button class="toggle-chip blue-act" onclick="runUnknownTest()">🧪 Réaliser le test sur ${smp.id}</button>
+        </div>
+      `;
+    } else if (s === 8) {
+      bar.innerHTML = `<div class="stage-quick-row">${DOCS.map((d, i) => `<button class="toggle-chip ${state.activeDoc===i?'active':''}" onclick="state.activeDoc=${i}; playClick(); renderLearnCard();">Doc ${i+1}</button>`).join("")}</div>`;
+    } else if (s === 9) {
+      bar.innerHTML = `<div class="stage-quick-row">
+        <button class="toggle-chip ${state.synthCat==='eau'?'blue-act':''}" onclick="state.synthCat='eau'; renderLearnCard();">💧 Eau</button>
+        <button class="toggle-chip ${state.synthCat==='sel'?'amber-act':''}" onclick="state.synthCat='sel'; renderLearnCard();">🧂 Sels min.</button>
+        <button class="toggle-chip ${state.synthCat==='gluc'?'active':''}" onclick="state.synthCat='gluc'; renderLearnCard();">🌾 Glucides</button>
+        <button class="toggle-chip ${state.synthCat==='lip'?'danger':''}" onclick="state.synthCat='lip'; renderLearnCard();">🥜 Lipides</button>
+        <button class="toggle-chip ${state.synthCat==='prot'?'purple-act':''}" onclick="state.synthCat='prot'; renderLearnCard();">🥚 Protéines</button>
+      </div>`;
+    } else {
+      bar.innerHTML = `<div class="stage-quick-row"><button class="toggle-chip blue-act" onclick="switchTab('quiz')">📝 Ouvrir l'évaluation (25 exercices)</button></div>`;
+    }
+  }
+
+  function renderLearnCard() {
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    renderStageQuickBar();
+    renderAnalysisTable();
+
+    let extra = "";
+    if (s === 3) extra = `<div class="rigor-box">⚠️ <strong>Rigueur :</strong> l'eau iodée sert à détecter l'<strong>amidon</strong>. Elle ne sert PAS à rechercher l'<strong>iode alimentaire</strong>.</div>`;
+    if (s === 7) extra = `<div class="warn-box">Un test négatif indique « présence non mise en évidence » dans les conditions du test, et non l'absence absolue du constituant. Clique sur les échantillons <strong>A à H</strong> puis sur l'aliment composé <strong>X</strong> !</div>`;
+    if (s === 8) extra = `<div class="key-box"><strong>${DOCS[state.activeDoc].title} :</strong> ${DOCS[state.activeDoc].text}</div>`;
+    if (s === 9) {
+      const m = {
+        eau: "Aliment : Banane • Test : Papier CoCl₂ (bleu➔rose) / CuSO₄ anhydre (blanc➔bleu)",
+        sel: "Aliment : Poisson / Lait • Chlorures : Nitrate d'argent (précipité blanc) • Sodium : Flamme jaune",
+        gluc: "Amidon (Riz) : Eau iodée (bleu-noir) • Sucres réducteurs (Banane) : Fehling à chaud (rouge brique)",
+        lip: "Aliment : Huile / Arachide • Papier filtre (tache translucide persistante) / Rouge Soudan III",
+        prot: "Aliment : Blanc d'œuf / Poisson • Réactif du Biuret (coloration violette)"
+      };
+      extra = `<div class="key-box"><strong>Synthèse :</strong> ${m[state.synthCat]}</div>`;
+    }
+
+    document.getElementById("learn-card").innerHTML = `
+      <span class="badge-phase">${sc.phase} • Scène ${s + 1} / ${SCENES.length}</span>
+      ${sc.priority ? `<span class="badge-priority">${sc.priority}</span>` : ""}
+      <h2 class="card-h2">${sc.heading}</h2>
+      <div class="key-box">${sc.keyIdea}</div>
+      ${extra}
+    `;
+  }
+
+  function resetCurrentExp() {
+    playClick();
+    if (state.currentScene === 2) state.eauDone = false;
+    if (state.currentScene === 3) state.selDone = false;
+    if (state.currentScene === 4) { state.glucDone = false; state.glucHeated = false; }
+    if (state.currentScene === 5) state.lipDone = false;
+    if (state.currentScene === 6) state.protDone = false;
+    if (state.currentScene === 7) { state.unkTested = false; state.unkHeated = false; state.unkWrongStreak = 0; }
+    renderLearnCard();
+  }
+
+  // =========================================================================
+  // 9. ÉVALUATION (25 EXERCICES — MÉLANGE AUTOMATIQUE + INDICES + RETOUR SCÈNE)
+  // =========================================================================
+  const QUIZ = [
+    { scene: 2, q: "1. Quelle couleur prend le papier au chlorure de cobalt en présence d'eau ?", opts: ["Rose (bleu ➔ rose)", "Noir", "Vert"], ans: 0, exp: "Le chlorure de cobalt anhydre bleu vire au rose au contact de l'eau.", hint: "Scène 3." },
+    { scene: 2, q: "2. Quelle couleur prend le sulfate de cuivre anhydre en présence d'eau ?", opts: ["Bleu (blanc ➔ bleu)", "Rouge brique", "Jaune"], ans: 0, exp: "Il s'hydrate et devient bleu.", hint: "Scène 3." },
+    { scene: 3, q: "3. Quel réactif met en évidence les ions chlorure (Cl⁻) ?", opts: ["Le nitrate d'argent (précipité blanc)", "L'eau iodée", "Le Biuret"], ans: 0, exp: "Formation d'un précipité blanc de chlorure d'argent.", hint: "Scène 4." },
+    { scene: 3, q: "4. Quelle couleur donne le sodium (Na⁺) lors du test de flamme ?", opts: ["Jaune", "Violet", "Bleu-noir"], ans: 0, exp: "La flamme jaune caractérise la présence de sodium.", hint: "Scène 4." },
+    { scene: 3, q: "5. Peut-on utiliser l'eau iodée pour rechercher l'iode alimentaire ?", opts: ["Non, l'eau iodée sert à tester l'amidon", "Oui, c'est le même test"], ans: 0, exp: "Ne confonds jamais le test de l'amidon et la recherche d'iode alimentaire.", hint: "Scène 4." },
+
+    { scene: 4, q: "6. Quel réactif détecte l'amidon ?", opts: ["L'eau iodée (coloration bleu-noir)", "La liqueur de Fehling", "Le nitrate d'argent"], ans: 0, exp: "L'amidon donne une coloration bleu-noir avec l'eau iodée.", hint: "Scène 5." },
+    { scene: 4, q: "7. Quel réactif et quelle condition détectent les sucres réducteurs ?", opts: ["Liqueur de Fehling + chauffage (précipité rouge brique)", "Eau iodée à froid", "Papier filtre"], ans: 0, exp: "Le chauffage au bain-marie est indispensable pour la réaction de Fehling.", hint: "Scène 5." },
+    { scene: 5, q: "8. Quelle observation révèle la présence de lipides sur du papier filtre ?", opts: ["Une tache translucide persistante", "Une coloration rose", "Un précipité blanc"], ans: 0, exp: "Contrairement à l'eau, la tache de graisse ne s'évapore pas.", hint: "Scène 6." },
+    { scene: 5, q: "9. Quelle est la couleur donnée par le rouge Soudan III en présence de lipides ?", opts: ["Rouge vif", "Bleu-noir", "Violet"], ans: 0, exp: "Le rouge Soudan III colore spécifiquement les matières grasses.", hint: "Scène 6." },
+    { scene: 6, q: "10. Quelle coloration donne le réactif du Biuret en présence de protéines ?", opts: ["Violette", "Rouge brique", "Jaune"], ans: 0, exp: "Le Biuret vire au violet en présence de protéines.", hint: "Scène 7." },
+
+    { scene: 7, q: "11. Échantillon F (Huile d'arachide) : quel test est positif ?", opts: ["Papier filtre (tache translucide persistante)", "Eau iodée", "Biuret"], ans: 0, exp: "L'huile est essentiellement constituée de lipides.", hint: "Scène 8." },
+    { scene: 7, q: "12. Échantillon D (Blanc d'œuf) : quel réactif vire au violet ?", opts: ["Le réactif du Biuret", "L'eau iodée", "Le nitrate d'argent"], ans: 0, exp: "Le blanc d'œuf est riche en protéines.", hint: "Scène 8." },
+    { scene: 7, q: "13. Échantillon G (Banane) : quels glucides peuvent être mis en évidence ?", opts: ["Amidon et sucres réducteurs", "Lipides uniquement", "Aucun"], ans: 0, exp: "La banane contient de l'amidon et des sucres réducteurs.", hint: "Scène 8." },
+    { scene: 7, q: "14. Un test négatif prouve-t-il l'absence absolue d'un constituant ?", opts: ["Non, seulement que sa présence n'a pas été mise en évidence", "Oui, toujours"], ans: 0, exp: "Il existe des limites de détection.", hint: "Scène 8." },
+    { scene: 7, q: "15. Quelle consigne de sécurité est obligatoire au laboratoire ?", opts: ["Ne jamais goûter les échantillons ni les réactifs", "Goûter pour vérifier le sucre"], ans: 0, exp: "La sécurité est primordiale.", hint: "Scène 2." },
+
+    { scene: 8, q: "16. Doc 1 : la banane contient-elle de l'eau ?", opts: ["Oui (CoCl₂ devient rose et CuSO₄ devient bleu)", "Non"], ans: 0, exp: "Doc 1.", hint: "Scène 9." },
+    { scene: 8, q: "17. Doc 2 : que révèle le précipité blanc au nitrate d'argent ?", opts: ["Les ions chlorure (Cl⁻)", "L'amidon", "Les protéines"], ans: 0, exp: "Doc 2.", hint: "Scène 9." },
+    { scene: 8, q: "18. Doc 4 : quel résultat donne la liqueur de Fehling à chaud avec un sucre réducteur ?", opts: ["Précipité rouge brique", "Coloration violette", "Coloration bleu-noir"], ans: 0, exp: "Doc 4.", hint: "Scène 9." },
+    { scene: 8, q: "19. Doc 5 : le papier filtre permet de tester...", opts: ["Les lipides", "Les protéines", "L'eau"], ans: 0, exp: "Doc 5.", hint: "Scène 9." },
+    { scene: 8, q: "20. Doc 6 : quel constituant est révélé par la coloration violette du Biuret ?", opts: ["Les protéines", "Les glucides", "Les lipides"], ans: 0, exp: "Doc 6.", hint: "Scène 9." },
+
+    { scene: 9, q: "21. Un même aliment (ex. le lait) contient-il un seul constituant ?", opts: ["Non, plusieurs constituants (eau, sels, sucres, lipides, protéines)", "Oui, un seul"], ans: 0, exp: "La plupart des aliments sont des mélanges.", hint: "Scène 10." },
+    { scene: 7, q: "22. Quel test choisir pour rechercher l'amidon dans la farine de mil (H) ?", opts: ["Eau iodée", "Biuret", "Flamme"], ans: 0, exp: "La farine de mil est riche en amidon.", hint: "Scène 8." },
+    { scene: 7, q: "23. Quel test choisir pour rechercher les lipides dans l'arachide (C) ?", opts: ["Papier filtre / Rouge Soudan III", "Nitrate d'argent", "Papier CoCl₂"], ans: 0, exp: "L'arachide contient beaucoup de lipides.", hint: "Scène 8." },
+    { scene: 7, q: "24. Quel test choisir pour rechercher les protéines dans le poisson (E) ?", opts: ["Réactif du Biuret", "Liqueur de Fehling", "Eau iodée"], ans: 0, exp: "Le poisson est une excellente source de protéines.", hint: "Scène 8." },
+    { scene: 7, q: "25. Mission finale : l'aliment composé X (bouillie de mil sucrée au lait) contient...", opts: ["Eau, sels minéraux, amidon, sucres réducteurs, lipides et protéines", "Uniquement de l'eau"], ans: 0, exp: "Félicitations ! Tu maîtrises l'analyse alimentaire.", hint: "Scène 8, échantillon X." }
+  ];
+
+  QUIZ.forEach(item => {
+    const ok = item.opts[item.ans];
+    for (let j = item.opts.length - 1; j > 0; j--) {
+      const k = Math.floor(Math.random() * (j + 1));
+      [item.opts[j], item.opts[k]] = [item.opts[k], item.opts[j]];
+    }
+    item.ans = item.opts.indexOf(ok);
+  });
+
+  function renderQuizCard() {
+    const i = state.quizIdx;
+    const item = QUIZ[i];
+    const p = state.quizAnswers[i];
+    const hintShown = Boolean(state.quizHintShown[i]);
+    const score = QUIZ.filter((q, idx) => state.quizAnswers[idx] === q.ans).length;
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+        <span class="badge-phase" style="margin:0;">Exercice ${i + 1} / ${QUIZ.length}</span>
+        <span style="font-size:0.8rem; font-weight:900; color:#16a34a;">🏆 Score : ${score} / ${QUIZ.length}</span>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr auto; gap:6px; margin-bottom:8px;">
+        <button class="toggle-chip blue-act" style="padding:6px 10px; font-size:0.75rem;" onclick="switchTab('learn'); goToScene(${item.scene});">👁️ Revoir la scène (${SCENES[item.scene].tabLabel})</button>
+        <button class="toggle-chip amber-act" style="padding:6px 10px; font-size:0.75rem; flex:0 0 auto;" onclick="state.quizHintShown[${i}]=!state.quizHintShown[${i}]; playClick(); renderQuizCard();">💡 Indice</button>
+      </div>
+      ${hintShown ? `<div class="fb-box fb-info" style="margin-bottom:8px;">💡 <strong>Indice :</strong> ${item.hint}</div>` : ""}
+      <div class="question-prompt">${item.q}</div>
+      ${item.opts.map((o, oi) => `<button class="opt-btn ${p !== undefined ? (oi === item.ans ? 'ok' : (oi === p ? 'ko' : '')) : ''}" onclick="state.quizAnswers[${i}]=${oi}; if(${oi}===${item.ans}) playSuccess(); else playError(); renderQuizCard();">${o}</button>`).join("")}
+      ${p !== undefined ? `<div class="fb-box ${p === item.ans ? 'fb-ok' : 'fb-ko'}">${item.exp}</div>` : ""}
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+        <button class="toggle-chip" onclick="state.quizIdx=Math.max(0,state.quizIdx-1); renderQuizCard();" ${i===0?'disabled':''}>⬅ Précédente</button>
+        <button class="toggle-chip active" onclick="state.quizIdx=Math.min(${QUIZ.length-1},state.quizIdx+1); renderQuizCard();" ${i===QUIZ.length-1?'disabled':''}>Suivante ➔</button>
+      </div>`;
+  }
+
+  function renderGameCard() {
+    const games = [
+      { title: "Défi 1 : Quel réactif ?", q: "Quel réactif vire au violet en présence de protéines ?", opts: ["Réactif du Biuret", "Eau iodée", "Nitrate d'argent"], ans: 0 },
+      { title: "Défi 2 : Piège classique", q: "Quel test identifie les sucres réducteurs ?", opts: ["Liqueur de Fehling à chaud", "Eau iodée", "Papier CoCl₂"], ans: 0 }
+    ];
+    const g = games[state.gameIdx % games.length];
+    document.getElementById("game-card").innerHTML = `
+      <span class="badge-phase">${g.title}</span>
+      <div class="question-prompt">🎮 ${g.q}</div>
+      ${g.opts.map((o, oi) => `<button class="opt-btn" onclick="if(${oi}===${g.ans}){playSuccess(); showToast('Bravo !'); state.gameIdx=(state.gameIdx+1)%2; renderGameCard();}else{playError(); showToast('Essaie encore !');}">${o}</button>`).join("")}
+    `;
+  }
+
+  // =========================================================================
+  // 10. NAVIGATION
+  // =========================================================================
+  function renderSceneStrip() {
+    document.getElementById("scene-strip").innerHTML = SCENES.map((sc, i) => `
+      <button class="scene-pill ${i === state.currentScene ? 'active' : ''} ${sc.priority ? 'priority' : ''}" onclick="goToScene(${i})">${sc.tabLabel}</button>
+    `).join("");
+  }
+
+  function goToScene(idx) {
+    playClick();
+    state.currentScene = Math.max(0, Math.min(SCENES.length - 1, idx));
+    document.getElementById("stage-title").textContent = SCENES[state.currentScene].title;
+    document.getElementById("btn-prev").disabled = (state.currentScene === 0);
+    document.getElementById("btn-next").disabled = (state.currentScene === SCENES.length - 1);
+    document.getElementById("progress-fill").style.width = `${(((state.currentScene + 1) / SCENES.length) * 100).toFixed(0)}%`;
+    renderSceneStrip();
+    renderLearnCard();
+  }
+  function prevScene() { goToScene(state.currentScene - 1); }
+  function nextScene() { goToScene(state.currentScene + 1); }
+
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    document.getElementById("legend-bar").style.display = showStage ? "flex" : "none";
+    if (tabName === "quiz") renderQuizCard();
+    if (tabName === "game") renderGameCard();
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText
+      .replace("📋 Copier le cours", "").replace("🖨️ Enregistrer PDF", "").trim();
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); playSuccess(); showToast("Trace écrite copiée !"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  window.onload = function () {
+    renderSceneStrip();
+    renderQuizCard();
+    renderGameCard();
+    goToScene(0);
+    requestAnimationFrame(renderFrame);
+  };
+</script>
+</body>
+</html>
