@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Laboratoire Virtuel 3D — Conditions de production de matières organiques (SVT 3e) • M. NDAO</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #064e3b;
+    --primary-mid: #0f293a;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --accent: #0284c7;
+    --amber: #d97706;
+    --green: #16a34a;
+    --purple: #6d28d9;
+    --red: #dc2626;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 84px;
+  }
+
+  /* En-tête sticky */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 11px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.24);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.88rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.72rem;
+    color: #a7f3d0;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  /* Bandeau des 10 scènes */
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .scene-strip::-webkit-scrollbar { display: none; }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.73rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(6, 78, 59, 0.25);
+  }
+  .scene-pill.priority {
+    border-color: #16a34a;
+  }
+
+  .progress-bar { height: 4px; background: #e2e8f0; width: 100%; }
+  .progress-fill {
+    height: 100%;
+    width: 10%;
+    background: linear-gradient(90deg, #16a34a, #eab308, #0284c7, #6d28d9);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .legend-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 12px;
+    font-size: 0.71rem;
+    font-weight: 800;
+    color: #1e293b;
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+  .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    display: inline-block; border: 1px solid rgba(15, 23, 42, 0.22);
+  }
+
+  /* Scène principale */
+  .stage-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .stage-title {
+    font-size: 0.78rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-transform: uppercase;
+  }
+  .stage-nav-btns { display: flex; gap: 5px; flex-shrink: 0; }
+  .nav-arrow {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .nav-arrow:disabled { background: #cbd5e1; color: #64748b; }
+
+  .stage-viewport {
+    position: relative;
+    width: 100%;
+    height: 365px;
+    background: radial-gradient(circle at 50% 42%, #f8fafc 0%, #cbd5e1 100%);
+    overflow: hidden;
+  }
+  @media (min-width: 640px) {
+    .stage-viewport { height: 430px; }
+  }
+
+  #lab-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: manipulation;
+  }
+
+  .hud-pill {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 12;
+    background: rgba(15, 23, 42, 0.90);
+    color: #f8fafc;
+    border: 1px solid #34d399;
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 0.69rem;
+    font-weight: 800;
+    pointer-events: none;
+    max-width: 64%;
+  }
+
+  .stage-controls-right {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 12;
+    display: flex;
+    gap: 5px;
+  }
+
+  .view-chip {
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid #94a3b8;
+    color: #0f172a;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(15,23,42,0.12);
+  }
+  .view-chip.active {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+  }
+
+  .stage-quick-bar {
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .stage-quick-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+  }
+
+  .toggle-chip {
+    background: #ffffff;
+    border: 1.5px solid #94a3b8;
+    border-radius: 9px;
+    padding: 7px 10px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: center;
+    cursor: pointer;
+    flex: 1 1 0;
+    min-width: 96px;
+    transition: all 0.12s ease;
+  }
+  .toggle-chip.active { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+  .toggle-chip.blue-act { background: #e0f2fe; border-color: #0284c7; color: #0369a1; }
+  .toggle-chip.danger { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+  .toggle-chip.amber-act { background: #fef3c7; border-color: #d97706; color: #78350f; }
+  .toggle-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-phase {
+    display: inline-block;
+    background: #dcfce7;
+    color: #14532d;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+  .badge-priority {
+    display: inline-block;
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #d97706;
+    font-size: 0.68rem;
+    font-weight: 900;
+    padding: 2px 7px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-left: 5px;
+  }
+
+  .card-h2 { font-size: 1.01rem; font-weight: 900; color: var(--primary); margin-bottom: 8px; }
+  .key-box {
+    background: #f0fdf4;
+    border-left: 4px solid #16a34a;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #14532d;
+    line-height: 1.48;
+    margin-bottom: 10px;
+  }
+  .warn-box {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #78350f;
+    line-height: 1.42;
+    margin-top: 8px;
+  }
+  .rigor-box {
+    background: #fef2f2;
+    border-left: 4px solid #dc2626;
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #7f1d1d;
+    line-height: 1.42;
+    margin-top: 8px;
+  }
+
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.86rem;
+    font-weight: 800;
+    color: #78350f;
+    margin-bottom: 8px;
+    line-height: 1.45;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #94a3b8;
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 7px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+  .opt-btn.ok { background: #dcfce7; border-color: #16a34a; color: #14532d; font-weight: 800; }
+  .opt-btn.ko { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+  .fb-ok { background: #f0fdf4; border: 1.5px solid #22c55e; color: #14532d; }
+  .fb-ko { background: #fef2f2; border: 1.5px solid #ef4444; color: #991b1b; }
+  .fb-info { background: #f0f9ff; border: 1.5px solid #0284c7; color: #0c4a6e; }
+
+  .step-pill {
+    flex-shrink: 0;
+    font-size: 0.69rem;
+    font-weight: 900;
+    padding: 5px 9px;
+    border-radius: 14px;
+    background: #e2e8f0;
+    color: #475569;
+    border: 1px solid transparent;
+    cursor: pointer;
+  }
+  .step-pill.active { background: #0284c7; color: #ffffff; }
+  .step-pill.done { background: #dcfce7; color: #14532d; border-color: #16a34a; }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.76rem;
+    margin-top: 8px;
+    background: #ffffff;
+  }
+  .data-table th, .data-table td {
+    border: 1px solid #cbd5e1;
+    padding: 6px 6px;
+    text-align: left;
+    vertical-align: middle;
+  }
+  .data-table th {
+    background: var(--primary);
+    color: #ffffff;
+    font-weight: 900;
+  }
+  .data-table select {
+    width: 100%;
+    padding: 5px;
+    border-radius: 6px;
+    border: 1.5px solid #94a3b8;
+    font-size: 0.74rem;
+    font-weight: 700;
+    background: #f8fafc;
+    color: #0f172a;
+  }
+
+  .view-panel { display: none; }
+  .view-panel.active { display: block; }
+
+  .notes-hero {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  .notes-hero h2 { font-size: 1.02rem; font-weight: 900; margin-bottom: 3px; }
+  .notes-hero p { font-size: 0.78rem; color: #a7f3d0; font-weight: 600; }
+
+  .fiche-card {
+    border-radius: 12px; padding: 13px 14px; margin-bottom: 10px;
+    border: 1.5px solid; background: #ffffff;
+  }
+  .fiche-amber { border-color: #d97706; background: #fffbeb; }
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+  .fiche-purple { border-color: #6d28d9; background: #f5f3ff; }
+  .fiche-title { font-size: 0.9rem; font-weight: 900; margin-bottom: 6px; }
+  .fiche-body { font-size: 0.84rem; line-height: 1.52; color: #1e293b; }
+  .fiche-body ul { padding-left: 18px; margin-top: 5px; }
+
+  .export-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .btn-export {
+    border: none; border-radius: 10px; padding: 11px;
+    font-size: 0.84rem; font-weight: 900; cursor: pointer; text-align: center;
+  }
+
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+    background: #ffffff; border-top: 2px solid var(--border);
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px; box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+  .tab-btn {
+    background: transparent; border: none; border-radius: 10px; padding: 6px 2px;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    cursor: pointer; color: #475569; font-size: 0.72rem; font-weight: 800;
+  }
+  .tab-btn .ico { font-size: 1.15rem; line-height: 1; }
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast {
+    position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+    z-index: 100; background: var(--primary); color: #ffffff;
+    border: 1.5px solid #34d399; border-radius: 10px; padding: 8px 14px;
+    font-size: 0.8rem; font-weight: 800; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    display: none;
+  }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row { display: none !important; }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div>
+      <div class="app-title">🌿 CONDITIONS DE PRODUCTION DE MATIÈRES ORGANIQUES</div>
+      <div class="app-sub">SVT Classe de Troisième — Programme Sénégalais • M. NDAO</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#16a34a"></i>Partie verte (chlorophylle)</span>
+      <span class="legend-item"><i class="dot" style="background:#facc15"></i>Partie jaune (sans chlorophylle)</span>
+      <span class="legend-item"><i class="dot" style="background:#1e1b4b"></i>Amidon (eau iodée bleu-noir)</span>
+      <span class="legend-item"><i class="dot" style="background:#0284c7"></i>Eau & Sels minéraux</span>
+      <span class="legend-item"><i class="dot" style="background:#6d28d9"></i>CO₂ (air)</span>
+    </div>
+
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">1. INTRODUCTION ET SITUATION-PROBLÈME</span>
+        <div class="stage-nav-btns">
+          <button id="btn-prev" class="nav-arrow" onclick="prevScene()">⬅</button>
+          <button id="btn-next" class="nav-arrow" onclick="nextScene()">➔</button>
+        </div>
+      </div>
+
+      <div id="stage-viewport" class="stage-viewport">
+        <div id="hud-pill" class="hud-pill">🌿 Laboratoire SVT • Prêt</div>
+        <div class="stage-controls-right">
+          <button id="btn-macro" class="view-chip" onclick="toggleMacro()">🔍 Zoom / Macro</button>
+          <button class="view-chip" onclick="resetCurrentExp()">↺ Recommencer</button>
+        </div>
+        <canvas id="lab-canvas"></canvas>
+      </div>
+
+      <div id="stage-quick-bar" class="stage-quick-bar"></div>
+    </section>
+
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+      <div id="discoveries-card" class="card" style="margin-top:10px;"></div>
+    </section>
+
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <section id="view-notes" class="view-panel">
+      <div class="notes-hero">
+        <h2>📘 TRACE ÉCRITE — PRODUCTION DE MATIÈRES ORGANIQUES (SVT 3e)</h2>
+        <p>Végétaux chlorophylliens • Eau, sels minéraux, CO₂, lumière et chlorophylle • M. NDAO</p>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">🌿 1. Rôle de la chlorophylle (Feuille panachée)</div>
+        <div class="fiche-body">
+          Dans les conditions favorables de l'expérience, l'amidon est mis en évidence par l'<strong>eau iodée</strong> (coloration <strong>bleu-noir</strong>) dans les <strong>parties vertes</strong> contenant de la chlorophylle, mais pas dans les <strong>parties jaunes</strong> qui en sont dépourvues.
+          <ul>
+            <li><strong>Précision fondamentale :</strong> la couleur verte initiale indique la présence de chlorophylle. L'eau iodée révèle l'amidon. Ce sont deux observations différentes.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">☀️ 2. Rôle de la lumière</div>
+        <div class="fiche-body">
+          Après épuisement préalable des réserves à l'obscurité, seule la feuille (ou partie de feuille) <strong>exposée à la lumière</strong> prend une coloration <strong>bleu-noir</strong> au test à l'eau iodée. La feuille maintenue à l'obscurité (cache opaque) ne présente pas cette coloration. La <strong>lumière</strong> est donc nécessaire à la production d'amidon dans les parties chlorophylliennes.
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-purple">
+        <div class="fiche-title">💨 3. Rôle du dioxyde de carbone (CO₂)</div>
+        <div class="fiche-body">
+          Lorsque toutes les autres conditions sont identiques, la feuille de la plante disposant de <strong>CO₂</strong> se colore en <strong>bleu-noir</strong> à l'eau iodée, contrairement à la feuille de la plante privée de CO₂ disponible. Le dioxyde de carbone est donc indispensable à la production d'amidon.
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">💧 4. Rôle de l'eau et des sels minéraux</div>
+        <div class="fiche-body">
+          L'<strong>eau</strong> et les <strong>sels minéraux</strong> sont des substances minérales indispensables à la nutrition, à la turgescence, à la croissance et au bon fonctionnement des végétaux chlorophylliens.
+          <ul>
+            <li><em>Rigueur scientifique :</em> le flétrissement ou le retard de croissance ne constituent pas une preuve directe de l'absence d'amidon.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">✅ 5. Synthèse générale</div>
+        <div class="fiche-body">
+          « La production de matières organiques par les végétaux chlorophylliens nécessite de l'<strong>eau</strong>, des <strong>sels minéraux</strong>, du <strong>dioxyde de carbone</strong>, de la <strong>lumière</strong> et la présence de <strong>chlorophylle</strong> dans les parties concernées. »
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#dcfce7; color:#064e3b;" onclick="copyNotesText()">📋 Copier le cours</button>
+        <button class="btn-export" style="background:#064e3b; color:#ffffff;" onclick="window.print()">🖨️ Enregistrer PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')"><span class="ico">🟢</span><span>Apprendre</span></button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')"><span class="ico">🔵</span><span>Évaluation</span></button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')"><span class="ico">🟠</span><span>Jeux</span></button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')"><span class="ico">🔴</span><span>Trace écrite</span></button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. LES 10 SCÈNES DU LABORATOIRE VIRTUEL
+  // =========================================================================
+  const SCENES = [
+    { id: 0, tabLabel: "1. Introduction", phase: "SITUATION-PROBLÈME", priority: "", title: "1. Introduction et situation-problème", heading: "Quelles sont les conditions nécessaires à la production de matières organiques ?", keyIdea: "Comment les végétaux chlorophylliens parviennent-ils à produire de la matière organique (comme l'amidon) ? Tu vas mener toi-même les expériences dans ce laboratoire virtuel et exploiter des documents scientifiques pour le découvrir." },
+    { id: 1, tabLabel: "2. Laboratoire", phase: "DÉCOUVERTE DU MATÉRIEL", priority: "", title: "2. Découverte du laboratoire virtuel", heading: "Outils et règles de rigueur scientifique", keyIdea: "Dans chaque expérience comparative, un seul facteur varie entre le dispositif témoin et le dispositif expérimental. Toutes les autres conditions doivent rester identiques. Cliquez sur chaque icône ci-dessous pour découvrir son rôle." },
+    { id: 2, tabLabel: "3. Lumière ★", phase: "EXPÉRIENCE PRIORITAIRE N°1", priority: "PRIORITÉ", title: "3. Expérience : rôle de la lumière", heading: "Feuille exposée à la lumière vs feuille maintenue à l'obscurité", keyIdea: "Après une mise à l'obscurité simulée pour épuiser les réserves d'amidon, installe le cache opaque sur une feuille, lance l'exposition à la lumière, prélève les deux feuilles, décolore-les et teste-les à l'eau iodée." },
+    { id: 3, tabLabel: "4. CO₂", phase: "EXPÉRIENCE N°3", priority: "", title: "4. Expérience : rôle du dioxyde de carbone", heading: "Plante disposant de CO₂ vs plante privée de CO₂ disponible", keyIdea: "Compare deux plantes identiques préalablement dépourvues de réserves d'amidon. L'enceinte expérimentale comporte un système d'absorption du CO₂ (manipulé de façon sécurisée). Lance l'exposition puis le test à l'eau iodée." },
+    { id: 4, tabLabel: "5. Eau", phase: "EXPÉRIENCE N°4", priority: "", title: "5. Expérience : rôle de l'eau", heading: "Plante normalement arrosée vs plante privée d'apport en eau", keyIdea: "Observe l'évolution progressive de l'état des feuilles, de la turgescence et de l'aspect général des deux plantes. Attention à ne pas conclure abusivement sur la présence directe d'amidon à partir du seul flétrissement." },
+    { id: 5, tabLabel: "6. Sels minéraux", phase: "EXPÉRIENCE N°5", priority: "", title: "6. Expérience : rôle des sels minéraux", heading: "Solution nutritive complète vs eau sans sels minéraux", keyIdea: "Compare la croissance et le développement sur une période simulée entre deux milieux identiques excepté la présence de sels minéraux. Le retard de croissance montre leur rôle nutritif essentiel, sans être une preuve directe de l'absence d'amidon." },
+    { id: 6, tabLabel: "7. Chlorophylle ★★", phase: "SCÈNE CENTRALE", priority: "PRIORITÉ ABSOLUE", title: "7. Expérience : rôle de la chlorophylle (Feuille panachée)", heading: "Manipulation complète de la feuille panachée (8 étapes)", keyIdea: "Réalise intégralement l'expérience sur la même feuille panachée : obscurité (simulation temporelle), lumière, prélèvement à la pince, décoloration progressive à l'éthanol chaud au bain-marie, rinçage, test à l'eau iodée et comparaison avant/après." },
+    { id: 7, tabLabel: "8. Documents", phase: "EXPLOITATION DOCUMENTAIRE", priority: "", title: "8. Exploitation de documents scientifiques", heading: "Analyse de 6 documents variés", keyIdea: "Sélectionne chacun des 6 documents scientifiques, observe les données affichées et réponds aux questions d'interprétation pour confirmer tes découvertes." },
+    { id: 8, tabLabel: "9. Synthèse", phase: "SYNTHÈSE INTERACTIVE", priority: "", title: "9. Construction de la synthèse", heading: "Les 5 conditions nécessaires sur la plante 3D", keyIdea: "Sélectionne tour à tour l'eau, les sels minéraux, le CO₂, la lumière et la chlorophylle pour découvrir leur fonction et afficher la synthèse générale." },
+    { id: 9, tabLabel: "10. Évaluation", phase: "BILAN FINAL", priority: "", title: "10. Évaluation interactive", heading: "Vérifie tes acquis (QCM, associations, interprétations et documents)", keyIdea: "Clique sur le bouton ci-dessous pour ouvrir l'onglet Évaluation comportant 20 exercices progressifs avec score, aides et corrigés détaillés." }
+  ];
+
+  // =========================================================================
+  // 2. ÉTAT GLOBAL DE L'APPLICATION
+  // =========================================================================
+  const state = {
+    currentScene: 0,
+    activeTab: "learn",
+    soundEnabled: true,
+    macro: false,
+
+    // Découverte du labo (Scène 2)
+    labTool: "beaker",
+
+    // Expérience Lumière (Scène 3 — Priorité 1)
+    lightStep: 0, // 0: Obscurité préalable, 1: Cache opaque, 2: Exposition, 3: Préparation/Décoloration, 4: Eau iodée
+    lightDarkDone: false,
+    lightCachePlaced: false,
+    lightExposed: false,
+    lightIodineProgress: 0,
+    lightIodineStarted: false,
+    lightAnswers: {},
+
+    // Expérience CO2 (Scène 4)
+    co2Installed: false,
+    co2Exposed: false,
+    co2IodineStarted: false,
+    co2IodineProgress: 0,
+
+    // Expérience Eau (Scène 5)
+    waterDays: 0, // 0 à 6 jours simulés
+
+    // Expérience Sels minéraux (Scène 6)
+    mineralWeeks: 0, // 0 à 4 semaines simulées
+
+    // Expérience Chlorophylle / Feuille panachée (Scène 7 — Priorité absolue)
+    chlStep: 0, // 0: Obscurité, 1: Lumière, 2: Prélèvement, 3: Décoloration, 4: Rinçage, 5: Test eau iodée, 6: Comparaison avant/après, 7: Interprétation
+    chlDarkHours: 0,
+    chlLightHours: 0,
+    chlDecolorProgress: 0,
+    chlRinsed: false,
+    chlIodineStarted: false,
+    chlIodineProgress: 0,
+    chlCompareZone: "none",
+    chlAnswers: {},
+
+    // Documents (Scène 8)
+    activeDoc: 0,
+
+    // Synthèse (Scène 9)
+    synthFound: { eau: false, sels: false, co2: false, lumiere: false, chlorophylle: false },
+
+    // Découvertes enregistrées progressivement
+    discovered: { lumiere: false, co2: false, eau: false, sels: false, chlorophylle: false },
+
+    // Évaluation (20 exercices)
+    quizIdx: 0,
+    quizAnswers: {},
+    quizAssoc: {},
+    quizHintShown: {},
+
+    // Jeux
+    gameIdx: 0
+  };
+
+  // =========================================================================
+  // 3. AUDIO & UTILITAIRES
+  // =========================================================================
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!state.soundEnabled) return null;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+  function playTone(freq, dur = 0.08, type = "triangle", vol = 0.035) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(now); osc.stop(now + dur + 0.01);
+  }
+  function playClick() { playTone(480, 0.05, "triangle", 0.03); }
+  function playSuccess() { playTone(523.25, 0.1, "triangle", 0.05); setTimeout(() => playTone(659.25, 0.13, "triangle", 0.05), 85); }
+  function playError() { playTone(210, 0.14, "sawtooth", 0.04); }
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg; t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2400);
+  }
+  function toggleFullScreen() {
+    playClick();
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.().catch(() => {});
+  }
+  function toggleMacro() {
+    playClick();
+    state.macro = !state.macro;
+    document.getElementById("btn-macro").classList.toggle("active", state.macro);
+  }
+  function lerpColor(hexA, hexB, t) {
+    const c = Math.max(0, Math.min(1, t));
+    const a = parseInt(hexA.slice(1), 16), b = parseInt(hexB.slice(1), 16);
+    const ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
+    const br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
+    return `rgb(${Math.round(ar + (br - ar) * c)},${Math.round(ag + (bg - ag) * c)},${Math.round(ab + (bb - ab) * c)})`;
+  }
+
+  // =========================================================================
+  // 4. DESSINS BOTANIQUES RÉALISTES (FEUILLE PANACHÉE UNIQUE, FEUILLE VERTE, PLANTE)
+  // =========================================================================
+  function drawBadge(ctx, x, y, text, bg, fg) {
+    ctx.save();
+    ctx.font = "bold 11.5px sans-serif";
+    const tw = ctx.measureText(text).width + 18;
+    ctx.fillStyle = bg;
+    ctx.strokeStyle = "rgba(15,23,42,0.18)";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(x - tw / 2, y - 12, tw, 24, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = fg;
+    ctx.textAlign = "center";
+    ctx.fillText(text, x, y + 4);
+    ctx.restore();
+  }
+
+  function drawSimpleLeaf(ctx, cx, cy, w, h, opts = {}) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (opts.scale) ctx.scale(opts.scale, opts.scale);
+    if (opts.angle) ctx.rotate(opts.angle);
+
+    ctx.shadowColor = "rgba(15,23,42,0.22)";
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 5;
+
+    ctx.strokeStyle = opts.petiole || "#4d7c0f";
+    ctx.lineWidth = Math.max(4, w * 0.06);
+    ctx.beginPath(); ctx.moveTo(0, h * 0.45); ctx.lineTo(0, h * 0.68); ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(0, -h * 0.5);
+    ctx.bezierCurveTo(w * 0.62, -h * 0.25, w * 0.62, h * 0.28, 0, h * 0.48);
+    ctx.bezierCurveTo(-w * 0.62, h * 0.28, -w * 0.62, -h * 0.25, 0, -h * 0.5);
+    ctx.closePath();
+
+    const g = ctx.createRadialGradient(-w * 0.1, -h * 0.1, 4, 0, 0, h * 0.58);
+    g.addColorStop(0, opts.light || "#4ade80");
+    g.addColorStop(1, opts.dark || "#15803d");
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.shadowColor = "transparent";
+    ctx.strokeStyle = opts.border || "#14532d";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Nervures
+    ctx.strokeStyle = opts.vein || "rgba(255,255,255,0.5)";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(0, h * 0.46); ctx.lineTo(0, -h * 0.40); ctx.stroke();
+    ctx.lineWidth = 1.2;
+    for (let v = -2; v <= 2; v++) {
+      const vy = v * (h * 0.12);
+      const span = (1 - Math.abs(v) / 3.5) * (w * 0.36);
+      ctx.beginPath();
+      ctx.moveTo(0, vy + 6); ctx.lineTo(span, vy - 8);
+      ctx.moveTo(0, vy + 6); ctx.lineTo(-span, vy - 8);
+      ctx.stroke();
+    }
+
+    if (opts.cacheOpaque) {
+      ctx.fillStyle = "#1e293b";
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(-w * 0.46, -h * 0.22, w * 0.92, h * 0.44, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#f8fafc"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("CACHE OPAQUE", 0, 3);
+    }
+
+    // Bande masquée révélée après test à l'eau iodée : seule la zone cachée reste jaune-orangé
+    if (opts.maskedBandReveal > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(0, -h * 0.5);
+      ctx.bezierCurveTo(w * 0.62, -h * 0.25, w * 0.62, h * 0.28, 0, h * 0.48);
+      ctx.bezierCurveTo(-w * 0.62, h * 0.28, -w * 0.62, -h * 0.25, 0, -h * 0.5);
+      ctx.closePath();
+      ctx.clip();
+      ctx.fillStyle = lerpColor("#e2e8f0", "#eab308", opts.maskedBandReveal);
+      ctx.fillRect(-w * 0.6, -h * 0.22, w * 1.2, h * 0.44);
+      ctx.strokeStyle = "rgba(161, 98, 7, 0.7)";
+      ctx.setLineDash([4, 3]);
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-w * 0.6, -h * 0.22, w * 1.2, h * 0.44);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawVariegatedLeaf(ctx, cx, cy, w, h, opts = {}) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (opts.scale) ctx.scale(opts.scale, opts.scale);
+    if (opts.angle) ctx.rotate(opts.angle);
+
+    // Ombre naturelle portée
+    ctx.shadowColor = "rgba(15, 23, 42, 0.22)";
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 6;
+
+    // Pétiole
+    ctx.strokeStyle = opts.petioleColor || "#4d7c0f";
+    ctx.lineWidth = Math.max(4, w * 0.055);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.46);
+    ctx.quadraticCurveTo(w * 0.04, h * 0.62, 0, h * 0.72);
+    ctx.stroke();
+
+    // Limbe dentelé réaliste (identique entre toutes les étapes)
+    ctx.beginPath();
+    const teeth = 20;
+    for (let i = 0; i <= teeth; i++) {
+      const t = i / teeth;
+      const y = -h * 0.5 + t * h;
+      const profile = Math.sin(Math.pow(t, 0.92) * Math.PI) * (w * 0.5);
+      const serrate = (i > 0 && i < teeth) ? ((i % 2 === 0) ? 5.5 : -3.5) : 0;
+      if (i === 0) ctx.moveTo(0, -h * 0.5);
+      else ctx.lineTo(profile + serrate, y);
+    }
+    for (let i = teeth; i >= 0; i--) {
+      const t = i / teeth;
+      const y = -h * 0.5 + t * h;
+      const profile = Math.sin(Math.pow(t, 0.92) * Math.PI) * (w * 0.5);
+      const serrate = (i > 0 && i < teeth) ? ((i % 2 === 0) ? 5.5 : -3.5) : 0;
+      ctx.lineTo(-(profile + serrate), y);
+    }
+    ctx.closePath();
+
+    // Dégradé naturel de la zone verte (périphérie chlorophyllienne)
+    const g = ctx.createRadialGradient(-w * 0.12, -h * 0.12, 4, 0, 0, h * 0.58);
+    g.addColorStop(0, opts.greenLight || opts.greenColor || "#65a30d");
+    g.addColorStop(1, opts.greenColor || "#166534");
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    ctx.shadowColor = "transparent";
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = opts.borderColor || "#14532d";
+    ctx.stroke();
+
+    // Zone centrale jaune (dépourvue de chlorophylle) — exactement même forme
+    ctx.save();
+    ctx.clip();
+    ctx.beginPath();
+    const innerTeeth = 14;
+    for (let i = 0; i <= innerTeeth; i++) {
+      const t = i / innerTeeth;
+      const y = -h * 0.34 + t * h * 0.80;
+      const prof = Math.sin(Math.pow(t, 0.85) * Math.PI) * (w * 0.25);
+      const ser = (i % 2 === 0) ? 6.5 : -4.5;
+      if (i === 0) ctx.moveTo(0, -h * 0.34);
+      else ctx.lineTo(prof + ser, y);
+    }
+    for (let i = innerTeeth; i >= 0; i--) {
+      const t = i / innerTeeth;
+      const y = -h * 0.34 + t * h * 0.80;
+      const prof = Math.sin(Math.pow(t, 0.85) * Math.PI) * (w * 0.25);
+      const ser = (i % 2 === 0) ? 6.5 : -4.5;
+      ctx.lineTo(-(prof + ser), y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = opts.yellowColor || "#fde047";
+    ctx.fill();
+    if (opts.highlightZone === "yellow") {
+      ctx.strokeStyle = "#f97316";
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    if (opts.highlightZone === "green") {
+      ctx.strokeStyle = "#22d3ee";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
+
+    // Nervure principale & secondaires
+    ctx.strokeStyle = opts.veinColor || "rgba(255,255,255,0.55)";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.48);
+    ctx.lineTo(0, -h * 0.42);
+    ctx.stroke();
+
+    ctx.lineWidth = 1.25;
+    for (let v = -3; v <= 3; v++) {
+      const vy = v * (h * 0.105);
+      const span = Math.max(10, (1 - Math.abs(v) / 4.2) * (w * 0.38));
+      ctx.beginPath();
+      ctx.moveTo(0, vy + 8);
+      ctx.quadraticCurveTo(span * 0.5, vy - 2, span, vy - 10);
+      ctx.moveTo(0, vy + 8);
+      ctx.quadraticCurveTo(-span * 0.5, vy - 2, -span, vy - 10);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawPlantPot(ctx, cx, cy, opts = {}) {
+    const scale = opts.scale || 1.0;
+    const droop = opts.droop || 0;
+    const leafCol = opts.leafDark || "#15803d";
+    const leafLight = opts.leafLight || "#4ade80";
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+
+    // Racines visibles si demandées (Synthèse)
+    if (opts.showRoots) {
+      ctx.strokeStyle = "#78350f"; ctx.lineWidth = 3;
+      [[-24, 92], [-8, 108], [10, 104], [28, 88], [0, 118]].forEach(([rx, ry]) => {
+        ctx.beginPath(); ctx.moveTo(0, 56); ctx.quadraticCurveTo(rx * 0.5, 76, rx, ry); ctx.stroke();
+      });
+    } else {
+      // Pot
+      ctx.fillStyle = "#b45309"; ctx.strokeStyle = "#78350f"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-36, 42); ctx.lineTo(36, 42); ctx.lineTo(28, 92); ctx.lineTo(-28, 92); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#92400e"; ctx.fillRect(-40, 34, 80, 12);
+    }
+
+    // Tige
+    ctx.strokeStyle = "#3f6212"; ctx.lineWidth = 6; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(0, 38); ctx.lineTo(0, -34 + droop * 14); ctx.stroke();
+
+    // Feuilles
+    drawSimpleLeaf(ctx, -38, -6 + droop * 24, 52, 74, { angle: -0.65 - droop * 0.55, dark: leafCol, light: leafLight });
+    drawSimpleLeaf(ctx, 38, -6 + droop * 24, 52, 74, { angle: 0.65 + droop * 0.55, dark: leafCol, light: leafLight });
+    drawSimpleLeaf(ctx, 0, -44 + droop * 18, 48, 68, { angle: droop * 0.25, dark: leafCol, light: leafLight });
+
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // 5. BOUCLE DE RENDU PRINCIPAL (CANVAS 2D HAUTE DÉFINITION)
+  // =========================================================================
+  let lastTs = 0, animTime = 0;
+
+  function renderFrame(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    animTime += dt;
+
+    if (state.lightIodineStarted) state.lightIodineProgress = Math.min(1, state.lightIodineProgress + dt * 0.65);
+    if (state.co2IodineStarted) state.co2IodineProgress = Math.min(1, state.co2IodineProgress + dt * 0.65);
+    if (state.chlIodineStarted) state.chlIodineProgress = Math.min(1, state.chlIodineProgress + dt * 0.65);
+
+    const canvas = document.getElementById("lab-canvas");
+    const host = document.getElementById("stage-viewport");
+    if (!canvas || !host) { requestAnimationFrame(renderFrame); return; }
+    const w = host.clientWidth || 640;
+    const h = host.clientHeight || 380;
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w; canvas.height = h;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, w, h);
+
+    // Fond de laboratoire lumineux
+    const bg = ctx.createRadialGradient(w * 0.5, h * 0.35, 30, w * 0.5, h * 0.5, w * 0.75);
+    bg.addColorStop(0, "#f8fafc");
+    bg.addColorStop(1, "#cbd5e1");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = "#e2e8f0"; ctx.fillRect(0, h * 0.80, w, h * 0.20);
+    ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, h * 0.80); ctx.lineTo(w, h * 0.80); ctx.stroke();
+
+    const cx = w * 0.5, cy = h * 0.48;
+    const macroScale = state.macro ? 1.25 : 1.0;
+    const s = state.currentScene;
+    const hud = document.getElementById("hud-pill");
+
+    if (s === 0) {
+      hud.textContent = "🌿 Situation-problème : Végétal chlorophyllien";
+      drawPlantPot(ctx, cx - 95, cy + 12, { scale: macroScale * 0.95 });
+      drawVariegatedLeaf(ctx, cx + 105, cy, 118, 174, { scale: macroScale * 0.95, angle: Math.sin(animTime) * 0.03 });
+      drawBadge(ctx, cx, h - 26, "Comment les végétaux chlorophylliens produisent-ils de la matière organique ?", "#dcfce7", "#14532d");
+    } else if (s === 1) {
+      hud.textContent = "🔬 Découverte du laboratoire virtuel";
+      const tools = {
+        beaker: "Bécher & Bain-marie (chauffage indirect sécurisé)",
+        iodine: "Flacon d'eau iodée (révèle l'amidon en bleu-noir)",
+        cache: "Cache opaque (bloque la lumière)",
+        bell: "Enceinte à CO₂ (contrôle du dioxyde de carbone)"
+      };
+      drawPlantPot(ctx, cx - 120, cy + 12, { scale: 0.88 });
+      drawVariegatedLeaf(ctx, cx + 20, cy, 98, 144);
+      drawSimpleLeaf(ctx, cx + 140, cy, 86, 128, { cacheOpaque: true });
+      drawBadge(ctx, cx, h - 26, tools[state.labTool], "#e0f2fe", "#0369a1");
+    } else if (s === 2) {
+      // EXPÉRIENCE PRIORITAIRE N°1 : LUMIÈRE
+      const st = state.lightStep;
+      if (st === 0) {
+        hud.textContent = "🌑 Lumière — Étape 1 : Obscurité préalable";
+        ctx.fillStyle = `rgba(15,23,42,${state.lightDarkDone ? 0.62 : 0.25})`;
+        ctx.fillRect(0, 0, w, h);
+        drawPlantPot(ctx, cx, cy + 10, { scale: macroScale });
+        drawBadge(ctx, cx, h - 26, state.lightDarkDone ? "Réserves d'amidon épuisées (simulation)" : "Clique pour mettre à l'obscurité (48h simulées)", "#1e293b", "#f8fafc");
+      } else if (st === 1 || st === 2) {
+        hud.textContent = st === 2 ? "☀️ Exposition lumineuse en cours" : "⬛ Installe le cache opaque";
+        if (st === 2) {
+          for (let i = 0; i < 4; i++) {
+            ctx.strokeStyle = "rgba(250,204,21,0.55)"; ctx.lineWidth = 7;
+            ctx.beginPath(); ctx.moveTo(cx - 140 + i * 90, 12); ctx.lineTo(cx - 60 + i * 45, cy - 12); ctx.stroke();
+          }
+        }
+        drawSimpleLeaf(ctx, cx - 102, cy, 108, 160, { scale: macroScale });
+        drawSimpleLeaf(ctx, cx + 102, cy, 108, 160, { scale: macroScale, cacheOpaque: state.lightCachePlaced });
+        drawBadge(ctx, cx - 102, h - 26, "Feuille éclairée (Témoin)", "#fef9c3", "#854d0e");
+        drawBadge(ctx, cx + 102, h - 26, state.lightCachePlaced ? "Feuille masquée (Obscurité)" : "Clique sur « Installer le cache »", "#e2e8f0", "#0f172a");
+      } else if (st === 3) {
+        hud.textContent = "♨️ Décoloration des deux feuilles au bain-marie";
+        drawSimpleLeaf(ctx, cx - 102, cy, 108, 160, { dark: "#e2e8f0", light: "#f1f5f9", border: "#94a3b8" });
+        drawSimpleLeaf(ctx, cx + 102, cy, 108, 160, { dark: "#e2e8f0", light: "#f1f5f9", border: "#94a3b8" });
+        drawBadge(ctx, cx, h - 26, "Feuilles décolorées prêtes pour le test à l'eau iodée", "#e0f2fe", "#0369a1");
+      } else {
+        hud.textContent = "🧪 Révélation à l'eau iodée (Lumière)";
+        const p = state.lightIodineProgress;
+        drawSimpleLeaf(ctx, cx - 102, cy, 108, 160, {
+          scale: macroScale,
+          dark: lerpColor("#e2e8f0", "#1e1b4b", p),
+          light: lerpColor("#f1f5f9", "#312e81", p),
+          border: p > 0.3 ? "#0f172a" : "#94a3b8"
+        });
+        drawSimpleLeaf(ctx, cx + 102, cy, 108, 160, {
+          scale: macroScale,
+          dark: lerpColor("#e2e8f0", "#1e1b4b", p),
+          light: lerpColor("#f1f5f9", "#312e81", p),
+          border: p > 0.3 ? "#0f172a" : "#94a3b8",
+          maskedBandReveal: p
+        });
+        drawBadge(ctx, cx - 102, h - 26, p > 0.3 ? "Éclairée ➔ Bleu-violacé (Amidon)" : "Éclairée", "#1e1b4b", "#f8fafc");
+        drawBadge(ctx, cx + 102, h - 26, p > 0.3 ? "Seule la zone cachée reste jaune-orangé" : "Avec cache", "#fef3c7", "#92400e");
+      }
+    } else if (s === 3) {
+      // EXPÉRIENCE CO2
+      const p = state.co2IodineProgress;
+      if (state.co2IodineStarted) {
+        hud.textContent = "🧪 CO₂ — Résultat du test à l'eau iodée";
+      } else if (state.co2Exposed) {
+        hud.textContent = "☀️ CO₂ — Exposition à la lumière en cours";
+      } else if (state.co2Installed) {
+        hud.textContent = "🔔 CO₂ — Enceintes installées (prêt à exposer)";
+      } else {
+        hud.textContent = "💨 Expérience : clique sur « 1. Installer les enceintes »";
+      }
+
+      // Rayons lumineux visibles lors de l'étape 2 (Exposition)
+      if (state.co2Exposed && !state.co2IodineStarted) {
+        for (let i = 0; i < 4; i++) {
+          ctx.strokeStyle = `rgba(250,204,21,${0.42 + 0.14 * Math.sin(animTime * 3 + i)})`;
+          ctx.lineWidth = 7;
+          ctx.beginPath();
+          ctx.moveTo(cx - 165 + i * 110, 10);
+          ctx.lineTo(cx - 115 + i * 75, cy - 108);
+          ctx.stroke();
+        }
+      }
+
+      // Deux dispositifs comparatifs
+      [
+        { x: cx - 115, hasCO2: true, lbl: "Témoin (avec CO₂)" },
+        { x: cx + 115, hasCO2: false, lbl: "Exp. (CO₂ absorbé)" }
+      ].forEach(d => {
+        if (state.co2Installed || state.co2Exposed || state.co2IodineStarted) {
+          ctx.fillStyle = "rgba(186,230,253,0.28)"; ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(d.x - 82, cy - 108, 164, 210, 40); ctx.fill(); ctx.stroke();
+        }
+        if (state.co2IodineStarted) {
+          drawSimpleLeaf(ctx, d.x, cy - 8, 96, 144, {
+            dark: lerpColor("#e2e8f0", d.hasCO2 ? "#1e1b4b" : "#eab308", p),
+            light: lerpColor("#f1f5f9", d.hasCO2 ? "#312e81" : "#fde047", p),
+            border: p > 0.3 ? (d.hasCO2 ? "#0f172a" : "#b45309") : "#94a3b8"
+          });
+        } else {
+          drawPlantPot(ctx, d.x, cy + 16, { scale: 0.78 });
+          if (state.co2Installed || state.co2Exposed) {
+            if (d.hasCO2) {
+              ctx.fillStyle = "#6d28d9"; ctx.font = "bold 11px sans-serif";
+              ctx.fillText("CO₂", d.x - 45, cy - 68 + Math.sin(animTime * 2) * 5);
+              ctx.fillText("CO₂", d.x + 28, cy - 52 + Math.cos(animTime * 2) * 5);
+            } else {
+              drawBadge(ctx, d.x, cy - 78, "Absorbeur de CO₂", "#ede9fe", "#5b21b6");
+            }
+          }
+        }
+        const badgeText = state.co2IodineStarted && p > 0.25
+          ? (d.hasCO2 ? "Avec CO₂ ➔ Bleu-noir (Amidon)" : "Sans CO₂ ➔ Jaune-orangé")
+          : (state.co2Exposed ? (d.hasCO2 ? "Exposée (avec CO₂)" : "Exposée (sans CO₂)") : (state.co2Installed ? d.lbl : "Plante avant installation"));
+        const badgeBg = state.co2IodineStarted && p > 0.25 ? (d.hasCO2 ? "#1e1b4b" : "#fef3c7") : (d.hasCO2 ? "#dcfce7" : "#f1f5f9");
+        const badgeFg = state.co2IodineStarted && p > 0.25 ? (d.hasCO2 ? "#f8fafc" : "#92400e") : "#0f172a";
+        drawBadge(ctx, d.x, h - 26, badgeText, badgeBg, badgeFg);
+      });
+    } else if (s === 4) {
+      // EXPÉRIENCE EAU (Rigueur scientifique : flétrissement, pas preuve directe d'absence d'amidon)
+      const f = state.waterDays / 6;
+      hud.textContent = `💧 Eau : jour ${state.waterDays} / 6 (simulation)`;
+      drawPlantPot(ctx, cx - 110, cy + 12, { scale: 0.92, droop: 0 });
+      drawPlantPot(ctx, cx + 110, cy + 12, { scale: 0.92, droop: f, leafDark: lerpColor("#15803d", "#a16207", f * 0.7), leafLight: lerpColor("#4ade80", "#ca8a04", f * 0.7) });
+      drawBadge(ctx, cx - 110, h - 26, "Arrosée (turgescente)", "#dcfce7", "#14532d");
+      drawBadge(ctx, cx + 110, h - 26, state.waterDays >= 4 ? "Privée d'eau (flétrissement)" : "Privée d'eau", "#fef3c7", "#92400e");
+    } else if (s === 5) {
+      // EXPÉRIENCE SELS MINÉRAUX (Rigueur scientifique : croissance, pas preuve directe d'absence d'amidon)
+      const wFactor = state.mineralWeeks / 4;
+      hud.textContent = `🧂 Sels minéraux : semaine ${state.mineralWeeks} / 4`;
+      drawPlantPot(ctx, cx - 110, cy + 14, { scale: 0.72 + wFactor * 0.32 });
+      drawPlantPot(ctx, cx + 110, cy + 28, { scale: 0.70, leafDark: lerpColor("#15803d", "#ca8a04", wFactor * 0.55), leafLight: lerpColor("#4ade80", "#eab308", wFactor * 0.55) });
+      drawBadge(ctx, cx - 110, h - 26, "Solution nutritive complète", "#dcfce7", "#14532d");
+      drawBadge(ctx, cx + 110, h - 26, state.mineralWeeks >= 2 ? "Sans sels minéraux (retard)" : "Eau sans sels minéraux", "#fef3c7", "#92400e");
+    } else if (s === 6) {
+      // SCÈNE CENTRALE PRIORITAIRE N°2 : FEUILLE PANACHÉE (8 ÉTAPES)
+      const st = state.chlStep;
+      if (st === 0) {
+        hud.textContent = `🌑 Étape 1 : Obscurité (${state.chlDarkHours}h / 48h simulées)`;
+        ctx.fillStyle = `rgba(15,23,42,${0.25 + (state.chlDarkHours / 48) * 0.58})`;
+        ctx.fillRect(0, 0, w, h);
+        drawVariegatedLeaf(ctx, cx, cy - 2, 148, 218, { scale: macroScale });
+        drawBadge(ctx, cx, h - 26, "Épuisement des réserves d'amidon (simulation temporelle)", "#1e293b", "#f8fafc");
+      } else if (st === 1) {
+        hud.textContent = `☀️ Étape 2 : Lumière (${state.chlLightHours}h simulées)`;
+        for (let i = 0; i < 4; i++) {
+          ctx.strokeStyle = "rgba(250,204,21,0.55)"; ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.moveTo(cx - 140 + i * 90, 12); ctx.lineTo(cx - 60 + i * 45, cy - 20); ctx.stroke();
+        }
+        drawVariegatedLeaf(ctx, cx, cy, 148, 218, { scale: macroScale });
+        drawBadge(ctx, cx, h - 26, "Les deux zones reçoivent la même lumière", "#fef9c3", "#854d0e");
+      } else if (st === 2) {
+        hud.textContent = "✂️ Étape 3 : Prélèvement de la feuille";
+        drawVariegatedLeaf(ctx, cx, cy, 152, 224, { scale: macroScale });
+        ctx.strokeStyle = "#475569"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(cx + 95, cy - 85); ctx.lineTo(cx + 22, cy - 12); ctx.stroke();
+        drawBadge(ctx, cx, h - 26, "Feuille prélevée à la pince", "#ffffff", "#0f172a");
+      } else if (st === 3) {
+        hud.textContent = `♨️ Étape 4 : Décoloration éthanol (${Math.round(state.chlDecolorProgress * 100)}%)`;
+        ctx.fillStyle = "rgba(186,230,253,0.48)"; ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(cx - 115, cy - 95, 230, 195, 16); ctx.fill(); ctx.stroke();
+        drawVariegatedLeaf(ctx, cx, cy, 128, 188, {
+          greenColor: lerpColor("#166534", "#e2e8f0", state.chlDecolorProgress),
+          greenLight: lerpColor("#65a30d", "#f1f5f9", state.chlDecolorProgress),
+          yellowColor: lerpColor("#fde047", "#f8fafc", state.chlDecolorProgress),
+          borderColor: lerpColor("#14532d", "#94a3b8", state.chlDecolorProgress)
+        });
+        drawBadge(ctx, cx, h - 26, "Bain-marie indirect (sécurité éthanol)", "#fef3c7", "#92400e");
+      } else if (st === 4) {
+        hud.textContent = state.chlRinsed ? "💧 Feuille rincée" : "💧 Étape 5 : Rinçage à l'eau";
+        drawVariegatedLeaf(ctx, cx, cy, 142, 206, { greenColor: "#e2e8f0", greenLight: "#f1f5f9", yellowColor: "#f8fafc", borderColor: "#94a3b8" });
+        drawBadge(ctx, cx, h - 26, state.chlRinsed ? "Feuille rincée prête pour le test" : "Clique sur « Rincer la feuille »", "#e0f2fe", "#0369a1");
+      } else if (st === 5) {
+        hud.textContent = state.chlIodineStarted ? "🧪 Coloration à l'eau iodée en cours" : "🧪 Étape 6 : Déposer l'eau iodée";
+        drawVariegatedLeaf(ctx, cx, cy, 152, 224, {
+          scale: macroScale,
+          greenColor: lerpColor("#e2e8f0", "#1e1b4b", state.chlIodineProgress),
+          greenLight: lerpColor("#f1f5f9", "#312e81", state.chlIodineProgress),
+          yellowColor: lerpColor("#f8fafc", "#eab308", state.chlIodineProgress),
+          borderColor: state.chlIodineProgress > 0.3 ? "#0f172a" : "#94a3b8"
+        });
+        if (state.chlIodineProgress > 0.35) {
+          drawBadge(ctx, cx - 120, cy - 55, "Zone verte ➔ Bleu-noir (Amidon)", "#1e1b4b", "#f8fafc");
+          drawBadge(ctx, cx + 122, cy + 35, "Zone jaune ➔ Jaune-orangé", "#fef3c7", "#92400e");
+        }
+      } else {
+        hud.textContent = "🔍 Étape 7 : Comparaison Avant / Après";
+        drawVariegatedLeaf(ctx, cx - 115, cy, 98, 148, { highlightZone: state.chlCompareZone });
+        drawVariegatedLeaf(ctx, cx, cy, 98, 148, { greenColor: "#e2e8f0", greenLight: "#f1f5f9", yellowColor: "#f8fafc", borderColor: "#94a3b8" });
+        drawVariegatedLeaf(ctx, cx + 115, cy, 98, 148, { greenColor: "#1e1b4b", greenLight: "#312e81", yellowColor: "#eab308", borderColor: "#0f172a", highlightZone: state.chlCompareZone });
+        drawBadge(ctx, cx - 115, h - 26, "1. Avant", "#dcfce7", "#14532d");
+        drawBadge(ctx, cx, h - 26, "2. Décolorée", "#e2e8f0", "#0f172a");
+        drawBadge(ctx, cx + 115, h - 26, "3. Eau iodée", "#1e1b4b", "#f8fafc");
+      }
+    } else if (s === 7) {
+      hud.textContent = `📄 Document scientifique n°${state.activeDoc + 1} / 6`;
+      if (state.activeDoc === 0) {
+        drawSimpleLeaf(ctx, cx - 95, cy, 98, 146, { dark: "#1e1b4b", light: "#312e81" });
+        drawSimpleLeaf(ctx, cx + 95, cy, 98, 146, { dark: "#eab308", light: "#fde047" });
+      } else if (state.activeDoc === 1) {
+        drawVariegatedLeaf(ctx, cx - 95, cy, 98, 146);
+        drawVariegatedLeaf(ctx, cx + 95, cy, 98, 146, { greenColor: "#1e1b4b", greenLight: "#312e81", yellowColor: "#eab308" });
+      } else if (state.activeDoc === 2) {
+        drawSimpleLeaf(ctx, cx - 95, cy, 98, 146, { dark: "#1e1b4b", light: "#312e81" });
+        drawSimpleLeaf(ctx, cx + 95, cy, 98, 146, { dark: "#eab308", light: "#fde047" });
+      } else if (state.activeDoc === 3) {
+        drawPlantPot(ctx, cx - 95, cy + 12, { scale: 0.85 });
+        drawPlantPot(ctx, cx + 95, cy + 12, { scale: 0.85, droop: 0.85, leafDark: "#a16207", leafLight: "#ca8a04" });
+      } else if (state.activeDoc === 4) {
+        drawPlantPot(ctx, cx - 95, cy + 12, { scale: 0.98 });
+        drawPlantPot(ctx, cx + 95, cy + 28, { scale: 0.68, leafDark: "#ca8a04", leafLight: "#eab308" });
+      } else {
+        drawPlantPot(ctx, cx, cy + 12, { scale: 0.92, showRoots: true });
+      }
+      drawBadge(ctx, cx, h - 26, DOCS[state.activeDoc].title, "#e0f2fe", "#0369a1");
+    } else if (s === 8) {
+      // SYNTHÈSE INTERACTIVE
+      hud.textContent = "🌍 Synthèse : les 5 conditions";
+      drawPlantPot(ctx, cx, cy + 6, { scale: 1.0, showRoots: true });
+      if (state.synthFound.eau) drawBadge(ctx, cx - 125, cy + 95, "💧 Eau (racines)", "#e0f2fe", "#0369a1");
+      if (state.synthFound.sels) drawBadge(ctx, cx + 125, cy + 95, "🧂 Sels minéraux", "#e0f2fe", "#0369a1");
+      if (state.synthFound.co2) drawBadge(ctx, cx - 128, cy - 35, "💨 CO₂ (air)", "#ede9fe", "#5b21b6");
+      if (state.synthFound.lumiere) drawBadge(ctx, cx, 42, "☀️ Lumière", "#fef9c3", "#854d0e");
+      if (state.synthFound.chlorophylle) drawBadge(ctx, cx + 130, cy - 35, "🌿 Chlorophylle", "#dcfce7", "#14532d");
+    } else {
+      hud.textContent = "📝 Prêt pour l'évaluation finale";
+      drawVariegatedLeaf(ctx, cx, cy, 138, 200, { greenColor: "#1e1b4b", greenLight: "#312e81", yellowColor: "#eab308" });
+      drawBadge(ctx, cx, h - 26, "Clique sur « Ouvrir l'évaluation »", "#dcfce7", "#14532d");
+    }
+
+    requestAnimationFrame(renderFrame);
+  }
+
+  // =========================================================================
+  // 6. DOCUMENTS SCIENTIFIQUES (SCÈNE 8)
+  // =========================================================================
+  const DOCS = [
+    { title: "Doc 1 — Test à l'eau iodée : Lumière / Obscurité", text: "Une feuille exposée à la lumière se colore en bleu-noir à l'eau iodée. Une feuille maintenue à l'obscurité reste jaune-orangé." },
+    { title: "Doc 2 — Feuille panachée avant et après traitement", text: "Les zones vertes contiennent de la chlorophylle et deviennent bleu-noir après décoloration et eau iodée. Les zones jaunes restent jaune-orangé." },
+    { title: "Doc 3 — Action du dioxyde de carbone (CO₂)", text: "La feuille de la plante disposant de CO₂ se colore en bleu-noir à l'eau iodée. Celle privée de CO₂ disponible ne présente pas cette coloration." },
+    { title: "Doc 4 — Effet de l'apport en eau", text: "Une plante arrosée reste turgescente. Une plante privée d'eau se flétrit. L'eau est indispensable à la nutrition et au fonctionnement du végétal." },
+    { title: "Doc 5 — Rôle des sels minéraux", text: "La plante cultivée dans une solution nutritive complète se développe normalement ; celle privée de sels minéraux présente un retard de croissance." },
+    { title: "Doc 6 — Schéma bilan des apports", text: "La plante prélève eau et sels minéraux par les racines, du CO₂ dans l'air, et capte la lumière grâce à la chlorophylle des feuilles vertes." }
+  ];
+
+  // =========================================================================
+  // 7. BARRE DE COMMANDES RAPIDES & CARTES PÉDAGOGIQUES
+  // =========================================================================
+  function renderStageQuickBar() {
+    const bar = document.getElementById("stage-quick-bar");
+    const s = state.currentScene;
+
+    if (s === 0) {
+      bar.innerHTML = `<div class="stage-quick-row">
+        <button class="toggle-chip active" onclick="goToScene(2)">☀️ Exp. Lumière (Priorité 1)</button>
+        <button class="toggle-chip amber-act" onclick="goToScene(6)">🌿 Exp. Chlorophylle (Priorité 2)</button>
+        <button class="toggle-chip blue-act" onclick="goToScene(1)">🔬 Découvrir le labo</button>
+      </div>`;
+    } else if (s === 1) {
+      bar.innerHTML = `<div class="stage-quick-row">
+        <button class="toggle-chip ${state.labTool==='beaker'?'active':''}" onclick="state.labTool='beaker'; playClick(); renderStageQuickBar();">♨️ Bain-marie</button>
+        <button class="toggle-chip ${state.labTool==='iodine'?'active':''}" onclick="state.labTool='iodine'; playClick(); renderStageQuickBar();">🧪 Eau iodée</button>
+        <button class="toggle-chip ${state.labTool==='cache'?'active':''}" onclick="state.labTool='cache'; playClick(); renderStageQuickBar();">⬛ Cache opaque</button>
+        <button class="toggle-chip ${state.labTool==='bell'?'active':''}" onclick="state.labTool='bell'; playClick(); renderStageQuickBar();">💨 Enceinte CO₂</button>
+      </div>`;
+    } else if (s === 2) {
+      const steps = ["1. Obscurité", "2. Cache", "3. Lumière", "4. Décolorer", "5. Eau iodée"];
+      let act = "";
+      if (state.lightStep === 0) act = `<button class="toggle-chip active" onclick="state.lightDarkDone=true; playSuccess(); showToast('Réserves épuisées (simulation)'); renderStageQuickBar();">🌑 Mettre à l'obscurité (48h simulées)</button>`;
+      if (state.lightStep === 1) act = `<button class="toggle-chip amber-act" onclick="state.lightCachePlaced=true; playSuccess(); showToast('Cache opaque installé !'); renderStageQuickBar();">⬛ Installer le cache opaque</button>`;
+      if (state.lightStep === 2) act = `<button class="toggle-chip active" onclick="state.lightExposed=true; playSuccess(); showToast('Exposition lancée !'); renderStageQuickBar();">☀️ Lancer l'exposition</button>`;
+      if (state.lightStep === 4) act = `<button class="toggle-chip blue-act" onclick="state.lightIodineStarted=true; state.discovered.lumiere=true; playSuccess(); showToast('Eau iodée déposée sur les deux feuilles !'); renderDiscoveries();">🧪 Déposer l'eau iodée</button>`;
+      bar.innerHTML = `<div class="stage-quick-row">${steps.map((l, i) => `<button class="step-pill ${state.lightStep===i?'active':(state.lightStep>i?'done':'')}" onclick="state.lightStep=${i}; playClick(); renderLearnCard();">${l}</button>`).join("")}</div>${act?`<div class="stage-quick-row">${act}</div>`:""}`;
+    } else if (s === 3) {
+      bar.innerHTML = `<div class="stage-quick-row">
+        <button class="toggle-chip ${state.co2Installed?'active':''}" onclick="state.co2Installed=true; state.co2Exposed=false; state.co2IodineStarted=false; state.co2IodineProgress=0; playClick(); showToast('Enceintes préparées !'); renderStageQuickBar();">1. Installer les enceintes</button>
+        <button class="toggle-chip ${state.co2Exposed?'active':'amber-act'}" onclick="state.co2Installed=true; state.co2Exposed=true; state.co2IodineStarted=false; state.co2IodineProgress=0; playClick(); showToast('Exposition simulée !'); renderStageQuickBar();">2. Lancer l'exposition</button>
+        <button class="toggle-chip blue-act" onclick="state.co2Installed=true; state.co2Exposed=true; state.co2IodineStarted=true; state.co2IodineProgress=0.05; state.discovered.co2=true; playSuccess(); showToast('Test à l\\'eau iodée lancé !'); renderDiscoveries(); renderStageQuickBar();">3. Tester à l'eau iodée</button>
+      </div>`;
+    } else if (s === 4) {
+      bar.innerHTML = `<div class="stage-quick-row">
+        <button class="toggle-chip active" onclick="state.waterDays=Math.min(6,state.waterDays+2); if(state.waterDays>=4) state.discovered.eau=true; playClick(); renderDiscoveries(); renderStageQuickBar();">⏩ Avancer (+2 jours simulés)</button>
+        <button class="toggle-chip" onclick="state.waterDays=0; playClick(); renderStageQuickBar();">↺ Remettre à zéro</button>
+      </div>`;
+    } else if (s === 5) {
+      bar.innerHTML = `<div class="stage-quick-row">
+        <button class="toggle-chip active" onclick="state.mineralWeeks=Math.min(4,state.mineralWeeks+1); if(state.mineralWeeks>=2) state.discovered.sels=true; playClick(); renderDiscoveries(); renderStageQuickBar();">⏩ Avancer (+1 semaine simulée)</button>
+        <button class="toggle-chip" onclick="state.mineralWeeks=0; playClick(); renderStageQuickBar();">↺ Remettre à zéro</button>
+      </div>`;
+    } else if (s === 6) {
+      const steps = ["1. Obscurité", "2. Lumière", "3. Pince", "4. Éthanol", "5. Rinçage", "6. Eau iodée", "7. Comparer"];
+      let act = "";
+      if (state.chlStep === 0) act = `<button class="toggle-chip active" onclick="state.chlDarkHours=Math.min(48,state.chlDarkHours+24); playClick(); renderStageQuickBar();">🌑 Avancer l'obscurité (+24h)</button>`;
+      if (state.chlStep === 1) act = `<button class="toggle-chip amber-act" onclick="state.chlLightHours=Math.min(8,state.chlLightHours+4); playClick(); renderStageQuickBar();">☀️ Exposer à la lumière (+4h)</button>`;
+      if (state.chlStep === 3) act = `<button class="toggle-chip danger" onclick="state.chlDecolorProgress=Math.min(1,state.chlDecolorProgress+0.35); playSuccess(); renderStageQuickBar();">♨️ Chauffer au bain-marie (+35%)</button>`;
+      if (state.chlStep === 4) act = `<button class="toggle-chip blue-act" onclick="state.chlRinsed=true; playSuccess(); showToast('Feuille rincée !'); renderStageQuickBar();">💧 Rincer la feuille</button>`;
+      if (state.chlStep === 5) act = `<button class="toggle-chip amber-act" onclick="state.chlIodineStarted=true; state.discovered.chlorophylle=true; playSuccess(); showToast('Eau iodée déposée sur la feuille panachée !'); renderDiscoveries();">🧪 Déposer l'eau iodée</button>`;
+      if (state.chlStep === 6) act = `<button class="toggle-chip active" onclick="state.chlCompareZone='green'; playClick(); renderStageQuickBar();">Repérer zone verte</button><button class="toggle-chip amber-act" onclick="state.chlCompareZone='yellow'; playClick(); renderStageQuickBar();">Repérer zone jaune</button>`;
+      bar.innerHTML = `<div class="stage-quick-row">${steps.map((l, i) => `<button class="step-pill ${state.chlStep===i?'active':(state.chlStep>i?'done':'')}" onclick="state.chlStep=${i}; playClick(); renderLearnCard();">${l}</button>`).join("")}</div>${act?`<div class="stage-quick-row">${act}</div>`:""}`;
+    } else if (s === 7) {
+      bar.innerHTML = `<div class="stage-quick-row">${DOCS.map((d, i) => `<button class="toggle-chip ${state.activeDoc===i?'active':''}" onclick="state.activeDoc=${i}; playClick(); renderLearnCard();">Doc ${i+1}</button>`).join("")}</div>`;
+    } else if (s === 8) {
+      bar.innerHTML = `<div class="stage-quick-row">
+        <button class="toggle-chip ${state.synthFound.eau?'active':''}" onclick="state.synthFound.eau=true; playSuccess(); renderLearnCard();">💧 Eau</button>
+        <button class="toggle-chip ${state.synthFound.sels?'active':''}" onclick="state.synthFound.sels=true; playSuccess(); renderLearnCard();">🧂 Sels minéraux</button>
+        <button class="toggle-chip ${state.synthFound.co2?'active':''}" onclick="state.synthFound.co2=true; playSuccess(); renderLearnCard();">💨 CO₂</button>
+        <button class="toggle-chip ${state.synthFound.lumiere?'active':''}" onclick="state.synthFound.lumiere=true; playSuccess(); renderLearnCard();">☀️ Lumière</button>
+        <button class="toggle-chip ${state.synthFound.chlorophylle?'active':''}" onclick="state.synthFound.chlorophylle=true; playSuccess(); renderLearnCard();">🌿 Chlorophylle</button>
+      </div>`;
+    } else {
+      bar.innerHTML = `<div class="stage-quick-row"><button class="toggle-chip blue-act" onclick="switchTab('quiz')">📝 Ouvrir l'évaluation (20 exercices)</button></div>`;
+    }
+  }
+
+  function renderDiscoveries() {
+    const d = state.discovered;
+    document.getElementById("discoveries-card").innerHTML = `
+      <div style="font-size:0.84rem; font-weight:900; color:#064e3b; margin-bottom:5px;">📋 TABLEAU PROGRESSIF DES DÉCOUVERTES</div>
+      <table class="data-table">
+        <thead><tr><th>Facteur étudié</th><th>Comparaison</th><th>Découverte</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Lumière</strong></td><td>Éclairée / Masquée</td><td>${d.lumiere ? "✅ Nécessaire à la production d'amidon" : "⏳ À tester (Scène 3)"}</td></tr>
+          <tr><td><strong>Dioxyde de carbone</strong></td><td>Avec CO₂ / Sans CO₂</td><td>${d.co2 ? "✅ Nécessaire à la production d'amidon" : "⏳ À tester (Scène 4)"}</td></tr>
+          <tr><td><strong>Eau</strong></td><td>Arrosée / Privée d'eau</td><td>${d.eau ? "✅ Indispensable à la nutrition et turgescence" : "⏳ À observer (Scène 5)"}</td></tr>
+          <tr><td><strong>Sels minéraux</strong></td><td>Complet / Sans sels</td><td>${d.sels ? "✅ Nécessaires à la croissance" : "⏳ À observer (Scène 6)"}</td></tr>
+          <tr><td><strong>Chlorophylle</strong></td><td>Zone verte / Zone jaune</td><td>${d.chlorophylle ? "✅ Nécessaire (parties chlorophylliennes)" : "⏳ À tester (Scène 7)"}</td></tr>
+        </tbody>
+      </table>
+    `;
+  }
+
+  function renderLearnCard() {
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    renderStageQuickBar();
+    let extra = "";
+    if (s === 4) extra = `<div class="rigor-box">⚠️ <strong>Rigueur scientifique :</strong> le flétrissement d'une plante privée d'eau ne prouve pas directement l'absence d'amidon dans ses feuilles. Il montre le rôle essentiel de l'eau dans la nutrition et le fonctionnement du végétal.</div>`;
+    if (s === 5) extra = `<div class="rigor-box">⚠️ <strong>Rigueur scientifique :</strong> le retard de croissance dû à l'absence de sels minéraux n'est pas une preuve directe de l'absence d'amidon.</div>`;
+    if (s === 6) extra = `<div class="warn-box"><strong>Précision fondamentale :</strong> la couleur verte initiale indique la présence de <strong>chlorophylle</strong>. L'<strong>eau iodée</strong> révèle l'<strong>amidon</strong>. Ce sont deux observations distinctes.</div>`;
+    if (s === 7) extra = `<div class="key-box"><strong>${DOCS[state.activeDoc].title} :</strong> ${DOCS[state.activeDoc].text}</div>`;
+
+    document.getElementById("learn-card").innerHTML = `
+      <span class="badge-phase">${sc.phase} • Scène ${s + 1} / ${SCENES.length}</span>
+      ${sc.priority ? `<span class="badge-priority">${sc.priority}</span>` : ""}
+      <h2 class="card-h2">${sc.heading}</h2>
+      <div class="key-box">${sc.keyIdea}</div>
+      ${extra}
+    `;
+    renderDiscoveries();
+  }
+
+  function resetCurrentExp() {
+    playClick();
+    if (state.currentScene === 2) { state.lightStep = 0; state.lightDarkDone = false; state.lightCachePlaced = false; state.lightExposed = false; state.lightIodineStarted = false; state.lightIodineProgress = 0; }
+    if (state.currentScene === 3) { state.co2Installed = false; state.co2Exposed = false; state.co2IodineStarted = false; state.co2IodineProgress = 0; }
+    if (state.currentScene === 4) { state.waterDays = 0; }
+    if (state.currentScene === 5) { state.mineralWeeks = 0; }
+    if (state.currentScene === 6) { state.chlStep = 0; state.chlDarkHours = 0; state.chlLightHours = 0; state.chlDecolorProgress = 0; state.chlRinsed = false; state.chlIodineStarted = false; state.chlIodineProgress = 0; state.chlCompareZone = "none"; }
+    renderLearnCard();
+  }
+
+  // =========================================================================
+  // 8. ÉVALUATION FINALE (20 EXERCICES — SANS SAISIE CLAVIER)
+  // =========================================================================
+  const QUIZ_20 = [
+    { scene: 2, type: "qcm", q: "1. Quelle feuille prend une coloration bleu-noir à l'eau iodée dans l'expérience sur la lumière ?", opts: ["La feuille exposée à la lumière", "La feuille recouverte du cache opaque", "Aucune des deux"], ans: 0, exp: "La lumière est nécessaire à la production d'amidon.", hint: "Observe la Scène 3 : quelle feuille reçoit les rayons lumineux ?" },
+    { scene: 6, type: "qcm", q: "2. Que révèle directement la couleur verte initiale de la feuille panachée ?", opts: ["La présence de chlorophylle", "La présence d'amidon", "La présence de sel"], ans: 0, exp: "La couleur verte indique la chlorophylle ; c'est l'eau iodée qui révèle l'amidon.", hint: "Ne confonds pas le pigment vert et le réactif de l'amidon." },
+    { scene: 6, type: "qcm", q: "3. Pourquoi place-t-on la plante à l'obscurité avant l'expérience ?", opts: ["Pour épuiser ses réserves préalables d'amidon", "Pour détruire la chlorophylle", "Pour la sécher"], ans: 0, exp: "Cela garantit que l'amidon observé ensuite a bien été produit pendant l'expérience.", hint: "Il faut partir d'une feuille sans amidon préalable." },
+    { scene: 6, type: "qcm", q: "4. Comment chauffe-t-on l'éthanol pour décolorer la feuille ?", opts: ["Exclusivement au bain-marie (sans flamme directe)", "Directement sur la flamme", "Avec de l'eau iodée"], ans: 0, exp: "L'éthanol est inflammable : le bain-marie évite tout risque.", hint: "Pense à la règle de sécurité au laboratoire." },
+    { scene: 3, type: "qcm", q: "5. Dans l'expérience sur le CO₂, quelle plante contient de l'amidon après exposition ?", opts: ["La plante disposant de CO₂", "La plante privée de CO₂ disponible", "Les deux de la même façon"], ans: 0, exp: "Le CO₂ est nécessaire à la production d'amidon.", hint: "Compare les deux cloches de la Scène 4." },
+    { scene: 6, type: "assoc", q: "6. Associe : Zone verte de la feuille panachée", opts: ["Bleu-noir après eau iodée", "Jaune-orangé après eau iodée"], ans: 0, exp: "Zone verte = chlorophylle = production d'amidon.", hint: "La zone verte contient la chlorophylle." },
+    { scene: 6, type: "assoc", q: "7. Associe : Zone jaune de la feuille panachée", opts: ["Jaune-orangé après eau iodée", "Bleu-noir après eau iodée"], ans: 0, exp: "Zone jaune = sans chlorophylle = pas d'amidon révélé.", hint: "La zone jaune est dépourvue de chlorophylle." },
+    { scene: 4, type: "assoc", q: "8. Associe : Plante privée d'eau", opts: ["Perte de turgescence (flétrissement)", "Preuve directe d'absence d'amidon"], ans: 0, exp: "Le flétrissement ne prouve pas directement l'absence d'amidon.", hint: "Rappelle-toi la règle de rigueur de la Scène 5." },
+    { scene: 5, type: "assoc", q: "9. Associe : Plante sans sels minéraux", opts: ["Retard de croissance et de développement", "Preuve directe d'absence d'amidon"], ans: 0, exp: "Les sels minéraux sont indispensables à la croissance.", hint: "Compare la taille des deux plantes dans la Scène 6." },
+    { scene: 8, type: "assoc", q: "10. Associe : Eau iodée", opts: ["Réactif révélateur de l'amidon", "Réactif révélateur de la chlorophylle"], ans: 0, exp: "L'eau iodée vire au bleu-noir en présence d'amidon.", hint: "Quelle substance fait virer l'eau iodée au bleu-noir ?" },
+    { scene: 2, type: "qcm", q: "11. Interprétation : si une feuille reste jaune-orangé après eau iodée, cela signifie :", opts: ["Absence de mise en évidence d'amidon", "Présence massive d'amidon", "Feuille brûlée"], ans: 0, exp: "Sans coloration bleu-noir, l'amidon n'est pas mis en évidence.", hint: "Jaune-orangé est la couleur normale de l'eau iodée." },
+    { scene: 4, type: "qcm", q: "12. Interprétation : peut-on conclure à l'absence d'amidon uniquement parce qu'une plante flétrit ?", opts: ["Non, c'est une conclusion scientifiquement abusive", "Oui, toujours"], ans: 0, exp: "Seul un test approprié révèle l'amidon.", hint: "Le flétrissement indique un manque d'eau, pas un test à l'eau iodée." },
+    { scene: 5, type: "qcm", q: "13. Interprétation : les sels minéraux sont-ils transformés directement en amidon ?", opts: ["Non, ils participent à la nutrition et au développement du végétal", "Oui, directement"], ans: 0, exp: "L'amidon est une matière organique produite par la plante.", hint: "Distingue matière minérale et matière organique produite." },
+    { scene: 3, type: "qcm", q: "14. Interprétation : dans l'expérience sur le CO₂, combien de facteurs doivent varier ?", opts: ["Un seul facteur (la disponibilité en CO₂)", "Tous les facteurs en même temps"], ans: 0, exp: "C'est la règle fondamentale du dispositif témoin.", hint: "Sinon on ne peut pas identifier la cause du résultat." },
+    { scene: 6, type: "qcm", q: "15. Interprétation : pourquoi conserve-t-on la même feuille panachée avant et après le test ?", opts: ["Pour comparer exactement les mêmes zones vertes et jaunes", "Pour gagner du temps"], ans: 0, exp: "La correspondance spatiale prouve le lien avec la chlorophylle.", hint: "Regarde la comparaison avant/après de la Scène 7." },
+    { scene: 7, type: "qcm", q: "16. Doc 1 : quelle condition manque à la feuille restée jaune-orangé ?", opts: ["La lumière", "La chlorophylle", "L'eau iodée"], ans: 0, exp: "Doc 1 compare lumière et obscurité.", hint: "Lis le titre du Document 1." },
+    { scene: 7, type: "qcm", q: "17. Doc 2 : sur la feuille panachée, quelle zone se colore en bleu-noir ?", opts: ["La zone initialement verte", "La zone initialement jaune"], ans: 0, exp: "La chlorophylle est dans la zone verte.", hint: "Observe la bordure de la feuille du Document 2." },
+    { scene: 7, type: "qcm", q: "18. Doc 3 : que montre l'absence de coloration bleu-noir sans CO₂ ?", opts: ["Le CO₂ est nécessaire à la production d'amidon", "Le CO₂ détruit l'eau iodée"], ans: 0, exp: "Le CO₂ est une matière minérale indispensable.", hint: "Relie le facteur supprimé au résultat du test." },
+    { scene: 7, type: "qcm", q: "19. Doc 4 & 5 : quel rôle ont l'eau et les sels minéraux ?", opts: ["Ils sont indispensables à la nutrition et au fonctionnement du végétal", "Aucun rôle"], ans: 0, exp: "Ils assurent turgescence et développement.", hint: "Observe les plantes arrosées et en solution nutritive." },
+    { scene: 8, type: "qcm", q: "20. Synthèse : quelles sont les 5 conditions nécessaires à la production de matières organiques ?", opts: ["Eau, sels minéraux, CO₂, lumière et chlorophylle", "Sel, sucre, eau iodée et chaleur"], ans: 0, exp: "Bravo ! C'est la synthèse générale de la leçon.", hint: "Revois la Scène 9 pour compter les 5 éléments." }
+  ];
+
+  // Mélange automatique des réponses (sans modifier la bonne réponse)
+  QUIZ_20.forEach(item => {
+    const ok = item.opts[item.ans];
+    for (let j = item.opts.length - 1; j > 0; j--) {
+      const k = Math.floor(Math.random() * (j + 1));
+      [item.opts[j], item.opts[k]] = [item.opts[k], item.opts[j]];
+    }
+    item.ans = item.opts.indexOf(ok);
+  });
+
+  function renderQuizCard() {
+    const i = state.quizIdx;
+    const item = QUIZ_20[i];
+    const p = state.quizAnswers[i];
+    const hintShown = Boolean(state.quizHintShown[i]);
+    const score = QUIZ_20.filter((q, idx) => state.quizAnswers[idx] === q.ans).length;
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+        <span class="badge-phase" style="margin:0;">Exercice ${i + 1} / ${QUIZ_20.length}</span>
+        <span style="font-size:0.8rem; font-weight:900; color:#16a34a;">🏆 Score : ${score} / ${QUIZ_20.length}</span>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr auto; gap:6px; margin-bottom:8px;">
+        <button class="toggle-chip blue-act" style="padding:6px 10px; font-size:0.76rem;" onclick="switchTab('learn'); goToScene(${item.scene});">👁️ Revoir la scène (${SCENES[item.scene].tabLabel})</button>
+        <button class="toggle-chip amber-act" style="padding:6px 10px; font-size:0.76rem; flex:0 0 auto;" onclick="state.quizHintShown[${i}]=!state.quizHintShown[${i}]; playClick(); renderQuizCard();">💡 Indice</button>
+      </div>
+      ${hintShown ? `<div class="fb-box fb-info" style="margin-bottom:8px;">💡 <strong>Aide progressive :</strong> ${item.hint}</div>` : ""}
+      <div class="question-prompt">${item.q}</div>
+      ${item.opts.map((o, oi) => `<button class="opt-btn ${p !== undefined ? (oi === item.ans ? 'ok' : (oi === p ? 'ko' : '')) : ''}" onclick="state.quizAnswers[${i}]=${oi}; if(${oi}===${item.ans}) playSuccess(); else playError(); renderQuizCard();">${o}</button>`).join("")}
+      ${p !== undefined ? `<div class="fb-box ${p === item.ans ? 'fb-ok' : 'fb-ko'}">${item.exp}</div>` : ""}
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+        <button class="toggle-chip" onclick="state.quizIdx=Math.max(0,state.quizIdx-1); renderQuizCard();" ${i===0?'disabled':''}>⬅ Précédente</button>
+        <button class="toggle-chip active" onclick="state.quizIdx=Math.min(${QUIZ_20.length-1},state.quizIdx+1); renderQuizCard();" ${i===QUIZ_20.length-1?'disabled':''}>Suivante ➔</button>
+      </div>`;
+  }
+
+  function renderGameCard() {
+    const games = [
+      { title: "Défi 1 : Couleur du test", q: "Quelle couleur indique la présence d'amidon après dépôt d'eau iodée ?", opts: ["Bleu-noir", "Vert vif", "Jaune-orangé"], ans: 0 },
+      { title: "Défi 2 : Rigueur scientifique", q: "Le flétrissement d'une plante privée d'eau prouve-t-il directement l'absence d'amidon ?", opts: ["Non, jamais", "Oui, toujours"], ans: 0 }
+    ];
+    const g = games[state.gameIdx % games.length];
+    document.getElementById("game-card").innerHTML = `
+      <span class="badge-phase">${g.title}</span>
+      <div class="question-prompt">🎮 ${g.q}</div>
+      ${g.opts.map((o, oi) => `<button class="opt-btn" onclick="if(${oi}===${g.ans}){playSuccess(); showToast('Bravo !'); state.gameIdx=(state.gameIdx+1)%2; renderGameCard();}else{playError(); showToast('Essaie encore !');}">${o}</button>`).join("")}
+    `;
+  }
+
+  // =========================================================================
+  // 9. NAVIGATION
+  // =========================================================================
+  function renderSceneStrip() {
+    document.getElementById("scene-strip").innerHTML = SCENES.map((sc, i) => `
+      <button class="scene-pill ${i === state.currentScene ? 'active' : ''} ${sc.priority ? 'priority' : ''}" onclick="goToScene(${i})">${sc.tabLabel}</button>
+    `).join("");
+  }
+
+  function goToScene(idx) {
+    playClick();
+    state.currentScene = Math.max(0, Math.min(SCENES.length - 1, idx));
+    document.getElementById("stage-title").textContent = SCENES[state.currentScene].title;
+    document.getElementById("btn-prev").disabled = (state.currentScene === 0);
+    document.getElementById("btn-next").disabled = (state.currentScene === SCENES.length - 1);
+    document.getElementById("progress-fill").style.width = `${(((state.currentScene + 1) / SCENES.length) * 100).toFixed(0)}%`;
+    renderSceneStrip();
+    renderLearnCard();
+  }
+  function prevScene() { goToScene(state.currentScene - 1); }
+  function nextScene() { goToScene(state.currentScene + 1); }
+
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    document.getElementById("legend-bar").style.display = showStage ? "flex" : "none";
+    if (tabName === "quiz") renderQuizCard();
+    if (tabName === "game") renderGameCard();
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText
+      .replace("📋 Copier le cours", "").replace("🖨️ Enregistrer PDF", "").trim();
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); playSuccess(); showToast("Trace écrite copiée !"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  window.onload = function () {
+    renderSceneStrip();
+    renderQuizCard();
+    renderGameCard();
+    goToScene(0);
+    requestAnimationFrame(renderFrame);
+  };
+</script>
+</body>
+</html>
