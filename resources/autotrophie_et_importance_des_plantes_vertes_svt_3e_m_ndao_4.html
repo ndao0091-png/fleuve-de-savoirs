@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Laboratoire Virtuel 3D — Autotrophie et importance des plantes vertes (SVT 3e) • M. NDAO</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #064e3b;
+    --primary-mid: #0f293a;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --accent: #0284c7;
+    --amber: #d97706;
+    --green: #16a34a;
+    --purple: #6d28d9;
+    --red: #dc2626;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 84px;
+  }
+
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 11px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.24);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title { font-size: 0.88rem; font-weight: 900; line-height: 1.2; letter-spacing: 0.01em; }
+  .app-sub { font-size: 0.72rem; color: #a7f3d0; font-weight: 600; margin-top: 2px; }
+  .header-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .btn-mini.active { background: #0f766e; border-color: #5eead4; }
+
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .scene-strip::-webkit-scrollbar { display: none; }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.73rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(6, 78, 59, 0.25);
+  }
+  .scene-pill.priority { border-color: #16a34a; }
+
+  .progress-bar { height: 4px; background: #e2e8f0; width: 100%; }
+  .progress-fill {
+    height: 100%;
+    width: 11%;
+    background: linear-gradient(90deg, #16a34a, #0284c7, #d97706, #6d28d9);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .legend-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 12px;
+    font-size: 0.71rem;
+    font-weight: 800;
+    color: #1e293b;
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+  .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    display: inline-block; border: 1px solid rgba(15, 23, 42, 0.22);
+  }
+
+  .stage-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .stage-title { font-size: 0.78rem; font-weight: 900; color: var(--primary); text-transform: uppercase; }
+  .stage-nav-btns { display: flex; gap: 5px; flex-shrink: 0; }
+  .nav-arrow {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .nav-arrow:disabled { background: #cbd5e1; color: #64748b; }
+
+  .stage-viewport {
+    position: relative;
+    width: 100%;
+    height: 380px;
+    background: radial-gradient(circle at 50% 42%, #f8fafc 0%, #cbd5e1 100%);
+    overflow: hidden;
+  }
+  @media (min-width: 640px) {
+    .stage-viewport { height: 440px; }
+  }
+
+  #lab-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: manipulation;
+  }
+
+  .hud-pill {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 12;
+    background: rgba(15, 23, 42, 0.90);
+    color: #f8fafc;
+    border: 1px solid #34d399;
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 0.69rem;
+    font-weight: 800;
+    pointer-events: none;
+    max-width: 65%;
+  }
+
+  .stage-controls-right {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 12;
+    display: flex;
+    gap: 5px;
+  }
+
+  .view-chip {
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid #94a3b8;
+    color: #0f172a;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(15,23,42,0.12);
+  }
+  .view-chip.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+
+  .stage-quick-bar {
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .stage-quick-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+  }
+
+  .toggle-chip {
+    background: #ffffff;
+    border: 1.5px solid #94a3b8;
+    border-radius: 9px;
+    padding: 7px 10px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: center;
+    cursor: pointer;
+    flex: 1 1 0;
+    min-width: 96px;
+    transition: all 0.12s ease;
+  }
+  .toggle-chip.active { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+  .toggle-chip.blue-act { background: #e0f2fe; border-color: #0284c7; color: #0369a1; }
+  .toggle-chip.danger { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+  .toggle-chip.amber-act { background: #fef3c7; border-color: #d97706; color: #78350f; }
+  .toggle-chip.purple-act { background: #ede9fe; border-color: #6d28d9; color: #4c1d95; }
+  .toggle-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-phase {
+    display: inline-block;
+    background: #dcfce7;
+    color: #14532d;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+  .badge-priority {
+    display: inline-block;
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #d97706;
+    font-size: 0.68rem;
+    font-weight: 900;
+    padding: 2px 7px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-left: 5px;
+  }
+
+  .card-h2 { font-size: 1.01rem; font-weight: 900; color: var(--primary); margin-bottom: 8px; }
+  .key-box {
+    background: #f0fdf4;
+    border-left: 4px solid #16a34a;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #14532d;
+    line-height: 1.48;
+    margin-bottom: 10px;
+  }
+  .warn-box {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #78350f;
+    line-height: 1.42;
+    margin-top: 8px;
+  }
+  .rigor-box {
+    background: #fef2f2;
+    border-left: 4px solid #dc2626;
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #7f1d1d;
+    line-height: 1.42;
+    margin-top: 8px;
+  }
+
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.86rem;
+    font-weight: 800;
+    color: #78350f;
+    margin-bottom: 8px;
+    line-height: 1.45;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #94a3b8;
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 7px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+  .opt-btn.ok { background: #dcfce7; border-color: #16a34a; color: #14532d; font-weight: 800; }
+  .opt-btn.ko { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+  .fb-ok { background: #f0fdf4; border: 1.5px solid #22c55e; color: #14532d; }
+  .fb-ko { background: #fef2f2; border: 1.5px solid #ef4444; color: #991b1b; }
+  .fb-info { background: #f0f9ff; border: 1.5px solid #0284c7; color: #0c4a6e; }
+
+  .step-pill {
+    flex-shrink: 0;
+    font-size: 0.69rem;
+    font-weight: 900;
+    padding: 5px 9px;
+    border-radius: 14px;
+    background: #e2e8f0;
+    color: #475569;
+    border: 1px solid transparent;
+    cursor: pointer;
+  }
+  .step-pill.active { background: #0284c7; color: #ffffff; }
+  .step-pill.done { background: #dcfce7; color: #14532d; border-color: #16a34a; }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.76rem;
+    margin-top: 8px;
+    background: #ffffff;
+  }
+  .data-table th, .data-table td {
+    border: 1px solid #cbd5e1;
+    padding: 6px 6px;
+    text-align: left;
+    vertical-align: middle;
+  }
+  .data-table th { background: var(--primary); color: #ffffff; font-weight: 900; }
+
+  .view-panel { display: none; }
+  .view-panel.active { display: block; }
+
+  .notes-hero {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  .notes-hero h2 { font-size: 1.02rem; font-weight: 900; margin-bottom: 3px; }
+  .notes-hero p { font-size: 0.78rem; color: #a7f3d0; font-weight: 600; }
+
+  .fiche-card {
+    border-radius: 12px; padding: 13px 14px; margin-bottom: 10px;
+    border: 1.5px solid; background: #ffffff;
+  }
+  .fiche-amber { border-color: #d97706; background: #fffbeb; }
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+  .fiche-purple { border-color: #6d28d9; background: #f5f3ff; }
+  .fiche-title { font-size: 0.9rem; font-weight: 900; margin-bottom: 6px; }
+  .fiche-body { font-size: 0.84rem; line-height: 1.52; color: #1e293b; }
+  .fiche-body ul { padding-left: 18px; margin-top: 5px; }
+
+  .export-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .btn-export {
+    border: none; border-radius: 10px; padding: 11px;
+    font-size: 0.84rem; font-weight: 900; cursor: pointer; text-align: center;
+  }
+
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+    background: #ffffff; border-top: 2px solid var(--border);
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px; box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+  .tab-btn {
+    background: transparent; border: none; border-radius: 10px; padding: 6px 2px;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    cursor: pointer; color: #475569; font-size: 0.72rem; font-weight: 800;
+  }
+  .tab-btn .ico { font-size: 1.15rem; line-height: 1; }
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast {
+    position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+    z-index: 100; background: var(--primary); color: #ffffff;
+    border: 1.5px solid #34d399; border-radius: 10px; padding: 8px 14px;
+    font-size: 0.8rem; font-weight: 800; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    display: none;
+  }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row { display: none !important; }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div>
+      <div class="app-title">🌿 AUTOTROPHIE & IMPORTANCE DES PLANTES VERTES</div>
+      <div class="app-sub">SVT Classe de Troisième — Programme Sénégalais • M. NDAO</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#16a34a"></i>Photosynthèse (CO₂ ➔ O₂, lumière)</span>
+      <span class="legend-item"><i class="dot" style="background:#dc2626"></i>Respiration (O₂ ➔ CO₂, jour & nuit)</span>
+      <span class="legend-item"><i class="dot" style="background:#0284c7"></i>Dioxygène (O₂) / Eau</span>
+      <span class="legend-item"><i class="dot" style="background:#6d28d9"></i>Dioxyde de carbone (CO₂)</span>
+      <span class="legend-item"><i class="dot" style="background:#eab308"></i>Lumière</span>
+    </div>
+
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">1. INTRODUCTION ET SITUATION-PROBLÈME</span>
+        <div class="stage-nav-btns">
+          <button id="btn-prev" class="nav-arrow" onclick="prevScene()">⬅</button>
+          <button id="btn-next" class="nav-arrow" onclick="nextScene()">➔</button>
+        </div>
+      </div>
+
+      <div id="stage-viewport" class="stage-viewport">
+        <div id="hud-pill" class="hud-pill">🌿 Environnement terrestre & aquatique</div>
+        <div class="stage-controls-right">
+          <button id="btn-macro" class="view-chip" onclick="toggleMacro()">🔍 Zoom / Macro</button>
+          <button class="view-chip" onclick="resetCurrentExp()">↺ Recommencer</button>
+        </div>
+        <canvas id="lab-canvas"></canvas>
+      </div>
+
+      <div id="stage-quick-bar" class="stage-quick-bar"></div>
+    </section>
+
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+      <div id="discoveries-card" class="card" style="margin-top:10px;"></div>
+    </section>
+
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <section id="view-notes" class="view-panel">
+      <div class="notes-hero">
+        <h2>📘 TRACE ÉCRITE — AUTOTROPHIE & IMPORTANCE DES PLANTES VERTES (SVT 3e)</h2>
+        <p>Photosynthèse, respiration continue, échanges gazeux nets et équilibre atmosphérique • M. NDAO</p>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">🌱 1. L'autotrophie des plantes vertes</div>
+        <div class="fiche-body">
+          Les végétaux chlorophylliens sont des organismes <strong>autotrophes</strong> : ils fabriquent leur propre <strong>matière organique</strong> à partir de <strong>substances minérales</strong> (eau, sels minéraux, dioxyde de carbone) en présence de <strong>lumière</strong> et grâce à la <strong>chlorophylle</strong>.
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">🫧 2. Rejet de dioxygène et absorption de CO₂</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Test de l'O₂ :</strong> le gaz dégagé par une plante aquatique éclairée ravive une <strong>bûchette incandescente</strong> ; il contient donc du dioxygène (O₂).</li>
+            <li><strong>Absorption du CO₂ :</strong> à la lumière, lorsque la photosynthèse domine la respiration, la concentration de CO₂ diminue dans l'enceinte contenant la plante éclairée.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">⚖️ 3. Photosynthèse et Respiration : deux phénomènes distincts</div>
+        <div class="fiche-body">
+          Les plantes vertes réalisent <strong>deux phénomènes</strong> :
+          <ul>
+            <li><strong>La photosynthèse</strong> (uniquement à la <strong>lumière</strong>) : consomme du CO₂, rejette de l'O₂ et produit de la matière organique.</li>
+            <li><strong>La respiration</strong> (en permanence, <strong>de jour comme de nuit</strong>) : consomme de l'O₂, rejette du CO₂ et libère de l'énergie à partir de la matière organique.</li>
+            <li><strong>Bilan net à la lumière</strong> (si photosynthèse &gt; respiration) : absorption nette de CO₂ et rejet net d'O₂.</li>
+            <li><strong>Bilan net dans l'obscurité :</strong> la photosynthèse cesse ; seule la respiration continue (consommation d'O₂ et rejet de CO₂).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-purple">
+        <div class="fiche-title">🌍 4. Importance dans l'équilibre de l'atmosphère</div>
+        <div class="fiche-body">
+          Par la photosynthèse, les forêts, savanes, cultures et végétaux aquatiques contribuent au <strong>renouvellement du dioxygène</strong> et à la <strong>régulation du CO₂ atmosphérique</strong>. Leur respiration et la décomposition participent aussi au cycle du carbone.
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#dcfce7; color:#064e3b;" onclick="copyNotesText()">📋 Copier le cours</button>
+        <button class="btn-export" style="background:#064e3b; color:#ffffff;" onclick="window.print()">🖨️ Enregistrer PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')"><span class="ico">🟢</span><span>Apprendre</span></button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')"><span class="ico">🔵</span><span>Évaluation</span></button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')"><span class="ico">🟠</span><span>Jeux</span></button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')"><span class="ico">🔴</span><span>Trace écrite</span></button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. LES 9 SCÈNES PÉDAGOGIQUES
+  // =========================================================================
+  const SCENES = [
+    { id: 0, tabLabel: "1. Situation", phase: "SITUATION-PROBLÈME", priority: "", title: "1. Introduction et situation-problème", heading: "Pourquoi les plantes vertes sont-elles indispensables à la vie sur Terre ?", keyIdea: "Observe la forêt, la savane, les cultures et les plantes aquatiques. Formule tes hypothèses avant de réaliser les expériences : que produisent les plantes vertes ? Quels gaz échangent-elles avec l'atmosphère ? Respirent-elles ?" },
+    { id: 1, tabLabel: "2. Autotrophie", phase: "DÉCOUVERTE", priority: "", title: "2. Découverte de l'autotrophie", heading: "Comment la plante fabrique-t-elle sa propre matière organique ?", keyIdea: "Clique sur chaque apport (eau, sels minéraux, CO₂, lumière) pour faire apparaître les flèches sur la plante verte, puis observe la production de matière organique. Distingue bien les substances minérales prélevées et la matière organique produite." },
+    { id: 2, tabLabel: "3. Rejet O₂ ★", phase: "EXPÉRIENCE PRIORITAIRE N°1", priority: "PRIORITÉ", title: "3. Expérience : mise en évidence du rejet de dioxygène", heading: "Plante aquatique éclairée et test à la bûchette incandescente", keyIdea: "Installe le dispositif, allume la lumière, observe les bulles de gaz qui s'accumulent dans le tube à essai renversé, puis réalise le test à la bûchette incandescente. Les bulles seules ne suffisent pas à identifier le gaz !" },
+    { id: 3, tabLabel: "4. Absorption CO₂ ★", phase: "EXPÉRIENCE PRIORITAIRE N°2", priority: "PRIORITÉ", title: "4. Expérience : absorption du dioxyde de carbone", heading: "Enceinte avec plante éclairée vs enceinte témoin sans plante", keyIdea: "Compare la concentration de CO₂ dans les deux enceintes. Lorsque la photosynthèse domine la respiration, le taux de CO₂ diminue dans l'enceinte contenant la plante éclairée." },
+    { id: 4, tabLabel: "5. Photo. & Resp. ★★", phase: "SCÈNE CENTRALE OBLIGATOIRE", priority: "PRIORITÉ ABSOLUE", title: "5. Comparaison : Photosynthèse et Respiration", heading: "Deux phénomènes simultanés à la lumière, respiration seule dans l'obscurité", keyIdea: "Bascule entre le mode Lumière, Obscurité et Écran divisé. Active ou désactive les flèches de la photosynthèse (verte) et de la respiration (rouge) : la respiration ne s'arrête jamais !" },
+    { id: 5, tabLabel: "6. Documents", phase: "EXPLOITATION DOCUMENTAIRE", priority: "", title: "6. Exploitation de documents scientifiques", heading: "Analyse de 6 documents variés", keyIdea: "Sélectionne chacun des 6 documents pour observer les résultats expérimentaux, graphiques et schémas bilans." },
+    { id: 6, tabLabel: "7. Atmosphère", phase: "ÉQUILIBRE PLANÉTAIRE", priority: "", title: "7. Importance des plantes vertes dans l'équilibre atmosphérique", heading: "Rôle des forêts, savanes, cultures et végétaux aquatiques", keyIdea: "Les plantes vertes contribuent au renouvellement du dioxygène et à la régulation du CO₂ atmosphérique. Leur respiration et la décomposition participent aussi au cycle du carbone." },
+    { id: 7, tabLabel: "8. Synthèse", phase: "SYNTHÈSE INTERACTIVE", priority: "", title: "8. Synthèse interactive", heading: "Les 4 notions clés à retenir", keyIdea: "Clique sur chaque notion pour revoir l'expérience correspondante et consolider tes connaissances." },
+    { id: 8, tabLabel: "9. Évaluation", phase: "BILAN FINAL", priority: "", title: "9. Évaluation interactive", heading: "25 exercices variés avec aides et corrections expliquées", keyIdea: "Clique ci-dessous pour accéder à l'évaluation complète : autotrophie, associations, documents, échanges gazeux et distinction photosynthèse / respiration." }
+  ];
+
+  // =========================================================================
+  // 2. ÉTAT GLOBAL
+  // =========================================================================
+  const state = {
+    currentScene: 0,
+    activeTab: "learn",
+    soundEnabled: true,
+    macro: false,
+
+    // Scène 2 : Autotrophie
+    autoFound: { eau: false, sels: false, co2: false, lumiere: false, matiere: false },
+
+    // Scène 3 : Rejet O2
+    o2Step: 0, // 0: installer, 1: lumière/bulles, 2: test bûchette
+    o2GasLevel: 0,
+    o2TestDone: false,
+    o2SplintDist: 100, // 100 = loin, 0 = très proche de la sortie d'O2
+
+    // Scène 4 : Absorption CO2
+    co2Installed: false,
+    co2Lit: false,
+    co2Time: 0, // 0 -> 1
+
+    // Scène 5 : Photosynthèse & Respiration (Scène centrale)
+    prMode: "light", // light | dark | split
+    showPhoto: true,
+    showResp: true,
+    showNet: true,
+    prAnswers: {},
+
+    // Scène 6 : Documents
+    activeDoc: 0,
+
+    // Scène 7 : Atmosphère
+    atmoShowPhoto: true,
+    atmoShowResp: true,
+
+    // Découvertes progressives
+    discovered: { autotrophie: false, o2: false, co2: false, pr: false, atmo: false },
+
+    // Évaluation (25 exercices)
+    quizIdx: 0,
+    quizAnswers: {},
+    quizHintShown: {},
+
+    // Jeux
+    gameIdx: 0
+  };
+
+  // =========================================================================
+  // 3. AUDIO & UTILITAIRES
+  // =========================================================================
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!state.soundEnabled) return null;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+  function playTone(freq, dur = 0.08, type = "triangle", vol = 0.035) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(now); osc.stop(now + dur + 0.01);
+  }
+  function playClick() { playTone(480, 0.05, "triangle", 0.03); }
+  function playSuccess() { playTone(523.25, 0.1, "triangle", 0.05); setTimeout(() => playTone(659.25, 0.13, "triangle", 0.05), 85); }
+  function playError() { playTone(210, 0.14, "sawtooth", 0.04); }
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg; t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2400);
+  }
+  function toggleFullScreen() {
+    playClick();
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.().catch(() => {});
+  }
+  function toggleMacro() {
+    playClick();
+    state.macro = !state.macro;
+    document.getElementById("btn-macro").classList.toggle("active", state.macro);
+  }
+
+  // =========================================================================
+  // 4. PRIMITIVES GRAPHIQUES (PLANTE, FLÈCHES, BADGES, CELLULE)
+  // =========================================================================
+  function drawBadge(ctx, x, y, text, bg, fg) {
+    ctx.save();
+    ctx.font = "bold 11px sans-serif";
+    const tw = ctx.measureText(text).width + 16;
+    ctx.fillStyle = bg; ctx.strokeStyle = "rgba(15,23,42,0.18)"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.roundRect(x - tw / 2, y - 12, tw, 24, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = fg; ctx.textAlign = "center";
+    ctx.fillText(text, x, y + 4);
+    ctx.restore();
+  }
+
+  function drawArrow(ctx, x1, y1, x2, y2, color, label, animT = 0) {
+    ctx.save();
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - 11 * Math.cos(ang - 0.45), y2 - 11 * Math.sin(ang - 0.45));
+    ctx.lineTo(x2 - 11 * Math.cos(ang + 0.45), y2 - 11 * Math.sin(ang + 0.45));
+    ctx.closePath(); ctx.fill();
+
+    // Particule animée sur la flèche
+    if (animT > 0) {
+      const t = (animT % 1);
+      const px = x1 + (x2 - x1) * t;
+      const py = y1 + (y2 - y1) * t;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(px, py, 3.8, 0, Math.PI * 2); ctx.fill();
+    }
+
+    if (label) {
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - 8;
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = color;
+      ctx.fillText(label, mx, my);
+    }
+    ctx.restore();
+  }
+
+  function drawSimpleLeaf(ctx, cx, cy, w, h, opts = {}) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (opts.angle) ctx.rotate(opts.angle);
+
+    // Ombre légère
+    ctx.shadowColor = "rgba(15, 23, 42, 0.16)";
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 3;
+
+    // Limbe lancéolé réaliste avec pointe effilée
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.48);
+    ctx.bezierCurveTo(w * 0.58, h * 0.30, w * 0.60, -h * 0.18, 0, -h * 0.54);
+    ctx.bezierCurveTo(-w * 0.60, -h * 0.18, -w * 0.58, h * 0.30, 0, h * 0.48);
+    ctx.closePath();
+
+    const grad = ctx.createRadialGradient(-w * 0.12, -h * 0.10, 2, 0, 0, h * 0.6);
+    grad.addColorStop(0, opts.light || "#22c55e");
+    grad.addColorStop(0.65, opts.dark || "#15803d");
+    grad.addColorStop(1, "#14532d");
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.shadowColor = "transparent";
+    ctx.strokeStyle = opts.border || "#14532d";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Nervure principale
+    ctx.strokeStyle = "rgba(255,255,255,0.48)";
+    ctx.lineWidth = 1.8;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.46);
+    ctx.quadraticCurveTo(w * 0.02, 0, 0, -h * 0.44);
+    ctx.stroke();
+
+    // Nervures secondaires ramifiées
+    ctx.lineWidth = 1.0;
+    ctx.strokeStyle = "rgba(255,255,255,0.34)";
+    for (let i = -2; i <= 2; i++) {
+      const y = i * (h * 0.13);
+      const span = Math.max(6, (1 - Math.abs(i) / 3.4) * (w * 0.36));
+      ctx.beginPath();
+      ctx.moveTo(0, y + 6);
+      ctx.quadraticCurveTo(span * 0.5, y - 1, span, y - 7);
+      ctx.moveTo(0, y + 6);
+      ctx.quadraticCurveTo(-span * 0.5, y - 1, -span, y - 7);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawPlantPot(ctx, cx, cy, opts = {}) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    const sc = opts.scale || 1.0;
+    ctx.scale(sc, sc);
+
+    // Ombre sous le pot
+    ctx.fillStyle = "rgba(15, 23, 42, 0.16)";
+    ctx.beginPath();
+    ctx.ellipse(0, 102, 46, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Racines visibles (optionnel, ex. Scène 2)
+    if (opts.showRoots) {
+      ctx.strokeStyle = "#92400e";
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = "round";
+      [
+        [0, 56, -24, 92],
+        [0, 58, 22, 90],
+        [-10, 68, -32, 84],
+        [10, 68, 32, 84],
+        [0, 60, -4, 95]
+      ].forEach(([x1, y1, x2, y2]) => {
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.quadraticCurveTo((x1 + x2) / 2, y1 + 12, x2, y2);
+        ctx.stroke();
+      });
+    }
+
+    // Pot en terre cuite
+    const potGrad = ctx.createLinearGradient(-38, 40, 38, 100);
+    potGrad.addColorStop(0, "#c2410c");
+    potGrad.addColorStop(0.5, "#ea580c");
+    potGrad.addColorStop(1, "#9a3412");
+    ctx.fillStyle = potGrad;
+    ctx.beginPath();
+    ctx.moveTo(-36, 46);
+    ctx.lineTo(36, 46);
+    ctx.lineTo(26, 100);
+    ctx.lineTo(-26, 100);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#7c2d12";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Bord supérieur du pot
+    ctx.fillStyle = "#b45309";
+    ctx.beginPath();
+    ctx.roundRect(-41, 36, 82, 12, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Terreau
+    ctx.fillStyle = "#451a03";
+    ctx.beginPath();
+    ctx.ellipse(0, 38, 36, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tige principale
+    ctx.strokeStyle = "#15803d";
+    ctx.lineWidth = 6;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(0, 38);
+    ctx.quadraticCurveTo(3, -10, 0, -52);
+    ctx.stroke();
+
+    // Pétioles reliant directement chaque feuille à la tige principale
+    ctx.strokeStyle = "#166534";
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = "round";
+    const leaves = [
+      { sx: 0, sy: 10, lx: -32, ly: -8, w: 38, h: 56, angle: -0.78 },
+      { sx: 0, sy: 10, lx: 32, ly: -8, w: 38, h: 56, angle: 0.78 },
+      { sx: 1, sy: -18, lx: -26, ly: -34, w: 34, h: 52, angle: -0.45 },
+      { sx: 1, sy: -18, lx: 26, ly: -34, w: 34, h: 52, angle: 0.45 },
+      { sx: 0, sy: -44, lx: 0, ly: -64, w: 32, h: 48, angle: 0 }
+    ];
+    leaves.forEach(l => {
+      // Base exacte de la feuille après rotation
+      const bx = l.lx - Math.sin(l.angle) * (l.h * 0.44);
+      const by = l.ly + Math.cos(l.angle) * (l.h * 0.44);
+      ctx.beginPath();
+      ctx.moveTo(l.sx, l.sy);
+      ctx.quadraticCurveTo((l.sx + bx) * 0.5, (l.sy + by) * 0.5 + 3, bx, by);
+      ctx.stroke();
+    });
+
+    // Feuilles symétriques et harmonieuses attachées aux pétioles
+    leaves.forEach(l => {
+      drawSimpleLeaf(ctx, l.lx, l.ly, l.w, l.h, { angle: l.angle });
+    });
+
+    ctx.restore();
+  }
+
+  function drawPRPanel(ctx, x, y, w, h, isLight) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 14);
+    ctx.fillStyle = isLight ? "rgba(254, 249, 195, 0.72)" : "rgba(15, 23, 42, 0.86)";
+    ctx.fill();
+    ctx.strokeStyle = isLight ? "#eab308" : "#475569";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.clip();
+
+    const cx = x + w * 0.5;
+    const cy = y + h * 0.54;
+
+    // Source lumineuse et faisceaux dirigés vers les feuilles (mode lumière)
+    if (isLight) {
+      const sunX = cx;
+      const sunY = y + 36;
+      const beamGrad = ctx.createLinearGradient(sunX, sunY, cx, cy - 8);
+      beamGrad.addColorStop(0, "rgba(250, 204, 21, 0.65)");
+      beamGrad.addColorStop(1, "rgba(254, 240, 138, 0.06)");
+      ctx.fillStyle = beamGrad;
+      ctx.beginPath();
+      ctx.moveTo(sunX - 16, sunY + 6);
+      ctx.lineTo(cx - 72, cy + 6);
+      ctx.lineTo(cx + 72, cy + 6);
+      ctx.lineTo(sunX + 16, sunY + 6);
+      ctx.closePath();
+      ctx.fill();
+
+      // Rayons animés vers les feuilles
+      ctx.strokeStyle = "rgba(234, 179, 8, 0.78)";
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([6, 6]);
+      ctx.lineDashOffset = -animTime * 28;
+      [-46, -22, 0, 22, 46].forEach(dx => {
+        ctx.beginPath();
+        ctx.moveTo(sunX + dx * 0.2, sunY + 12);
+        ctx.lineTo(cx + dx, cy - 12);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      // Halo lumineux
+      ctx.fillStyle = "#fde047";
+      ctx.shadowColor = "#eab308";
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY + 2, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    // Titre du panneau
+    ctx.font = "bold 12px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = isLight ? "#854d0e" : "#e2e8f0";
+    ctx.fillText(isLight ? "☀️ À LA LUMIÈRE" : "🌑 DANS L'OBSCURITÉ", cx, y + 20);
+
+    // Plante au centre
+    drawPlantPot(ctx, cx, cy + 10, { scale: Math.min(0.85, w / 280) });
+
+    // Flèches de PHOTOSYNTHÈSE (uniquement à la lumière)
+    if (isLight && state.showPhoto) {
+      drawArrow(ctx, x + 22, cy - 36, cx - 38, cy - 22, "#16a34a", "CO₂", animTime * 0.9);
+      drawArrow(ctx, cx + 38, cy - 22, x + w - 22, cy - 36, "#0284c7", "O₂", animTime * 0.9);
+    }
+
+    // Flèches de RESPIRATION (toujours présentes si activées)
+    if (state.showResp) {
+      drawArrow(ctx, x + w - 22, cy + 28, cx + 38, cy + 14, "#dc2626", "O₂", animTime * 0.7);
+      drawArrow(ctx, cx - 38, cy + 14, x + 22, cy + 28, "#dc2626", "CO₂", animTime * 0.7);
+    }
+
+    // Bilan net
+    if (state.showNet) {
+      const txt = isLight
+        ? "Bilan net : +O₂ rejeté / -CO₂ absorbé"
+        : "Bilan net : -O₂ consommé / +CO₂ rejeté";
+      drawBadge(ctx, cx, y + h - 22, txt, isLight ? "#dcfce7" : "#fee2e2", isLight ? "#14532d" : "#7f1d1d");
+    }
+
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // 5. BOUCLE DE RENDU PRINCIPAL (CANVAS 2D)
+  // =========================================================================
+  let lastTs = 0, animTime = 0;
+
+  function renderFrame(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    animTime += dt;
+
+    if (state.currentScene === 2 && state.o2Step >= 1) {
+      state.o2GasLevel = Math.min(1, state.o2GasLevel + dt * 0.14);
+    }
+    if (state.currentScene === 3 && state.co2Lit) {
+      state.co2Time = Math.min(1, state.co2Time + dt * 0.25);
+    }
+
+    const canvas = document.getElementById("lab-canvas");
+    const host = document.getElementById("stage-viewport");
+    if (!canvas || !host) { requestAnimationFrame(renderFrame); return; }
+    const w = host.clientWidth || 640;
+    const h = host.clientHeight || 380;
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w; canvas.height = h;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, w, h);
+
+    const bg = ctx.createRadialGradient(w * 0.5, h * 0.35, 30, w * 0.5, h * 0.5, w * 0.75);
+    bg.addColorStop(0, "#f8fafc");
+    bg.addColorStop(1, "#cbd5e1");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+    const cx = w * 0.5, cy = h * 0.5;
+    const macroScale = state.macro ? 1.2 : 1.0;
+    const s = state.currentScene;
+    const hud = document.getElementById("hud-pill");
+
+    if (s === 0) {
+      hud.textContent = "🌍 Forêt • Savane • Cultures • Plantes aquatiques";
+      drawPlantPot(ctx, cx - 130, cy + 20, { scale: 0.85 });
+      drawPlantPot(ctx, cx, cy + 6, { scale: 1.05 });
+      ctx.fillStyle = "rgba(56,189,248,0.35)"; ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(cx + 85, cy - 28, 110, 120, 12); ctx.fill(); ctx.stroke();
+      drawSimpleLeaf(ctx, cx + 140, cy + 40, 44, 64, { angle: 0.15 });
+      drawBadge(ctx, cx, h - 26, "Pourquoi les plantes vertes sont-elles indispensables à la vie ?", "#dcfce7", "#14532d");
+    } else if (s === 1) {
+      hud.textContent = "🌱 Découverte de l'autotrophie";
+      drawPlantPot(ctx, cx, cy + 6, { scale: macroScale, showRoots: true });
+      if (state.autoFound.eau) drawArrow(ctx, cx - 135, cy + 100, cx - 22, cy + 78, "#0284c7", "Eau", animTime);
+      if (state.autoFound.sels) drawArrow(ctx, cx + 135, cy + 100, cx + 22, cy + 78, "#0284c7", "Sels minéraux", animTime);
+      if (state.autoFound.co2) drawArrow(ctx, cx - 135, cy - 24, cx - 44, cy - 16, "#6d28d9", "CO₂ (air)", animTime);
+      if (state.autoFound.lumiere) drawArrow(ctx, cx, 32, cx, cy - 68, "#d97706", "Lumière", animTime);
+      if (state.autoFound.matiere) drawBadge(ctx, cx + 135, cy - 24, "Matière organique produite", "#dcfce7", "#14532d");
+    } else if (s === 2) {
+      // EXPÉRIENCE PRIORITAIRE 1 : REJET D'O2 + TEST BÛCHETTE
+      hud.textContent = state.o2Step === 0 ? "🫧 Étape 1 : Dispositif prêt" : (state.o2Step === 1 ? "☀️ Lumière intense : bulles de gaz" : "🔥 Test à la bûchette incandescente");
+      // Lampe de laboratoire remarquable à gauche
+      ctx.save();
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(cx - 195, cy + 55, 22, 65);
+      ctx.beginPath();
+      ctx.moveTo(cx - 195, cy - 30);
+      ctx.lineTo(cx - 150, cy - 62);
+      ctx.lineTo(cx - 150, cy + 2);
+      ctx.closePath();
+      ctx.fillStyle = "#1e293b";
+      ctx.fill();
+      if (state.o2Step >= 1) {
+        const beamGrad = ctx.createLinearGradient(cx - 148, cy - 30, cx + 10, cy + 72);
+        beamGrad.addColorStop(0, "rgba(250, 204, 21, 0.78)");
+        beamGrad.addColorStop(0.6, "rgba(253, 224, 71, 0.36)");
+        beamGrad.addColorStop(1, "rgba(254, 240, 138, 0.08)");
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(cx - 148, cy - 48);
+        ctx.lineTo(cx + 42, cy + 36);
+        ctx.lineTo(cx + 28, cy + 108);
+        ctx.lineTo(cx - 148, cy - 12);
+        ctx.closePath();
+        ctx.fill();
+
+        // Rayons lumineux dirigés vers les feuilles de la plante aquatique
+        ctx.strokeStyle = "rgba(234, 179, 8, 0.85)";
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([7, 6]);
+        ctx.lineDashOffset = -animTime * 34;
+        [
+          { tx: cx - 22, ty: cy + 56 },
+          { tx: cx - 4, ty: cy + 72 },
+          { tx: cx + 18, ty: cy + 62 },
+          { tx: cx + 26, ty: cy + 80 }
+        ].forEach(r => {
+          ctx.beginPath();
+          ctx.moveTo(cx - 144, cy - 28);
+          ctx.lineTo(r.tx, r.ty);
+          ctx.stroke();
+        });
+        ctx.setLineDash([]);
+
+        // Ampoule brillante
+        ctx.fillStyle = "#fef08a";
+        ctx.shadowColor = "#facc15";
+        ctx.shadowBlur = 22;
+        ctx.beginPath(); ctx.arc(cx - 148, cy - 30, 12 + Math.sin(animTime * 8) * 1.5, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+      } else {
+        ctx.fillStyle = "#94a3b8";
+        ctx.beginPath(); ctx.arc(cx - 148, cy - 30, 9, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+
+      // Bécher rempli d'eau
+      ctx.fillStyle = "rgba(186,230,253,0.48)"; ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.roundRect(cx - 110, cy - 55, 220, 175, 16); ctx.fill(); ctx.stroke();
+      // Plante aquatique
+      drawSimpleLeaf(ctx, cx - 20, cy + 70, 38, 60, { angle: -0.3 });
+      drawSimpleLeaf(ctx, cx + 18, cy + 70, 38, 60, { angle: 0.35 });
+      // Entonnoir + tube à essai renversé
+      ctx.strokeStyle = "#475569"; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(cx - 60, cy + 45); ctx.lineTo(cx - 16, cy - 18); ctx.lineTo(cx + 16, cy - 18); ctx.lineTo(cx + 60, cy + 45); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.6)";
+      ctx.beginPath(); ctx.roundRect(cx - 18, cy - 122, 36, 108, 10); ctx.fill(); ctx.stroke();
+      // Gaz accumulé en haut du tube
+      const gh = state.o2GasLevel * 58;
+      ctx.fillStyle = "rgba(224,242,254,0.95)";
+      ctx.fillRect(cx - 16, cy - 120, 32, gh);
+      // Bulles animées si lumière allumée
+      if (state.o2Step >= 1) {
+        for (let i = 0; i < 6; i++) {
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath(); ctx.arc(cx - 8 + (i % 3) * 8, cy + 35 - ((animTime * 52 + i * 24) % 105), 3.8, 0, Math.PI * 2); ctx.fill();
+        }
+        drawBadge(ctx, cx + 145, cy - 60, "☀️ Lumière INTENSE", "#fef08a", "#854d0e");
+      }
+      if (state.o2TestDone) {
+        // Proximité de la bûchette : 0 = très proche (ravivée fortement), 100 = loin (faible braise)
+        const prox = 1 - Math.max(0, Math.min(1, state.o2SplintDist / 100));
+        const tipX = cx + 12 + (state.o2SplintDist * 0.9);
+        const tipY = cy - 98 - (state.o2SplintDist * 0.25);
+        ctx.strokeStyle = "#78350f"; ctx.lineWidth = 5.5;
+        ctx.beginPath(); ctx.moveTo(tipX + 85, tipY - 46); ctx.lineTo(tipX, tipY); ctx.stroke();
+
+        // Halo et flamme croissant avec la proximité de la sortie d'O2
+        const flameR = 5 + prox * 16 + Math.sin(animTime * (12 + prox * 14)) * (1.2 + prox * 2.5);
+        const haloGrad = ctx.createRadialGradient(tipX, tipY, 2, tipX, tipY, flameR * 2.2);
+        haloGrad.addColorStop(0, `rgba(255, 255, 224, ${0.4 + prox * 0.6})`);
+        haloGrad.addColorStop(0.45, `rgba(249, 115, 22, ${0.35 + prox * 0.55})`);
+        haloGrad.addColorStop(1, "rgba(234, 88, 12, 0)");
+        ctx.fillStyle = haloGrad;
+        ctx.beginPath(); ctx.arc(tipX, tipY, flameR * 2.2, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = prox > 0.55 ? "#fef08a" : "#f97316";
+        ctx.beginPath(); ctx.arc(tipX, tipY, flameR * 0.65, 0, Math.PI * 2); ctx.fill();
+
+        const msg = prox > 0.65
+          ? "🔥 Incandescence MAXIMALE : le dioxygène (O₂) ravive la flamme !"
+          : (prox > 0.25 ? "🔥 Incandescence en hausse : rapproche encore la bûchette..." : "Bûchette éloignée : approche-la de la sortie d'O₂ !");
+        drawBadge(ctx, cx, h - 26, msg, prox > 0.65 ? "#dcfce7" : "#fef3c7", prox > 0.65 ? "#14532d" : "#92400e");
+      } else {
+        drawBadge(ctx, cx, h - 26, "Les bulles seules ne suffisent pas : fais le test à la bûchette", "#e0f2fe", "#0369a1");
+      }
+    } else if (s === 3) {
+      // EXPÉRIENCE PRIORITAIRE 2 : ABSORPTION DE CO2
+      hud.textContent = state.co2Lit ? "📉 CO₂ en diminution (plante éclairée)" : "💨 Mesure du CO₂ dans deux enceintes";
+      const co2Plant = Math.round(420 - state.co2Time * 165);
+      const co2Ctrl = 420;
+      [
+        { x: cx - 115, val: co2Plant, hasPlant: true, lbl: "Plante éclairée" },
+        { x: cx + 115, val: co2Ctrl, hasPlant: false, lbl: "Témoin sans plante" }
+      ].forEach(d => {
+        if (state.co2Installed) {
+          ctx.fillStyle = "rgba(186,230,253,0.28)"; ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(d.x - 82, cy - 102, 164, 198, 36); ctx.fill(); ctx.stroke();
+        }
+        if (d.hasPlant) drawPlantPot(ctx, d.x, cy + 16, { scale: 0.78 });
+        drawBadge(ctx, d.x, cy - 80, `CO₂ : ${d.val} ppm`, d.hasPlant && state.co2Lit ? "#dcfce7" : "#ede9fe", d.hasPlant && state.co2Lit ? "#14532d" : "#4c1d95");
+        drawBadge(ctx, d.x, h - 26, d.lbl, "#ffffff", "#0f172a");
+      });
+    } else if (s === 4) {
+      // SCÈNE CENTRALE OBLIGATOIRE : PHOTOSYNTHÈSE & RESPIRATION
+      hud.textContent = state.prMode === "split" ? "⚖️ Comparaison Lumière / Obscurité" : (state.prMode === "light" ? "☀️ Lumière : Photo. + Resp. simultanées" : "🌑 Obscurité : Resp. seule");
+      if (state.prMode === "split") {
+        drawPRPanel(ctx, 14, 42, w * 0.5 - 20, h - 56, true);
+        drawPRPanel(ctx, w * 0.5 + 6, 42, w * 0.5 - 20, h - 56, false);
+      } else {
+        drawPRPanel(ctx, 20, 42, w - 40, h - 56, state.prMode === "light");
+      }
+    } else if (s === 5) {
+      hud.textContent = `📄 Document scientifique n°${state.activeDoc + 1} / 6`;
+      if (state.activeDoc <= 1) {
+        ctx.fillStyle = "rgba(186,230,253,0.45)"; ctx.beginPath(); ctx.roundRect(cx - 90, cy - 60, 180, 140, 16); ctx.fill();
+        drawSimpleLeaf(ctx, cx, cy + 20, 54, 80);
+        if (state.activeDoc === 1) {
+          ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.arc(cx + 15, cy - 35, 12, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (state.activeDoc === 2 || state.activeDoc === 3) {
+        // Graphique qualitatif
+        ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(cx - 120, cy + 60); ctx.lineTo(cx + 120, cy + 60); ctx.stroke();
+        ctx.fillStyle = "#16a34a"; ctx.fillRect(cx - 80, cy - 40, 50, 100);
+        ctx.fillStyle = "#dc2626"; ctx.fillRect(cx + 30, cy + 10, 50, 50);
+        drawBadge(ctx, cx - 55, cy + 78, "Avec plante éclairée", "#dcfce7", "#14532d");
+        drawBadge(ctx, cx + 55, cy + 78, "Témoin / Obscurité", "#fee2e2", "#7f1d1d");
+      } else {
+        drawPRPanel(ctx, cx - 165, 48, 330, h - 90, true);
+      }
+      drawBadge(ctx, cx, h - 24, DOCS[state.activeDoc].title, "#e0f2fe", "#0369a1");
+    } else if (s === 6) {
+      // ÉQUILIBRE ATMOSPHÉRIQUE
+      hud.textContent = "🌍 Équilibre gazeux de l'atmosphère";
+      ctx.fillStyle = "#0284c7"; ctx.beginPath(); ctx.arc(cx, cy + 8, 96, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#16a34a";
+      ctx.beginPath(); ctx.arc(cx - 32, cy - 10, 42, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + 36, cy + 20, 34, 0, Math.PI * 2); ctx.fill();
+      if (state.atmoShowPhoto) {
+        drawArrow(ctx, cx - 160, cy - 45, cx - 78, cy - 24, "#16a34a", "CO₂ absorbé (Photo.)", animTime * 0.8);
+        drawArrow(ctx, cx + 78, cy - 24, cx + 160, cy - 45, "#0284c7", "O₂ rejeté (Photo.)", animTime * 0.8);
+      }
+      if (state.atmoShowResp) {
+        drawArrow(ctx, cx + 160, cy + 48, cx + 78, cy + 30, "#dc2626", "O₂ consommé (Resp.)", animTime * 0.65);
+        drawArrow(ctx, cx - 78, cy + 30, cx - 160, cy + 48, "#dc2626", "CO₂ rejeté (Resp.)", animTime * 0.65);
+      }
+      drawBadge(ctx, cx, h - 26, "Contribution au renouvellement d'O₂ et à la régulation du CO₂", "#dcfce7", "#14532d");
+    } else if (s === 7) {
+      hud.textContent = "✅ Synthèse interactive";
+      drawPRPanel(ctx, cx - 170, 46, 340, h - 84, true);
+    } else {
+      hud.textContent = "📝 Évaluation finale (25 exercices)";
+      drawPRPanel(ctx, cx - 170, 46, 340, h - 84, true);
+    }
+
+    requestAnimationFrame(renderFrame);
+  }
+
+  // =========================================================================
+  // 6. DOCUMENTS SCIENTIFIQUES
+  // =========================================================================
+  const DOCS = [
+    { title: "Doc 1 — Plante aquatique éclairée", text: "Des bulles de gaz s'échappent d'une plante aquatique éclairée et s'accumulent en haut du tube à essai renversé." },
+    { title: "Doc 2 — Test à la bûchette incandescente", text: "La bûchette incandescente plongée dans le gaz recueilli se ravive : cela identifie la présence de dioxygène (O₂)." },
+    { title: "Doc 3 — Mesure du CO₂ en enceinte", text: "Enceinte témoin sans plante : CO₂ stable (420 ppm). Enceinte avec plante éclairée : le CO₂ diminue (ex. 255 ppm)." },
+    { title: "Doc 4 — Graphique Lumière / Obscurité", text: "À la lumière (photosynthèse > respiration) : absorption nette de CO₂ et rejet net d'O₂. Dans l'obscurité : consommation d'O₂ et rejet de CO₂." },
+    { title: "Doc 5 — Photosynthèse et respiration simultanées", text: "À la lumière, la respiration ne s'arrête pas : les deux phénomènes fonctionnent en même temps." },
+    { title: "Doc 6 — Cycle atmosphérique", text: "Les végétaux verts renouvellent l'O₂ et régulent le CO₂ par photosynthèse, sans l'éliminer totalement." }
+  ];
+
+  // =========================================================================
+  // 7. COMMANDES RAPIDES & CARTES PÉDAGOGIQUES
+  // =========================================================================
+  function renderStageQuickBar() {
+    const bar = document.getElementById("stage-quick-bar");
+    const s = state.currentScene;
+
+    if (s === 0) {
+      bar.innerHTML = `<div class="stage-quick-row">
+        <button class="toggle-chip active" onclick="goToScene(1)">🌱 1. Découvrir l'autotrophie</button>
+        <button class="toggle-chip blue-act" onclick="goToScene(2)">🫧 2. Rejet de dioxygène</button>
+        <button class="toggle-chip purple-act" onclick="goToScene(4)">⚖️ 3. Photo. & Respiration</button>
+      </div>`;
+    } else if (s === 1) {
+      bar.innerHTML = `<div class="stage-quick-row">
+        <button class="toggle-chip ${state.autoFound.eau?'active':''}" onclick="state.autoFound.eau=true; state.discovered.autotrophie=true; playSuccess(); renderLearnCard();">💧 Eau</button>
+        <button class="toggle-chip ${state.autoFound.sels?'active':''}" onclick="state.autoFound.sels=true; playSuccess(); renderLearnCard();">🧂 Sels minéraux</button>
+        <button class="toggle-chip ${state.autoFound.co2?'active':''}" onclick="state.autoFound.co2=true; playSuccess(); renderLearnCard();">💨 CO₂</button>
+        <button class="toggle-chip ${state.autoFound.lumiere?'active':''}" onclick="state.autoFound.lumiere=true; playSuccess(); renderLearnCard();">☀️ Lumière</button>
+        <button class="toggle-chip ${state.autoFound.matiere?'active':'amber-act'}" onclick="state.autoFound.matiere=true; playSuccess(); renderLearnCard();">🌿 Matière organique</button>
+      </div>`;
+    } else if (s === 2) {
+      bar.innerHTML = `<div class="stage-quick-row">
+        <button class="toggle-chip ${state.o2Step>=0?'active':''}" onclick="state.o2Step=0; state.o2TestDone=false; state.o2GasLevel=0; playClick(); renderStageQuickBar();">1. Installer le dispositif</button>
+        <button class="toggle-chip ${state.o2Step>=1?'amber-act':''}" onclick="state.o2Step=1; state.o2TestDone=false; playSuccess(); showToast('Lumière intense allumée : observe les bulles !'); renderStageQuickBar();">2. Allumer la lumière (bulles)</button>
+        <button class="toggle-chip blue-act" onclick="state.o2Step=2; state.o2GasLevel=0.85; state.o2TestDone=true; state.o2SplintDist=70; state.discovered.o2=true; playSuccess(); showToast('Approche la bûchette de la sortie d\\'O₂ !'); renderDiscoveries(); renderStageQuickBar();">3. Test bûchette incandescente</button>
+      </div>
+      ${state.o2TestDone ? `<div style="display:flex; align-items:center; gap:8px; padding:2px 6px; font-size:0.75rem; font-weight:800; color:#0f293a;">
+        <span>🔥 Position bûchette :</span>
+        <input type="range" min="0" max="100" value="${state.o2SplintDist}" style="flex:1; accent-color:#ea580c;" oninput="state.o2SplintDist=parseInt(this.value,10);">
+        <span>${state.o2SplintDist <= 20 ? 'Très proche (O₂)' : (state.o2SplintDist >= 80 ? 'Éloignée' : 'Intermédiaire')}</span>
+      </div>` : ''}`;
+    } else if (s === 3) {
+      bar.innerHTML = `<div class="stage-quick-row">
+        <button class="toggle-chip ${state.co2Installed?'active':''}" onclick="state.co2Installed=true; state.co2Lit=false; state.co2Time=0; playClick(); renderStageQuickBar();">1. Installer les enceintes</button>
+        <button class="toggle-chip amber-act" onclick="state.co2Installed=true; state.co2Lit=true; state.discovered.co2=true; playSuccess(); showToast('Simulation lancée : observe la baisse du CO₂ !'); renderDiscoveries(); renderStageQuickBar();">2. Éclairer & mesurer</button>
+      </div>`;
+    } else if (s === 4) {
+      bar.innerHTML = `
+        <div class="stage-quick-row">
+          <button class="toggle-chip ${state.prMode==='light'?'active':''}" onclick="state.prMode='light'; state.discovered.pr=true; playClick(); renderLearnCard();">☀️ Mode 1 : Lumière</button>
+          <button class="toggle-chip ${state.prMode==='dark'?'blue-act':''}" onclick="state.prMode='dark'; state.discovered.pr=true; playClick(); renderLearnCard();">🌑 Mode 2 : Obscurité</button>
+          <button class="toggle-chip ${state.prMode==='split'?'purple-act':''}" onclick="state.prMode='split'; state.discovered.pr=true; playClick(); renderLearnCard();">⚖️ Mode 3 : Écran divisé</button>
+        </div>
+        <div class="stage-quick-row">
+          <button class="toggle-chip ${state.showPhoto?'active':''}" onclick="state.showPhoto=!state.showPhoto; playClick(); renderStageQuickBar();">🟢 Photosynthèse : ${state.showPhoto?'ON':'OFF'}</button>
+          <button class="toggle-chip ${state.showResp?'danger':''}" onclick="state.showResp=!state.showResp; playClick(); renderStageQuickBar();">🔴 Respiration : ${state.showResp?'ON':'OFF'}</button>
+          <button class="toggle-chip ${state.showNet?'blue-act':''}" onclick="state.showNet=!state.showNet; playClick(); renderStageQuickBar();">📊 Bilan net : ${state.showNet?'ON':'OFF'}</button>
+        </div>
+      `;
+    } else if (s === 5) {
+      bar.innerHTML = `<div class="stage-quick-row">${DOCS.map((d, i) => `<button class="toggle-chip ${state.activeDoc===i?'active':''}" onclick="state.activeDoc=${i}; playClick(); renderLearnCard();">Doc ${i+1}</button>`).join("")}</div>`;
+    } else if (s === 6) {
+      bar.innerHTML = `<div class="stage-quick-row">
+        <button class="toggle-chip ${state.atmoShowPhoto?'active':''}" onclick="state.atmoShowPhoto=!state.atmoShowPhoto; state.discovered.atmo=true; playClick(); renderLearnCard();">🟢 Flux photosynthèse</button>
+        <button class="toggle-chip ${state.atmoShowResp?'danger':''}" onclick="state.atmoShowResp=!state.atmoShowResp; state.discovered.atmo=true; playClick(); renderLearnCard();">🔴 Flux respiration</button>
+      </div>`;
+    } else if (s === 7) {
+      bar.innerHTML = `<div class="stage-quick-row">
+        <button class="toggle-chip active" onclick="goToScene(1)">Autotrophie</button>
+        <button class="toggle-chip blue-act" onclick="goToScene(2)">Rejet d'O₂</button>
+        <button class="toggle-chip purple-act" onclick="goToScene(3)">Absorption CO₂</button>
+        <button class="toggle-chip amber-act" onclick="goToScene(4)">Photo. vs Resp.</button>
+      </div>`;
+    } else {
+      bar.innerHTML = `<div class="stage-quick-row"><button class="toggle-chip blue-act" onclick="switchTab('quiz')">📝 Ouvrir l'évaluation (25 exercices)</button></div>`;
+    }
+  }
+
+  function renderDiscoveries() {
+    const d = state.discovered;
+    document.getElementById("discoveries-card").innerHTML = `
+      <div style="font-size:0.84rem; font-weight:900; color:#064e3b; margin-bottom:5px;">📋 TABLEAU PROGRESSIF DES DÉCOUVERTES</div>
+      <table class="data-table">
+        <thead><tr><th>Notion</th><th>Statut</th><th>À retenir</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Autotrophie</strong></td><td>${d.autotrophie ? "✅ Découverte" : "⏳ Scène 2"}</td><td>Matière organique fabriquée à partir de substances minérales</td></tr>
+          <tr><td><strong>Rejet de dioxygène (O₂)</strong></td><td>${d.o2 ? "✅ Testée" : "⏳ Scène 3"}</td><td>La bûchette incandescente se ravive</td></tr>
+          <tr><td><strong>Absorption de CO₂</strong></td><td>${d.co2 ? "✅ Observée" : "⏳ Scène 4"}</td><td>Le CO₂ diminue dans l'enceinte éclairée</td></tr>
+          <tr><td><strong>Photo. & Respiration</strong></td><td>${d.pr ? "✅ Comparées" : "⏳ Scène 5"}</td><td>Respiration continue (jour et nuit) ; photosynthèse à la lumière</td></tr>
+          <tr><td><strong>Équilibre atmosphérique</strong></td><td>${d.atmo ? "✅ Exploré" : "⏳ Scène 7"}</td><td>Renouvellement d'O₂ et régulation du CO₂</td></tr>
+        </tbody>
+      </table>
+    `;
+  }
+
+  function renderLearnCard() {
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    renderStageQuickBar();
+    let extra = "";
+    if (s === 4) {
+      extra = `<div class="rigor-box">⚠️ <strong>Exigence scientifique :</strong> la respiration ne s'arrête JAMAIS pendant la journée. À la lumière, photosynthèse et respiration ont lieu simultanément !</div>`;
+    }
+    if (s === 5) extra = `<div class="key-box"><strong>${DOCS[state.activeDoc].title} :</strong> ${DOCS[state.activeDoc].text}</div>`;
+    if (s === 6) extra = `<div class="warn-box">Les plantes vertes contribuent à la régulation du CO₂ atmosphérique mais ne l'éliminent pas totalement.</div>`;
+
+    document.getElementById("learn-card").innerHTML = `
+      <span class="badge-phase">${sc.phase} • Scène ${s + 1} / ${SCENES.length}</span>
+      ${sc.priority ? `<span class="badge-priority">${sc.priority}</span>` : ""}
+      <h2 class="card-h2">${sc.heading}</h2>
+      <div class="key-box">${sc.keyIdea}</div>
+      ${extra}
+    `;
+    renderDiscoveries();
+  }
+
+  function resetCurrentExp() {
+    playClick();
+    if (state.currentScene === 1) state.autoFound = { eau: false, sels: false, co2: false, lumiere: false, matiere: false };
+    if (state.currentScene === 2) { state.o2Step = 0; state.o2GasLevel = 0; state.o2TestDone = false; state.o2SplintDist = 100; }
+    if (state.currentScene === 3) { state.co2Installed = false; state.co2Lit = false; state.co2Time = 0; }
+    if (state.currentScene === 4) { state.prMode = "light"; state.showPhoto = true; state.showResp = true; state.showNet = true; }
+    renderLearnCard();
+  }
+
+  // =========================================================================
+  // 8. ÉVALUATION FINALE (25 EXERCICES — MÉLANGE AUTOMATIQUE + INDICES)
+  // =========================================================================
+  const QUIZ_25 = [
+    { scene: 1, q: "1. Pourquoi qualifie-t-on les plantes vertes d'autotrophes ?", opts: ["Elles fabriquent leur matière organique à partir de substances minérales", "Elles mangent d'autres animaux", "Elles n'ont pas besoin d'eau"], ans: 0, exp: "Autotrophe signifie qu'elles produisent leur propre matière organique.", hint: "Revois la Scène 2." },
+    { scene: 1, q: "2. Quelles sont les substances minérales prélevées par la plante verte ?", opts: ["Eau, sels minéraux et dioxyde de carbone", "Amidon et glucose", "Eau iodée et sel"], ans: 0, exp: "La lumière est une source d'énergie, pas une matière minérale.", hint: "Regarde les flèches bleues et violette." },
+    { scene: 1, q: "3. Quelle source d'énergie est utilisée lors de la photosynthèse ?", opts: ["La lumière", "La bûchette incandescente", "Le noir complet"], ans: 0, exp: "La photosynthèse nécessite l'énergie lumineuse.", hint: "Que faut-il allumer ?" },
+    { scene: 1, q: "4. Les sels minéraux sont-ils de la matière organique ?", opts: ["Non, ce sont des substances minérales", "Oui, comme l'amidon"], ans: 0, exp: "Distingue matières minérales et matière organique produite.", hint: "Ils sont prélevés dans le sol." },
+    { scene: 1, q: "5. La lumière est-elle une matière première minérale ?", opts: ["Non, c'est une énergie", "Oui, comme l'eau"], ans: 0, exp: "La lumière fournit l'énergie nécessaire.", hint: "On ne peut pas la peser comme l'eau." },
+
+    { scene: 2, q: "6. Associe : Bûchette incandescente ravivée", opts: ["Présence de dioxygène (O₂)", "Présence de CO₂"], ans: 0, exp: "L'O₂ entretient et ravive la combustion.", hint: "Scène 3, étape 3." },
+    { scene: 2, q: "7. Associe : Bulles observées sur plante aquatique éclairée", opts: ["Dégagement de gaz à identifier par un test", "Preuve directe sans test"], ans: 0, exp: "Il faut le test à la bûchette pour identifier l'O₂.", hint: "Ne confonds pas bulles et identification." },
+    { scene: 3, q: "8. Associe : Baisse de CO₂ dans une enceinte éclairée", opts: ["Absorption nette de CO₂ par la plante", "Respiration seule"], ans: 0, exp: "La respiration rejette du CO₂, elle ne le fait pas diminuer.", hint: "Scène 4." },
+    { scene: 4, q: "9. Associe : Respiration végétale", opts: ["Consomme O₂ et rejette CO₂", "Consomme CO₂ et rejette O₂"], ans: 0, exp: "La respiration a lieu de jour comme de nuit.", hint: "Flèches rouges en Scène 5." },
+    { scene: 4, q: "10. Associe : Photosynthèse", opts: ["Consomme CO₂ et rejette O₂", "Consomme O₂ et rejette CO₂"], ans: 0, exp: "La photosynthèse nécessite la lumière.", hint: "Flèches vertes en Scène 5." },
+
+    { scene: 5, q: "11. Doc 1 : quelle condition provoque le dégagement de bulles ?", opts: ["La lumière", "L'obscurité"], ans: 0, exp: "La plante aquatique est éclairée.", hint: "Lis le titre du Doc 1." },
+    { scene: 5, q: "12. Doc 2 : quel gaz est identifié par la bûchette ?", opts: ["Le dioxygène (O₂)", "Le CO₂"], ans: 0, exp: "La bûchette se ravive dans l'O₂.", hint: "Doc 2." },
+    { scene: 5, q: "13. Doc 3 : pourquoi utilise-t-on une enceinte témoin sans plante ?", opts: ["Pour comparer et attribuer la baisse de CO₂ à la plante", "Pour chauffer la salle"], ans: 0, exp: "Le témoin valide l'expérience.", hint: "Doc 3." },
+    { scene: 5, q: "14. Doc 4 : quel est le bilan net dans l'obscurité ?", opts: ["Consommation d'O₂ et rejet de CO₂", "Rejet d'O₂"], ans: 0, exp: "Sans lumière, seule la respiration a lieu.", hint: "Doc 4." },
+    { scene: 5, q: "15. Doc 6 : les plantes éliminent-elles totalement le CO₂ ?", opts: ["Non, elles contribuent à sa régulation", "Oui, à 100%"], ans: 0, exp: "La respiration et la décomposition en produisent aussi.", hint: "Doc 6." },
+
+    { scene: 4, q: "16. Quel phénomène s'arrête dans l'obscurité ?", opts: ["La photosynthèse", "La respiration"], ans: 0, exp: "La photosynthèse exige de la lumière.", hint: "Observe le Mode 2 en Scène 5." },
+    { scene: 4, q: "17. La respiration s'arrête-t-elle lorsque la plante est éclairée ?", opts: ["Non, elle continue en même temps que la photosynthèse", "Oui, elle s'arrête le jour"], ans: 0, exp: "C'est une conception erronée très fréquente à corriger.", hint: "Mode 1 en Scène 5 : les flèches rouges restent !" },
+    { scene: 4, q: "18. À la lumière (si photosynthèse > respiration), quel est le bilan net de CO₂ ?", opts: ["Une absorption nette de CO₂", "Un rejet net de CO₂"], ans: 0, exp: "La photosynthèse absorbe plus de CO₂ que la respiration n'en rejette.", hint: "Badge vert en Scène 5." },
+    { scene: 4, q: "19. À la lumière (si photosynthèse > respiration), quel est le bilan net d'O₂ ?", opts: ["Un rejet net d'O₂", "Une consommation nette d'O₂"], ans: 0, exp: "Le rejet d'O₂ photosynthétique dépasse la consommation respiratoire.", hint: "Badge vert en Scène 5." },
+    { scene: 4, q: "20. Dans l'obscurité, pourquoi la plante rejette-t-elle du CO₂ ?", opts: ["Parce qu'elle continue de respirer sans photosynthèse", "Parce qu'elle fait la photosynthèse la nuit"], ans: 0, exp: "Seule la respiration se déroule sans lumière.", hint: "Mode 2 en Scène 5." },
+
+    { scene: 4, q: "21. Identifier l'erreur : « Les plantes ne respirent que la nuit. »", opts: ["Faux : elles respirent jour et nuit", "Vrai"], ans: 0, exp: "La respiration cellulaire est continue.", hint: "Vérifie le Mode 3." },
+    { scene: 4, q: "22. Identifier l'erreur : « La photosynthèse continue dans l'obscurité. »", opts: ["Faux : elle cesse sans lumière", "Vrai"], ans: 0, exp: "Elle nécessite l'énergie lumineuse.", hint: "Vérifie le Mode 2." },
+    { scene: 4, q: "23. Identifier l'erreur : « Le rejet d'O₂ le jour prouve l'absence de respiration. »", opts: ["Faux : la respiration existe mais est masquée par la photosynthèse", "Vrai"], ans: 0, exp: "Il ne faut pas confondre bilan net et échanges bruts.", hint: "Scène 5." },
+    { scene: 6, q: "24. Comment les plantes contribuent-elles à l'équilibre de l'atmosphère ?", opts: ["En renouvelant l'O₂ et en régulant le CO₂ par photosynthèse", "En supprimant tout le CO₂"], ans: 0, exp: "Scène 7.", hint: "Observe le globe." },
+    { scene: 7, q: "25. Synthèse : les végétaux chlorophylliens fabriquent leur matière organique grâce à...", opts: ["Eau, sels minéraux, CO₂, lumière et chlorophylle", "O₂ seul"], ans: 0, exp: "Bravo ! C'est la synthèse générale.", hint: "Scène 8." }
+  ];
+
+  QUIZ_25.forEach(item => {
+    const ok = item.opts[item.ans];
+    for (let j = item.opts.length - 1; j > 0; j--) {
+      const k = Math.floor(Math.random() * (j + 1));
+      [item.opts[j], item.opts[k]] = [item.opts[k], item.opts[j]];
+    }
+    item.ans = item.opts.indexOf(ok);
+  });
+
+  function renderQuizCard() {
+    const i = state.quizIdx;
+    const item = QUIZ_25[i];
+    const p = state.quizAnswers[i];
+    const hintShown = Boolean(state.quizHintShown[i]);
+    const score = QUIZ_25.filter((q, idx) => state.quizAnswers[idx] === q.ans).length;
+    document.getElementById("quiz-card").innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+        <span class="badge-phase" style="margin:0;">Exercice ${i + 1} / ${QUIZ_25.length}</span>
+        <span style="font-size:0.8rem; font-weight:900; color:#16a34a;">🏆 Score : ${score} / ${QUIZ_25.length}</span>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr auto; gap:6px; margin-bottom:8px;">
+        <button class="toggle-chip blue-act" style="padding:6px 10px; font-size:0.76rem;" onclick="switchTab('learn'); goToScene(${item.scene});">👁️ Revoir la scène (${SCENES[item.scene].tabLabel})</button>
+        <button class="toggle-chip amber-act" style="padding:6px 10px; font-size:0.76rem; flex:0 0 auto;" onclick="state.quizHintShown[${i}]=!state.quizHintShown[${i}]; playClick(); renderQuizCard();">💡 Indice</button>
+      </div>
+      ${hintShown ? `<div class="fb-box fb-info" style="margin-bottom:8px;">💡 <strong>Aide progressive :</strong> ${item.hint}</div>` : ""}
+      <div class="question-prompt">${item.q}</div>
+      ${item.opts.map((o, oi) => `<button class="opt-btn ${p !== undefined ? (oi === item.ans ? 'ok' : (oi === p ? 'ko' : '')) : ''}" onclick="state.quizAnswers[${i}]=${oi}; if(${oi}===${item.ans}) playSuccess(); else playError(); renderQuizCard();">${o}</button>`).join("")}
+      ${p !== undefined ? `<div class="fb-box ${p === item.ans ? 'fb-ok' : 'fb-ko'}">${item.exp}</div>` : ""}
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+        <button class="toggle-chip" onclick="state.quizIdx=Math.max(0,state.quizIdx-1); renderQuizCard();" ${i===0?'disabled':''}>⬅ Précédente</button>
+        <button class="toggle-chip active" onclick="state.quizIdx=Math.min(${QUIZ_25.length-1},state.quizIdx+1); renderQuizCard();" ${i===QUIZ_25.length-1?'disabled':''}>Suivante ➔</button>
+      </div>`;
+  }
+
+  function renderGameCard() {
+    const games = [
+      { title: "Défi 1 : Jour ou Nuit ?", q: "Quand la respiration végétale se déroule-t-elle ?", opts: ["De jour comme de nuit", "Uniquement la nuit", "Uniquement le jour"], ans: 0 },
+      { title: "Défi 2 : Test du gaz", q: "Quel test identifie le dioxygène ?", opts: ["La bûchette incandescente qui se ravive", "L'eau iodée"], ans: 0 }
+    ];
+    const g = games[state.gameIdx % games.length];
+    document.getElementById("game-card").innerHTML = `
+      <span class="badge-phase">${g.title}</span>
+      <div class="question-prompt">🎮 ${g.q}</div>
+      ${g.opts.map((o, oi) => `<button class="opt-btn" onclick="if(${oi}===${g.ans}){playSuccess(); showToast('Bravo !'); state.gameIdx=(state.gameIdx+1)%2; renderGameCard();}else{playError(); showToast('Essaie encore !');}">${o}</button>`).join("")}
+    `;
+  }
+
+  // =========================================================================
+  // 9. NAVIGATION
+  // =========================================================================
+  function renderSceneStrip() {
+    document.getElementById("scene-strip").innerHTML = SCENES.map((sc, i) => `
+      <button class="scene-pill ${i === state.currentScene ? 'active' : ''} ${sc.priority ? 'priority' : ''}" onclick="goToScene(${i})">${sc.tabLabel}</button>
+    `).join("");
+  }
+
+  function goToScene(idx) {
+    playClick();
+    state.currentScene = Math.max(0, Math.min(SCENES.length - 1, idx));
+    document.getElementById("stage-title").textContent = SCENES[state.currentScene].title;
+    document.getElementById("btn-prev").disabled = (state.currentScene === 0);
+    document.getElementById("btn-next").disabled = (state.currentScene === SCENES.length - 1);
+    document.getElementById("progress-fill").style.width = `${(((state.currentScene + 1) / SCENES.length) * 100).toFixed(0)}%`;
+    renderSceneStrip();
+    renderLearnCard();
+  }
+  function prevScene() { goToScene(state.currentScene - 1); }
+  function nextScene() { goToScene(state.currentScene + 1); }
+
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    document.getElementById("legend-bar").style.display = showStage ? "flex" : "none";
+    if (tabName === "quiz") renderQuizCard();
+    if (tabName === "game") renderGameCard();
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText
+      .replace("📋 Copier le cours", "").replace("🖨️ Enregistrer PDF", "").trim();
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); playSuccess(); showToast("Trace écrite copiée !"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  window.onload = function () {
+    renderSceneStrip();
+    renderQuizCard();
+    renderGameCard();
+    goToScene(0);
+    requestAnimationFrame(renderFrame);
+  };
+</script>
+</body>
+</html>
