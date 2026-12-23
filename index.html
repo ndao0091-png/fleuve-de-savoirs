@@ -78,6 +78,69 @@
     <a href="conditions-utilisation.html">Conditions d'utilisation</a>
 </p>
     </footer>
+    <style>
+      .invite-panel{position:fixed;inset:0;z-index:9999;display:none;place-items:center;padding:20px;background:#061c16dd}
+      .invite-panel.is-visible{display:grid}
+      .invite-card{width:min(100%,460px);padding:30px;background:#fff;border-radius:18px;box-shadow:0 24px 80px #0005;color:#173d2b}
+      .invite-card h2{margin:0 0 10px;font-size:26px}.invite-card p{color:#60766b;line-height:1.6}
+      .invite-card label{display:block;margin:16px 0 7px;font-weight:700}
+      .invite-card input{width:100%;box-sizing:border-box;padding:13px 14px;border:1px solid #cbd9d0;border-radius:9px;font:inherit}
+      .invite-card button{width:100%;margin-top:20px;padding:14px;border:0;border-radius:9px;background:#087451;color:#fff;font:700 15px inherit;cursor:pointer}
+      .invite-card button:disabled{opacity:.6;cursor:wait}.invite-message{min-height:24px;margin-top:12px;font-size:14px}
+    </style>
+    <section class="invite-panel" id="invite-panel" role="dialog" aria-modal="true" aria-labelledby="invite-title">
+      <div class="invite-card">
+        <span class="eyebrow green">FLEUVE DE SAVOIRS · ADMINISTRATION</span>
+        <h2 id="invite-title">Finaliser ton invitation</h2>
+        <p>Choisis un mot de passe personnel pour activer ton compte administrateur. Ne le communique à personne.</p>
+        <form id="invite-form">
+          <label for="invite-password">Nouveau mot de passe</label>
+          <input id="invite-password" type="password" minlength="10" autocomplete="new-password" required placeholder="10 caractères minimum">
+          <label for="invite-password-confirm">Confirmer le mot de passe</label>
+          <input id="invite-password-confirm" type="password" minlength="10" autocomplete="new-password" required placeholder="Saisis-le une seconde fois">
+          <button id="invite-submit" type="submit">Créer mon compte</button>
+          <div class="invite-message" id="invite-message" role="status" aria-live="polite"></div>
+        </form>
+      </div>
+    </section>
+    <script type="module">
+      const panel = document.getElementById("invite-panel");
+      const form = document.getElementById("invite-form");
+      const message = document.getElementById("invite-message");
+      const submit = document.getElementById("invite-submit");
+      const hash = window.location.hash;
+      if (hash.includes("invite_token=")) {
+        panel.classList.add("is-visible");
+        try {
+          const { handleAuthCallback, acceptInvite } = await import("https://esm.sh/@netlify/identity");
+          const callback = await handleAuthCallback();
+          if (!callback || callback.type !== "invite" || !callback.token) {
+            throw new Error("Le lien d'invitation est invalide ou a déjà été utilisé. Demande une nouvelle invitation.");
+          }
+          form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const password = document.getElementById("invite-password").value;
+            const confirmation = document.getElementById("invite-password-confirm").value;
+            if (password.length < 10) { message.textContent = "Choisis un mot de passe d'au moins 10 caractères."; return; }
+            if (password !== confirmation) { message.textContent = "Les deux mots de passe ne correspondent pas."; return; }
+            submit.disabled = true;
+            message.textContent = "Activation du compte en cours…";
+            try {
+              const user = await acceptInvite(callback.token, password);
+              if (user.email !== "ndao0091@gmail.com") throw new Error("L'adresse du compte ne correspond pas à l'adresse administrateur prévue.");
+              message.textContent = "Compte activé. Tu peux maintenant te connecter.";
+              history.replaceState(null, "", window.location.pathname + window.location.search + "?invitation=accepted");
+              setTimeout(() => { panel.classList.remove("is-visible"); }, 2200);
+            } catch (error) {
+              message.textContent = error.message || "Impossible d'activer le compte. Demande une nouvelle invitation.";
+              submit.disabled = false;
+            }
+          });
+        } catch (error) {
+          message.textContent = error.message || "Impossible de traiter cette invitation. Recharge la page ou demande une nouvelle invitation.";
+        }
+      }
+    </script>
     <script src="assets/app.js" defer></script>
   </body>
 </html>
