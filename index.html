@@ -103,43 +103,66 @@
         </form>
       </div>
     </section>
-    <script type="module">
-      const panel = document.getElementById("invite-panel");
-      const form = document.getElementById("invite-form");
-      const message = document.getElementById("invite-message");
-      const submit = document.getElementById("invite-submit");
-      const hash = window.location.hash;
-      if (hash.includes("invite_token=")) {
+    <script>
+      (function () {
+        const panel = document.getElementById("invite-panel");
+        const form = document.getElementById("invite-form");
+        const message = document.getElementById("invite-message");
+        const submit = document.getElementById("invite-submit");
+        const params = new URLSearchParams(window.location.hash.slice(1));
+        const token = params.get("invite_token");
+        if (!token) return;
+
         panel.classList.add("is-visible");
-        try {
-          const { handleAuthCallback, acceptInvite } = await import("https://esm.sh/@netlify/identity");
-          const callback = await handleAuthCallback();
-          if (!callback || callback.type !== "invite" || !callback.token) {
-            throw new Error("Le lien d'invitation est invalide ou a déjà été utilisé. Demande une nouvelle invitation.");
+        message.textContent = "Invitation détectée. Le formulaire est prêt.";
+
+        form.addEventListener("submit", async function (event) {
+          event.preventDefault();
+          const password = document.getElementById("invite-password").value;
+          const confirmation = document.getElementById("invite-password-confirm").value;
+
+          if (password.length < 10) {
+            message.textContent = "Choisis un mot de passe d'au moins 10 caractères.";
+            return;
           }
-          form.addEventListener("submit", async (event) => {
-            event.preventDefault();
-            const password = document.getElementById("invite-password").value;
-            const confirmation = document.getElementById("invite-password-confirm").value;
-            if (password.length < 10) { message.textContent = "Choisis un mot de passe d'au moins 10 caractères."; return; }
-            if (password !== confirmation) { message.textContent = "Les deux mots de passe ne correspondent pas."; return; }
-            submit.disabled = true;
-            message.textContent = "Activation du compte en cours…";
-            try {
-              const user = await acceptInvite(callback.token, password);
-              if (user.email !== "ndao0091@gmail.com") throw new Error("L'adresse du compte ne correspond pas à l'adresse administrateur prévue.");
-              message.textContent = "Compte activé. Tu peux maintenant te connecter.";
-              history.replaceState(null, "", window.location.pathname + window.location.search + "?invitation=accepted");
-              setTimeout(() => { panel.classList.remove("is-visible"); }, 2200);
-            } catch (error) {
-              message.textContent = error.message || "Impossible d'activer le compte. Demande une nouvelle invitation.";
-              submit.disabled = false;
+          if (password !== confirmation) {
+            message.textContent = "Les deux mots de passe ne correspondent pas.";
+            return;
+          }
+
+          submit.disabled = true;
+          message.textContent = "Connexion au service sécurisé de Netlify…";
+
+          try {
+            const module = await import("https://esm.sh/gotrue-js@1.0.1");
+            const GoTrue = module.default;
+            if (typeof GoTrue !== "function") {
+              throw new Error("Le module d'authentification n'a pas pu être chargé. Recharge la page.");
             }
-          });
-        } catch (error) {
-          message.textContent = error.message || "Impossible de traiter cette invitation. Recharge la page ou demande une nouvelle invitation.";
-        }
-      }
+            const auth = new GoTrue({
+              APIUrl: window.location.origin + "/.netlify/identity",
+              setCookie: true
+            });
+            message.textContent = "Création de ton compte en cours…";
+            const user = await auth.acceptInvite(token, password, true);
+
+            if (!user || user.email !== "ndao0091@gmail.com") {
+              throw new Error("L'adresse du compte ne correspond pas à l'adresse administrateur prévue. Contacte l'administrateur du site.");
+            }
+
+            message.textContent = "Ton compte administrateur est activé. Tu peux maintenant te connecter.";
+            history.replaceState(null, "", window.location.pathname + window.location.search);
+            document.getElementById("invite-password").value = "";
+            document.getElementById("invite-password-confirm").value = "";
+            submit.textContent = "Compte activé";
+          } catch (error) {
+            message.textContent = error && error.message
+              ? "Échec de l'activation : " + error.message
+              : "Échec de l'activation. Vérifie ta connexion et demande une nouvelle invitation si le lien a expiré.";
+            submit.disabled = false;
+          }
+        });
+      })();
     </script>
     <script src="assets/app.js" defer></script>
   </body>
