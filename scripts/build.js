@@ -9,7 +9,7 @@ const baseUrl = 'https://fleuve-de-savoirs.netlify.app';
 if (!fs.existsSync(dir)) { console.error('Dossier des leçons introuvable :', dir); process.exit(1); }
 const list = value => Array.isArray(value) ? value : value ? [value] : [];
 const esc = value => String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#39;');
-const href = value => esc(encodeURI(String(value || '').replace(/^\//, '')));
+const href = value => { const raw = String(value || ''); return esc(encodeURI(raw.startsWith('/') ? '..' + raw : raw)); };
 const files = fs.readdirSync(dir).filter(file => file.endsWith('.json')).sort();
 const published = [];
 const lessons = files.map(file => {
