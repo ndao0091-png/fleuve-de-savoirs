@@ -1,6 +1,5 @@
-
 const LEVELS=["Sixième","Cinquième","Quatrième","Troisième","Seconde","Première","Terminale"];
-const SUBJECTS=["Sciences de la Vie et de la Terre (SVT)","Sciences physiques","Mathématiques"];
+const SUBJECTS=["Sciences de la Vie et de la Terre (SVT)","Sciences physiques"];
 const ICONS=["🌱","🔎","🔬","🧭","⚗️","📘","🎓"];
 const $=s=>document.querySelector(s), P=new URLSearchParams(location.search), q=k=>P.get(k)||"", E=encodeURIComponent;
 let lessons=[];
