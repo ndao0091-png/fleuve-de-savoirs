@@ -1,0 +1,3868 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Les Mouvements Cellulaires — Laboratoire Virtuel 3D</title>
+<!-- Dépendance externe unique : Three.js r128 (nécessite Internet pour le rendu WebGL 3D ; mode 2D de secours intégré automatiquement) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --accent: #0284c7;
+    --pink: #be185d;
+    --amber: #d97706;
+    --green: #16a34a;
+    --purple: #6d28d9;
+    --red: #dc2626;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 86px;
+  }
+
+  /* En-tête sticky */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 11px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.24);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.90rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.71rem;
+    color: #bae6fd;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  /* Bandeau horizontal des 11 scènes */
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scene-strip::-webkit-scrollbar { display: none; }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 11px;
+    font-size: 0.73rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 41, 58, 0.25);
+  }
+
+  .scene-pill.visited:not(.active) {
+    background: #dcfce7;
+    color: #14532d;
+    border-color: #86efac;
+  }
+
+  .progress-bar {
+    height: 5px;
+    background: #e2e8f0;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 9%;
+    background: linear-gradient(90deg, #be185d, #0284c7, #6d28d9, #16a34a, #d97706);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Légende dynamique */
+  .legend-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 12px;
+    font-size: 0.71rem;
+    font-weight: 800;
+    color: #1e293b;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 1px solid rgba(15, 23, 42, 0.22);
+  }
+
+  /* Carte principale 3D */
+  .stage-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .stage-title {
+    font-size: 0.77rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-transform: uppercase;
+  }
+
+  .transport-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .nav-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: opacity 0.15s ease, transform 0.1s ease;
+  }
+
+  .nav-btn:active { transform: scale(0.96); }
+  .nav-btn.go { background: #16a34a; }
+  .nav-btn.warn { background: #d97706; }
+  .nav-btn.slow { background: #6d28d9; }
+  .nav-btn.slow.active { background: #a855f7; box-shadow: 0 0 0 2px #fde047; }
+  .nav-btn.rst { background: #475569; }
+  .nav-btn:disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; }
+
+  /* Fenêtre 3D sombre à fort contraste studio */
+  .stage-viewport {
+    position: relative;
+    width: 100%;
+    height: 365px;
+    background: radial-gradient(circle at 50% 42%, #1e3a5f 0%, #112238 56%, #07111f 100%);
+    overflow: hidden;
+  }
+
+  @media (min-width: 640px) {
+    .stage-viewport { height: 435px; }
+  }
+
+  #webgl-canvas-host {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  #webgl-canvas-host:active { cursor: grabbing; }
+
+  #webgl-canvas-host canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  #overlay-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .mode-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 16;
+    background: rgba(15, 23, 42, 0.90);
+    color: #e0f2fe;
+    border: 1px solid #38bdf8;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 0.67rem;
+    font-weight: 800;
+    pointer-events: none;
+  }
+
+  .physio-hud {
+    position: absolute;
+    top: 38px;
+    left: 8px;
+    z-index: 16;
+    background: rgba(15, 23, 42, 0.88);
+    color: #f8fafc;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-width: 270px;
+  }
+
+  .hud-main { color: #4ade80; font-size: 0.74rem; font-weight: 900; }
+  .hud-sub { color: #38bdf8; font-size: 0.65rem; }
+  .hud-extra { color: #facc15; font-size: 0.65rem; }
+
+  .views-bar {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 16;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+    max-width: 52%;
+  }
+
+  .view-chip {
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #94a3b8;
+    color: #0f172a;
+    border-radius: 6px;
+    padding: 4px 7px;
+    font-size: 0.67rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+  }
+
+  .view-chip:hover, .view-chip.active {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent);
+  }
+
+  /* Étiquettes 3D projetées (DOM mis en cache) */
+  .tag-3d {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: rgba(255, 255, 255, 0.95);
+    border: 2px solid #0f293a;
+    color: #0f172a;
+    border-radius: 8px;
+    padding: 2px 7px;
+    font-size: 0.65rem;
+    font-weight: 900;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+    pointer-events: auto;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+
+  .tag-3d:hover { transform: translate(-50%, -50%) scale(1.06); }
+  .tag-3d.active-tag {
+    transform: translate(-50%, -50%) scale(1.09);
+    background: #fef08a;
+    border-color: #b45309;
+    color: #78350f;
+    box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.45);
+    z-index: 14;
+  }
+
+  .tag-3d.green { border-color: #16a34a; color: #14532d; background: #f0fdf4; }
+  .tag-3d.blue { border-color: #0284c7; color: #075985; background: #f0f9ff; }
+  .tag-3d.pink { border-color: #be185d; color: #831843; background: #fdf2f8; }
+  .tag-3d.amber { border-color: #d97706; color: #78350f; background: #fffbeb; }
+  .tag-3d.purple { border-color: #6d28d9; color: #4c1d95; background: #f5f3ff; }
+
+  .tag-leader-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .camera-controls {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 16;
+    display: flex;
+    gap: 5px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid #64748b;
+    border-radius: 9px;
+    padding: 4px 6px;
+    align-items: center;
+  }
+
+  .zoom-btn {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #64748b;
+    border-radius: 6px;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 6px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .zoom-btn:hover { background: #334155; }
+  .zoom-btn.pan-active { background: #d97706; border-color: #fbbf24; }
+  .zoom-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Commandes rapides sous la vue 3D */
+  .stage-quick-bar {
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .stage-quick-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+  }
+
+  .stage-quick-row .toggle-chip {
+    flex: 1 1 0;
+    min-width: 90px;
+    padding: 7px 7px;
+  }
+
+  .live-op-banner {
+    background: #eff6ff;
+    border-top: 1px solid #bfdbfe;
+    color: #1e3a8a;
+    padding: 7px 12px;
+    font-size: 0.77rem;
+    font-weight: 800;
+    line-height: 1.38;
+  }
+
+  /* Panneau visuel analytique / microscopique synchronisé */
+  .op-result-panel {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    color: #f8fafc;
+    border-top: 2px solid #38bdf8;
+    padding: 10px 12px;
+  }
+
+  .op-result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+    font-size: 0.74rem;
+    font-weight: 900;
+    color: #38bdf8;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .op-result-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  @media (min-width: 680px) {
+    .op-result-grid {
+      grid-template-columns: 1.25fr 1fr;
+    }
+  }
+
+  .op-canvas-wrap {
+    background: #020617;
+    border: 1.5px solid #334155;
+    border-radius: 10px;
+    padding: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #op-result-canvas {
+    width: 100%;
+    height: 196px;
+    display: block;
+    border-radius: 6px;
+  }
+
+  .op-details {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 0.76rem;
+    line-height: 1.42;
+  }
+
+  .op-line {
+    background: rgba(255, 255, 255, 0.06);
+    border-left: 3px solid #38bdf8;
+    border-radius: 6px;
+    padding: 5px 8px;
+  }
+
+  .op-line.res { border-left-color: #4ade80; background: rgba(22, 163, 74, 0.14); }
+  .op-line.cmp { border-left-color: #facc15; background: rgba(234, 179, 8, 0.12); }
+
+  .op-line strong { color: #e0f2fe; }
+  .op-line.res strong { color: #86efac; }
+  .op-line.cmp strong { color: #fde047; }
+
+  /* Cartes pédagogiques */
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-phase {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .card-h2 {
+    font-size: 1.01rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .key-box {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-size: 0.83rem;
+    font-weight: 700;
+    color: #0c4a6e;
+    line-height: 1.46;
+    margin-bottom: 9px;
+  }
+
+  .warn-box {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-size: 0.77rem;
+    font-weight: 800;
+    color: #78350f;
+    line-height: 1.42;
+    margin-top: 8px;
+  }
+
+  .result-box {
+    background: #f0fdf4;
+    border: 1.5px solid #16a34a;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 9px;
+    font-size: 0.81rem;
+    color: #14532d;
+    line-height: 1.46;
+  }
+
+  .result-box-title {
+    font-size: 0.77rem;
+    font-weight: 900;
+    color: #15803d;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .reflect-box {
+    background: #f5f3ff;
+    border: 1.5px solid #8b5cf6;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 10px;
+  }
+
+  .reflect-title {
+    font-size: 0.76rem;
+    font-weight: 900;
+    color: #5b21b6;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  /* Étapes interactives */
+  .step-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin: 8px 0;
+  }
+
+  .step-item {
+    border: 1.5px solid #cbd5e1;
+    border-radius: 9px;
+    overflow: hidden;
+    background: #f8fafc;
+  }
+  .step-item.active { border-color: #0284c7; background: #e0f2fe; }
+  .step-item.done { border-color: #86efac; background: #f0fdf4; }
+
+  .step-btn {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    padding: 7px 10px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #1e293b;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .step-num {
+    flex-shrink: 0;
+    width: 21px;
+    height: 21px;
+    border-radius: 50%;
+    background: #0f293a;
+    color: #ffffff;
+    font-size: 0.7rem;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .step-item.active .step-num { background: #0284c7; }
+  .step-item.done .step-num { background: #16a34a; }
+
+  .step-inline {
+    background: rgba(255,255,255,0.88);
+    border-top: 1px dashed #38bdf8;
+    padding: 6px 10px 7px 38px;
+    font-size: 0.75rem;
+    color: #0f293a;
+    line-height: 1.4;
+  }
+
+  .toggle-chip {
+    background: #f8fafc;
+    border: 1.5px solid #94a3b8;
+    border-radius: 9px;
+    padding: 8px 6px;
+    font-size: 0.73rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+
+  .toggle-chip.active { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+  .toggle-chip.danger { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+  .toggle-chip.blue-act { background: #e0f2fe; border-color: #0284c7; color: #0369a1; }
+  .toggle-chip.purple-act { background: #f3e8ff; border-color: #9333ea; color: #581c87; }
+  .toggle-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .sim-panel {
+    background: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 11px;
+    padding: 9px 10px;
+  }
+
+  .sim-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+    font-size: 0.76rem;
+    font-weight: 900;
+    color: var(--primary);
+  }
+
+  .sim-slider {
+    width: 100%;
+    accent-color: #0284c7;
+    margin: 4px 0 6px 0;
+    cursor: pointer;
+  }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.75rem;
+    margin-top: 8px;
+    background: #ffffff;
+  }
+
+  .data-table th, .data-table td {
+    border: 1px solid #cbd5e1;
+    padding: 6px 6px;
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  .data-table th {
+    background: #0f293a;
+    color: #ffffff;
+    font-weight: 900;
+  }
+
+  .data-table tr.hl-row td { background: #fef9c3; }
+
+  .data-table select {
+    width: 100%;
+    padding: 5px;
+    border-radius: 6px;
+    border: 1.5px solid #94a3b8;
+    font-size: 0.73rem;
+    font-weight: 700;
+    background: #f8fafc;
+    color: #0f172a;
+  }
+
+  .view-panel { display: none; }
+  .view-panel.active { display: block; }
+
+  /* Exercices & Évaluation (8 exercices) */
+  .exo-strip {
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .exo-strip::-webkit-scrollbar { display: none; }
+
+  .exo-pill {
+    flex-shrink: 0;
+    background: #f1f5f9;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 16px;
+    padding: 5px 10px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #334155;
+    cursor: pointer;
+  }
+  .exo-pill.active { background: #0284c7; color: #ffffff; border-color: #0284c7; }
+  .exo-pill.done { background: #dcfce7; color: #14532d; border-color: #16a34a; }
+
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.87rem;
+    font-weight: 800;
+    color: #78350f;
+    margin-bottom: 10px;
+    line-height: 1.45;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #94a3b8;
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 7px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+
+  .opt-btn.ok { background: #dcfce7; border-color: #16a34a; color: #14532d; font-weight: 800; }
+  .opt-btn.ko { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 9px 11px;
+    font-size: 0.81rem;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+
+  .fb-ok { background: #f0fdf4; border: 1.5px solid #22c55e; color: #14532d; }
+  .fb-ko { background: #fef2f2; border: 1.5px solid #ef4444; color: #991b1b; }
+
+  .quiz-canvas-box {
+    background: #0f172a;
+    border: 1.5px solid #334155;
+    border-radius: 10px;
+    padding: 8px;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+
+  .quiz-canvas-box canvas {
+    width: 100%;
+    max-width: 360px;
+    height: 190px;
+    display: block;
+    margin: 0 auto;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  /* Trace écrite */
+  .notes-hero {
+    background: linear-gradient(135deg, #0f293a 0%, #16425b 100%);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+
+  .notes-hero h2 { font-size: 1.02rem; font-weight: 900; margin-bottom: 3px; }
+  .notes-hero p { font-size: 0.77rem; color: #bae6fd; font-weight: 600; }
+
+  .fiche-card {
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    border: 1.5px solid;
+    background: #ffffff;
+  }
+
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-pink { border-color: #be185d; background: #fdf2f8; }
+  .fiche-amber { border-color: #d97706; background: #fffbeb; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+  .fiche-purple { border-color: #6d28d9; background: #f5f3ff; }
+
+  .fiche-title { font-size: 0.9rem; font-weight: 900; margin-bottom: 6px; }
+  .fiche-blue .fiche-title { color: #0369a1; }
+  .fiche-pink .fiche-title { color: #9d174d; }
+  .fiche-amber .fiche-title { color: #92400e; }
+  .fiche-green .fiche-title { color: #14532d; }
+  .fiche-purple .fiche-title { color: #4c1d95; }
+
+  .fiche-body { font-size: 0.83rem; line-height: 1.52; color: #1e293b; }
+  .fiche-body ul { padding-left: 18px; margin-top: 4px; }
+  .fiche-body li { margin-bottom: 4px; }
+
+  .export-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-export {
+    border: none;
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 0.83rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  /* Modale d'aide */
+  .help-modal-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: rgba(15, 23, 42, 0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .help-modal-bg.open { display: flex; }
+
+  .help-modal {
+    background: #ffffff;
+    border-radius: 16px;
+    max-width: 480px;
+    width: 100%;
+    padding: 16px;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.35);
+    border: 2px solid #0284c7;
+  }
+
+  /* Navigation inférieure fixe */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .tab-btn .ico { font-size: 1.15rem; line-height: 1; }
+  .tab-btn.active { background: #f1f5f9; color: var(--primary); font-weight: 900; }
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: #0f293a;
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.35);
+    display: none;
+  }
+
+  html.is-fullscreen, body.is-fullscreen { width: 100%; height: 100%; overflow-y: auto; }
+  body.is-fullscreen .stage-viewport { height: 47vh; min-height: 280px; }
+  body.is-fullscreen .container { max-width: 1140px; }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row, .help-modal-bg { display: none !important; }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- En-tête sticky -->
+  <header class="app-header">
+    <div>
+      <div class="app-title">🌊 LES MOUVEMENTS CELLULAIRES — LABORATOIRE VIRTUEL 3D</div>
+      <div class="app-sub">SVT — Déplacements Extracellulaires (Pseudopodes, Cils, Flagelles) &amp; Cyclose • M. NDAO</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-mini" onclick="toggleHelpModal(true)" title="Guide d'utilisation">❓</button>
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="btn-mini" onclick="toggleAutoDemo()">▶ Auto</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <!-- Bandeau horizontal des 11 scènes -->
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <!-- Légende dynamique -->
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#f59e0b"></i>Pseudopodes (Amibe)</span>
+      <span class="legend-item"><i class="dot" style="background:#0284c7"></i>Cils (Paramécie &amp; Épithélium)</span>
+      <span class="legend-item"><i class="dot" style="background:#a855f7"></i>Flagelle (9 + 2)</span>
+      <span class="legend-item"><i class="dot" style="background:#16a34a"></i>Cyclose (Intracellulaire)</span>
+      <span class="legend-item"><i class="dot" style="background:#be185d"></i>Labo &amp; 8 Exercices</span>
+    </div>
+
+    <!-- Zone centrale 3D -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">1. DÉCOUVERTE DES MOUVEMENTS CELLULAIRES</span>
+        <div class="transport-bar">
+          <button id="btn-prev" class="nav-btn" onclick="prevScene()">⏮ Préc.</button>
+          <button class="nav-btn go" onclick="playOrAdvance()">▶ Lecture</button>
+          <button id="btn-pause" class="nav-btn warn" onclick="toggleSimPause()">⏸ Pause</button>
+          <button id="btn-slow" class="nav-btn slow" onclick="toggleSlowMo()">🐢 Ralenti</button>
+          <button class="nav-btn rst" onclick="resetCurrentScene()">↺ Réinit.</button>
+          <button id="btn-next" class="nav-btn" onclick="nextScene()">Suiv. ⏭</button>
+        </div>
+      </div>
+
+      <div id="stage-viewport" class="stage-viewport">
+        <div id="mode-badge" class="mode-badge">🔬 Laboratoire 3D — Simulation pédagogique interactive</div>
+
+        <div id="physio-hud" class="physio-hud">
+          <div id="hud-main" class="hud-main">🌊 Mouvements cellulaires</div>
+          <div id="hud-sub" class="hud-sub">Clique sur une cellule pour l'étudier</div>
+          <div id="hud-extra" class="hud-extra">Vitesse : 1,0× • Rotation 360°</div>
+        </div>
+
+        <div id="views-bar" class="views-bar">
+          <button class="view-chip active" data-view="front" onclick="setCameraPreset('front')">Face</button>
+          <button class="view-chip" data-view="top" onclick="setCameraPreset('top')">Dessus</button>
+          <button class="view-chip" data-view="side" onclick="setCameraPreset('side')">Côté</button>
+          <button class="view-chip" data-view="close" onclick="setCameraPreset('close')">Zoom</button>
+        </div>
+
+        <div id="webgl-canvas-host"></div>
+        <div id="overlay-layer"></div>
+
+        <div id="camera-controls" class="camera-controls">
+          <button id="btn-pan-mode" class="zoom-btn" onclick="togglePanMode()" title="Déplacer">✥</button>
+          <button class="zoom-btn" onclick="zoomCamera(-0.75)" aria-label="Zoomer">+</button>
+          <button class="zoom-btn" onclick="zoomCamera(0.75)" aria-label="Dézoomer">−</button>
+          <button class="zoom-btn" style="font-size:0.75rem;" onclick="resetCamera()" title="Réinitialiser">↺</button>
+        </div>
+      </div>
+
+      <!-- Commandes rapides contextuelles sous la vue 3D -->
+      <div id="stage-quick-bar" class="stage-quick-bar"></div>
+
+      <!-- Retour opératoire immédiat -->
+      <div id="live-op-banner" class="live-op-banner">⚡ Manipulation : observe les mouvements cellulaires en 3D, active le ralenti ou zoom sur les structures motrices.</div>
+
+      <!-- Panneau analytique / microscopique synchronisé -->
+      <div id="op-result-panel" class="op-result-panel">
+        <div class="op-result-header">
+          <span id="op-result-title">📊 ANALYSE BIOLOGIQUE &amp; VUE MICROSCOPIQUE SYNCHRONISÉE</span>
+          <span id="prog-badge" style="color:#4ade80; font-size:0.70rem;">Progression : 0%</span>
+        </div>
+        <div class="op-result-grid">
+          <div class="op-canvas-wrap">
+            <canvas id="op-result-canvas"></canvas>
+          </div>
+          <div class="op-details">
+            <div class="op-line"><strong>Phénomène observé :</strong> <span id="op-det-name">—</span></div>
+            <div class="op-line"><strong>Structure / Mécanisme :</strong> <span id="op-det-eff">—</span></div>
+            <div class="op-line res"><strong>Résultat biologique :</strong> <span id="op-det-res">—</span></div>
+            <div class="op-line cmp"><strong>Repère clé SVT :</strong> <span id="op-det-cmp">—</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Onglet 1 : APPRENDRE (Scènes 1 à 9) -->
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 2 : QUESTIONS (Scène 10 : 8 exercices variés sans saisie clavier) -->
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 3 : JEUX (4 mini-jeux chronométrés) -->
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 4 : TRACE ÉCRITE (Scène 11) -->
+    <section id="view-notes" class="view-panel">
+      <div class="notes-hero">
+        <h2>📘 TRACE ÉCRITE — LES MOUVEMENTS CELLULAIRES</h2>
+        <p>Synthèse complète : Mouvements extracellulaires (pseudopodes, cils, flagelles) &amp; Mouvements intracellulaires (cyclose)</p>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">🌊 1. Les mouvements extracellulaires (déplacement de la cellule ou du milieu)</div>
+        <div class="fiche-body">
+          Certaines cellules sont capables de se déplacer dans leur environnement ou de mettre en mouvement un liquide grâce à des structures ou mécanismes spécialisés :
+          <ul>
+            <li><strong>Les pseudopodes :</strong> ce sont des <strong>extensions temporaires du cytoplasme</strong> (et non des organes permanents) formées par déformation de la membrane plasmique et réorganisation du cytosquelette (filaments d'actine). Ils assurent le <strong>déplacement amiboïde</strong> (exemple : l'<em>amibe</em>).</li>
+            <li><strong>Les cils :</strong> ce sont de nombreuses petites structures mobiles implantées à la surface cellulaire. Chaque battement comporte un <strong>coup efficace</strong> (cil tendu propulsant le liquide ou la cellule) suivi d'un <strong>coup de retour</strong> (cil recourbé). Leurs <strong>battements coordonnés</strong> assurent le déplacement de cellules unicellulaires (exemple : la <em>paramécie</em>) ou le déplacement d'un liquide à la surface d'un tissu (exemple : le mucus et les particules piégées dans l'<em>épithélium respiratoire</em>).</li>
+            <li><strong>Les flagelles :</strong> ce sont des structures mobiles longues animées d'un mouvement ondulatoire permettant notamment la propulsion de certaines cellules en milieu liquide (exemples : le <em>spermatozoïde</em>, constitué d'une tête, d'une pièce intermédiaire et d'un flagelle, ou un unicellulaire flagellé). Chez les eucaryotes, le flagelle typique possède une organisation interne appelée <strong>axonème « 9 + 2 »</strong> (9 doublets périphériques + 2 microtubules centraux actionnés par des protéines motrices, les <strong>dynéines</strong>), très différente du <em>flagelle bactérien</em> qui fonctionne par rotation.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">🌿 2. Les mouvements intracellulaires : la cyclose</div>
+        <div class="fiche-body">
+          Même lorsqu'une cellule ne se déplace pas dans son environnement (comme une cellule végétale entourée d'une paroi rigide), des mouvements actifs peuvent se produire à l'intérieur de son cytoplasme :
+          <ul>
+            <li><strong>Définition :</strong> la <strong>cyclose</strong> est un <strong>mouvement continu de circulation du cytoplasme</strong> à l'intérieur de certaines cellules (exemples : cellules de feuille d'<em>élodée</em>, poils absorbants).</li>
+            <li><strong>Manifestation observable :</strong> le cytoplasme circule le long de la périphérie cellulaire, autour de la <strong>grande vacuole centrale</strong>, et entraîne le déplacement d'organites (notamment les <strong>chloroplastes</strong>) ainsi que de substances intracellulaires.</li>
+            <li><strong>Mécanisme cellulaire :</strong> la cyclose est liée à l'activité du <strong>cytosquelette</strong>, en particulier aux interactions entre les filaments d'<strong>actine</strong> et les protéines motrices de <strong>myosine</strong>.</li>
+            <li><em>Point de vigilance :</em> la cyclose est un mouvement <strong>intracellulaire</strong> ; elle ne déplace jamais la cellule entière.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">⚖️ 3. Tableau récapitulatif des mouvements cellulaires</div>
+        <div class="fiche-body">
+          <table class="data-table">
+            <thead>
+              <tr><th>Catégorie</th><th>Exemple</th><th>Structure / Mécanisme</th><th>Résultat</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Extracellulaire</strong></td><td>Amibe</td><td>Pseudopodes (extensions temporaires, actine)</td><td>Déplacement amiboïde + changement de forme</td></tr>
+              <tr><td><strong>Extracellulaire</strong></td><td>Paramécie / Épithélium respiratoire</td><td>Cils (battements coordonnés : coup efficace + retour)</td><td>Déplacement de la cellule ou du mucus</td></tr>
+              <tr><td><strong>Extracellulaire</strong></td><td>Spermatozoïde / Flagellé</td><td>Flagelle eucaryote (ondulation, axonème 9 + 2)</td><td>Propulsion de la cellule en milieu liquide</td></tr>
+              <tr><td><strong>Intracellulaire</strong></td><td>Cellule végétale (Élodée)</td><td>Cyclose (courants cytoplasmiques, actine–myosine)</td><td>Circulation interne d'organites (chloroplastes) et substances</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier la trace écrite</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Enregistrer PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modale d'aide -->
+  <div id="help-modal-bg" class="help-modal-bg" onclick="if(event.target===this) toggleHelpModal(false)">
+    <div class="help-modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="font-size:0.96rem;font-weight:900;color:#0f293a;">🧭 Guide du laboratoire 3D</h3>
+        <button class="zoom-btn" onclick="toggleHelpModal(false)">✕</button>
+      </div>
+      <div style="font-size:0.81rem;line-height:1.5;color:#1e293b;">
+        <p style="margin-bottom:6px;"><strong>1. Manipuler en 3D :</strong> glisse un doigt (ou la souris) pour tourner à 360°, pince avec deux doigts (ou molette / boutons <strong>+ −</strong>) pour zoomer, et active <strong>✥</strong> pour déplacer la caméra.</p>
+        <p style="margin-bottom:6px;"><strong>2. Contrôler le temps :</strong> utilise <strong>▶ Lecture</strong>, <strong>⏸ Pause</strong> et <strong>🐢 Ralenti</strong> pour bien observer les battements ciliaires, l'ondulation flagellaire, les pseudopodes et la cyclose.</p>
+        <p style="margin-bottom:10px;"><strong>3. Progression complète :</strong> parcours les Scènes 1 à 9 (Apprendre), valide les 8 exercices (Questions), teste les 4 mini-jeux (Jeux) et retrouve la synthèse complète dans Trace écrite.</p>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="toggle-chip blue-act" style="flex:1;" onclick="toggleHelpModal(false)">C'est parti !</button>
+        <button class="toggle-chip danger" onclick="clearSavedProgress()">↺ Réinitialiser le parcours</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navigation inférieure fixe (4 espaces permanents) -->
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span><span>Apprendre</span>
+    </button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span><span>Questions</span>
+    </button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span><span>Jeux</span>
+    </button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span><span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. DONNÉES SCIENTIFIQUES DES 11 SCÈNES (PARTIES I, II ET III)
+  // =========================================================================
+  const STORAGE_KEY = "svt_mouvements_cellulaires_3d_v1";
+
+  const SCENES = [
+    { id: 0, tabLabel: "1. Découverte", phase: "PARTIE I • MOUVEMENTS EXTRACELLULAIRES", title: "1. Découverte des mouvements cellulaires" },
+    { id: 1, tabLabel: "2. Pseudopodes", phase: "PARTIE I • DÉPLACEMENT AMIBOÏDE", title: "2. Déplacement par pseudopodes (Amibe 3D)" },
+    { id: 2, tabLabel: "3. Cils", phase: "PARTIE I • MOUVEMENT CILIAIRE", title: "3. Déplacement grâce aux cils (Paramécie & Épithélium)" },
+    { id: 3, tabLabel: "4. Flagelles", phase: "PARTIE I • MOUVEMENT FLAGELLAIRE", title: "4. Déplacement grâce aux flagelles & Coupe 9 + 2" },
+    { id: 4, tabLabel: "5. Comparatif Extra.", phase: "PARTIE I • SYNTHÈSE EXTRACELLULAIRE", title: "5. Comparaison des modes de déplacement extracellulaire" },
+    { id: 5, tabLabel: "6. Intracellulaire", phase: "PARTIE II • MOUVEMENTS INTRACELLULAIRES", title: "6. Découverte des mouvements intracellulaires (Élodée)" },
+    { id: 6, tabLabel: "7. Cyclose 3D", phase: "PARTIE II • OBSERVATION DE LA CYCLOSE", title: "7. Observation et explication de la cyclose (Actine–Myosine)" },
+    { id: 7, tabLabel: "8. Microscopie", phase: "PARTIE II • MICROSCOPIE VIRTUELLE", title: "8. Observation microscopique virtuelle (Feuille d'élodée)" },
+    { id: 8, tabLabel: "9. Labo Comparatif", phase: "PARTIE III • DIAGNOSTIC EXPÉRIMENTAL", title: "9. Laboratoire comparatif d'identification" },
+    { id: 9, tabLabel: "10. Évaluation", phase: "PARTIE III • 8 EXERCICES INTERACTIFS", title: "10. Évaluation interactive (8 exercices)" },
+    { id: 10, tabLabel: "11. Trace écrite", phase: "PARTIE III • SYNTHÈSE DU COURS", title: "11. Trace écrite scientifique" }
+  ];
+
+  // Scène 2 : 6 étapes du déplacement amiboïde
+  const AMOEBA_STEPS = [
+    { name: "1. Cellule au repos", desc: "L'amibe présente une forme globuleuse irrégulière délimitée par sa membrane plasmique souple.", res: "Pas d'avancée nette ; les filaments d'actine sont répartis sous la membrane." },
+    { name: "2. Formation d'une extension cytoplasmique", desc: "Des filaments d'actine du cytosquelette se polymérisent localement contre la membrane plasmique.", res: "La membrane se bombe vers la direction du déplacement." },
+    { name: "3. Apparition d'un pseudopode", desc: "Une expansion temporaire allongée en forme de « faux pied » (pseudopode) s'étend vers l'avant.", res: "Le pseudopode adhère au support." },
+    { name: "4. Avancée du cytoplasme dans le pseudopode", desc: "Le cytoplasme interne fluide s'écoule progressivement vers l'avant dans l'extension formée.", res: "Transfert de la masse cytoplasmique et du noyau vers l'avant." },
+    { name: "5. Déplacement progressif de la cellule", desc: "L'arrière de la cellule se rétracte grâce aux interactions actine–myosine tandis que l'avant progresse.", res: "La cellule entière avance sur son support." },
+    { name: "6. Changement de forme de la cellule", desc: "Le pseudopode précédent se résorbe et de nouvelles extensions temporaires apparaissent ailleurs.", res: "La silhouette de l'amibe se modifie continuellement (les pseudopodes ne sont PAS permanents)." }
+  ];
+
+  // Scène 5 : Tableau comparatif extracellulaire
+  const EXTRA_COMP = [
+    { id: "amibe", cell: "Amibe (unicellulaire amiboïde)", struct: "Pseudopodes (extensions temporaires)", mech: "Déformation membranaire + polymérisation/réorganisation de l'actine et flux cytoplasmique", res: "Déplacement amiboïde lent avec changement constant de forme" },
+    { id: "paramecie", cell: "Paramécie (unicellulaire cilié)", struct: "Nombreux cils courts en rangées", mech: "Battements coordonnés en deux temps : coup efficace tendu + coup de retour recourbé", res: "Nage rapide et précise (ou déplacement du mucus dans l'épithélium respiratoire)" },
+    { id: "spermato", cell: "Spermatozoïde (cellule flagellée)", struct: "Flagelle unique long (axonème 9 + 2)", mech: "Ondulation propagée le long du flagelle grâce au glissement de microtubules (dynéines)", res: "Propulsion dirigée de la cellule dans un milieu liquide" }
+  ];
+
+  // Scène 6 : Apparition progressive des structures de la cellule végétale d'élodée
+  const PLANT_REVEAL = [
+    { name: "1. Paroi cellulaire rigide", desc: "Enveloppe externe rigide riche en cellulose : maintient la cellule fixe dans le tissu végétal." },
+    { name: "2. Membrane plasmique", desc: "Fine membrane accolée à la face interne de la paroi, contrôlant les échanges cellulaires." },
+    { name: "3. Cytoplasme périphérique", desc: "Mince couche vivante repoussée en bordure de la cellule ; c'est le siège de la cyclose." },
+    { name: "4. Grande vacuole centrale", desc: "Vaste compartiment central rempli d'eau et de substances dissoutes autour duquel circule le cytoplasme." },
+    { name: "5. Chloroplastes en mouvement", desc: "Organites verts photosynthétiques entraînés par les courants cytoplasmiques de la cyclose !" }
+  ];
+
+  // Scène 7 : 5 étapes d'observation de la cyclose
+  const CYCLOSE_STEPS = [
+    { name: "1. Cellule végétale au repos apparent", desc: "Vue de l'extérieur, la cellule d'élodée entourée de sa paroi rigide semble totalement immobile." },
+    { name: "2. Mise en évidence des mouvements internes", desc: "En observant attentivement l'intérieur, on repère un mouvement continu des chloroplastes." },
+    { name: "3. Circulation du cytoplasme en périphérie", desc: "Le cytoplasme forme un courant régulier tout autour de la grande vacuole centrale." },
+    { name: "4. Déplacement continu des chloroplastes", desc: "Les chloroplastes et vésicules sont transportés le long de rails d'actine grâce aux moteurs de myosine." },
+    { name: "5. Trajectoires guidées par les courants", desc: "Les organites contournent les angles de la cellule et peuvent changer de trajet selon l'organisation des filaments d'actine." }
+  ];
+
+  // Scène 9 : 4 cas du Laboratoire comparatif
+  const LAB_CASES = [
+    {
+      id: "amibe", label: "Cas 1", model: "amibe",
+      prompt: "Observe cette cellule animée en 3D qui se déforme continuellement pour avancer sur son support.",
+      catAns: "extracellulaire",
+      structAns: "pseudopodes",
+      resAns: "deplacement_amiboide",
+      exp: "C'est une AMIBE : mouvement EXTRACELLULAIRE par PSEUDOPODES (extensions temporaires du cytoplasme) assurant un déplacement amiboïde."
+    },
+    {
+      id: "paramecie", label: "Cas 2", model: "paramecie",
+      prompt: "Observe cette cellule recouverte de nombreux appendices courts battant de façon coordonnée.",
+      catAns: "extracellulaire",
+      structAns: "cils",
+      resAns: "mouvement_ciliaire",
+      exp: "C'est une PARAMÉCIE : mouvement EXTRACELLULAIRE par CILS (battements coordonnés coup efficace / retour) propulsant la cellule dans l'eau."
+    },
+    {
+      id: "spermato", label: "Cas 3", model: "spermato",
+      prompt: "Observe cette cellule munie d'une tête, d'une pièce intermédiaire et d'un long appendice ondulatoire.",
+      catAns: "extracellulaire",
+      structAns: "flagelle",
+      resAns: "propulsion_flagellaire",
+      exp: "C'est un SPERMATOZOÏDE : mouvement EXTRACELLULAIRE par FLAGELLE (ondulation via l'axonème 9 + 2) entraînant la propulsion en milieu liquide."
+    },
+    {
+      id: "cyclose", label: "Cas 4", model: "cyclose",
+      prompt: "Observe cette cellule végétale rectangulaire fixe dans son tissu, à l'intérieur de laquelle les grains verts tournent autour de la vacuole.",
+      catAns: "intracellulaire",
+      structAns: "cyclose",
+      resAns: "circulation_interne",
+      exp: "C'est une CELLULE VÉGÉTALE EN CYCLOSE : mouvement INTRACELLULAIRE (courant du cytoplasme lié à actine–myosine) déplaçant chloroplastes et substances à l'intérieur sans déplacer la cellule entière."
+    }
+  ];
+
+  // =========================================================================
+  // 2. ÉTAT CENTRALISÉ & SAUVEGARDE LOCALE
+  // =========================================================================
+  const state = {
+    currentScene: 0,
+    activeTab: "learn",
+    visitedScenes: { 0: true },
+    autoPlay: false,
+    autoTimer: 0,
+    simPaused: false,
+    slowMo: false,
+    soundEnabled: true,
+    webglReady: false,
+
+    // Scène 1 : Découverte
+    s1Selected: "amibe", // amibe | paramecie | spermato
+    s1ReflectAns: null,
+
+    // Scène 2 : Pseudopodes (Amibe)
+    s2Step: 2,
+    s2ZoomCytoskel: false,
+    s2ReflectAns: null,
+
+    // Scène 3 : Cils
+    s3Model: "paramecie", // paramecie | epithel | cil_zoom
+    s3Coordinated: true,
+    s3ReflectAns: null,
+
+    // Scène 4 : Flagelles
+    s4Model: "spermato", // spermato | euglene | coupe92
+    s4Part: "flagelle",  // tete | piece | flagelle
+    s4ReflectAns: null,
+
+    // Scène 5 : Comparaison extracellulaire
+    s5Highlight: "amibe",
+    s5AssocAns: {},
+    s5AssocCheck: null,
+
+    // Scène 6 : Découverte intracellulaire
+    s6RevealIdx: 4,
+    s6ReflectAns: null,
+
+    // Scène 7 : Cyclose 3D
+    s7Step: 3,
+    s7ShowArrows: true,
+    s7TrackChloro: true,
+    s7ShowActin: false,
+    s7Active: true,      // true = cyclose active | false = fortement ralentie / absente
+    s7ReflectAns: null,
+
+    // Scène 8 : Microscopie virtuelle (Élodée)
+    s8Mag: 100,          // 40 | 100 | 400
+    s8View: "ensemble",  // ensemble | cytoplasme | trajectoires
+    s8ReflectAns: null,
+
+    // Scène 9 : Laboratoire comparatif
+    s9Idx: 0,
+    s9Ans: {},
+    s9Checked: {},
+
+    // Scène 10 / Onglet Questions (8 exercices)
+    activeExo: 0,
+    exoDone: {},
+    exoPoints: {},
+    exoAns: {},
+    exo3Ans: {}, exo3Check: null,
+    exo5Ans: {}, exo5Check: null,
+    exo8Ans: {}, exo8Check: null,
+    activeGame: 0,
+
+    // Animation & Caméra 3D
+    simTime: 0,
+    fxPulse: 0,
+    fxColor: 0x38bdf8,
+    camYaw: 0.28, camPitch: 0.28, camDist: 6.4,
+    tYaw: 0.28, tPitch: 0.28, tDist: 6.4,
+    panX: 0, panY: 0, tPanX: 0, tPanY: 0,
+    panMode: false, dragging: false, rightDrag: false, prevX: 0, prevY: 0, downX: 0, downY: 0
+  };
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        visitedScenes: state.visitedScenes,
+        s9Checked: state.s9Checked,
+        exoDone: state.exoDone,
+        exoPoints: state.exoPoints
+      }));
+    } catch (e) {}
+    updateGlobalProgressBadge();
+  }
+
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (d && typeof d === "object") {
+        if (d.visitedScenes) state.visitedScenes = d.visitedScenes;
+        if (d.s9Checked) state.s9Checked = d.s9Checked;
+        if (d.exoDone) state.exoDone = d.exoDone;
+        if (d.exoPoints) state.exoPoints = d.exoPoints;
+      }
+    } catch (e) {}
+  }
+
+  function clearSavedProgress() {
+    playClick();
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    state.visitedScenes = { 0: true };
+    state.s9Ans = {}; state.s9Checked = {};
+    state.exoDone = {}; state.exoPoints = {}; state.exoAns = {};
+    state.exo3Ans = {}; state.exo3Check = null;
+    state.exo5Ans = {}; state.exo5Check = null;
+    state.exo8Ans = {}; state.exo8Check = null;
+    toggleHelpModal(false);
+    showToast("Parcours réinitialisé !");
+    renderSceneStrip();
+    renderLearnCard();
+    renderQuizCard();
+    updateGlobalProgressBadge();
+  }
+
+  function computeGlobalProgress() {
+    const scPct = Object.keys(state.visitedScenes).length / 11;
+    const labOk = LAB_CASES.filter(function(_, i) { return state.s9Checked[i] === true; }).length / 4;
+    const exoOk = Object.keys(state.exoDone).filter(function(k) { return state.exoDone[k]; }).length / 8;
+    return Math.min(100, Math.round((scPct * 0.35 + labOk * 0.25 + exoOk * 0.40) * 100));
+  }
+
+  function updateGlobalProgressBadge() {
+    const el = document.getElementById("prog-badge");
+    if (el) el.textContent = "Progression : " + computeGlobalProgress() + "%";
+  }
+
+  // =========================================================================
+  // 3. AUDIO WEBAUDIO, TOAST, AIDE & PLEIN ÉCRAN
+  // =========================================================================
+  let audioCtx = null;
+  function playTone(freq, dur, type, vol) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = type || "triangle";
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(vol || 0.032, now + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, now + (dur || 0.08));
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + (dur || 0.08) + 0.01);
+    } catch (e) {}
+  }
+
+  function playClick() { playTone(460, 0.05, "triangle", 0.026); }
+  function playSuccess() {
+    playTone(523.25, 0.09, "triangle", 0.045);
+    setTimeout(function() { playTone(659.25, 0.12, "triangle", 0.045); }, 85);
+  }
+  function playError() { playTone(195, 0.14, "sawtooth", 0.04); }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    const b = document.getElementById("btn-sound");
+    if (b) b.textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  function toggleHelpModal(open) {
+    playClick();
+    const el = document.getElementById("help-modal-bg");
+    if (el) el.classList.toggle("open", open);
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function() { t.style.display = "none"; }, 2400);
+  }
+
+  function triggerVisualFX(colHex) {
+    state.fxPulse = 1.0;
+    state.fxColor = colHex || 0x38bdf8;
+  }
+
+  function syncFullscreenBtn() {
+    const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.documentElement.classList.contains("is-fullscreen"));
+    const btn = document.getElementById("btn-fullscreen");
+    if (btn) {
+      btn.textContent = active ? "🗗" : "⛶";
+      btn.classList.toggle("active", active);
+    }
+  }
+
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement || root.classList.contains("is-fullscreen"));
+    if (!active) {
+      root.classList.add("is-fullscreen");
+      document.body.classList.add("is-fullscreen");
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) { try { const p = req.call(root); if (p && p.catch) p.catch(function(){}); } catch (e) {} }
+    } else {
+      root.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try { const p = exit.call(document); if (p && p.catch) p.catch(function(){}); } catch (e) {}
+      }
+    }
+    syncFullscreenBtn();
+    setTimeout(handleResize, 80);
+  }
+
+  document.addEventListener("fullscreenchange", function() {
+    if (!document.fullscreenElement) {
+      document.documentElement.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+    }
+    syncFullscreenBtn();
+    setTimeout(handleResize, 80);
+  });
+
+  // =========================================================================
+  // 4. PANNEAU ANALYTIQUE & MICROSCOPIQUE SYNCHRONISÉ (CANVAS 2D ANIMÉ)
+  // =========================================================================
+  function getCurrentAnalysis() {
+    const s = state.currentScene;
+    if (s === 0) {
+      const map = {
+        amibe: { n: "Amibe — Déplacement par pseudopodes", e: "Extensions cytoplasmiques temporaires déformant la membrane.", r: "Déplacement amiboïde lent avec changement de forme.", k: "Les pseudopodes ne sont pas des organes permanents." },
+        paramecie: { n: "Paramécie — Déplacement par cils", e: "Nombreux cils battant de façon coordonnée à la surface.", r: "Nage fluide et rapide dans le milieu aquatique.", k: "Mouvement extracellulaire assuré par des battements ciliaires." },
+        spermato: { n: "Spermatozoïde — Déplacement par flagelle", e: "Long flagelle animé d'un mouvement ondulatoire.", r: "Propulsion dirigée de la cellule dans un liquide.", k: "Il existe plusieurs modes distincts de déplacement cellulaire." }
+      }[state.s1Selected];
+      return { name: map.n, eff: map.e, res: map.r, cmp: map.k };
+    }
+    if (s === 1) {
+      const st = AMOEBA_STEPS[state.s2Step];
+      return {
+        name: "Déplacement amiboïde — " + st.name,
+        eff: state.s2ZoomCytoskel ? "Zoom cytosquelette : polymérisation de filaments d'actine poussant la membrane plasmique." : st.desc,
+        res: st.res,
+        cmp: "Les pseudopodes sont des extensions TEMPORAIRES du cytoplasme, jamais des membres permanents."
+      };
+    }
+    if (s === 2) {
+      if (state.s3Model === "epithel") {
+        return {
+          name: "Épithélium respiratoire cilié",
+          eff: "Cellules fixées en tapis dont les cils battent en vagues coordonnées (coup efficace + coup de retour).",
+          res: "Déplacement du film de mucus et évacuation des poussières/microbes piégés hors des voies respiratoires.",
+          cmp: "Ici les cellules restent immobiles : ce sont les cils qui déplacent le liquide environnant !"
+        };
+      }
+      if (state.s3Model === "cil_zoom") {
+        return {
+          name: "Cycle de battement d'un cil (Vue rapprochée)",
+          eff: "Phase 1 : Coup efficace (cil tendu poussant le fluide) → Phase 2 : Coup de retour (cil recourbé limitant la traînée).",
+          res: "Force nette orientée dans un seul sens grâce à l'asymétrie entre les deux phases.",
+          cmp: state.s3Coordinated ? "Mode coordonné (métachronal) : propulsion continue et efficace." : "Mode isolé / désynchronisé : mouvement beaucoup moins efficace."
+        };
+      }
+      return {
+        name: "Paramécie — Unicellulaire cilié",
+        eff: "Surface tapissée de milliers de cils battant de manière coordonnée en vagues.",
+        res: "Déplacement rapide de la cellule dans l'eau douce.",
+        cmp: "Active « Zoom sur un cil » ou « Épithélium respiratoire » pour comparer les deux rôles des cils."
+      };
+    }
+    if (s === 3) {
+      if (state.s4Model === "coupe92") {
+        return {
+          name: "Coupe transversale du flagelle eucaryote (Axonème 9 + 2)",
+          eff: "9 doublets périphériques de microtubules + 2 microtubules centraux + bras moteurs de dynéine.",
+          res: "Les dynéines font glisser les doublets voisins les uns sur les autres, ce qui provoque la courbure et l'ondulation du flagelle.",
+          cmp: "NE PAS CONFONDRE : flagelle eucaryote (9 + 2, ondulatoire) ≠ flagelle bactérien (rotatif en hélice)."
+        };
+      }
+      if (state.s4Model === "euglene") {
+        return {
+          name: "Organisme unicellulaire flagellé (ex. Euglène)",
+          eff: "Un flagelle antérieur ondule dans le milieu aquatique.",
+          res: "Déplacement actif de l'unicellulaire vers la lumière ou les nutriments.",
+          cmp: "Le flagelle eucaryote existe chez de nombreux unicellulaires comme chez les spermatozoïdes."
+        };
+      }
+      const pDesc = {
+        tete: "Tête : renferme le noyau (information génétique) et l'acrosome.",
+        piece: "Pièce intermédiaire : riche en mitochondries fournissant l'énergie (ATP) nécessaire au battement.",
+        flagelle: "Flagelle : long prolongement mobile ondulatoire (axonème 9 + 2) assurant la propulsion."
+      }[state.s4Part];
+      return {
+        name: "Spermatozoïde — Focus : " + (state.s4Part === "tete" ? "Tête" : (state.s4Part === "piece" ? "Pièce intermédiaire" : "Flagelle")),
+        eff: pDesc,
+        res: "Les ondulations du flagelle propulsent la cellule dans le milieu liquide.",
+        cmp: "Active « Coupe 9 + 2 » pour découvrir les microtubules et les bras de dynéine."
+      };
+    }
+    if (s === 4) {
+      const it = EXTRA_COMP.filter(function(x) { return x.id === state.s5Highlight; })[0] || EXTRA_COMP[0];
+      return {
+        name: "Comparaison extracellulaire — " + it.cell,
+        eff: "Structure : " + it.struct + " • Mécanisme : " + it.mech + ".",
+        res: it.res,
+        cmp: "Pseudopodes → amiboïde • Cils → ciliaire • Flagelle → flagellaire."
+      };
+    }
+    if (s === 5) {
+      const rv = PLANT_REVEAL[state.s6RevealIdx] || PLANT_REVEAL[4];
+      return {
+        name: "Cellule végétale (Élodée) — " + rv.name,
+        eff: rv.desc,
+        res: "La cellule reste fixe grâce à sa paroi, mais son contenu interne s'anime !",
+        cmp: "Distinguer déplacement de la cellule entière (extracellulaire) et mouvements internes (intracellulaire)."
+      };
+    }
+    if (s === 6) {
+      const st = CYCLOSE_STEPS[state.s7Step];
+      return {
+        name: "Cyclose 3D — " + st.name,
+        eff: state.s7Active
+          ? (state.s7ShowActin ? "Rails de filaments d'actine périphériques + protéines motrices de myosine entraînant les organites." : st.desc)
+          : "Mode comparatif : cyclose fortement ralentie / absente (chloroplastes quasi immobiles).",
+        res: state.s7Active ? "Circulation continue du cytoplasme autour de la vacuole entraînant les chloroplastes et substances dissoutes." : "Sans courant cytoplasmique actif, les organites ne circulent plus autour de la vacuole.",
+        cmp: "La cyclose est un mouvement INTRACELLULAIRE : la cellule entière ne se déplace pas !"
+      };
+    }
+    if (s === 7) {
+      return {
+        name: "Microscopie virtuelle — Feuille d'élodée (×" + state.s8Mag + ")",
+        eff: "Vue active : " + (state.s8View === "ensemble" ? "Vue d'ensemble des cellules" : (state.s8View === "cytoplasme" ? "Vue rapprochée du cytoplasme périphérique" : "Trajectoires tracées des chloroplastes")) + ".",
+        res: "Le déplacement visible des chloroplastes verts met en évidence la circulation du cytoplasme transparent (cyclose).",
+        cmp: "Simulation pédagogique (et non observation expérimentale réelle)."
+      };
+    }
+    const lc = LAB_CASES[state.s9Idx];
+    const ok = state.s9Checked[state.s9Idx];
+    return {
+      name: "Laboratoire comparatif — " + lc.label,
+      eff: lc.prompt,
+      res: ok === true ? ("✅ Correct ! " + lc.exp) : (ok === false ? "⚠️ Vérifie si la cellule entière se déplace ou si le mouvement est interne." : "Identifie la catégorie, la structure et le résultat ci-dessous."),
+      cmp: "Toujours commencer par se demander : la cellule entière bouge-t-elle ou seulement son cytoplasme ?"
+    };
+  }
+
+  function setLiveOp(msg) {
+    const el = document.getElementById("live-op-banner");
+    if (el) el.textContent = "⚡ " + msg;
+    const cols = [0x38bdf8, 0xf59e0b, 0x0ea5e9, 0xa855f7, 0xec4899, 0x22c55e, 0x16a34a, 0x4ade80, 0xfacc15];
+    triggerVisualFX(cols[state.currentScene] || 0x38bdf8);
+
+    const a = getCurrentAnalysis();
+    const n = document.getElementById("op-det-name");
+    const e = document.getElementById("op-det-eff");
+    const r = document.getElementById("op-det-res");
+    const k = document.getElementById("op-det-cmp");
+    if (n) n.textContent = a.name;
+    if (e) e.textContent = a.eff;
+    if (r) r.textContent = a.res;
+    if (k) k.textContent = a.cmp;
+    drawOpResultCanvas(state.simTime);
+  }
+
+  // Dessins 2D scientifiques dynamiques synchronisés (cycle ciliaire, coupe 9+2, microscope virtuel d'élodée, etc.)
+  function drawOpResultCanvas(t) {
+    const c = document.getElementById("op-result-canvas");
+    if (!c) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = c.clientWidth || 350;
+    const h = c.clientHeight || 196;
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+      c.width = Math.round(w * dpr);
+      c.height = Math.round(h * dpr);
+    }
+    const ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const s = state.currentScene;
+    const tm = t || 0;
+
+    if (s === 0 || s === 4) {
+      // 3 encadrés animés : Amibe | Paramécie | Spermatozoïde
+      const cw = (w - 24) / 3;
+      const sel = (s === 0) ? state.s1Selected : state.s5Highlight;
+      const items = [
+        { id: "amibe", ttl: "1. Pseudopodes", sub: "Amibe", col: "#f59e0b" },
+        { id: "paramecie", ttl: "2. Cils", sub: "Paramécie", col: "#38bdf8" },
+        { id: "spermato", ttl: "3. Flagelle", sub: "Spermatozoïde", col: "#c084fc" }
+      ];
+      items.forEach(function(it, i) {
+        const x = 6 + i * (cw + 6);
+        const isSel = (sel === it.id);
+        ctx.fillStyle = isSel ? "rgba(56,189,248,0.16)" : "#0f172a";
+        ctx.fillRect(x, 8, cw, h - 16);
+        ctx.strokeStyle = isSel ? "#facc15" : "#334155";
+        ctx.lineWidth = isSel ? 2.2 : 1.2;
+        ctx.strokeRect(x, 8, cw, h - 16);
+        ctx.fillStyle = it.col; ctx.font = "bold 9.5px sans-serif"; ctx.fillText(it.ttl, x + 6, 22);
+        const mx = x + cw / 2, my = h / 2 + 4;
+        if (it.id === "amibe") {
+          const ext = 14 + Math.sin(tm * 2.2) * 8;
+          ctx.fillStyle = "rgba(245,158,11,0.38)"; ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(mx - 22, my);
+          ctx.quadraticCurveTo(mx - 12, my - 24, mx + 6, my - 12);
+          ctx.quadraticCurveTo(mx + 14 + ext, my - 6, mx + 12 + ext, my + 2);
+          ctx.quadraticCurveTo(mx + 10, my + 16, mx - 8, my + 20);
+          ctx.quadraticCurveTo(mx - 26, my + 14, mx - 22, my);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#fef08a"; ctx.beginPath(); ctx.arc(mx - 4 + ext * 0.15, my, 6, 0, Math.PI * 2); ctx.fill();
+        } else if (it.id === "paramecie") {
+          ctx.fillStyle = "rgba(56,189,248,0.3)"; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(mx, my, 24, 13, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = "#bae6fd"; ctx.lineWidth = 1.4;
+          for (let k = 0; k < 14; k++) {
+            const a = (k / 14) * Math.PI * 2;
+            const bx = mx + Math.cos(a) * 24, by = my + Math.sin(a) * 13;
+            const sw = Math.sin(tm * 7 - k * 0.6) * 0.45;
+            ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(a + sw) * 8, by + Math.sin(a + sw) * 8); ctx.stroke();
+          }
+        } else {
+          ctx.fillStyle = "#c084fc";
+          ctx.beginPath(); ctx.ellipse(mx + 18, my, 10, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#e9d5ff"; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(mx + 8, my);
+          for (let u = 1; u <= 18; u++) {
+            const px = mx + 8 - u * 2.4;
+            const py = my + Math.sin(tm * 8 - u * 0.45) * (3 + u * 0.45);
+            ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#cbd5e1"; ctx.font = "9px sans-serif"; ctx.fillText(it.sub, x + 6, h - 14);
+      });
+    } else if (s === 1) {
+      // Vue rapprochée du pseudopode : membrane + filaments d'actine + flux cytoplasmique
+      ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, w, h);
+      const ext = 0.25 + 0.75 * (state.s2Step / 5);
+      const shift = Math.sin(tm * 1.8) * 12 * ext;
+      const cx = w * 0.40 + shift * 0.4, cy = h * 0.54;
+      ctx.fillStyle = "rgba(245,158,11,0.28)"; ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(cx - 58, cy);
+      ctx.quadraticCurveTo(cx - 40, cy - 48, cx + 10, cy - 28);
+      ctx.quadraticCurveTo(cx + 55 + ext * 70, cy - 24, cx + 52 + ext * 76, cy);
+      ctx.quadraticCurveTo(cx + 55 + ext * 70, cy + 24, cx + 10, cy + 28);
+      ctx.quadraticCurveTo(cx - 40, cy + 48, cx - 58, cy);
+      ctx.fill(); ctx.stroke();
+
+      // Filaments d'actine en polymérisation à la pointe du pseudopode
+      ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 1.6;
+      for (let i = 0; i < 8; i++) {
+        const fx = cx + 18 + ext * 42 + (i % 3) * 12;
+        const fy = cy - 16 + i * 4.5;
+        ctx.beginPath(); ctx.moveTo(fx - 18, fy); ctx.lineTo(fx, fy + ((i % 2 === 0) ? -4 : 4)); ctx.stroke();
+      }
+      // Flèches de flux cytoplasmique vers l'avant
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+      for (let a = 0; a < 3; a++) {
+        const ax = cx - 22 + ((tm * 32 + a * 34) % (65 + ext * 40));
+        ctx.beginPath(); ctx.moveTo(ax, cy); ctx.lineTo(ax + 16, cy); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ax + 16, cy); ctx.lineTo(ax + 11, cy - 4); ctx.lineTo(ax + 11, cy + 4); ctx.closePath(); ctx.fillStyle = "#38bdf8"; ctx.fill();
+      }
+      // Noyau entraîné
+      ctx.fillStyle = "#a855f7"; ctx.beginPath(); ctx.arc(cx - 14 + ext * 16, cy, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#facc15"; ctx.font = "bold 10px sans-serif";
+      ctx.fillText("Zoom membrane + cytosquelette (actine verte) + flux cytoplasmique (bleu) ➔", 10, 16);
+      ctx.fillStyle = "#cbd5e1"; ctx.font = "9px sans-serif";
+      ctx.fillText("Pseudopode = extension temporaire (Étape " + (state.s2Step + 1) + "/6)", 10, h - 8);
+    } else if (s === 2) {
+      // Cycle de battement ciliaire en 2 phases : Coup efficace (tendu) vs Coup de retour (recourbé)
+      ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, w, h);
+      const cyBase = h - 32;
+      ctx.fillStyle = "#1e3a5f"; ctx.fillRect(10, cyBase, w - 20, 22);
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(10, cyBase); ctx.lineTo(w - 10, cyBase); ctx.stroke();
+
+      const ph = (tm * 1.15) % 1.0;
+      const isPower = ph < 0.42;
+      const pNorm = isPower ? (ph / 0.42) : ((ph - 0.42) / 0.58);
+
+      // Dessin d'une série de cils (coordonnés ou isolé)
+      const count = state.s3Model === "cil_zoom" ? 1 : 9;
+      for (let i = 0; i < count; i++) {
+        const bx = count === 1 ? w * 0.48 : (36 + i * ((w - 72) / (count - 1)));
+        const cPh = state.s3Coordinated ? ((ph - i * 0.09 + 2) % 1.0) : ph;
+        const cPow = cPh < 0.42;
+        const u = cPow ? (cPh / 0.42) : ((cPh - 0.42) / 0.58);
+        const len = count === 1 ? 105 : 64;
+        ctx.strokeStyle = cPow ? "#4ade80" : "#facc15";
+        ctx.lineWidth = count === 1 ? 5 : 3;
+        ctx.beginPath();
+        ctx.moveTo(bx, cyBase);
+        if (cPow) {
+          // Coup efficace : cil rigide balayant de gauche (-1.0 rad) vers droite (+1.0 rad)
+          const ang = -1.05 + u * 2.1;
+          ctx.lineTo(bx + Math.sin(ang) * len, cyBase - Math.cos(ang) * len);
+        } else {
+          // Coup de retour : cil recourbé glissant près de la membrane de droite vers gauche
+          const tipX = bx + Math.sin(1.05 - u * 2.1) * len * 0.72;
+          const tipY = cyBase - Math.cos(1.05 - u * 2.1) * len * 0.45 - 12;
+          const ctrlX = bx + (0.6 - u * 1.4) * len * 0.5;
+          const ctrlY = cyBase - len * 0.35;
+          ctx.quadraticCurveTo(ctrlX, ctrlY, tipX, tipY);
+        }
+        ctx.stroke();
+      }
+      // Particules de mucus/liquide entraînées vers la droite
+      ctx.fillStyle = "#f472b6";
+      for (let p = 0; p < 5; p++) {
+        const px = 20 + ((tm * 42 + p * 72) % (w - 40));
+        ctx.beginPath(); ctx.arc(px, 44 + Math.sin(p + tm * 2) * 5, 4.5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = isPower ? "#4ade80" : "#facc15";
+      ctx.font = "bold 10px sans-serif";
+      ctx.fillText(isPower ? "PHASE 1 : COUP EFFICACE (cil tendu ➔ pousse le fluide)" : "PHASE 2 : COUP DE RETOUR (cil recourbé ⬅ revient sans freiner)", 10, 16);
+      ctx.fillStyle = "#f472b6"; ctx.font = "bold 9px sans-serif";
+      ctx.fillText("Sens du flux de liquide / mucus ➔", 10, 32);
+    } else if (s === 3) {
+      // Coupe transversale schématique rigoureuse de l'AXONÈME 9 + 2 (Eucaryote) + encadré vs bactérien
+      ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, w, h);
+      const cx = w * 0.36, cy = h * 0.54, R = 56;
+      // Membrane plasmique du flagelle
+      ctx.fillStyle = "rgba(56,189,248,0.14)"; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, cy, R + 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // 2 microtubules centraux
+      ctx.fillStyle = "#facc15"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.4;
+      [-7, 7].forEach(function(dx) {
+        ctx.beginPath(); ctx.arc(cx + dx, cy, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      });
+      // 9 doublets périphériques + bras de dynéine + rayons radiaux
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2 + Math.sin(tm * 2) * 0.04;
+        const dx = cx + Math.cos(a) * R, dy = cy + Math.sin(a) * R;
+        // Rayon radial
+        ctx.strokeStyle = "rgba(148,163,184,0.45)"; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * 14, cy + Math.sin(a) * 14); ctx.lineTo(dx, dy); ctx.stroke();
+        // Doublet A + B
+        ctx.fillStyle = "#a855f7"; ctx.strokeStyle = "#f3e8ff"; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(dx - Math.sin(a) * 4, dy + Math.cos(a) * 4, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(dx + Math.sin(a) * 4, dy - Math.cos(a) * 4, 5.0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Bras moteurs de dynéine (rouge/rose) pointant vers le doublet suivant
+        ctx.strokeStyle = "#f43f5e"; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(dx + Math.sin(a) * 5, dy - Math.cos(a) * 5);
+        ctx.lineTo(dx + Math.sin(a) * 14, dy - Math.cos(a) * 14); ctx.stroke();
+      }
+      ctx.fillStyle = "#e0f2fe"; ctx.font = "bold 10px sans-serif";
+      ctx.fillText("Coupe flagelle eucaryote : Axonème 9 + 2", 10, 16);
+      // Légende à droite + distinction bactérienne
+      const lx = w * 0.65;
+      ctx.fillStyle = "#c084fc"; ctx.font = "bold 9.5px sans-serif"; ctx.fillText("● 9 doublets périph.", lx, 44);
+      ctx.fillStyle = "#facc15"; ctx.fillText("● 2 microtubules centr.", lx, 62);
+      ctx.fillStyle = "#f43f5e"; ctx.fillText("▬ Bras de dynéine", lx, 80);
+      ctx.fillStyle = "#38bdf8"; ctx.fillText("◯ Membrane plasmique", lx, 98);
+      ctx.fillStyle = "rgba(217,119,6,0.22)"; ctx.fillRect(lx - 4, 112, w - lx - 6, 68);
+      ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1; ctx.strokeRect(lx - 4, 112, w - lx - 6, 68);
+      ctx.fillStyle = "#fde047"; ctx.font = "bold 8.5px sans-serif";
+      ctx.fillText("≠ Flagelle bactérien :", lx, 126);
+      ctx.fillStyle = "#e2e8f0"; ctx.font = "8.5px sans-serif";
+      ctx.fillText("Structure différente,", lx, 141);
+      ctx.fillText("sans axonème 9 + 2,", lx, 155);
+      ctx.fillText("mouvement par ROTATION.", lx, 169);
+    } else if (s === 5 || s === 6 || s === 7) {
+      // Simulation microscopique réaliste de cellules d'ÉLODÉE en cyclose (faible/fort grossissement + trajectoires)
+      const isMicro = (s === 7);
+      const isCyclose = (s === 6);
+      const activeFlow = isCyclose ? state.s7Active : true;
+      const mag = isMicro ? state.s8Mag : 200;
+      const sc = mag === 40 ? 0.56 : (mag === 100 ? 0.92 : (mag === 200 ? 1.05 : 1.48));
+
+      ctx.fillStyle = "#020617"; ctx.fillRect(0, 0, w, h);
+      const cx = w / 2, cy = h / 2 + 6, rad = Math.min(82, h * 0.44);
+
+      ctx.save();
+      if (isMicro) {
+        ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.clip();
+      } else {
+        ctx.beginPath(); ctx.rect(8, 22, w - 16, h - 30); ctx.clip();
+      }
+      // Fond lumineux microscope
+      const bg = ctx.createRadialGradient(cx, cy, 10, cx, cy, w * 0.55);
+      bg.addColorStop(0, "#f7fee7"); bg.addColorStop(1, "#d9f99d");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+      const cw = 128 * sc, ch = 64 * sc;
+      const nx = Math.ceil(w / cw) + 1, ny = Math.ceil(h / ch) + 1;
+
+      for (let gy = -ny; gy <= ny; gy++) {
+        for (let gx = -nx; gx <= nx; gx++) {
+          const x0 = cx + (gx + (gy % 2 === 0 ? 0 : 0.45)) * cw - cw / 2;
+          const y0 = cy + gy * ch - ch / 2;
+          // Paroi pecto-cellulosique verte rigide
+          ctx.fillStyle = "rgba(236, 253, 245, 0.82)";
+          ctx.fillRect(x0, y0, cw - 3, ch - 3);
+          ctx.strokeStyle = "#15803d"; ctx.lineWidth = Math.max(1.8, 2.4 * sc);
+          ctx.strokeRect(x0, y0, cw - 3, ch - 3);
+
+          // Grande vacuole centrale claire
+          const pad = Math.max(7, 11 * sc);
+          ctx.fillStyle = "rgba(224, 242, 254, 0.72)";
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.45)"; ctx.lineWidth = 1;
+          ctx.fillRect(x0 + pad, y0 + pad, Math.max(4, cw - 3 - pad * 2), Math.max(4, ch - 3 - pad * 2));
+          ctx.strokeRect(x0 + pad, y0 + pad, Math.max(4, cw - 3 - pad * 2), Math.max(4, ch - 3 - pad * 2));
+
+          // Trajectoire en pointillés si demandé (Scène 7 flèches ou Scène 8 trajectoires)
+          if ((isCyclose && state.s7ShowArrows) || (isMicro && state.s8View === "trajectoires")) {
+            ctx.strokeStyle = "rgba(217, 119, 6, 0.72)";
+            ctx.lineWidth = 1.4; ctx.setLineDash([4, 3]);
+            ctx.strokeRect(x0 + pad * 0.52, y0 + pad * 0.52, cw - 3 - pad * 1.04, ch - 3 - pad * 1.04);
+            ctx.setLineDash([]);
+          }
+
+          // Chloroplastes circulant le long de la périphérie (cyclose)
+          const showChl = (s !== 5) || (state.s6RevealIdx >= 4);
+          if (showChl) {
+            const perimW = cw - 3 - pad * 1.05;
+            const perimH = ch - 3 - pad * 1.05;
+            const perim = 2 * (perimW + perimH);
+            const speed = activeFlow ? 22 * sc : 1.2 * sc;
+            for (let k = 0; k < 10; k++) {
+              const dist = ((k / 10) * perim + tm * speed) % perim;
+              let px = x0 + pad * 0.52, py = y0 + pad * 0.52;
+              if (dist < perimW) { px += dist; }
+              else if (dist < perimW + perimH) { px += perimW; py += (dist - perimW); }
+              else if (dist < 2 * perimW + perimH) { px += perimW - (dist - perimW - perimH); py += perimH; }
+              else { py += perimH - (dist - 2 * perimW - perimH); }
+
+              const isTracked = (gx === 0 && gy === 0 && k === 0 && ((isCyclose && state.s7TrackChloro) || (isMicro && state.s8View === "trajectoires")));
+              ctx.fillStyle = isTracked ? "#facc15" : "#16a34a";
+              ctx.strokeStyle = isTracked ? "#dc2626" : "#14532d";
+              ctx.lineWidth = isTracked ? 2.2 : 1;
+              ctx.beginPath();
+              ctx.ellipse(px, py, Math.max(3, 5.2 * sc), Math.max(2, 3.2 * sc), 0, 0, Math.PI * 2);
+              ctx.fill(); ctx.stroke();
+            }
+          }
+        }
+      }
+      ctx.restore();
+
+      if (isMicro) {
+        ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "#4ade80"; ctx.font = "bold 9.5px sans-serif";
+        ctx.fillText("Simulation microscopique — Élodée ×" + mag + " (" + state.s8View + ")", 8, 14);
+      } else {
+        ctx.fillStyle = "#4ade80"; ctx.font = "bold 10px sans-serif";
+        ctx.fillText(isCyclose ? (activeFlow ? "Cyclose active : chloroplastes entraînés en périphérie (jaune = suivi)" : "Cyclose fortement ralentie / absente (comparaison)") : "Cellule végétale d'élodée — Couche " + (state.s6RevealIdx + 1) + "/5", 10, 15);
+      }
+    } else {
+      // Scène 9 : Laboratoire comparatif (fiche radar d'observation)
+      const lc = LAB_CASES[state.s9Idx];
+      ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#facc15"; ctx.font = "bold 11px sans-serif";
+      ctx.fillText("Laboratoire comparatif — " + lc.label + " / 4", 12, 22);
+      ctx.fillStyle = "#e0f2fe"; ctx.font = "10px sans-serif";
+      ctx.fillText("Observe le modèle 3D animé au-dessus puis réponds aux 3 critères :", 12, 44);
+      const boxes = [
+        "1. Mouvement EXTRACELLULAIRE (la cellule bouge) ou INTRACELLULAIRE (interne) ?",
+        "2. Quelle structure / mécanisme intervient (Pseudopodes, Cils, Flagelle, Cyclose) ?",
+        "3. Quel est le résultat biologique concret de ce mouvement ?"
+      ];
+      boxes.forEach(function(txt, i) {
+        ctx.fillStyle = "rgba(56,189,248,0.14)"; ctx.fillRect(12, 58 + i * 40, w - 24, 30);
+        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1; ctx.strokeRect(12, 58 + i * 40, w - 24, 30);
+        ctx.fillStyle = "#f8fafc"; ctx.font = "bold 9.5px sans-serif";
+        ctx.fillText(txt, 18, 76 + i * 40);
+      });
+    }
+  }
+
+  // =========================================================================
+  // 5. MOTEUR 3D THREE.JS (AMIBE, PARAMÉCIE, ÉPITHÉLIUM, SPERMATOZOÏDE, 9+2, CYCLOSE)
+  // =========================================================================
+  let scene3D, camera3D, renderer3D, raycaster, pointerNDC;
+  let sceneGroups = [];
+  let refs = {};
+  let interactiveMeshes = [];
+  let fxRing = null, fxLight = null;
+
+  function phong(colorHex, opts) {
+    const cfg = Object.assign({ color: colorHex, shininess: 68, specular: 0x334155 }, opts || {});
+    if (cfg.transparent) cfg.depthWrite = false;
+    return new THREE.MeshPhongMaterial(cfg);
+  }
+
+  function addEdges(mesh, colHex, opacity) {
+    const ed = new THREE.LineSegments(
+      new THREE.EdgesGeometry(mesh.geometry, 24),
+      new THREE.LineBasicMaterial({ color: colHex || 0xbae6fd, transparent: true, opacity: opacity || 0.45 })
+    );
+    mesh.add(ed);
+    return ed;
+  }
+
+  function registerClick(mesh, tag, sceneIdx) {
+    mesh.userData.clickTag = tag;
+    mesh.userData.sceneIdx = sceneIdx;
+    interactiveMeshes.push(mesh);
+  }
+
+  // Modèle 3D animable d'une AMIBE (sommets déformables en temps réel + noyau + actine)
+  function buildAmoeba3D(scale, clickSceneIdx, clickTag) {
+    const grp = new THREE.Group();
+    const geom = new THREE.SphereGeometry(1.05, 32, 22);
+    const basePos = geom.attributes.position.array.slice();
+    const body = new THREE.Mesh(geom, phong(0xf59e0b, { transparent: true, opacity: 0.62, emissive: 0x92400e, emissiveIntensity: 0.22, shininess: 85 }));
+    const nuc = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), phong(0x7c3aed, { emissive: 0x4c1d95, emissiveIntensity: 0.3 }));
+    nuc.position.set(-0.1, 0.05, 0);
+    const vac = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), phong(0xbae6fd, { transparent: true, opacity: 0.65 }));
+    vac.position.set(-0.45, -0.05, 0.12);
+
+    // Filaments d'actine internes (visibles en vue rapprochée / cytosquelette)
+    const actinGrp = new THREE.Group();
+    const aMat = phong(0x4ade80, { emissive: 0x15803d, emissiveIntensity: 0.35 });
+    for (let i = 0; i < 12; i++) {
+      const f = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.65, 6), aMat);
+      f.rotation.z = Math.PI / 2 + (i % 3 - 1) * 0.28;
+      f.position.set(0.35 + (i % 4) * 0.18, (Math.floor(i / 4) - 1) * 0.16, ((i % 2) - 0.5) * 0.25);
+      actinGrp.add(f);
+    }
+
+    if (typeof clickSceneIdx === "number") registerClick(body, clickTag || "amibe", clickSceneIdx);
+    grp.add(body, nuc, vac, actinGrp);
+    grp.scale.set(scale, scale, scale);
+    return { group: grp, body: body, geom: geom, basePos: basePos, nuc: nuc, actinGrp: actinGrp };
+  }
+
+  function animateAmoebaRig(rig, tm, extFactor) {
+    const pos = rig.geom.attributes.position;
+    const base = rig.basePos;
+    const lobeAngle = Math.sin(tm * 0.85) * 0.35;
+    for (let i = 0; i < pos.count; i++) {
+      const bx = base[i * 3], by = base[i * 3 + 1], bz = base[i * 3 + 2];
+      // Extension temporaire principale vers +X (pseudopode) + lobes secondaires mobiles
+      const forward = Math.max(0, bx);
+      const pseudo1 = Math.pow(forward, 1.6) * (0.55 + 0.45 * Math.sin(tm * 2.0)) * extFactor;
+      const pseudo2 = Math.max(0, bz * Math.cos(lobeAngle) + bx * 0.4) * (0.28 + 0.22 * Math.cos(tm * 1.6 + 1.2)) * extFactor;
+      const ripple = 0.06 * Math.sin(bx * 3.2 + tm * 2.2) * Math.cos(bz * 3.0 - tm * 1.8);
+      pos.setXYZ(
+        i,
+        bx * 1.15 + pseudo1 * 0.95 + ripple,
+        by * 0.42 + ripple * 0.5,
+        bz * 0.95 + pseudo2 * 0.65
+      );
+    }
+    pos.needsUpdate = true;
+    rig.geom.computeVertexNormals();
+    rig.nuc.position.x = -0.15 + extFactor * 0.28 * (0.5 + 0.5 * Math.sin(tm * 2.0));
+  }
+
+  // Modèle 3D animable d'une PARAMÉCIE CILIÉE (corps en pantoufle + rangées de cils articulés)
+  function buildParamecium3D(scale, clickSceneIdx, clickTag) {
+    const grp = new THREE.Group();
+    const bodyGeom = new THREE.SphereGeometry(0.95, 28, 20);
+    const bp = bodyGeom.attributes.position;
+    for (let i = 0; i < bp.count; i++) {
+      const x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i);
+      const groove = (x > -0.3 && x < 0.45 && y < 0.2 && z > 0.3) ? -0.16 : 0;
+      const taper = 1 - 0.22 * Math.max(0, -x);
+      bp.setXYZ(i, x * 1.48, y * 0.58 * taper, (z * 0.64 + groove) * taper);
+    }
+    bodyGeom.computeVertexNormals();
+    const body = new THREE.Mesh(bodyGeom, phong(0x38bdf8, { transparent: true, opacity: 0.58, emissive: 0x0369a1, emissiveIntensity: 0.22 }));
+    const macroNuc = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 12), phong(0x6d28d9));
+    macroNuc.scale.set(1.4, 0.85, 0.85); macroNuc.position.set(0.1, 0.05, 0);
+    const vac1 = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), phong(0xe0f2fe)); vac1.position.set(-0.78, 0.05, 0);
+    const vac2 = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), phong(0xe0f2fe)); vac2.position.set(0.85, 0.05, 0);
+
+    // Rangées de cils animables autour du corps
+    const cilia = [];
+    const cilMat = phong(0xbae6fd, { emissive: 0x38bdf8, emissiveIntensity: 0.2 });
+    const cilGeom = new THREE.CylinderGeometry(0.016, 0.022, 0.34, 6);
+    cilGeom.translate(0, 0.17, 0);
+    for (let r = 0; r < 6; r++) {
+      const phi = (r / 6) * Math.PI * 2;
+      for (let k = 0; k < 10; k++) {
+        const u = -0.82 + (k / 9) * 1.64;
+        const rad = Math.sqrt(Math.max(0.08, 1 - u * u));
+        const piv = new THREE.Group();
+        piv.position.set(u * 1.38, Math.sin(phi) * 0.54 * rad, Math.cos(phi) * 0.60 * rad);
+        piv.lookAt(piv.position.x * 2, piv.position.y * 3, piv.position.z * 3);
+        const mesh = new THREE.Mesh(cilGeom, cilMat);
+        mesh.rotation.x = Math.PI / 2;
+        piv.add(mesh);
+        grp.add(piv);
+        cilia.push({ mesh: mesh, k: k });
+      }
+    }
+
+    if (typeof clickSceneIdx === "number") registerClick(body, clickTag || "paramecie", clickSceneIdx);
+    grp.add(body, macroNuc, vac1, vac2);
+    grp.scale.set(scale, scale, scale);
+    return { group: grp, body: body, cilia: cilia };
+  }
+
+  // Modèle 3D d'un ÉPITHÉLIUM RESPIRATOIRE CILIÉ + COUCHE DE MUCUS & PARTICULES
+  function buildRespEpithelium3D() {
+    const grp = new THREE.Group();
+    const cilia = [];
+    const cilMat = phong(0x38bdf8, { emissive: 0x0284c7, emissiveIntensity: 0.25 });
+    const cilGeom = new THREE.CylinderGeometry(0.022, 0.028, 0.52, 6);
+    cilGeom.translate(0, 0.26, 0);
+
+    for (let i = -2; i <= 2; i++) {
+      const cell = new THREE.Mesh(new THREE.BoxGeometry(0.78, 1.05, 1.15), phong(0xfda4af, { transparent: true, opacity: 0.78 }));
+      cell.position.set(i * 0.82, -0.78, 0);
+      addEdges(cell, 0xbe185d, 0.35);
+      const nuc = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), phong(0x6d28d9));
+      nuc.position.set(i * 0.82, -0.92, 0.25);
+      grp.add(cell, nuc);
+      for (let c = 0; c < 4; c++) {
+        for (let z = -1; z <= 1; z++) {
+          const m = new THREE.Mesh(cilGeom, cilMat);
+          m.position.set(i * 0.82 - 0.27 + c * 0.18, -0.25, z * 0.32);
+          grp.add(m);
+          cilia.push({ mesh: m, colIdx: (i + 2) * 4 + c });
+        }
+      }
+    }
+    // Couche de mucus translucide + poussières piégées déplacées par les cils
+    const mucus = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.22, 1.25), phong(0x4ade80, { transparent: true, opacity: 0.30 }));
+    mucus.position.set(0, 0.42, 0);
+    const dust = [];
+    for (let d = 0; d < 8; d++) {
+      const p = new THREE.Mesh(new THREE.DodecahedronGeometry(0.085, 0), phong(0xfacc15));
+      p.userData = { idx: d };
+      grp.add(p);
+      dust.push(p);
+    }
+    grp.add(mucus);
+    return { group: grp, cilia: cilia, dust: dust };
+  }
+
+  // Modèle 3D d'un CIL ISOLÉ EN GROS PLAN (articulé en 5 segments pour montrer coup efficace vs coup de retour)
+  function buildZoomCilium3D() {
+    const grp = new THREE.Group();
+    const baseMemb = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.35, 1.6), phong(0x38bdf8, { transparent: true, opacity: 0.55 }));
+    baseMemb.position.set(0, -1.15, 0);
+    const basalBody = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.36, 14), phong(0xf59e0b));
+    basalBody.position.set(0, -1.02, 0);
+    grp.add(baseMemb, basalBody);
+
+    const segs = [];
+    let parent = grp;
+    for (let s = 0; s < 5; s++) {
+      const piv = new THREE.Group();
+      piv.position.set(0, s === 0 ? -0.95 : 0.42, 0);
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.09 - s * 0.01, 0.10 - s * 0.01, 0.44, 12), phong(0x4ade80, { emissive: 0x15803d, emissiveIntensity: 0.25 }));
+      cyl.position.y = 0.22;
+      piv.add(cyl);
+      parent.add(piv);
+      segs.push({ piv: piv, mesh: cyl });
+      parent = piv;
+    }
+    return { group: grp, segs: segs };
+  }
+
+  // Modèle 3D détaillé d'un SPERMATOZOÏDE (Tête + Acrosome + Pièce intermédiaire à mitochondries + Flagelle ondulatoire)
+  function buildSperm3D(scale, clickSceneIdx, clickTag) {
+    const grp = new THREE.Group();
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 22, 16), phong(0xa855f7, { emissive: 0x6d28d9, emissiveIntensity: 0.25 }));
+    head.scale.set(1.38, 0.78, 0.62);
+    head.position.set(1.18, 0, 0);
+    const acro = new THREE.Mesh(new THREE.SphereGeometry(0.43, 18, 14, 0, Math.PI), phong(0xe879f9, { transparent: true, opacity: 0.55 }));
+    acro.rotation.y = Math.PI / 2;
+    acro.scale.set(0.64, 0.80, 1.38);
+    acro.position.set(1.22, 0, 0);
+
+    // Pièce intermédiaire entourée de mitochondries en hélice
+    const mid = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.62, 14), phong(0xf59e0b, { emissive: 0xb45309, emissiveIntensity: 0.3 }));
+    mid.rotation.z = Math.PI / 2;
+    mid.position.set(0.45, 0, 0);
+
+    // Flagelle multi-segments animé par une onde sinusoïdale progressive
+    const segs = [];
+    const fMat = phong(0x38bdf8, { emissive: 0x0284c7, emissiveIntensity: 0.28 });
+    for (let i = 0; i < 16; i++) {
+      const sMesh = new THREE.Mesh(new THREE.SphereGeometry(0.095 - i * 0.0042, 10, 8), fMat);
+      sMesh.scale.set(1.5, 0.9, 0.9);
+      grp.add(sMesh);
+      segs.push(sMesh);
+    }
+
+    if (typeof clickSceneIdx === "number") {
+      if (clickTag) {
+        registerClick(head, clickTag, clickSceneIdx);
+        registerClick(mid, clickTag, clickSceneIdx);
+      } else {
+        registerClick(head, "tete", clickSceneIdx);
+        registerClick(mid, "piece", clickSceneIdx);
+        segs.forEach(function(m) { registerClick(m, "flagelle", clickSceneIdx); });
+      }
+    }
+    grp.add(head, acro, mid);
+    grp.scale.set(scale, scale, scale);
+    return { group: grp, head: head, mid: mid, segs: segs };
+  }
+
+  function animateSpermRig(rig, tm) {
+    rig.segs.forEach(function(m, i) {
+      const u = (i + 1) / rig.segs.length;
+      const amp = 0.06 + u * u * 0.58;
+      m.position.set(0.14 - i * 0.175, Math.sin(tm * 7.5 - i * 0.52) * amp, Math.cos(tm * 7.5 - i * 0.52) * amp * 0.18);
+    });
+    rig.head.rotation.z = Math.sin(tm * 7.5) * 0.08;
+  }
+
+  // Modèle 3D d'une EUGLÈNE (unicellulaire flagellé vert)
+  function buildEuglena3D(scale) {
+    const grp = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.85, 24, 18), phong(0x22c55e, { transparent: true, opacity: 0.65, emissive: 0x14532d, emissiveIntensity: 0.22 }));
+    body.scale.set(1.55, 0.55, 0.55);
+    const stigma = new THREE.Mesh(new THREE.SphereGeometry(0.10, 10, 8), phong(0xef4444, { emissive: 0xb91c1c, emissiveIntensity: 0.6 }));
+    stigma.position.set(0.82, 0.14, 0.22);
+    const segs = [];
+    const fMat = phong(0xfef08a);
+    for (let i = 0; i < 12; i++) {
+      const sm = new THREE.Mesh(new THREE.SphereGeometry(0.055 - i * 0.0025, 8, 6), fMat);
+      grp.add(sm); segs.push(sm);
+    }
+    grp.add(body, stigma);
+    grp.scale.set(scale, scale, scale);
+    return { group: grp, segs: segs };
+  }
+
+  // Modèle 3D de la COUPE TRANSVERSALE DE L'AXONÈME « 9 + 2 »
+  function buildAxoneme92_3D() {
+    const grp = new THREE.Group();
+    const memb = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.55, 1.25, 32, 1, true), phong(0x38bdf8, { transparent: true, opacity: 0.28, side: THREE.DoubleSide }));
+    const rimF = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.045, 10, 32), phong(0x38bdf8));
+    rimF.rotation.x = Math.PI / 2; rimF.position.y = 0.62;
+    const rimB = rimF.clone(); rimB.position.y = -0.62;
+    grp.add(memb, rimF, rimB);
+
+    // 2 microtubules centraux
+    const cenMat = phong(0xfacc15, { emissive: 0xca8a04, emissiveIntensity: 0.3 });
+    [-0.16, 0.16].forEach(function(dx) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.35, 14), cenMat);
+      m.position.x = dx;
+      grp.add(m);
+    });
+
+    // 9 doublets périphériques + bras de dynéine + rayons radiaux
+    const dblMat = phong(0xa855f7, { emissive: 0x6d28d9, emissiveIntensity: 0.25 });
+    const dynMat = phong(0xf43f5e, { emissive: 0xbe123c, emissiveIntensity: 0.35 });
+    const radMat = phong(0x94a3b8);
+    const doublets = [];
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2;
+      const dGrp = new THREE.Group();
+      const x = Math.cos(a) * 1.08, z = Math.sin(a) * 1.08;
+      const tA = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 1.35, 12), dblMat);
+      tA.position.set(x - Math.sin(a) * 0.085, 0, z + Math.cos(a) * 0.085);
+      const tB = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 1.35, 12), dblMat);
+      tB.position.set(x + Math.sin(a) * 0.085, 0, z - Math.cos(a) * 0.085);
+      // Bras de dynéine moteurs
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.08), dynMat);
+      arm.position.set(x + Math.sin(a) * 0.22, 0.32, z - Math.cos(a) * 0.22);
+      arm.rotation.y = -a + Math.PI / 2;
+      // Rayon radial
+      const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.72, 6), radMat);
+      spoke.position.set(Math.cos(a) * 0.62, 0, Math.sin(a) * 0.62);
+      spoke.rotation.z = Math.PI / 2;
+      spoke.rotation.y = -a;
+      dGrp.add(tA, tB, arm, spoke);
+      grp.add(dGrp);
+      doublets.push(dGrp);
+    }
+    grp.rotation.x = Math.PI * 0.42;
+    return { group: grp, doublets: doublets };
+  }
+
+  // Modèle 3D d'une CELLULE VÉGÉTALE EN CYCLOSE (Paroi + Membrane + Vacuole + Chloroplastes circulants + Flèches + Rails Actine)
+  function buildCycloseCell3D(scale) {
+    const grp = new THREE.Group();
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(3.3, 1.85, 1.55), phong(0x16a34a, { transparent: true, opacity: 0.28 }));
+    addEdges(wall, 0x86efac, 0.75);
+    const memb = new THREE.Mesh(new THREE.BoxGeometry(3.12, 1.68, 1.40), phong(0x38bdf8, { transparent: true, opacity: 0.18 }));
+    const vac = new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.05, 0.92), phong(0x7dd3fc, { transparent: true, opacity: 0.38, emissive: 0x0284c7, emissiveIntensity: 0.18 }));
+    const nuc = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), phong(0xa855f7, { emissive: 0x6d28d9, emissiveIntensity: 0.3 }));
+    nuc.position.set(-1.15, 0.48, 0.38);
+
+    // Chloroplastes lenticulaires circulant en périphérie autour de la vacuole
+    const chloros = [];
+    const chlMat = phong(0x22c55e, { emissive: 0x15803d, emissiveIntensity: 0.38 });
+    const trackMat = phong(0xfacc15, { emissive: 0xca8a04, emissiveIntensity: 0.75 });
+    for (let k = 0; k < 14; k++) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.145, 14, 10), k === 0 ? trackMat : chlMat);
+      m.scale.set(1.38, 0.75, 0.65);
+      m.userData = { idx: k, zOff: ((k % 3) - 1) * 0.24 };
+      grp.add(m);
+      chloros.push(m);
+    }
+
+    // Flèches animées montrant les courants cytoplasmiques
+    const arrowGrp = new THREE.Group();
+    const arrMat = phong(0xfacc15, { emissive: 0xd97706, emissiveIntensity: 0.55 });
+    const arrowMeshes = [];
+    for (let a = 0; a < 8; a++) {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.24, 10), arrMat);
+      cone.userData = { idx: a };
+      arrowGrp.add(cone);
+      arrowMeshes.push(cone);
+    }
+
+    // Rails d'actine périphériques (cytosquelette)
+    const actinGrp = new THREE.Group();
+    const railPts = [
+      new THREE.Vector3(-1.38, 0.68, 0.42),
+      new THREE.Vector3(1.38, 0.68, 0.42),
+      new THREE.Vector3(1.38, -0.68, 0.42),
+      new THREE.Vector3(-1.38, -0.68, 0.42)
+    ];
+    const railCurve = new THREE.CatmullRomCurve3(railPts, true);
+    const railMesh = new THREE.Mesh(new THREE.TubeGeometry(railCurve, 48, 0.028, 8, true), phong(0xf43f5e, { emissive: 0xbe123c, emissiveIntensity: 0.45 }));
+    actinGrp.add(railMesh);
+    actinGrp.visible = false;
+
+    grp.add(wall, memb, vac, nuc, arrowGrp, actinGrp);
+    grp.scale.set(scale, scale, scale);
+    return { group: grp, wall: wall, memb: memb, vac: vac, nuc: nuc, chloros: chloros, arrowGrp: arrowGrp, arrowMeshes: arrowMeshes, actinGrp: actinGrp };
+  }
+
+  function posAlongRectPerim(u, halfW, halfH) {
+    const perim = 4 * (halfW + halfH);
+    const d = ((u % 1) + 1) % 1 * perim;
+    const w2 = 2 * halfW, h2 = 2 * halfH;
+    if (d < w2) return { x: -halfW + d, y: halfH, ang: -Math.PI / 2 };
+    if (d < w2 + h2) return { x: halfW, y: halfH - (d - w2), ang: Math.PI };
+    if (d < 2 * w2 + h2) return { x: halfW - (d - w2 - h2), y: -halfH, ang: Math.PI / 2 };
+    return { x: -halfW, y: -halfH + (d - 2 * w2 - h2), ang: 0 };
+  }
+
+  function animateCycloseRig(rig, tm, speedFactor) {
+    rig.chloros.forEach(function(m) {
+      const u = (m.userData.idx / rig.chloros.length) + tm * 0.14 * speedFactor;
+      const p = posAlongRectPerim(u, 1.38, 0.68);
+      m.position.set(p.x, p.y, m.userData.zOff);
+      m.rotation.z = p.ang + Math.PI / 2;
+    });
+    rig.arrowMeshes.forEach(function(cone) {
+      const u = (cone.userData.idx / rig.arrowMeshes.length) + tm * 0.18 * speedFactor;
+      const p = posAlongRectPerim(u, 1.44, 0.72);
+      cone.position.set(p.x, p.y, 0.56);
+      cone.rotation.z = p.ang;
+    });
+  }
+
+  function init3DScene() {
+    const host = document.getElementById("webgl-canvas-host");
+    if (!host) return;
+    const w = host.clientWidth || 360;
+    const h = host.clientHeight || 365;
+
+    if (typeof THREE === "undefined") {
+      renderFallback2D(host);
+      return;
+    }
+
+    try {
+      scene3D = new THREE.Scene();
+      camera3D = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
+      camera3D.position.set(1.8, 1.8, 6.2);
+      camera3D.lookAt(0, 0, 0);
+      renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer3D.setSize(w, h);
+      renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer3D.domElement.addEventListener("webglcontextlost", function(ev) {
+        ev.preventDefault();
+        state.webglReady = false;
+        renderFallback2D(host);
+      }, false);
+      host.innerHTML = "";
+      host.appendChild(renderer3D.domElement);
+
+      raycaster = new THREE.Raycaster();
+      pointerNDC = new THREE.Vector2();
+
+      scene3D.add(new THREE.AmbientLight(0xffffff, 0.48));
+      scene3D.add(new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 0.90));
+      const keyL = new THREE.DirectionalLight(0xffffff, 1.05);
+      keyL.position.set(5, 8, 6);
+      scene3D.add(keyL);
+      const rimL = new THREE.DirectionalLight(0x7dd3fc, 0.58);
+      rimL.position.set(-5, 3, -5);
+      scene3D.add(rimL);
+
+      fxLight = new THREE.PointLight(0x38bdf8, 0, 12);
+      fxLight.position.set(0, 1.8, 1.5);
+      scene3D.add(fxLight);
+
+      fxRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.35, 0.52, 36),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false })
+      );
+      fxRing.rotation.x = -Math.PI / 2;
+      fxRing.position.set(0, -1.55, 0);
+      scene3D.add(fxRing);
+
+      buildAllScenes3D();
+      setupPointerControls(host);
+      window.addEventListener("resize", handleResize);
+      if (typeof ResizeObserver !== "undefined") {
+        new ResizeObserver(handleResize).observe(host);
+      }
+      state.webglReady = true;
+    } catch (e) {
+      state.webglReady = false;
+      renderFallback2D(host);
+    }
+  }
+
+  function renderFallback2D(host) {
+    host.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;padding:20px;text-align:center;color:#e0f2fe;font-weight:800;font-size:0.86rem;">🔬 Mode 2D sécurisé actif (WebGL indisponible sur cet appareil).<br>Les animations 2D, la microscopie virtuelle d\'élodée et les 8 exercices restent pleinement fonctionnels.</div>';
+  }
+
+  function buildAllScenes3D() {
+    sceneGroups = [];
+    interactiveMeshes = [];
+    for (let i = 0; i < 9; i++) {
+      const g = new THREE.Group();
+      g.visible = (i === 0);
+      scene3D.add(g);
+      sceneGroups.push(g);
+    }
+
+    // SCÈNE 1 (0) : Découverte — 3 cellules mobiles côte à côte (cliquables)
+    const g0 = sceneGroups[0];
+    refs.s1Amibe = buildAmoeba3D(0.75, 0, "amibe");
+    refs.s1Amibe.group.position.set(-2.35, 0, 0);
+    refs.s1Para = buildParamecium3D(0.76, 0, "paramecie");
+    refs.s1Para.group.position.set(0, 0.15, 0);
+    refs.s1Sperm = buildSperm3D(0.78, 0, "spermato");
+    refs.s1Sperm.group.position.set(2.35, 0, 0);
+    g0.add(refs.s1Amibe.group, refs.s1Para.group, refs.s1Sperm.group);
+
+    // SCÈNE 2 (1) : Amibe détaillée (pseudopodes + cytosquelette actine)
+    const g1 = sceneGroups[1];
+    refs.s2Amibe = buildAmoeba3D(1.38);
+    g1.add(refs.s2Amibe.group);
+
+    // SCÈNE 3 (2) : Cils (Paramécie / Épithélium respiratoire / Zoom cil isolé)
+    const g2 = sceneGroups[2];
+    refs.s3Para = buildParamecium3D(1.28);
+    refs.s3Epithel = buildRespEpithelium3D();
+    refs.s3Epithel.group.visible = false;
+    refs.s3CilZoom = buildZoomCilium3D();
+    refs.s3CilZoom.group.visible = false;
+    g2.add(refs.s3Para.group, refs.s3Epithel.group, refs.s3CilZoom.group);
+
+    // SCÈNE 4 (3) : Flagelles (Spermatozoïde cliquable / Euglène / Coupe 9 + 2)
+    const g3 = sceneGroups[3];
+    refs.s4Sperm = buildSperm3D(1.22, 3);
+    refs.s4Euglene = buildEuglena3D(1.18);
+    refs.s4Euglene.group.visible = false;
+    refs.s4Axoneme = buildAxoneme92_3D();
+    refs.s4Axoneme.group.visible = false;
+    g3.add(refs.s4Sperm.group, refs.s4Euglene.group, refs.s4Axoneme.group);
+
+    // SCÈNE 5 (4) : Comparaison extracellulaire (3 modèles côte à côte)
+    const g4 = sceneGroups[4];
+    refs.s5Amibe = buildAmoeba3D(0.76); refs.s5Amibe.group.position.set(-2.35, 0, 0);
+    refs.s5Para = buildParamecium3D(0.76); refs.s5Para.group.position.set(0, 0, 0);
+    refs.s5Sperm = buildSperm3D(0.78); refs.s5Sperm.group.position.set(2.35, 0, 0);
+    g4.add(refs.s5Amibe.group, refs.s5Para.group, refs.s5Sperm.group);
+
+    // SCÈNE 6 (5) : Découverte intracellulaire (Cellule végétale d'élodée progressive)
+    const g5 = sceneGroups[5];
+    refs.s6Plant = buildCycloseCell3D(1.15);
+    g5.add(refs.s6Plant.group);
+
+    // SCÈNE 7 (6) : Cyclose 3D (avec flèches, chloroplaste suivi & rails d'actine)
+    const g6 = sceneGroups[6];
+    refs.s7Cyclose = buildCycloseCell3D(1.22);
+    g6.add(refs.s7Cyclose.group);
+
+    // SCÈNE 8 (7) : Microscopie virtuelle (tapis de 3 cellules d'élodée en cyclose)
+    const g7 = sceneGroups[7];
+    refs.s8Cells = [];
+    [[-1.65, 0.52], [1.65, 0.52], [0, -0.58]].forEach(function(p) {
+      const c = buildCycloseCell3D(0.68);
+      c.group.position.set(p[0], p[1], 0);
+      c.arrowGrp.visible = false;
+      g7.add(c.group);
+      refs.s8Cells.push(c);
+    });
+
+    // SCÈNE 9 (8) : Laboratoire comparatif (4 modèles commutables)
+    const g8 = sceneGroups[8];
+    refs.lab = {
+      amibe: buildAmoeba3D(1.22),
+      paramecie: buildParamecium3D(1.22),
+      spermato: buildSperm3D(1.16),
+      cyclose: buildCycloseCell3D(1.12)
+    };
+    Object.keys(refs.lab).forEach(function(k) {
+      refs.lab[k].group.visible = (k === "amibe");
+      g8.add(refs.lab[k].group);
+    });
+  }
+
+  function isObjectVisibleInHierarchy(obj) {
+    let cur = obj;
+    while (cur) {
+      if (!cur.visible) return false;
+      cur = cur.parent;
+    }
+    return true;
+  }
+
+  function setupPointerControls(host) {
+    let pinchDist = 0;
+    host.addEventListener("contextmenu", function(e) { e.preventDefault(); });
+    host.addEventListener("pointerdown", function(e) {
+      state.dragging = true;
+      state.rightDrag = (e.button === 2);
+      state.prevX = e.clientX; state.prevY = e.clientY;
+      state.downX = e.clientX; state.downY = e.clientY;
+    });
+    window.addEventListener("pointermove", function(e) {
+      if (!state.dragging || pinchDist > 0) return;
+      const dx = e.clientX - state.prevX;
+      const dy = e.clientY - state.prevY;
+      state.prevX = e.clientX; state.prevY = e.clientY;
+      if (state.panMode || state.rightDrag) {
+        state.tPanX = Math.max(-2.6, Math.min(2.6, state.tPanX - dx * 0.008));
+        state.tPanY = Math.max(-1.8, Math.min(1.8, state.tPanY + dy * 0.008));
+      } else {
+        state.tYaw -= dx * 0.009;
+        state.tPitch = Math.max(-1.15, Math.min(1.25, state.tPitch + dy * 0.008));
+      }
+    });
+    window.addEventListener("pointercancel", function() { state.dragging = false; state.rightDrag = false; });
+    window.addEventListener("pointerup", function(e) {
+      if (!state.dragging) return;
+      const moved = Math.hypot(e.clientX - state.downX, e.clientY - state.downY);
+      state.dragging = false; state.rightDrag = false;
+      if (moved < 6 && state.webglReady && raycaster && camera3D) {
+        const rect = host.getBoundingClientRect();
+        pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera3D);
+        const cands = interactiveMeshes.filter(function(m) {
+          return m.userData.sceneIdx === state.currentScene && isObjectVisibleInHierarchy(m);
+        });
+        const hits = raycaster.intersectObjects(cands, false);
+        if (hits.length > 0 && hits[0].object.userData.clickTag) {
+          handle3DClick(hits[0].object.userData.clickTag);
+        }
+      }
+    });
+    host.addEventListener("wheel", function(e) {
+      e.preventDefault();
+      state.tDist = Math.max(3.0, Math.min(11.5, state.tDist + e.deltaY * 0.004));
+    }, { passive: false });
+    host.addEventListener("touchstart", function(e) {
+      if (e.touches.length === 2) {
+        pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        state.dragging = false;
+      }
+    }, { passive: true });
+    host.addEventListener("touchmove", function(e) {
+      if (e.touches.length === 2 && pinchDist > 0) {
+        e.preventDefault();
+        const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        state.tDist = Math.max(3.0, Math.min(11.5, state.tDist + (pinchDist - nd) * 0.015));
+        pinchDist = nd;
+      }
+    }, { passive: false });
+    host.addEventListener("touchend", function() { pinchDist = 0; }, { passive: true });
+  }
+
+  function handle3DClick(tag) {
+    playClick();
+    if (state.currentScene === 0) {
+      state.s1Selected = tag;
+      renderLearnCard(); updateHUD();
+      setLiveOp("Cellule sélectionnée : " + (tag === "amibe" ? "Amibe (pseudopodes)" : (tag === "paramecie" ? "Paramécie (cils)" : "Spermatozoïde (flagelle)")));
+    } else if (state.currentScene === 3 && state.s4Model === "spermato") {
+      state.s4Part = tag;
+      renderLearnCard(); updateHUD();
+      setLiveOp("Partie du spermatozoïde : " + (tag === "tete" ? "Tête" : (tag === "piece" ? "Pièce intermédiaire" : "Flagelle")));
+    } else if (state.currentScene === 4) {
+      state.s5Highlight = tag;
+      renderLearnCard(); updateHUD();
+      setLiveOp("Comparaison ciblée : " + (tag === "amibe" ? "Amibe (pseudopodes)" : (tag === "paramecie" ? "Paramécie (cils)" : "Spermatozoïde (flagelle)")));
+    }
+  }
+
+  function setCameraPreset(preset) {
+    playClick();
+    document.querySelectorAll(".view-chip[data-view]").forEach(function(b) {
+      b.classList.toggle("active", b.dataset.view === preset);
+    });
+    state.tPanX = 0; state.tPanY = 0;
+    if (preset === "front") { state.tYaw = 0.28; state.tPitch = 0.28; state.tDist = 6.4; }
+    else if (preset === "top") { state.tYaw = 0.0; state.tPitch = 1.18; state.tDist = 6.8; }
+    else if (preset === "side") { state.tYaw = 1.38; state.tPitch = 0.22; state.tDist = 6.2; }
+    else if (preset === "close") { state.tYaw = 0.22; state.tPitch = 0.20; state.tDist = 4.1; }
+  }
+
+  function togglePanMode() {
+    playClick();
+    state.panMode = !state.panMode;
+    const b = document.getElementById("btn-pan-mode");
+    if (b) b.classList.toggle("pan-active", state.panMode);
+  }
+
+  function zoomCamera(d) {
+    playClick();
+    state.tDist = Math.max(3.0, Math.min(11.5, state.tDist + d));
+  }
+
+  function resetCamera() { setCameraPreset("front"); }
+
+  function handleResize() {
+    const host = document.getElementById("webgl-canvas-host");
+    if (host && renderer3D && camera3D) {
+      const w = host.clientWidth, h = host.clientHeight;
+      if (w > 0 && h > 0) {
+        camera3D.aspect = w / h;
+        camera3D.updateProjectionMatrix();
+        renderer3D.setSize(w, h);
+      }
+    }
+    drawOpResultCanvas(state.simTime);
+  }
+
+  function projectToScreen(x, y, z) {
+    const host = document.getElementById("webgl-canvas-host");
+    if (!host || !camera3D || typeof THREE === "undefined") return { x: 0, y: 0, visible: false };
+    const v = new THREE.Vector3(x, y, z).project(camera3D);
+    return { x: (v.x * 0.5 + 0.5) * host.clientWidth, y: (-v.y * 0.5 + 0.5) * host.clientHeight, visible: v.z < 1 };
+  }
+
+  // Étiquettes 3D mises en cache (aucun clignotement)
+  let lblCacheKey = "", lblNodes = [];
+  function update3DLabels() {
+    const overlay = document.getElementById("overlay-layer");
+    const host = document.getElementById("webgl-canvas-host");
+    if (!overlay || !host || !state.webglReady) return;
+    const w = host.clientWidth || 360, h = host.clientHeight || 365;
+
+    let labels = [];
+    if (state.currentScene === 0 || state.currentScene === 4) {
+      labels = [
+        { p: [-2.35, 0.95, 0], dx: 0, dy: -22, cls: "amber", txt: "Amibe (Pseudopodes)", tag: "amibe" },
+        { p: [0, 0.95, 0], dx: 0, dy: -22, cls: "blue", txt: "Paramécie (Cils)", tag: "paramecie" },
+        { p: [2.35, 0.95, 0], dx: 0, dy: -22, cls: "purple", txt: "Spermatozoïde (Flagelle)", tag: "spermato" }
+      ];
+    } else if (state.currentScene === 1) {
+      labels = [
+        { p: [1.35, 0.1, 0], dx: 35, dy: -28, cls: "amber", txt: "Pseudopode (temporaire)" },
+        { p: [-0.2, 0.25, 0], dx: -45, dy: -32, cls: "purple", txt: "Cytoplasme & Noyau" },
+        { p: [0.65, -0.2, 0.2], dx: 35, dy: 30, cls: "green", txt: "Cytosquelette (Actine)" }
+      ];
+    } else if (state.currentScene === 2) {
+      if (state.s3Model === "epithel") {
+        labels = [
+          { p: [0, 0.48, 0], dx: 0, dy: -24, cls: "green", txt: "Mucus & particules déplacées ➔" },
+          { p: [0, -0.1, 0.4], dx: 55, dy: 0, cls: "blue", txt: "Cils battant en vagues" },
+          { p: [-1.2, -0.85, 0.3], dx: -25, dy: 24, cls: "pink", txt: "Cellules épithéliales" }
+        ];
+      } else if (state.s3Model === "cil_zoom") {
+        labels = [
+          { p: [0, 0.85, 0], dx: 55, dy: -16, cls: "green", txt: "Cil (Coup efficace / retour)" },
+          { p: [0, -1.05, 0], dx: 60, dy: 16, cls: "amber", txt: "Corps basal & Membrane" }
+        ];
+      } else {
+        labels = [
+          { p: [0, 0.95, 0], dx: 0, dy: -22, cls: "blue", txt: "Cils coordonnés (Paramécie)" },
+          { p: [0.1, 0.1, 0.4], dx: 52, dy: 26, cls: "purple", txt: "Membrane plasmique" }
+        ];
+      }
+    } else if (state.currentScene === 3) {
+      if (state.s4Model === "coupe92") {
+        labels = [
+          { p: [0, 0, 0], dx: 68, dy: -24, cls: "amber", txt: "2 microtubules centraux" },
+          { p: [-1.05, 0.35, 0], dx: -52, dy: -22, cls: "purple", txt: "9 doublets périphériques" },
+          { p: [1.05, -0.4, 0], dx: 48, dy: 26, cls: "pink", txt: "Bras de dynéine" }
+        ];
+      } else if (state.s4Model === "euglene") {
+        labels = [
+          { p: [1.65, 0.2, 0], dx: 35, dy: -24, cls: "amber", txt: "Flagelle ondulatoire" },
+          { p: [-0.2, 0.4, 0], dx: -45, dy: -24, cls: "green", txt: "Cellule flagellée (Euglène)" }
+        ];
+      } else {
+        labels = [
+          { p: [1.45, 0.35, 0], dx: 25, dy: -24, cls: "purple", txt: "Tête (Noyau)", tag: "tete" },
+          { p: [0.55, 0.2, 0], dx: 15, dy: 30, cls: "amber", txt: "Pièce intermédiaire", tag: "piece" },
+          { p: [-1.4, 0.2, 0], dx: -20, dy: -26, cls: "blue", txt: "Flagelle ondulatoire", tag: "flagelle" }
+        ];
+      }
+    } else if (state.currentScene === 5 || state.currentScene === 6) {
+      labels = [
+        { p: [-1.8, 0.95, 0], dx: -10, dy: -18, cls: "green", txt: "Paroi cellulaire rigide" },
+        { p: [0, 0.05, 0.5], dx: 0, dy: 26, cls: "blue", txt: "Grande vacuole centrale" },
+        { p: [1.45, 0.72, 0.4], dx: 25, dy: -22, cls: "amber", txt: "Chloroplastes (Cyclose)" }
+      ];
+    } else if (state.currentScene === 7) {
+      labels = [{ p: [0, 1.05, 0], dx: 0, dy: -18, cls: "green", txt: "Simulation — Cellules d'élodée vivantes" }];
+    } else {
+      labels = [{ p: [0, 1.05, 0], dx: 0, dy: -18, cls: "amber", txt: LAB_CASES[state.s9Idx].label + " — À identifier !" }];
+    }
+
+    const key = state.currentScene + ":" + state.s3Model + ":" + state.s4Model + ":" + state.s9Idx + ":" + labels.length;
+    if (key !== lblCacheKey) {
+      lblCacheKey = key;
+      let svg = "", html = "";
+      labels.forEach(function(it, i) {
+        svg += '<line id="mc-line-' + i + '" x1="0" y1="0" x2="0" y2="0" stroke="#e0f2fe" stroke-width="1.3" stroke-dasharray="3 2"/>';
+        const clickAttr = it.tag ? ' onclick="handle3DClick(\'' + it.tag + '\')"' : '';
+        html += '<div id="mc-tag-' + i + '" class="tag-3d ' + it.cls + '"' + clickAttr + '>' + it.txt + '</div>';
+      });
+      overlay.innerHTML = '<svg class="tag-leader-svg">' + svg + '</svg>' + html;
+      lblNodes = labels.map(function(_, i) {
+        return { line: document.getElementById("mc-line-" + i), tag: document.getElementById("mc-tag-" + i) };
+      });
+    }
+
+    labels.forEach(function(it, i) {
+      const nd = lblNodes[i];
+      if (!nd || !nd.line || !nd.tag) return;
+      const pt = projectToScreen(it.p[0], it.p[1], it.p[2]);
+      if (!pt.visible) { nd.line.style.display = "none"; nd.tag.style.display = "none"; return; }
+      const lx = Math.max(72, Math.min(w - 72, pt.x + it.dx));
+      const ly = Math.max(46, Math.min(h - 38, pt.y + it.dy));
+      nd.line.style.display = ""; nd.tag.style.display = "";
+      nd.line.setAttribute("x1", pt.x.toFixed(1)); nd.line.setAttribute("y1", pt.y.toFixed(1));
+      nd.line.setAttribute("x2", lx.toFixed(1)); nd.line.setAttribute("y2", ly.toFixed(1));
+      nd.tag.style.left = lx.toFixed(1) + "px"; nd.tag.style.top = ly.toFixed(1) + "px";
+      if (nd.tag.textContent !== it.txt) nd.tag.textContent = it.txt;
+      const isAct = Boolean(it.tag && ((state.currentScene === 0 && state.s1Selected === it.tag) || (state.currentScene === 3 && state.s4Part === it.tag)));
+      nd.tag.classList.toggle("active-tag", isAct);
+    });
+  }
+
+  function updateHUD() {
+    const s = state.currentScene;
+    const hm = document.getElementById("hud-main");
+    const hs = document.getElementById("hud-sub");
+    const he = document.getElementById("hud-extra");
+    if (!hm) return;
+    const spdTxt = state.simPaused ? "PAUSE" : (state.slowMo ? "Ralenti 0,25×" : "Normal 1,0×");
+
+    if (s === 0) {
+      hm.textContent = "🌊 3 modes extracellulaires";
+      hs.textContent = "Sélection : " + (state.s1Selected === "amibe" ? "Amibe" : (state.s1Selected === "paramecie" ? "Paramécie" : "Spermatozoïde"));
+      he.textContent = "Vitesse : " + spdTxt;
+    } else if (s === 1) {
+      hm.textContent = "🟠 Déplacement amiboïde";
+      hs.textContent = AMOEBA_STEPS[state.s2Step].name;
+      he.textContent = (state.s2ZoomCytoskel ? "Actine visible • " : "") + spdTxt;
+    } else if (s === 2) {
+      hm.textContent = "🔵 Mouvement ciliaire";
+      hs.textContent = state.s3Model === "paramecie" ? "Paramécie (nage)" : (state.s3Model === "epithel" ? "Épithélium respiratoire" : "Zoom cil (2 phases)");
+      he.textContent = (state.s3Coordinated ? "Battements coordonnés • " : "Isolé • ") + spdTxt;
+    } else if (s === 3) {
+      hm.textContent = "🟣 Mouvement flagellaire";
+      hs.textContent = state.s4Model === "coupe92" ? "Coupe Axonème 9 + 2" : (state.s4Model === "euglene" ? "Unicellulaire flagellé" : "Spermatozoïde 3D");
+      he.textContent = "Ondulation eucaryote • " + spdTxt;
+    } else if (s === 4) {
+      hm.textContent = "⚖️ Comparaison extracellulaire";
+      hs.textContent = "Amibe • Paramécie • Spermatozoïde";
+      he.textContent = "Vitesse : " + spdTxt;
+    } else if (s === 5) {
+      hm.textContent = "🌿 Cellule d'élodée (fixe)";
+      hs.textContent = PLANT_REVEAL[state.s6RevealIdx].name;
+      he.textContent = "Mouvement interne uniquement";
+    } else if (s === 6) {
+      hm.textContent = state.s7Active ? "🟢 Cyclose active" : "⏸️ Cyclose ralentie / absente";
+      hs.textContent = CYCLOSE_STEPS[state.s7Step].name;
+      he.textContent = (state.s7ShowActin ? "Actine–Myosine ON • " : "") + spdTxt;
+    } else if (s === 7) {
+      hm.textContent = "🔬 Microscopie virtuelle ×" + state.s8Mag;
+      hs.textContent = "Vue : " + state.s8View;
+      he.textContent = "Simulation pédagogique";
+    } else {
+      const okN = LAB_CASES.filter(function(_, i) { return state.s9Checked[i] === true; }).length;
+      hm.textContent = "🧪 Labo — " + LAB_CASES[state.s9Idx].label;
+      hs.textContent = "Identifiés : " + okN + " / 4";
+      he.textContent = "Vitesse : " + spdTxt;
+    }
+  }
+
+  // =========================================================================
+  // 6. BOUCLE D'ANIMATION 3D & 2D SYNCHRONISÉE
+  // =========================================================================
+  let lastTs = 0;
+  let canvasDrawAcc = 0;
+
+  function animateLoop(ts) {
+    try {
+      if (!lastTs) lastTs = ts;
+      const rawDt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      const speedMult = state.simPaused ? 0 : (state.slowMo ? 0.25 : 1.0);
+      const dt = rawDt * speedMult;
+      state.simTime += dt;
+      const tm = state.simTime;
+
+      if (state.autoPlay && !state.simPaused) {
+        state.autoTimer += rawDt;
+        if (state.autoTimer >= 3.2) {
+          state.autoTimer = 0;
+          advanceCurrentStep();
+        }
+      }
+
+      if (state.fxPulse > 0) {
+        state.fxPulse = Math.max(0, state.fxPulse - rawDt * 2.0);
+        if (fxRing) {
+          const sc = 1 + (1 - state.fxPulse) * 3.8;
+          fxRing.scale.set(sc, sc, 1);
+          fxRing.material.color.setHex(state.fxColor);
+          fxRing.material.opacity = state.fxPulse * 0.72;
+        }
+        if (fxLight) {
+          fxLight.color.setHex(state.fxColor);
+          fxLight.intensity = state.fxPulse * 1.8;
+        }
+      } else if (fxLight) {
+        fxLight.intensity = 0;
+      }
+
+      if (state.webglReady && renderer3D && camera3D) {
+        // Scène 1 : 3 cellules mobiles
+        if (state.currentScene === 0) {
+          animateAmoebaRig(refs.s1Amibe, tm, 0.9);
+          refs.s1Para.cilia.forEach(function(c) { c.mesh.rotation.z = Math.sin(tm * 8 - c.k * 0.55) * 0.55; });
+          refs.s1Para.group.position.y = 0.15 + Math.sin(tm * 1.6) * 0.12;
+          animateSpermRig(refs.s1Sperm, tm);
+          refs.s1Amibe.body.material.emissiveIntensity = state.s1Selected === "amibe" ? 0.55 : 0.18;
+          refs.s1Para.body.material.emissiveIntensity = state.s1Selected === "paramecie" ? 0.55 : 0.18;
+          refs.s1Sperm.head.material.emissiveIntensity = state.s1Selected === "spermato" ? 0.65 : 0.22;
+        }
+
+        // Scène 2 : Amibe & pseudopodes (6 étapes)
+        if (state.currentScene === 1 && refs.s2Amibe) {
+          const ext = state.s2Step === 0 ? 0.08 : (0.25 + (state.s2Step / 5) * 0.85);
+          animateAmoebaRig(refs.s2Amibe, tm, ext);
+          refs.s2Amibe.actinGrp.visible = state.s2ZoomCytoskel || state.s2Step >= 1;
+          refs.s2Amibe.body.material.opacity = state.s2ZoomCytoskel ? 0.34 : 0.64;
+          refs.s2Amibe.group.position.x = state.s2Step >= 4 ? Math.sin(tm * 0.7) * 0.45 : 0;
+        }
+
+        // Scène 3 : Cils (Paramécie / Épithélium / Zoom cil isolé)
+        if (state.currentScene === 2) {
+          refs.s3Para.group.visible = (state.s3Model === "paramecie");
+          refs.s3Epithel.group.visible = (state.s3Model === "epithel");
+          refs.s3CilZoom.group.visible = (state.s3Model === "cil_zoom");
+          if (state.s3Model === "paramecie") {
+            refs.s3Para.cilia.forEach(function(c) {
+              const phase = state.s3Coordinated ? (tm * 8 - c.k * 0.55) : (tm * 8);
+              c.mesh.rotation.z = Math.sin(phase) * 0.62;
+            });
+            refs.s3Para.group.position.x = state.s3Coordinated ? Math.sin(tm * 0.9) * 0.55 : Math.sin(tm * 4) * 0.04;
+          } else if (state.s3Model === "epithel") {
+            refs.s3Epithel.cilia.forEach(function(c) {
+              const ph = ((tm * 1.15 - (state.s3Coordinated ? c.colIdx * 0.06 : 0)) % 1 + 1) % 1;
+              c.mesh.rotation.z = ph < 0.42 ? (0.75 - (ph / 0.42) * 1.5) : (-0.75 + ((ph - 0.42) / 0.58) * 1.5);
+            });
+            refs.s3Epithel.dust.forEach(function(d) {
+              const spd = state.s3Coordinated ? 0.85 : 0.08;
+              d.position.set(-1.9 + ((tm * spd + d.userData.idx * 0.48) % 3.8), 0.52 + Math.sin(tm * 3 + d.userData.idx) * 0.05, ((d.userData.idx % 3) - 1) * 0.3);
+            });
+          } else {
+            // Zoom cil isolé : 2 phases nettes (coup efficace tendu vs coup de retour recourbé)
+            const ph = (tm * 0.95) % 1.0;
+            const isPow = ph < 0.42;
+            const u = isPow ? (ph / 0.42) : ((ph - 0.42) / 0.58);
+            refs.s3CilZoom.segs.forEach(function(sg, idx) {
+              if (isPow) {
+                sg.piv.rotation.z = idx === 0 ? (0.95 - u * 1.9) : -0.04;
+                sg.mesh.material.color.setHex(0x4ade80);
+              } else {
+                sg.piv.rotation.z = idx === 0 ? (-0.95 + u * 1.9) : (0.36 * Math.sin(u * Math.PI));
+                sg.mesh.material.color.setHex(0xfacc15);
+              }
+            });
+          }
+        }
+
+        // Scène 4 : Flagelles (Spermatozoïde / Euglène / Coupe 9 + 2)
+        if (state.currentScene === 3) {
+          refs.s4Sperm.group.visible = (state.s4Model === "spermato");
+          refs.s4Euglene.group.visible = (state.s4Model === "euglene");
+          refs.s4Axoneme.group.visible = (state.s4Model === "coupe92");
+          if (state.s4Model === "spermato") {
+            animateSpermRig(refs.s4Sperm, tm);
+            refs.s4Sperm.head.material.emissiveIntensity = state.s4Part === "tete" ? 0.85 : 0.22;
+            refs.s4Sperm.mid.material.emissiveIntensity = state.s4Part === "piece" ? 0.85 : 0.25;
+          } else if (state.s4Model === "euglene") {
+            refs.s4Euglene.segs.forEach(function(m, i) {
+              const u = (i + 1) / refs.s4Euglene.segs.length;
+              m.position.set(1.22 + i * 0.14, Math.sin(tm * 8 - i * 0.55) * (0.05 + u * 0.35), 0);
+            });
+          } else {
+            refs.s4Axoneme.group.rotation.z += dt * 0.25;
+            refs.s4Axoneme.doublets.forEach(function(dg, idx) {
+              dg.position.y = Math.sin(tm * 5 + idx * 0.7) * 0.08;
+            });
+          }
+        }
+
+        // Scène 5 : Comparaison extracellulaire
+        if (state.currentScene === 4) {
+          animateAmoebaRig(refs.s5Amibe, tm, 0.9);
+          refs.s5Para.cilia.forEach(function(c) { c.mesh.rotation.z = Math.sin(tm * 8 - c.k * 0.55) * 0.55; });
+          animateSpermRig(refs.s5Sperm, tm);
+          refs.s5Amibe.body.material.emissiveIntensity = state.s5Highlight === "amibe" ? 0.55 : 0.18;
+          refs.s5Para.body.material.emissiveIntensity = state.s5Highlight === "paramecie" ? 0.55 : 0.18;
+          refs.s5Sperm.head.material.emissiveIntensity = state.s5Highlight === "spermato" ? 0.65 : 0.20;
+        }
+
+        // Scène 6 : Découverte intracellulaire (couches progressives)
+        if (state.currentScene === 5 && refs.s6Plant) {
+          const rv = state.s6RevealIdx;
+          refs.s6Plant.wall.visible = (rv >= 0);
+          refs.s6Plant.memb.visible = (rv >= 1);
+          refs.s6Plant.vac.visible = (rv >= 3);
+          refs.s6Plant.chloros.forEach(function(c) { c.visible = (rv >= 4); });
+          refs.s6Plant.arrowGrp.visible = (rv >= 4);
+          animateCycloseRig(refs.s6Plant, tm, rv >= 4 ? 1.0 : 0);
+        }
+
+        // Scène 7 : Cyclose 3D (active vs ralentie, flèches, suivi, actine)
+        if (state.currentScene === 6 && refs.s7Cyclose) {
+          const cycSpd = state.s7Active ? (state.s7Step === 0 ? 0.15 : 1.0) : 0.05;
+          refs.s7Cyclose.arrowGrp.visible = state.s7ShowArrows && state.s7Active;
+          refs.s7Cyclose.actinGrp.visible = state.s7ShowActin;
+          refs.s7Cyclose.chloros[0].material.color.setHex(state.s7TrackChloro ? 0xfacc15 : 0x22c55e);
+          refs.s7Cyclose.chloros[0].scale.set(state.s7TrackChloro ? 1.75 : 1.38, state.s7TrackChloro ? 1.0 : 0.75, 0.8);
+          animateCycloseRig(refs.s7Cyclose, tm, cycSpd);
+        }
+
+        // Scène 8 : Microscopie virtuelle (3 cellules d'élodée)
+        if (state.currentScene === 7 && refs.s8Cells) {
+          refs.s8Cells.forEach(function(c, idx) {
+            c.arrowGrp.visible = (state.s8View === "trajectoires");
+            animateCycloseRig(c, tm + idx * 1.4, 1.0);
+          });
+        }
+
+        // Scène 9 : Laboratoire comparatif
+        if (state.currentScene === 8 && refs.lab) {
+          const curK = LAB_CASES[state.s9Idx].model;
+          Object.keys(refs.lab).forEach(function(k) { refs.lab[k].group.visible = (k === curK); });
+          if (curK === "amibe") animateAmoebaRig(refs.lab.amibe, tm, 0.95);
+          else if (curK === "paramecie") refs.lab.paramecie.cilia.forEach(function(c) { c.mesh.rotation.z = Math.sin(tm * 8 - c.k * 0.55) * 0.6; });
+          else if (curK === "spermato") animateSpermRig(refs.lab.spermato, tm);
+          else animateCycloseRig(refs.lab.cyclose, tm, 1.0);
+        }
+
+        // Caméra lissée
+        state.camYaw += (state.tYaw - state.camYaw) * 0.12;
+        state.camPitch += (state.tPitch - state.camPitch) * 0.12;
+        state.camDist += (state.tDist - state.camDist) * 0.12;
+        state.panX += (state.tPanX - state.panX) * 0.12;
+        state.panY += (state.tPanY - state.panY) * 0.12;
+
+        camera3D.position.x = state.panX + Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+        camera3D.position.y = state.panY + Math.sin(state.camPitch) * state.camDist;
+        camera3D.position.z = Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+        camera3D.lookAt(state.panX, state.panY, 0);
+
+        update3DLabels();
+        renderer3D.render(scene3D, camera3D);
+      }
+
+      // Rafraîchissement fluide (~20 fps) du canevas 2D synchronisé et de l'animation de l'Exercice 4
+      canvasDrawAcc += rawDt;
+      if (canvasDrawAcc >= 0.05) {
+        canvasDrawAcc = 0;
+        if (state.activeTab === "learn") drawOpResultCanvas(tm);
+        if (state.activeTab === "quiz" && state.activeExo === 3) drawQuizCanvas(3, tm);
+      }
+    } catch (e) {}
+
+    requestAnimationFrame(animateLoop);
+  }
+
+  // =========================================================================
+  // 7. COMMANDES RAPIDES & PANNEAU APPRENDRE (SCÈNES 1 À 9)
+  // =========================================================================
+  function playOrAdvance() {
+    state.simPaused = false;
+    const pb = document.getElementById("btn-pause");
+    if (pb) pb.textContent = "⏸ Pause";
+    advanceCurrentStep();
+  }
+
+  function toggleSimPause() {
+    playClick();
+    state.simPaused = !state.simPaused;
+    const pb = document.getElementById("btn-pause");
+    if (pb) pb.textContent = state.simPaused ? "▶ Reprendre" : "⏸ Pause";
+    updateHUD();
+    setLiveOp(state.simPaused ? "Mouvement mis en pause." : "Mouvement relancé.");
+  }
+
+  function toggleSlowMo() {
+    playClick();
+    state.slowMo = !state.slowMo;
+    const sb = document.getElementById("btn-slow");
+    if (sb) { sb.classList.toggle("active", state.slowMo); sb.textContent = state.slowMo ? "🐢 0,25× ON" : "🐢 Ralenti"; }
+    updateHUD();
+    setLiveOp(state.slowMo ? "Mode ralenti (0,25×) activé pour analyser chaque phase du mouvement !" : "Retour à la vitesse normale (1,0×).");
+  }
+
+  function resetCurrentScene() {
+    playClick();
+    state.simPaused = false;
+    state.slowMo = false;
+    const pb = document.getElementById("btn-pause"); if (pb) pb.textContent = "⏸ Pause";
+    const sb = document.getElementById("btn-slow"); if (sb) { sb.classList.remove("active"); sb.textContent = "🐢 Ralenti"; }
+    const s = state.currentScene;
+    if (s === 1) { state.s2Step = 0; state.s2ZoomCytoskel = false; }
+    else if (s === 2) { state.s3Model = "paramecie"; state.s3Coordinated = true; }
+    else if (s === 3) { state.s4Model = "spermato"; state.s4Part = "flagelle"; }
+    else if (s === 5) { state.s6RevealIdx = 0; }
+    else if (s === 6) { state.s7Step = 0; state.s7Active = true; state.s7ShowArrows = true; state.s7ShowActin = false; }
+    else if (s === 7) { state.s8Mag = 100; state.s8View = "ensemble"; }
+    resetCamera();
+    renderLearnCard(); updateHUD();
+    setLiveOp("Scène réinitialisée.");
+  }
+
+  function advanceCurrentStep() {
+    const s = state.currentScene;
+    if (s === 1) { state.s2Step = (state.s2Step + 1) % 6; renderLearnCard(); updateHUD(); setLiveOp(AMOEBA_STEPS[state.s2Step].name); }
+    else if (s === 2) {
+      const m = ["paramecie", "epithel", "cil_zoom"];
+      state.s3Model = m[(m.indexOf(state.s3Model) + 1) % 3];
+      renderLearnCard(); updateHUD(); setLiveOp("Modèle ciliaire : " + state.s3Model);
+    } else if (s === 3) {
+      const m = ["spermato", "euglene", "coupe92"];
+      state.s4Model = m[(m.indexOf(state.s4Model) + 1) % 3];
+      renderLearnCard(); updateHUD(); setLiveOp("Modèle flagellaire : " + state.s4Model);
+    } else if (s === 5) { state.s6RevealIdx = (state.s6RevealIdx + 1) % 5; renderLearnCard(); updateHUD(); setLiveOp(PLANT_REVEAL[state.s6RevealIdx].name); }
+    else if (s === 6) { state.s7Step = (state.s7Step + 1) % 5; renderLearnCard(); updateHUD(); setLiveOp(CYCLOSE_STEPS[state.s7Step].name); }
+    else if (s === 8) { state.s9Idx = (state.s9Idx + 1) % 4; renderLearnCard(); updateHUD(); setLiveOp(LAB_CASES[state.s9Idx].label); }
+    else nextScene();
+  }
+
+  function toggleAutoDemo() {
+    playClick();
+    state.autoPlay = !state.autoPlay;
+    state.autoTimer = 0;
+    const b = document.getElementById("btn-auto");
+    if (b) { b.textContent = state.autoPlay ? "⏸ Auto" : "▶ Auto"; b.classList.toggle("active", state.autoPlay); }
+  }
+
+  function verifyS5Assoc() {
+    const ok = state.s5AssocAns.p === "amiboide" && state.s5AssocAns.c === "ciliaire" && state.s5AssocAns.f === "flagellaire";
+    state.s5AssocCheck = ok;
+    if (ok) playSuccess(); else playError();
+    renderLearnCard();
+  }
+
+  function verifyLabCase(idx) {
+    const lc = LAB_CASES[idx];
+    const a = state.s9Ans[idx] || {};
+    const ok = (a.cat === lc.catAns && a.struct === lc.structAns && a.res === lc.resAns);
+    state.s9Checked[idx] = ok;
+    if (ok) playSuccess(); else playError();
+    saveProgress();
+    renderLearnCard();
+    updateHUD();
+    setLiveOp(ok ? ("✅ " + lc.label + " identifié correctement !") : ("⚠️ Revois l'animation 3D de " + lc.label + " et corrige ton choix."));
+  }
+
+  function renderStageQuickBar() {
+    const bar = document.getElementById("stage-quick-bar");
+    if (!bar) return;
+    const s = state.currentScene;
+    let html = "";
+
+    if (s === 0) {
+      html = '<div class="stage-quick-row">' +
+        '<button class="toggle-chip ' + (state.s1Selected === 'amibe' ? 'active' : '') + '" onclick="handle3DClick(\'amibe\')">🟠 Amibe (Pseudopodes)</button>' +
+        '<button class="toggle-chip ' + (state.s1Selected === 'paramecie' ? 'blue-act' : '') + '" onclick="handle3DClick(\'paramecie\')">🔵 Paramécie (Cils)</button>' +
+        '<button class="toggle-chip ' + (state.s1Selected === 'spermato' ? 'purple-act' : '') + '" onclick="handle3DClick(\'spermato\')">🟣 Spermatozoïde (Flagelle)</button></div>';
+    } else if (s === 1) {
+      html = '<div class="stage-quick-row">' +
+        '<button class="toggle-chip" onclick="state.s2Step=Math.max(0,state.s2Step-1); playClick(); renderLearnCard(); updateHUD(); setLiveOp(AMOEBA_STEPS[state.s2Step].name);" ' + (state.s2Step === 0 ? 'disabled' : '') + '>⬅ Étape préc.</button>' +
+        '<button class="toggle-chip active" onclick="state.s2Step=Math.min(5,state.s2Step+1); playClick(); renderLearnCard(); updateHUD(); setLiveOp(AMOEBA_STEPS[state.s2Step].name);" ' + (state.s2Step === 5 ? 'disabled' : '') + '>Étape suiv. ➔</button>' +
+        '<button class="toggle-chip ' + (state.s2ZoomCytoskel ? 'blue-act' : '') + '" onclick="state.s2ZoomCytoskel=!state.s2ZoomCytoskel; state.tDist=state.s2ZoomCytoskel?4.3:6.2; playClick(); renderLearnCard(); updateHUD(); setLiveOp(state.s2ZoomCytoskel?\'Vue rapprochée sur la membrane et les filaments d\\\'actine !\':\'Vue globale de l\\\'amibe.\');">🔍 Vue cytosquelette (Actine)</button></div>';
+    } else if (s === 2) {
+      html = '<div class="stage-quick-row">' +
+        '<button class="toggle-chip ' + (state.s3Model === 'paramecie' ? 'blue-act' : '') + '" onclick="state.s3Model=\'paramecie\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Paramécie : déplacement cellulaire par battements ciliaires.\');">🔵 Paramécie</button>' +
+        '<button class="toggle-chip ' + (state.s3Model === 'epithel' ? 'active' : '') + '" onclick="state.s3Model=\'epithel\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Épithélium respiratoire : cils déplaçant le mucus et les particules.\');">🫁 Épithélium respiratoire</button>' +
+        '<button class="toggle-chip ' + (state.s3Model === 'cil_zoom' ? 'purple-act' : '') + '" onclick="state.s3Model=\'cil_zoom\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Zoom sur un cil : coup efficace (vert, tendu) puis coup de retour (jaune, recourbé).\');">🔍 Agrandir un cil</button>' +
+        '<button class="toggle-chip ' + (state.s3Coordinated ? 'active' : 'danger') + '" onclick="state.s3Coordinated=!state.s3Coordinated; playClick(); renderLearnCard(); updateHUD(); setLiveOp(state.s3Coordinated?\'Battements coordonnés actifs (vagues efficaces).\':\'Battements non coordonnés : propulsion très réduite !\');">' + (state.s3Coordinated ? '🌊 Coordonnés' : '⚠️ Isolés') + '</button></div>';
+    } else if (s === 3) {
+      html = '<div class="stage-quick-row">' +
+        '<button class="toggle-chip ' + (state.s4Model === 'spermato' ? 'purple-act' : '') + '" onclick="state.s4Model=\'spermato\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Spermatozoïde 3D : tête, pièce intermédiaire et flagelle ondulatoire.\');">🟣 Spermatozoïde</button>' +
+        '<button class="toggle-chip ' + (state.s4Model === 'euglene' ? 'active' : '') + '" onclick="state.s4Model=\'euglene\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Organisme unicellulaire flagellé (Euglène).\');">🌿 Flagellé (Euglène)</button>' +
+        '<button class="toggle-chip ' + (state.s4Model === 'coupe92' ? 'blue-act' : '') + '" onclick="state.s4Model=\'coupe92\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Coupe transversale de l\\\'axonème 9 + 2 : 9 doublets + 2 centraux + dynéines !\');">🔬 Coupe 9 + 2</button></div>' +
+        (state.s4Model === "spermato"
+          ? '<div class="stage-quick-row">' +
+            '<button class="toggle-chip ' + (state.s4Part === 'tete' ? 'blue-act' : '') + '" onclick="state.s4Part=\'tete\'; playClick(); renderLearnCard(); setLiveOp(\'Tête : renferme le noyau.\');">Tête</button>' +
+            '<button class="toggle-chip ' + (state.s4Part === 'piece' ? 'blue-act' : '') + '" onclick="state.s4Part=\'piece\'; playClick(); renderLearnCard(); setLiveOp(\'Pièce intermédiaire : mitochondries fournissant l\\\'énergie.\');">Pièce intermédiaire</button>' +
+            '<button class="toggle-chip ' + (state.s4Part === 'flagelle' ? 'blue-act' : '') + '" onclick="state.s4Part=\'flagelle\'; playClick(); renderLearnCard(); setLiveOp(\'Flagelle : ondulation propulsive.\');">Flagelle</button></div>'
+          : '');
+    } else if (s === 4) {
+      html = '<div class="stage-quick-row">' + EXTRA_COMP.map(function(it) {
+        return '<button class="toggle-chip ' + (state.s5Highlight === it.id ? 'blue-act' : '') + '" onclick="state.s5Highlight=\'' + it.id + '\'; playClick(); renderLearnCard(); setLiveOp(\'Comparaison : ' + it.cell + '\');">' + it.cell.split(" (")[0] + '</button>';
+      }).join("") + '</div>';
+    } else if (s === 5) {
+      html = '<div class="stage-quick-row">' + PLANT_REVEAL.map(function(p, i) {
+        return '<button class="toggle-chip ' + (state.s6RevealIdx === i ? 'active' : '') + '" onclick="state.s6RevealIdx=' + i + '; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'' + p.name + '\');">' + (i + 1) + '. ' + p.name.split(" ")[1] + '</button>';
+      }).join("") + '</div>';
+    } else if (s === 6) {
+      html = '<div class="stage-quick-row">' +
+        '<button class="toggle-chip ' + (state.s7ShowArrows ? 'blue-act' : '') + '" onclick="state.s7ShowArrows=!state.s7ShowArrows; playClick(); renderLearnCard(); setLiveOp(state.s7ShowArrows?\'Flèches des courants cytoplasmiques affichées.\':\'Flèches masquées.\');">➡️ Flèches courants</button>' +
+        '<button class="toggle-chip ' + (state.s7TrackChloro ? 'active' : '') + '" onclick="state.s7TrackChloro=!state.s7TrackChloro; playClick(); renderLearnCard(); setLiveOp(state.s7TrackChloro?\'Suivi d\\\'un chloroplaste (surligné en jaune) activé !\':\'Suivi désactivé.\');">🎯 Suivre 1 chloroplaste</button>' +
+        '<button class="toggle-chip ' + (state.s7ShowActin ? 'purple-act' : '') + '" onclick="state.s7ShowActin=!state.s7ShowActin; playClick(); renderLearnCard(); updateHUD(); setLiveOp(state.s7ShowActin?\'Rails d\\\'actine–myosine affichés en périphérie !\':\'Rails masqués.\');">🧬 Actine–Myosine</button>' +
+        '<button class="toggle-chip ' + (state.s7Active ? 'active' : 'danger') + '" onclick="state.s7Active=!state.s7Active; playClick(); renderLearnCard(); updateHUD(); setLiveOp(state.s7Active?\'Cyclose active rétablie !\':\'Comparaison : cyclose fortement ralentie / quasi absente.\');">' + (state.s7Active ? '✅ Cyclose active' : '❄️ Cyclose ralentie') + '</button></div>';
+    } else if (s === 7) {
+      html = '<div class="stage-quick-row">' +
+        '<button class="toggle-chip ' + (state.s8Mag === 40 ? 'blue-act' : '') + '" onclick="state.s8Mag=40; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Faible grossissement : ×40.\');">×40 (Faible)</button>' +
+        '<button class="toggle-chip ' + (state.s8Mag === 100 ? 'blue-act' : '') + '" onclick="state.s8Mag=100; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Grossissement moyen : ×100.\');">×100 (Moyen)</button>' +
+        '<button class="toggle-chip ' + (state.s8Mag === 400 ? 'active' : '') + '" onclick="state.s8Mag=400; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Fort grossissement : ×400 (chloroplastes très nets).\');">×400 (Fort)</button></div>' +
+        '<div class="stage-quick-row">' +
+        '<button class="toggle-chip ' + (state.s8View === 'ensemble' ? 'purple-act' : '') + '" onclick="state.s8View=\'ensemble\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Vue d\\\'ensemble des cellules d\\\'élodée.\');">Vue d\'ensemble</button>' +
+        '<button class="toggle-chip ' + (state.s8View === 'cytoplasme' ? 'purple-act' : '') + '" onclick="state.s8View=\'cytoplasme\'; state.s8Mag=400; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Vue rapprochée du cytoplasme périphérique.\');">Zoom cytoplasme</button>' +
+        '<button class="toggle-chip ' + (state.s8View === 'trajectoires' ? 'purple-act' : '') + '" onclick="state.s8View=\'trajectoires\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Trajectoires périphériques des chloroplastes affichées.\');">Trajectoires</button></div>';
+    } else {
+      html = '<div class="stage-quick-row">' + LAB_CASES.map(function(lc, i) {
+        const ok = state.s9Checked[i] === true;
+        return '<button class="toggle-chip ' + (state.s9Idx === i ? 'blue-act' : (ok ? 'active' : '')) + '" onclick="state.s9Idx=' + i + '; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Observation : ' + lc.label + '\');">' + lc.label + (ok ? ' ✓' : '') + '</button>';
+      }).join("") + '</div>';
+    }
+    bar.innerHTML = html;
+  }
+
+  function renderSteps(arr, activeIdx, fnStr) {
+    return '<div class="step-list">' + arr.map(function(st, i) {
+      const cls = i === activeIdx ? "active" : (i < activeIdx ? "done" : "");
+      return '<div class="step-item ' + cls + '"><button class="step-btn" onclick="' + fnStr + '(' + i + ')"><span class="step-num">' + (i + 1) + '</span><span>' + st.name + '</span></button>' +
+        (i === activeIdx ? '<div class="step-inline">' + st.desc + (st.res ? '<br><strong>Résultat :</strong> ' + st.res : '') + '</div>' : '') + '</div>';
+    }).join("") + '</div>';
+  }
+
+  function renderReflection(question, opts, rightIdx, stateKey, okTxt, koTxt) {
+    const pick = state[stateKey];
+    return '<div class="reflect-box"><div class="reflect-title">💭 Question de réflexion</div>' +
+      '<div style="font-size:0.81rem;font-weight:800;margin-bottom:6px;">' + question + '</div>' +
+      opts.map(function(o, i) {
+        let cls = "opt-btn";
+        if (pick !== null) { if (i === rightIdx) cls += " ok"; else if (pick === i) cls += " ko"; }
+        return '<button class="' + cls + '" onclick="state.' + stateKey + '=' + i + '; if(' + i + '===' + rightIdx + '){playSuccess();}else{playError();} renderLearnCard();">' + o + '</button>';
+      }).join("") +
+      (pick !== null ? '<div class="fb-box ' + (pick === rightIdx ? 'fb-ok' : 'fb-ko') + '">' + (pick === rightIdx ? '✅ ' + okTxt : '⚠️ ' + koTxt) + '</div>' : '') +
+      '</div>';
+  }
+
+  function renderLearnCard() {
+    renderStageQuickBar();
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    const card = document.getElementById("learn-card");
+    if (!card) return;
+
+    if (s === 0) {
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + '</span>' +
+        '<h2 class="card-h2">Situation de départ : Comment des cellules microscopiques se déplacent-elles ?</h2>' +
+        '<div class="key-box">« Comment certaines cellules parviennent-elles à se déplacer alors qu\'elles sont microscopiques ? » Observe les 3 cellules animées ci-dessus, clique sur chacune d\'elles pour identifier son mécanisme.</div>' +
+        renderReflection(
+          "D'après ton observation des 3 modèles 3D, comment les cellules mobiles se déplacent-elles ?",
+          ["Elles utilisent différents modes spécialisés : pseudopodes, cils ou flagelle", "Toutes les cellules utilisent exactement le même organe rigide", "Aucune cellule microscopique ne peut se déplacer"],
+          0, "s1ReflectAns",
+          "Exact ! Il existe plusieurs modes de déplacement extracellulaire adaptés au milieu et au type cellulaire.",
+          "Observe bien les trois cellules 3D : l'une se déforme (pseudopodes), la deuxième porte de nombreux petits cils et la troisième ondule un long flagelle."
+        ) +
+        '<div class="result-box"><div class="result-box-title">✅ Conclusion de la Scène 1</div>Certaines cellules sont mobiles grâce à des structures ou mécanismes spécialisés : <strong>pseudopodes</strong>, <strong>cils</strong> ou <strong>flagelles</strong>.</div>';
+    } else if (s === 1) {
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + '</span>' +
+        '<h2 class="card-h2">Déplacement amiboïde par pseudopodes (Amibe)</h2>' +
+        '<div class="key-box">Parcours les 6 étapes ci-dessous, active le <strong>🐢 Ralenti</strong> et la <strong>🔍 Vue cytosquelette</strong> pour voir comment la membrane plasmique et les filaments d\'actine produisent un pseudopode.</div>' +
+        renderSteps(AMOEBA_STEPS, state.s2Step, "pickS2Step") +
+        '<div class="warn-box">⚠️ Point scientifique essentiel : les pseudopodes sont des <strong>extensions temporaires</strong> du cytoplasme qui se forment puis se résorbent, et non des organes permanents.</div>' +
+        renderReflection(
+          "Qu'est-ce qui caractérise un pseudopode chez l'amibe ?",
+          ["Une extension temporaire du cytoplasme associée à la déformation membranaire et au cytosquelette", "Un long filament permanent qui tourne comme une hélice", "Une paroi végétale rigide"],
+          0, "s2ReflectAns",
+          "Bravo ! Le déplacement amiboïde repose sur des extensions temporaires renouvelées en continu.",
+          "Regarde l'étape 6 : la forme de l'amibe change sans cesse car les pseudopodes apparaissent puis disparaissent."
+        );
+    } else if (s === 2) {
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + '</span>' +
+        '<h2 class="card-h2">Déplacement grâce aux cils (Paramécie &amp; Épithélium respiratoire)</h2>' +
+        '<div class="key-box">Chaque battement ciliaire comporte deux phases asymétriques : le <strong>coup efficace</strong> (cil tendu poussant le fluide) puis le <strong>coup de retour</strong> (cil recourbé revenant en position initiale). Active le mode <strong>🐢 Ralenti</strong> et compare battements <strong>coordonnés</strong> vs <strong>isolés</strong> !</div>' +
+        '<div class="result-box"><div class="result-box-title">🔬 Deux exemples complémentaires</div><strong>1. Paramécie (unicellulaire libre) :</strong> les battements coordonnés de ses cils propulsent la cellule entière dans l\'eau.<br><strong>2. Épithélium respiratoire (tissu fixé) :</strong> les cellules restent fixes et leurs cils coordonnés déplacent le mucus et les particules piégées.</div>' +
+        renderReflection(
+          "Pourquoi un cil effectue-t-il un coup efficace tendu puis un coup de retour recourbé ?",
+          ["Pour produire une poussée nette dans un sens sans annuler le mouvement au retour", "Pour changer de couleur sous le microscope", "Pour transformer la cellule en amibe"],
+          0, "s3ReflectAns",
+          "Parfait ! Sans cette asymétrie de forme, le fluide ferait simplement un va-et-vient sur place.",
+          "Compare sur l'animation 2D la phase verte (cil tendu) et la phase jaune (cil plié près de la surface)."
+        );
+    } else if (s === 3) {
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + '</span>' +
+        '<h2 class="card-h2">Déplacement grâce aux flagelles &amp; Organisation « 9 + 2 »</h2>' +
+        '<div class="key-box">Le <strong>spermatozoïde</strong> comporte 3 parties : la <strong>tête</strong> (noyau), la <strong>pièce intermédiaire</strong> (riche en mitochondries) et le <strong>flagelle</strong> ondulatoire. Clique sur <strong>🔬 Coupe 9 + 2</strong> pour observer son organisation interne.</div>' +
+        '<div class="result-box"><div class="result-box-title">🧬 Organisation axonémale « 9 + 2 » (Flagelle eucaryote)</div><strong>9 doublets périphériques</strong> de microtubules + <strong>2 microtubules centraux</strong> + <strong>bras moteurs de dynéine</strong>. L\'action des dynéines crée un glissement contrôlé entre doublets qui engendre l\'ondulation du flagelle.</div>' +
+        '<div class="warn-box">⚠️ Ne pas confondre : le <strong>flagelle eucaryote</strong> (axonème 9 + 2, mouvement ondulatoire) et le <strong>flagelle bactérien</strong> (structure protéique différente, sans 9 + 2, fonctionnant par <strong>rotation</strong>).</div>' +
+        renderReflection(
+          "Quelle différence sépare un flagelle eucaryote (ex. spermatozoïde) d'un flagelle bactérien ?",
+          ["Le flagelle eucaryote possède un axonème 9 + 2 et ondule, alors que le flagelle bactérien a une structure différente et tourne", "Ils ont exactement la même organisation 9 + 2", "Aucun des deux ne permet le déplacement en milieu liquide"],
+          0, "s4ReflectAns",
+          "Exact ! Même nom courant, mais deux architectures et deux mécanismes moteurs différents.",
+          "Relis l'encadré d'alerte : 9 + 2 + ondulation chez les eucaryotes vs rotation chez les bactéries."
+        );
+    } else if (s === 4) {
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + '</span>' +
+        '<h2 class="card-h2">Comparaison des trois modes de déplacement extracellulaire</h2>' +
+        '<div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Cellule</th><th>Structure</th><th>Mécanisme</th><th>Résultat</th></tr></thead><tbody>' +
+        EXTRA_COMP.map(function(r) {
+          return '<tr class="' + (state.s5Highlight === r.id ? 'hl-row' : '') + '" style="cursor:pointer;" onclick="state.s5Highlight=\'' + r.id + '\'; playClick(); renderLearnCard(); setLiveOp(\'' + r.cell + '\');"><td><strong>' + r.cell + '</strong></td><td>' + r.struct + '</td><td>' + r.mech + '</td><td>' + r.res + '</td></tr>';
+        }).join("") +
+        '</tbody></table></div>' +
+        '<div class="reflect-box"><div class="reflect-title">🧩 Activité d\'association rapide</div>' +
+        '<table class="data-table" style="margin-bottom:8px;"><thead><tr><th>Structure motrice</th><th>Mode de déplacement associé</th></tr></thead><tbody>' +
+        '<tr><td><strong>Pseudopodes</strong></td><td><select onchange="state.s5AssocAns.p=this.value;"><option value="">-- Choisir --</option><option value="amiboide" ' + (state.s5AssocAns.p === "amiboide" ? "selected" : "") + '>Déplacement amiboïde</option><option value="ciliaire" ' + (state.s5AssocAns.p === "ciliaire" ? "selected" : "") + '>Mouvement ciliaire</option><option value="flagellaire" ' + (state.s5AssocAns.p === "flagellaire" ? "selected" : "") + '>Mouvement flagellaire</option></select></td></tr>' +
+        '<tr><td><strong>Cils</strong></td><td><select onchange="state.s5AssocAns.c=this.value;"><option value="">-- Choisir --</option><option value="amiboide" ' + (state.s5AssocAns.c === "amiboide" ? "selected" : "") + '>Déplacement amiboïde</option><option value="ciliaire" ' + (state.s5AssocAns.c === "ciliaire" ? "selected" : "") + '>Mouvement ciliaire</option><option value="flagellaire" ' + (state.s5AssocAns.c === "flagellaire" ? "selected" : "") + '>Mouvement flagellaire</option></select></td></tr>' +
+        '<tr><td><strong>Flagelle</strong></td><td><select onchange="state.s5AssocAns.f=this.value;"><option value="">-- Choisir --</option><option value="amiboide" ' + (state.s5AssocAns.f === "amiboide" ? "selected" : "") + '>Déplacement amiboïde</option><option value="ciliaire" ' + (state.s5AssocAns.f === "ciliaire" ? "selected" : "") + '>Mouvement ciliaire</option><option value="flagellaire" ' + (state.s5AssocAns.f === "flagellaire" ? "selected" : "") + '>Mouvement flagellaire</option></select></td></tr>' +
+        '</tbody></table>' +
+        '<button class="btn-export" style="background:#0284c7;color:#fff;width:100%;" onclick="verifyS5Assoc()">✔️ Vérifier mes associations</button>' +
+        (state.s5AssocCheck !== null ? '<div class="fb-box ' + (state.s5AssocCheck ? 'fb-ok' : 'fb-ko') + '">' + (state.s5AssocCheck ? '✅ Parfait ! Pseudopodes → amiboïde, Cils → ciliaire, Flagelle → flagellaire.' : '⚠️ Vérifie chaque association avec le tableau ci-dessus.') + '</div>' : '') +
+        '</div>';
+    } else if (s === 5) {
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + '</span>' +
+        '<h2 class="card-h2">Découverte des mouvements intracellulaires (Cellule végétale)</h2>' +
+        '<div class="key-box">Cette cellule de feuille d\'<strong>élodée</strong> est soudée à ses voisines par une paroi rigide : elle ne se déplace pas. Pourtant, fais apparaître ses 5 constituants ci-dessus : que découvres-tu à l\'intérieur ?</div>' +
+        renderSteps(PLANT_REVEAL, state.s6RevealIdx, "pickS6Step") +
+        renderReflection(
+          "Quelle différence existe-t-il entre le mouvement observé chez l'élodée et celui d'une paramécie ?",
+          ["Chez l'élodée, le mouvement a lieu à l'intérieur du cytoplasme (intracellulaire) sans déplacer la cellule entière", "La cellule d'élodée nage grâce à des cils", "Il n'y a aucun mouvement dans une cellule végétale"],
+          0, "s6ReflectAns",
+          "Bravo ! Tu viens de distinguer mouvement extracellulaire et mouvement intracellulaire.",
+          "Regarde l'étape 5 : la paroi reste fixe, seuls les chloroplastes et le cytoplasme circulent à l'intérieur."
+        );
+    } else if (s === 6) {
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + '</span>' +
+        '<h2 class="card-h2">Observation et explication de la cyclose</h2>' +
+        '<div class="key-box">La <strong>cyclose</strong> correspond à la circulation continue du cytoplasme à l\'intérieur de certaines cellules, autour de la grande vacuole, entraînant les organites (chloroplastes) et substances grâce aux interactions <strong>actine–myosine</strong> du cytosquelette.</div>' +
+        renderSteps(CYCLOSE_STEPS, state.s7Step, "pickS7Step") +
+        '<div class="warn-box">⚠️ Utilise les boutons au-dessus pour afficher les <strong>flèches</strong>, suivre <strong>1 chloroplaste</strong> (en jaune), révéler les rails d\'<strong>actine–myosine</strong>, activer le <strong>🐢 Ralenti</strong> et comparer <strong>Cyclose active vs ralentie</strong>.</div>' +
+        renderReflection(
+          "Quelles protéines du cytosquelette sont particulièrement associées à la cyclose dans les cellules végétales ?",
+          ["Les filaments d'actine et les protéines motrices de myosine", "La cellulose de la paroi externe uniquement", "Un flagelle bactérien rotatif"],
+          0, "s7ReflectAns",
+          "Exact ! Les moteurs de myosine se déplacent le long des filaments d'actine et entraînent le courant cytoplasmique.",
+          "Active le bouton « 🧬 Actine–Myosine » au-dessus pour visualiser les rails périphériques du cytosquelette."
+        );
+    } else if (s === 7) {
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + '</span>' +
+        '<h2 class="card-h2">Observation microscopique virtuelle : feuille d\'élodée</h2>' +
+        '<div class="key-box">Commence au faible grossissement (×40), augmente à ×100 puis ×400, et compare les 3 vues (<strong>Ensemble</strong>, <strong>Zoom cytoplasme</strong>, <strong>Trajectoires</strong>).</div>' +
+        '<div class="warn-box">ℹ️ Précision méthodologique : il s\'agit d\'une <strong>simulation pédagogique</strong> inspirée de l\'observation de cellules végétales vivantes d\'élodée, et non d\'une observation expérimentale réelle.</div>' +
+        renderReflection(
+          "Le cytoplasme étant presque transparent au microscope optique, comment met-on en évidence la cyclose ?",
+          ["En observant le déplacement continu des chloroplastes verts entraînés par le cytoplasme", "En observant le déplacement de toute la feuille sur la lame", "En observant des flagelles à l'extérieur de la paroi"],
+          0, "s8ReflectAns",
+          "Parfait ! Les chloroplastes servent de marqueurs naturels visibles qui révèlent les courants cytoplasmiques.",
+          "Passe à ×400 et clique sur « Trajectoires » : les grains verts (chloroplastes) suivent la périphérie de la cellule."
+        );
+    } else {
+      const lc = LAB_CASES[state.s9Idx];
+      const a = state.s9Ans[state.s9Idx] || {};
+      const chk = state.s9Checked[state.s9Idx];
+      const okN = LAB_CASES.filter(function(_, i) { return state.s9Checked[i] === true; }).length;
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + ' • ' + okN + '/4 validés</span>' +
+        '<h2 class="card-h2">Laboratoire comparatif — ' + lc.label + ' / 4</h2>' +
+        '<div class="key-box">' + lc.prompt + '</div>' +
+        '<table class="data-table" style="margin-bottom:8px;"><thead><tr><th>Question d\'analyse</th><th>Ton diagnostic</th></tr></thead><tbody>' +
+        '<tr><td><strong>1. Catégorie de mouvement</strong></td><td><select onchange="if(!state.s9Ans[' + state.s9Idx + ']) state.s9Ans[' + state.s9Idx + ']={}; state.s9Ans[' + state.s9Idx + '].cat=this.value;">' +
+        '<option value="">-- Choisir --</option>' +
+        '<option value="extracellulaire" ' + (a.cat === "extracellulaire" ? "selected" : "") + '>Mouvement extracellulaire</option>' +
+        '<option value="intracellulaire" ' + (a.cat === "intracellulaire" ? "selected" : "") + '>Mouvement intracellulaire</option></select></td></tr>' +
+        '<tr><td><strong>2. Structure / Mécanisme</strong></td><td><select onchange="if(!state.s9Ans[' + state.s9Idx + ']) state.s9Ans[' + state.s9Idx + ']={}; state.s9Ans[' + state.s9Idx + '].struct=this.value;">' +
+        '<option value="">-- Choisir --</option>' +
+        '<option value="pseudopodes" ' + (a.struct === "pseudopodes" ? "selected" : "") + '>Pseudopodes (extensions temporaires)</option>' +
+        '<option value="cils" ' + (a.struct === "cils" ? "selected" : "") + '>Cils (battements coordonnés)</option>' +
+        '<option value="flagelle" ' + (a.struct === "flagelle" ? "selected" : "") + '>Flagelle (ondulation 9 + 2)</option>' +
+        '<option value="cyclose" ' + (a.struct === "cyclose" ? "selected" : "") + '>Cyclose (courants cytoplasmiques, actine–myosine)</option></select></td></tr>' +
+        '<tr><td><strong>3. Résultat du mouvement</strong></td><td><select onchange="if(!state.s9Ans[' + state.s9Idx + ']) state.s9Ans[' + state.s9Idx + ']={}; state.s9Ans[' + state.s9Idx + '].res=this.value;">' +
+        '<option value="">-- Choisir --</option>' +
+        '<option value="deplacement_amiboide" ' + (a.res === "deplacement_amiboide" ? "selected" : "") + '>Déplacement amiboïde + changement de forme</option>' +
+        '<option value="mouvement_ciliaire" ' + (a.res === "mouvement_ciliaire" ? "selected" : "") + '>Déplacement de la cellule par mouvement ciliaire</option>' +
+        '<option value="propulsion_flagellaire" ' + (a.res === "propulsion_flagellaire" ? "selected" : "") + '>Propulsion de la cellule en milieu liquide</option>' +
+        '<option value="circulation_interne" ' + (a.res === "circulation_interne" ? "selected" : "") + '>Circulation interne d\'organites (chloroplastes) et substances</option></select></td></tr>' +
+        '</tbody></table>' +
+        '<button class="btn-export" style="background:#0284c7;color:#fff;width:100%;" onclick="verifyLabCase(' + state.s9Idx + ')">✔️ Vérifier mon diagnostic</button>' +
+        (chk !== undefined ? '<div class="fb-box ' + (chk ? 'fb-ok' : 'fb-ko') + '">' + (chk ? '✅ Exact ! ' : '⚠️ Correction guidée : ') + lc.exp + '</div>' : '') +
+        '<div class="stage-quick-row" style="margin-top:10px;">' +
+        '<button class="toggle-chip" onclick="state.s9Idx=Math.max(0,state.s9Idx-1); playClick(); renderLearnCard(); updateHUD();" ' + (state.s9Idx === 0 ? 'disabled' : '') + '>⬅ Cas préc.</button>' +
+        '<button class="toggle-chip blue-act" onclick="if(state.s9Idx<3){state.s9Idx++; playClick(); renderLearnCard(); updateHUD();}else{goToScene(9);}">' + (state.s9Idx < 3 ? 'Cas suivant ➔' : 'Passer à l\'Évaluation (8 exos) ➔') + '</button></div>';
+    }
+  }
+
+  function pickS2Step(i) { state.s2Step = i; playClick(); renderLearnCard(); updateHUD(); setLiveOp(AMOEBA_STEPS[i].name); }
+  function pickS6Step(i) { state.s6RevealIdx = i; playClick(); renderLearnCard(); updateHUD(); setLiveOp(PLANT_REVEAL[i].name); }
+  function pickS7Step(i) { state.s7Step = i; playClick(); renderLearnCard(); updateHUD(); setLiveOp(CYCLOSE_STEPS[i].name); }
+
+  // =========================================================================
+  // 8. SCÈNE 10 / ONGLET QUESTIONS — 8 EXERCICES INTERACTIFS (AUCUN CLAVIER)
+  // =========================================================================
+  const EXO_LABELS = [
+    "Ex. 1 : QCM",
+    "Ex. 2 : Vrai / Faux",
+    "Ex. 3 : Structure/Rôle",
+    "Ex. 4 : Animation",
+    "Ex. 5 : Classement",
+    "Ex. 6 : Cell. ciliée",
+    "Ex. 7 : Spermatozoïde",
+    "Ex. 8 : Cyclose"
+  ];
+
+  const EXO1_QS = [
+    { q: "Quel mode de déplacement utilise des extensions cytoplasmiques temporaires ?", opts: ["Le déplacement amiboïde par pseudopodes", "Le mouvement ciliaire", "La cyclose"], ans: 0, exp: "Les pseudopodes sont des extensions temporaires qui permettent le déplacement amiboïde." },
+    { q: "Dans l'épithélium respiratoire humain, à quoi servent les battements coordonnés des cils ?", opts: ["À déplacer le mucus et les particules piégées hors des voies respiratoires", "À faire nager les cellules pulmonaires dans le sang", "À produire des pseudopodes"], ans: 0, exp: "Les cellules ciliées respiratoires sont fixées : leurs cils font avancer le film de mucus." },
+    { q: "Quelle est l'organisation typique des microtubules à l'intérieur d'un flagelle eucaryote ?", opts: ["Axonème « 9 + 2 » (9 doublets périphériques + 2 microtubules centraux)", "Un seul tube en cellulose", "Un moteur bactérien sans microtubules"], ans: 0, exp: "L'axonème 9 + 2 actionné par les bras de dynéine caractérise les cils et flagelles eucaryotes." }
+  ];
+
+  const EXO2_QS = [
+    { q: "Vrai ou Faux : Les pseudopodes de l'amibe sont des organes rigides et permanents.", opts: ["Vrai", "Faux"], ans: 1, exp: "Faux ! Ce sont des extensions temporaires du cytoplasme qui changent continuellement la forme de la cellule." },
+    { q: "Vrai ou Faux : La cyclose permet à une cellule végétale de se déplacer entièrement sur une lame.", opts: ["Vrai", "Faux"], ans: 1, exp: "Faux ! La cyclose est un mouvement strictement INTRACELLULAIRE du cytoplasme et des organites." },
+    { q: "Vrai ou Faux : Le flagelle bactérien a une structure différente du flagelle eucaryote et fonctionne par rotation.", opts: ["Vrai", "Faux"], ans: 0, exp: "Vrai ! Il ne faut pas confondre le flagelle eucaryote (9 + 2, ondulatoire) et le flagelle bactérien (rotatif)." }
+  ];
+
+  const EXO3_PAIRS = [
+    { left: "Pseudopodes", right: "Déplacement amiboïde par extensions temporaires", choices: ["Déplacement amiboïde par extensions temporaires", "Battements coordonnés déplaçant cellule ou mucus", "Ondulation propulsant le spermatozoïde (axonème 9 + 2)", "Circulation du cytoplasme et des chloroplastes autour de la vacuole"] },
+    { left: "Cils", right: "Battements coordonnés déplaçant cellule ou mucus", choices: ["Déplacement amiboïde par extensions temporaires", "Battements coordonnés déplaçant cellule ou mucus", "Ondulation propulsant le spermatozoïde (axonème 9 + 2)", "Circulation du cytoplasme et des chloroplastes autour de la vacuole"] },
+    { left: "Flagelle eucaryote", right: "Ondulation propulsant le spermatozoïde (axonème 9 + 2)", choices: ["Déplacement amiboïde par extensions temporaires", "Battements coordonnés déplaçant cellule ou mucus", "Ondulation propulsant le spermatozoïde (axonème 9 + 2)", "Circulation du cytoplasme et des chloroplastes autour de la vacuole"] },
+    { left: "Cyclose (actine–myosine)", right: "Circulation du cytoplasme et des chloroplastes autour de la vacuole", choices: ["Déplacement amiboïde par extensions temporaires", "Battements coordonnés déplaçant cellule ou mucus", "Ondulation propulsant le spermatozoïde (axonème 9 + 2)", "Circulation du cytoplasme et des chloroplastes autour de la vacuole"] }
+  ];
+
+  const EXO5_ITEMS = [
+    { txt: "Progression d'une amibe par pseudopodes", right: "Extracellulaire" },
+    { txt: "Circulation des chloroplastes autour de la vacuole d'élodée", right: "Intracellulaire" },
+    { txt: "Nage d'une paramécie grâce à ses cils", right: "Extracellulaire" },
+    { txt: "Propulsion d'un spermatozoïde par son flagelle", right: "Extracellulaire" },
+    { txt: "Transport de substances par courants cytoplasmiques (cyclose)", right: "Intracellulaire" }
+  ];
+
+  const EXO6_SPOTS = [
+    { x: 0.50, y: 0.30, right: "Cils mobiles en rangées" },
+    { x: 0.50, y: 0.44, right: "Membrane plasmique" },
+    { x: 0.50, y: 0.72, right: "Noyau cellulaire" }
+  ];
+
+  const EXO7_SPOTS = [
+    { x: 0.80, y: 0.50, right: "Tête (contenant le noyau)" },
+    { x: 0.65, y: 0.50, right: "Pièce intermédiaire (mitochondries)" },
+    { x: 0.26, y: 0.50, right: "Flagelle ondulatoire (9 + 2)" }
+  ];
+
+  const EXO8_ITEMS = [
+    { txt: "Cytoplasme périphérique", right: "Oui (impliqué dans la cyclose)" },
+    { txt: "Filaments d'actine et protéines de myosine", right: "Oui (impliqué dans la cyclose)" },
+    { txt: "Chloroplastes (entraînés par le courant)", right: "Oui (impliqué dans la cyclose)" },
+    { txt: "Flagelle bactérien rotatif", right: "Non (étranger à la cyclose)" }
+  ];
+
+  function awardExo(idx, pts) {
+    state.exoDone[idx] = true;
+    state.exoPoints[idx] = Math.max(state.exoPoints[idx] || 0, pts);
+    saveProgress();
+  }
+
+  function resetAllExos() {
+    playClick();
+    state.exoDone = {}; state.exoPoints = {}; state.exoAns = {};
+    state.exo3Ans = {}; state.exo3Check = null;
+    state.exo5Ans = {}; state.exo5Check = null;
+    state.exo8Ans = {}; state.exo8Check = null;
+    saveProgress();
+    showToast("Exercices réinitialisés !");
+    renderQuizCard();
+  }
+
+  function answerMultiExo(exoIdx, prefix, qNum, optIdx, list) {
+    state.exoAns[prefix + "_" + qNum] = optIdx;
+    if (optIdx === list[qNum].ans) playSuccess(); else playError();
+    if (list.every(function(q, k) { return state.exoAns[prefix + "_" + k] === q.ans; })) awardExo(exoIdx, 100);
+    renderQuizCard();
+  }
+
+  function answerSingleExo(exoIdx, key, optIdx, rightIdx) {
+    state.exoAns[key] = optIdx;
+    if (optIdx === rightIdx) { awardExo(exoIdx, 100); playSuccess(); } else playError();
+    renderQuizCard();
+  }
+
+  function verifyExo3() {
+    state.exo3Check = EXO3_PAIRS.every(function(p, i) { return state.exo3Ans[i] === p.right; });
+    if (state.exo3Check) { awardExo(2, 100); playSuccess(); } else playError();
+    renderQuizCard();
+  }
+
+  function verifyExo5() {
+    state.exo5Check = EXO5_ITEMS.every(function(it, i) { return state.exo5Ans[i] === it.right; });
+    if (state.exo5Check) { awardExo(4, 100); playSuccess(); } else playError();
+    renderQuizCard();
+  }
+
+  function verifyExo8() {
+    state.exo8Check = EXO8_ITEMS.every(function(it, i) { return state.exo8Ans[i] === it.right; });
+    if (state.exo8Check) { awardExo(7, 100); playSuccess(); } else playError();
+    renderQuizCard();
+  }
+
+  function drawQuizCanvas(ex, tm) {
+    const c = document.getElementById("exo-canvas");
+    if (!c) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = 360, h = 190;
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    const ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, w, h);
+
+    if (ex === 3) {
+      // Exercice 4 : Animation en direct de cyclose à identifier
+      const t = tm || state.simTime;
+      ctx.fillStyle = "#ecfdf5"; ctx.strokeStyle = "#16a34a"; ctx.lineWidth = 4;
+      ctx.fillRect(46, 30, w - 92, h - 52); ctx.strokeRect(46, 30, w - 92, h - 52);
+      ctx.fillStyle = "#e0f2fe"; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1.5;
+      ctx.fillRect(78, 56, w - 156, h - 104); ctx.strokeRect(78, 56, w - 156, h - 104);
+      for (let k = 0; k < 10; k++) {
+        const u = (k / 10 + t * 0.16) % 1;
+        const p = posAlongRectPerim(u, (w - 118) / 2, (h - 78) / 2);
+        ctx.fillStyle = "#16a34a";
+        ctx.beginPath(); ctx.ellipse(w / 2 + p.x, h / 2 + 4 + p.y, 7, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = "#facc15"; ctx.font = "bold 10px sans-serif";
+      ctx.fillText("Animation mystère : observe le mouvement interne ci-dessous !", 12, 18);
+    } else if (ex === 5) {
+      // Exercice 6 : Schéma d'une cellule ciliée avec 3 repères numérotés
+      ctx.fillStyle = "#fda4af"; ctx.strokeStyle = "#be185d"; ctx.lineWidth = 2.5;
+      ctx.fillRect(110, 82, 140, 86); ctx.strokeRect(110, 82, 140, 86);
+      ctx.fillStyle = "#7c3aed"; ctx.beginPath(); ctx.arc(180, 136, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3;
+      for (let i = 0; i < 10; i++) {
+        const bx = 118 + i * 13.5;
+        ctx.beginPath(); ctx.moveTo(bx, 82); ctx.quadraticCurveTo(bx + 6, 56, bx + 14, 42); ctx.stroke();
+      }
+      const picked = state.exoAns["e6_spot"];
+      EXO6_SPOTS.forEach(function(sp, i) {
+        const px = sp.x * w, py = sp.y * h;
+        ctx.fillStyle = (picked === i) ? "#facc15" : "#0284c7";
+        ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = (picked === i) ? "#0f172a" : "#fff";
+        ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(String(i + 1), px, py + 0.5);
+      });
+      ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = "#38bdf8"; ctx.font = "bold 10px sans-serif";
+      ctx.fillText("Clique sur le repère désignant les CILS MOBILES :", 10, 16);
+    } else if (ex === 6) {
+      // Exercice 7 : Schéma d'un spermatozoïde avec 3 repères
+      ctx.fillStyle = "#a855f7"; ctx.beginPath(); ctx.ellipse(288, 95, 28, 17, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#f59e0b"; ctx.fillRect(210, 87, 50, 16);
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(210, 95);
+      for (let u = 1; u <= 24; u++) ctx.lineTo(210 - u * 7.2, 95 + Math.sin(u * 0.65) * (4 + u * 0.6));
+      ctx.stroke();
+      const picked = state.exoAns["e7_spot"];
+      EXO7_SPOTS.forEach(function(sp, i) {
+        const px = sp.x * w, py = sp.y * h;
+        ctx.fillStyle = (picked === i) ? "#facc15" : "#0284c7";
+        ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = (picked === i) ? "#0f172a" : "#fff";
+        ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(String(i + 1), px, py + 0.5);
+      });
+      ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = "#e9d5ff"; ctx.font = "bold 10px sans-serif";
+      ctx.fillText("Clique sur le repère désignant la PIÈCE INTERMÉDIAIRE :", 10, 16);
+    }
+  }
+
+  function handleQuizCanvasClick(ev, ex) {
+    const spots = ex === 5 ? EXO6_SPOTS : EXO7_SPOTS;
+    const rightIdx = ex === 5 ? 0 : 1;
+    const key = ex === 5 ? "e6_spot" : "e7_spot";
+    const c = ev.currentTarget;
+    const rect = c.getBoundingClientRect();
+    const nx = (ev.clientX - rect.left) / rect.width;
+    const ny = (ev.clientY - rect.top) / rect.height;
+    let best = -1, bestD = 0.16;
+    spots.forEach(function(sp, i) {
+      const d = Math.hypot(nx - sp.x, ny - sp.y);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    if (best !== -1) answerSingleExo(ex, key, best, rightIdx);
+  }
+
+  function renderQuizCard() {
+    const qc = document.getElementById("quiz-card");
+    if (!qc) return;
+    const doneCount = Object.keys(state.exoDone).filter(function(k) { return state.exoDone[k]; }).length;
+    const totalPts = Object.keys(state.exoPoints).reduce(function(a, k) { return a + (state.exoPoints[k] || 0); }, 0);
+
+    const pills = '<div class="exo-strip">' + EXO_LABELS.map(function(lb, i) {
+      const cls = state.activeExo === i ? "active" : (state.exoDone[i] ? "done" : "");
+      return '<button class="exo-pill ' + cls + '" onclick="state.activeExo=' + i + '; playClick(); renderQuizCard();">' + lb + (state.exoDone[i] ? ' ✓' : '') + '</button>';
+    }).join("") + '</div>';
+
+    const hdr = '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">' +
+      '<span class="badge-phase" style="margin:0;">' + EXO_LABELS[state.activeExo] + ' (' + (state.activeExo + 1) + '/8)</span>' +
+      '<div style="display:flex;align-items:center;gap:6px;">' +
+      '<span style="font-size:0.78rem;font-weight:900;color:#16a34a;">🏆 ' + totalPts + ' / 800 pts (' + doneCount + '/8)</span>' +
+      '<button class="toggle-chip" style="padding:3px 8px;font-size:0.7rem;" onclick="resetAllExos()">↺ Recommencer</button></div></div>' +
+      '<div class="progress-bar" style="border-radius:4px;margin-bottom:10px;"><div class="progress-fill" style="width:' + Math.round((doneCount / 8) * 100) + '%;"></div></div>';
+
+    let body = "";
+    const ex = state.activeExo;
+
+    if (ex === 0) {
+      body = '<div class="question-prompt">Exercice 1 (QCM) — Comprendre les mouvements cellulaires :</div>' +
+        EXO1_QS.map(function(q, qi) {
+          const pick = state.exoAns["e1_" + qi];
+          return '<div style="margin-bottom:10px;padding:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;">' +
+            '<div style="font-size:0.82rem;font-weight:800;margin-bottom:6px;">Q' + (qi + 1) + '. ' + q.q + '</div>' +
+            q.opts.map(function(o, oi) {
+              let cls = "opt-btn";
+              if (pick !== undefined) { if (oi === q.ans) cls += " ok"; else if (pick === oi) cls += " ko"; }
+              return '<button class="' + cls + '" onclick="answerMultiExo(0,\'e1\',' + qi + ',' + oi + ',EXO1_QS)">' + o + '</button>';
+            }).join("") +
+            (pick !== undefined ? '<div class="fb-box ' + (pick === q.ans ? 'fb-ok' : 'fb-ko') + '">' + (pick === q.ans ? '✅ ' : '⚠️ ') + q.exp + '</div>' : '') + '</div>';
+        }).join("");
+    } else if (ex === 1) {
+      body = '<div class="question-prompt">Exercice 2 (Vrai ou Faux) — Vérifie tes connaissances scientifiques :</div>' +
+        EXO2_QS.map(function(q, qi) {
+          const pick = state.exoAns["e2_" + qi];
+          return '<div style="margin-bottom:10px;padding:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;">' +
+            '<div style="font-size:0.82rem;font-weight:800;margin-bottom:6px;">' + q.q + '</div>' +
+            '<div class="stage-quick-row">' + q.opts.map(function(o, oi) {
+              let cls = "toggle-chip";
+              if (pick !== undefined) { if (oi === q.ans) cls += " active"; else if (pick === oi) cls += " danger"; }
+              return '<button class="' + cls + '" onclick="answerMultiExo(1,\'e2\',' + qi + ',' + oi + ',EXO2_QS)">' + o + '</button>';
+            }).join("") + '</div>' +
+            (pick !== undefined ? '<div class="fb-box ' + (pick === q.ans ? 'fb-ok' : 'fb-ko') + '">' + (pick === q.ans ? '✅ ' : '⚠️ ') + q.exp + '</div>' : '') + '</div>';
+        }).join("");
+    } else if (ex === 2) {
+      body = '<div class="question-prompt">Exercice 3 — Associe chaque structure ou mécanisme à son rôle exact :</div>' +
+        '<table class="data-table" style="margin-bottom:8px;"><thead><tr><th>Structure / Mécanisme</th><th>Rôle</th></tr></thead><tbody>' +
+        EXO3_PAIRS.map(function(p, i) {
+          return '<tr><td><strong>' + p.left + '</strong></td><td><select onchange="state.exo3Ans[' + i + ']=this.value;">' +
+            '<option value="">-- Sélectionner --</option>' +
+            p.choices.map(function(c) { return '<option value="' + c + '" ' + (state.exo3Ans[i] === c ? 'selected' : '') + '>' + c + '</option>'; }).join("") +
+            '</select></td></tr>';
+        }).join("") + '</tbody></table>' +
+        '<button class="btn-export" style="background:#0284c7;color:#fff;width:100%;" onclick="verifyExo3()">✔️ Vérifier les associations (+100 pts)</button>' +
+        (state.exo3Check !== null ? '<div class="fb-box ' + (state.exo3Check ? 'fb-ok' : 'fb-ko') + '">' + (state.exo3Check ? '✅ +100 pts ! Toutes les associations sont exactes.' : '⚠️ Vérifie : pseudopodes = amiboïde ; cils = cellule/mucus ; flagelle = spermatozoïde ; cyclose = cytoplasme/chloroplastes.') + '</div>' : '');
+    } else if (ex === 3) {
+      const pick = state.exoAns["e4"];
+      const opts = [
+        "Une cyclose (mouvement intracellulaire du cytoplasme entraînant les chloroplastes)",
+        "Un déplacement amiboïde par pseudopodes",
+        "Une propulsion flagellaire de spermatozoïde"
+      ];
+      body = '<div class="quiz-canvas-box"><canvas id="exo-canvas"></canvas></div>' +
+        '<div class="question-prompt">Exercice 4 — Identification à partir d\'une animation : quel mouvement cellulaire est représenté ci-dessus ?</div>' +
+        opts.map(function(o, i) {
+          let cls = "opt-btn";
+          if (pick !== undefined) { if (i === 0) cls += " ok"; else if (pick === i) cls += " ko"; }
+          return '<button class="' + cls + '" onclick="answerSingleExo(3,\'e4\',' + i + ',0)">' + o + '</button>';
+        }).join("") +
+        (pick !== undefined ? '<div class="fb-box ' + (pick === 0 ? 'fb-ok' : 'fb-ko') + '">' + (pick === 0 ? '✅ +100 pts ! La cellule reste immobile dans sa paroi tandis que les chloroplastes circulent autour de la vacuole : c\'est la cyclose.' : '⚠️ Observe la paroi rectangulaire immobile et les chloroplastes qui tournent à l\'intérieur : c\'est la cyclose.') + '</div>' : '');
+    } else if (ex === 4) {
+      body = '<div class="question-prompt">Exercice 5 — Classe chaque situation en mouvement EXTRACELLULAIRE ou INTRACELLULAIRE :</div>' +
+        '<table class="data-table" style="margin-bottom:8px;"><thead><tr><th>Mouvement observé</th><th>Catégorie</th></tr></thead><tbody>' +
+        EXO5_ITEMS.map(function(it, i) {
+          return '<tr><td><strong>' + it.txt + '</strong></td><td><select onchange="state.exo5Ans[' + i + ']=this.value;">' +
+            '<option value="">-- Classer --</option>' +
+            '<option value="Extracellulaire" ' + (state.exo5Ans[i] === 'Extracellulaire' ? 'selected' : '') + '>Extracellulaire</option>' +
+            '<option value="Intracellulaire" ' + (state.exo5Ans[i] === 'Intracellulaire' ? 'selected' : '') + '>Intracellulaire</option></select></td></tr>';
+        }).join("") + '</tbody></table>' +
+        '<button class="btn-export" style="background:#0284c7;color:#fff;width:100%;" onclick="verifyExo5()">✔️ Vérifier le classement (+100 pts)</button>' +
+        (state.exo5Check !== null ? '<div class="fb-box ' + (state.exo5Check ? 'fb-ok' : 'fb-ko') + '">' + (state.exo5Check ? '✅ +100 pts ! Tu distingues sans erreur extracellulaire et intracellulaire.' : '⚠️ Rappel : déplacement de la cellule entière = extracellulaire ; circulation à l\'intérieur du cytoplasme = intracellulaire.') + '</div>' : '');
+    } else if (ex === 5) {
+      const pick = state.exoAns["e6_spot"];
+      body = '<div class="quiz-canvas-box"><canvas id="exo-canvas" onclick="handleQuizCanvasClick(event,5)"></canvas></div>' +
+        '<div class="question-prompt">Exercice 6 — Légendage d\'une cellule ciliée : quel repère désigne les CILS MOBILES (responsables du déplacement du mucus) ?</div>' +
+        '<div class="stage-quick-row">' + EXO6_SPOTS.map(function(_, i) {
+          let cls = "toggle-chip";
+          if (pick !== undefined) {
+            if (i === 0) cls += " active";
+            else if (pick === i) cls += " danger";
+          }
+          return '<button class="' + cls + '" onclick="answerSingleExo(5,\'e6_spot\',' + i + ',0)">Repère ' + (i + 1) + '</button>';
+        }).join("") + '</div>' +
+        (pick !== undefined ? '<div class="fb-box ' + (pick === 0 ? 'fb-ok' : 'fb-ko') + '">' + (pick === 0 ? '✅ +100 pts ! Repère 1 = cils mobiles à la surface apicale (Repère 2 = membrane plasmique ; Repère 3 = noyau).' : '⚠️ Indice : le Repère 2 désigne la membrane plasmique et le Repère 3 le noyau. Clique sur les filaments en surface (Repère 1) !') + '</div>' : '');
+    } else if (ex === 6) {
+      const pick = state.exoAns["e7_spot"];
+      body = '<div class="quiz-canvas-box"><canvas id="exo-canvas" onclick="handleQuizCanvasClick(event,6)"></canvas></div>' +
+        '<div class="question-prompt">Exercice 7 — Légendage d\'un spermatozoïde : quel repère désigne la PIÈCE INTERMÉDIAIRE (riche en mitochondries fournissant l\'énergie au flagelle) ?</div>' +
+        '<div class="stage-quick-row">' + EXO7_SPOTS.map(function(_, i) {
+          let cls = "toggle-chip";
+          if (pick !== undefined) {
+            if (i === 1) cls += " active";
+            else if (pick === i) cls += " danger";
+          }
+          return '<button class="' + cls + '" onclick="answerSingleExo(6,\'e7_spot\',' + i + ',1)">Repère ' + (i + 1) + '</button>';
+        }).join("") + '</div>' +
+        (pick !== undefined ? '<div class="fb-box ' + (pick === 1 ? 'fb-ok' : 'fb-ko') + '">' + (pick === 1 ? '✅ +100 pts ! Repère 2 = pièce intermédiaire (Repère 1 = tête contenant le noyau ; Repère 3 = flagelle ondulatoire 9 + 2).' : '⚠️ Indice : le Repère 1 indique la tête et le Repère 3 le flagelle. La pièce intermédiaire relie la tête au flagelle (Repère 2) !') + '</div>' : '');
+    } else {
+      body = '<div class="question-prompt">Exercice 8 — Identifie les éléments impliqués dans la CYCLOSE chez une cellule végétale (ex. élodée) :</div>' +
+        '<table class="data-table" style="margin-bottom:8px;"><thead><tr><th>Élément proposé</th><th>Rôle dans la cyclose ?</th></tr></thead><tbody>' +
+        EXO8_ITEMS.map(function(it, i) {
+          return '<tr><td><strong>' + it.txt + '</strong></td><td><select onchange="state.exo8Ans[' + i + ']=this.value;">' +
+            '<option value="">-- Choisir --</option>' +
+            '<option value="Oui (impliqué dans la cyclose)" ' + (state.exo8Ans[i] === 'Oui (impliqué dans la cyclose)' ? 'selected' : '') + '>Oui (impliqué dans la cyclose)</option>' +
+            '<option value="Non (étranger à la cyclose)" ' + (state.exo8Ans[i] === 'Non (étranger à la cyclose)' ? 'selected' : '') + '>Non (étranger à la cyclose)</option></select></td></tr>';
+        }).join("") + '</tbody></table>' +
+        '<button class="btn-export" style="background:#0284c7;color:#fff;width:100%;" onclick="verifyExo8()">✔️ Vérifier les éléments de la cyclose (+100 pts)</button>' +
+        (state.exo8Check !== null ? '<div class="fb-box ' + (state.exo8Check ? 'fb-ok' : 'fb-ko') + '">' + (state.exo8Check ? '✅ +100 pts ! La cyclose implique le cytoplasme périphérique, les filaments d\'actine + myosine et entraîne les chloroplastes (aucun flagelle bactérien).' : '⚠️ Relis la Scène 7 : la cyclose fait intervenir le cytoplasme, le couple actine–myosine et entraîne les chloroplastes ; le flagelle bactérien n\'intervient pas.') + '</div>' : '');
+    }
+
+    qc.innerHTML = pills + hdr + body +
+      '<div class="stage-quick-row" style="margin-top:10px;">' +
+      '<button class="toggle-chip" onclick="state.activeExo=Math.max(0,state.activeExo-1); playClick(); renderQuizCard();" ' + (state.activeExo === 0 ? 'disabled' : '') + '>⬅ Exercice préc.</button>' +
+      '<button class="toggle-chip blue-act" onclick="state.activeExo=Math.min(7,state.activeExo+1); playClick(); renderQuizCard();" ' + (state.activeExo === 7 ? 'disabled' : '') + '>Exercice suivant ➔</button></div>';
+
+    if (ex === 3 || ex === 5 || ex === 6) drawQuizCanvas(ex, state.simTime);
+  }
+
+  // =========================================================================
+  // 9. ONGLET JEUX — 4 MINI-JEUX CHRONOMÉTRÉS SUR LES MOUVEMENTS CELLULAIRES
+  // =========================================================================
+  const GAMES = [
+    {
+      title: "Jeu 1 — Sprint Extracellulaire",
+      rounds: [
+        { q: "Par quel mécanisme l'amibe se déplace-t-elle tout en changeant constamment de forme ?", opts: ["Par pseudopodes (extensions temporaires du cytoplasme)", "Par un flagelle bactérien rotatif", "Par cyclose autour d'une vacuole"], ans: 0, exp: "L'amibe émet des pseudopodes temporaires grâce à la déformation membranaire et à l'actine." },
+        { q: "Quelles sont les deux phases successives d'un cycle de battement ciliaire ?", opts: ["Coup efficace (tendu) puis coup de retour (recourbé)", "Division puis fusion", "Rotation puis repos"], ans: 0, exp: "L'asymétrie entre coup efficace tendu et coup de retour recourbé crée une poussée nette." },
+        { q: "Quelle partie du spermatozoïde est riche en mitochondries fournissant l'ATP au flagelle ?", opts: ["La pièce intermédiaire", "L'acrosome de la tête", "La paroi pecto-cellulosique"], ans: 0, exp: "La pièce intermédiaire concentre les mitochondries indispensables au battement ondulatoire." }
+      ]
+    },
+    {
+      title: "Jeu 2 — Axonème 9 + 2 & Anti-Pièges",
+      rounds: [
+        { q: "Que signifie la formule structurale « 9 + 2 » d'un flagelle eucaryote typique ?", opts: ["9 doublets périphériques de microtubules + 2 microtubules centraux", "9 noyaux + 2 vacuoles", "9 pseudopodes + 2 cils"], ans: 0, exp: "L'axonème 9 + 2 avec bras de dynéine caractérise les cils et flagelles eucaryotes." },
+        { q: "Un élève affirme que le flagelle bactérien possède une structure 9 + 2 identique à celle du spermatozoïde :", opts: ["Faux : le flagelle bactérien a une structure différente et fonctionne par rotation", "Vrai : tous les flagelles sont identiques", "Vrai : le spermatozoïde est une bactérie"], ans: 0, exp: "Il faut distinguer flagelle eucaryote (9 + 2, ondulatoire) et flagelle bactérien (rotatif)." },
+        { q: "Quelle protéine motrice permet le glissement entre doublets de microtubules dans le flagelle eucaryote ?", opts: ["La dynéine", "La chlorophylle", "La cellulose"], ans: 0, exp: "Les bras de dynéine provoquent le glissement contrôlé qui fait onduler le flagelle." }
+      ]
+    },
+    {
+      title: "Jeu 3 — Spécial Cyclose (Intracellulaire)",
+      rounds: [
+        { q: "Comment met-on facilement en évidence la cyclose au microscope optique dans une feuille d'élodée ?", opts: ["En suivant le déplacement continu des chloroplastes verts autour de la vacuole", "En regardant toute la feuille glisser sur la lame", "En observant des cils sur la paroi"], ans: 0, exp: "Les chloroplastes visibles révèlent les courants du cytoplasme transparent." },
+        { q: "Quel duo moléculaire du cytosquelette est particulièrement associé à la cyclose végétale ?", opts: ["Actine et myosine", "Peptidoglycane et chitine", "Amidon et lipides"], ans: 0, exp: "Les interactions actine–myosine génèrent les courants cytoplasmiques périphériques." },
+        { q: "La cyclose fait-elle déplacer la cellule végétale entière dans son environnement ?", opts: ["Non : c'est un mouvement strictement intracellulaire (la paroi maintient la cellule fixe)", "Oui, la cellule nage comme une paramécie", "Oui, elle rampe comme une amibe"], ans: 0, exp: "Ne jamais confondre circulation intracellulaire (cyclose) et déplacement cellulaire entier." }
+      ]
+    },
+    {
+      title: "Jeu 4 — Défi du Biologiste Cellulaire",
+      rounds: [
+        { q: "Dans la trachée et les bronches, les cellules ciliées restent fixes : que déplacent leurs cils ?", opts: ["Le mucus et les particules piégées", "Les globules rouges", "Les chloroplastes"], ans: 0, exp: "Les battements coordonnés de l'épithélium respiratoire nettoient les voies aériennes." },
+        { q: "Quel point commun relie déplacement amiboïde (amibe) et cyclose (élodée) ?", opts: ["Les deux font intervenir le cytosquelette (notamment les filaments d'actine)", "Les deux utilisent un axonème 9 + 2", "Les deux déplacent une paroi rigide"], ans: 0, exp: "Le cytosquelette joue un rôle central dans les mouvements cellulaires." },
+        { q: "Classer correctement : Paramécie / Élodée (cyclose) :", opts: ["Paramécie = extracellulaire (cils) • Élodée = intracellulaire (cyclose)", "Les deux sont intracellulaires", "Les deux utilisent des pseudopodes"], ans: 0, exp: "La paramécie se déplace dans l'eau ; dans l'élodée seul le contenu cytoplasmique circule." }
+      ]
+    }
+  ];
+
+  const gState = { r: 0, score: 0, streak: 0, ans: false, pick: null, done: false, sec: 0, timer: null };
+
+  function selectGame(i) { playClick(); state.activeGame = i; restartGame(); }
+
+  function restartGame() {
+    gState.r = 0; gState.score = 0; gState.streak = 0; gState.ans = false; gState.pick = null; gState.done = false; gState.sec = 0;
+    clearInterval(gState.timer);
+    gState.timer = setInterval(function() {
+      if (!gState.done && state.activeTab === "game") {
+        gState.sec++;
+        const el = document.getElementById("mg-t");
+        if (el) el.textContent = "⏱️ " + gState.sec + "s";
+      }
+    }, 1000);
+    renderGameCard();
+  }
+
+  function pickGameOpt(i) {
+    if (gState.ans || gState.done) return;
+    const round = GAMES[state.activeGame].rounds[gState.r];
+    gState.ans = true; gState.pick = i;
+    if (i === round.ans) { gState.streak++; gState.score += 100; playSuccess(); }
+    else { gState.streak = 0; playError(); }
+    renderGameCard();
+  }
+
+  function nextGameRound() {
+    playClick();
+    if (gState.r < GAMES[state.activeGame].rounds.length - 1) { gState.r++; gState.ans = false; gState.pick = null; }
+    else { gState.done = true; clearInterval(gState.timer); }
+    renderGameCard();
+  }
+
+  function renderGameCard() {
+    const gc = document.getElementById("game-card");
+    if (!gc) return;
+    const g = GAMES[state.activeGame];
+    const tabs = '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:10px;">' +
+      GAMES.map(function(_, i) { return '<button class="toggle-chip ' + (i === state.activeGame ? 'active' : '') + '" onclick="selectGame(' + i + ')">Jeu ' + (i + 1) + '</button>'; }).join("") + '</div>';
+    const hud = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">' +
+      '<span style="font-size:0.8rem;font-weight:900;color:#0f293a;">' + g.title + '</span>' +
+      '<div style="display:flex;gap:5px;">' +
+      '<span id="mg-t" style="background:#e0f2fe;color:#0369a1;padding:3px 7px;border-radius:6px;font-size:0.72rem;font-weight:900;">⏱️ ' + gState.sec + 's</span>' +
+      '<span style="background:#fef3c7;color:#92400e;padding:3px 7px;border-radius:6px;font-size:0.72rem;font-weight:900;">⭐ ' + gState.score + '</span></div></div>';
+
+    if (gState.done) {
+      gc.innerHTML = tabs + hud +
+        '<div style="text-align:center;padding:14px;"><h3>🏆 Défi terminé !</h3><p style="margin:8px 0;font-weight:700;">Score : ' + gState.score + ' pts en ' + gState.sec + ' s</p>' +
+        '<button class="btn-export" style="background:#0f293a;color:#fff;width:100%;" onclick="restartGame()">🔁 Rejouer</button></div>';
+      return;
+    }
+
+    const rd = g.rounds[gState.r];
+    const ok = gState.ans && gState.pick === rd.ans;
+    gc.innerHTML = tabs + hud +
+      '<span class="badge-phase">Manche ' + (gState.r + 1) + ' / ' + g.rounds.length + '</span>' +
+      '<h3 style="font-size:0.92rem;font-weight:900;margin-bottom:10px;">' + rd.q + '</h3>' +
+      rd.opts.map(function(o, i) {
+        let cls = "opt-btn";
+        if (gState.ans) { if (i === rd.ans) cls += " ok"; else if (i === gState.pick) cls += " ko"; }
+        return '<button class="' + cls + '" ' + (gState.ans ? 'disabled' : '') + ' onclick="pickGameOpt(' + i + ')">' + o + '</button>';
+      }).join("") +
+      (gState.ans ? '<div class="fb-box ' + (ok ? 'fb-ok' : 'fb-ko') + '">' + (ok ? '✅ Bravo ! ' : '❌ À retenir : ') + rd.exp + '</div>' +
+        '<button class="btn-export" style="background:#0f293a;color:#fff;width:100%;margin-top:10px;" onclick="nextGameRound()">' + (gState.r < g.rounds.length - 1 ? 'Manche suivante ➔' : 'Score final 🏆') + '</button>' : '');
+  }
+
+  // =========================================================================
+  // 10. NAVIGATION GÉNÉRALE & DÉMARRAGE SÉCURISÉ
+  // =========================================================================
+  function renderSceneStrip() {
+    const strip = document.getElementById("scene-strip");
+    if (!strip) return;
+    strip.innerHTML = SCENES.map(function(sc, i) {
+      const isAct = (state.activeTab === "quiz" && i === 9) ||
+                    (state.activeTab === "notes" && i === 10) ||
+                    (state.activeTab === "learn" && i === state.currentScene);
+      const vis = state.visitedScenes[i] ? " visited" : "";
+      return '<button class="scene-pill ' + (isAct ? 'active' : vis) + '" onclick="goToScene(' + i + ')">' + sc.tabLabel + '</button>';
+    }).join("");
+    const activeIdx = state.activeTab === "quiz" ? 9 : (state.activeTab === "notes" ? 10 : state.currentScene);
+    const active = strip.children[activeIdx];
+    if (active && active.scrollIntoView) active.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }
+
+  function goToScene(idx, silent) {
+    if (!silent) playClick();
+    const clamped = Math.max(0, Math.min(SCENES.length - 1, idx));
+    state.visitedScenes[clamped] = true;
+    saveProgress();
+
+    if (clamped === 9) {
+      const fill = document.getElementById("progress-fill");
+      if (fill) fill.style.width = "91%";
+      switchTab("quiz", true);
+      renderSceneStrip();
+      return;
+    }
+    if (clamped === 10) {
+      const fill = document.getElementById("progress-fill");
+      if (fill) fill.style.width = "100%";
+      switchTab("notes", true);
+      renderSceneStrip();
+      return;
+    }
+
+    state.currentScene = clamped;
+    state.simPaused = false;
+    const pb = document.getElementById("btn-pause");
+    if (pb) pb.textContent = "⏸ Pause";
+    if (state.activeTab !== "learn") switchTab("learn", true);
+
+    const stEl = document.getElementById("stage-title");
+    if (stEl) stEl.textContent = SCENES[state.currentScene].title;
+    const prevBtn = document.getElementById("btn-prev");
+    const nextBtn = document.getElementById("btn-next");
+    if (prevBtn) prevBtn.disabled = (state.currentScene === 0);
+    if (nextBtn) nextBtn.disabled = (state.currentScene === SCENES.length - 1);
+    const fill = document.getElementById("progress-fill");
+    if (fill) fill.style.width = Math.round(((state.currentScene + 1) / SCENES.length) * 100) + "%";
+
+    sceneGroups.forEach(function(g, i) { g.visible = (i === state.currentScene); });
+    renderSceneStrip();
+    renderLearnCard();
+    updateHUD();
+    setLiveOp("Scène ouverte : " + SCENES[state.currentScene].title + ".");
+  }
+
+  function prevScene() { goToScene(state.currentScene - 1); }
+  function nextScene() { goToScene(state.currentScene + 1); }
+
+  function switchTab(tabName, silent) {
+    if (!silent) playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(function(b) { b.classList.toggle("active", b.dataset.tab === tabName); });
+    document.querySelectorAll(".view-panel").forEach(function(p) { p.classList.remove("active"); });
+    const panel = document.getElementById("view-" + tabName);
+    if (panel) panel.classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    document.querySelector(".app-header").style.display = isNotes ? "none" : "flex";
+    document.getElementById("scene-strip").style.display = isNotes ? "none" : "flex";
+    document.querySelector(".progress-bar").style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    const scard = document.getElementById("stage-card");
+    const lbar = document.getElementById("legend-bar");
+    if (scard) scard.style.display = showStage ? "block" : "none";
+    if (lbar) lbar.style.display = showStage ? "flex" : "none";
+
+    renderSceneStrip();
+    window.scrollTo(0, 0);
+    if (showStage) setTimeout(handleResize, 50);
+    if (tabName === "quiz") {
+      renderQuizCard();
+      setTimeout(function() {
+        if (state.activeExo === 3 || state.activeExo === 5 || state.activeExo === 6) {
+          drawQuizCanvas(state.activeExo, state.simTime);
+        }
+      }, 30);
+    }
+    if (tabName === "game" && !gState.timer) restartGame();
+  }
+
+  function copyNotesText() {
+    const notesEl = document.getElementById("view-notes");
+    if (!notesEl) return;
+    const text = notesEl.innerText.replace("📋 Copier la trace écrite", "").replace("🖨️ Enregistrer PDF", "").trim();
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); playSuccess(); showToast("Trace écrite copiée !"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  let appStarted = false;
+  function startApp() {
+    if (appStarted) return;
+    appStarted = true;
+    try { loadProgress(); } catch (e) {}
+    try { init3DScene(); } catch (e) {}
+    try { renderQuizCard(); } catch (e) {}
+    try { renderGameCard(); } catch (e) {}
+    try { goToScene(0, true); } catch (e) {}
+    try { updateGlobalProgressBadge(); } catch (e) {}
+    setTimeout(handleResize, 80);
+    setTimeout(handleResize, 250);
+    requestAnimationFrame(animateLoop);
+  }
+
+  window.addEventListener("load", startApp);
+  document.addEventListener("DOMContentLoaded", startApp);
+  if (document.readyState === "complete" || document.readyState === "interactive") {
+    setTimeout(startApp, 10);
+  }
+</script>
+</body>
+</html>
