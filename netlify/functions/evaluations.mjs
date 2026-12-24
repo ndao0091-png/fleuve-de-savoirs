@@ -8,9 +8,9 @@ function clean(x,id){
 const title=String(x.title||"").trim().slice(0,180),className=String(x.className||"").trim().slice(0,60),duration=Number(x.duration);
 if(!title||!className||!Number.isInteger(duration)||duration<5||duration>240)throw Error("Titre, classe ou durée invalide.");
 const common={id,title,subject:String(x.subject||"").slice(0,100),level:String(x.level||"").slice(0,40),className,duration,deadline:x.deadline?String(x.deadline).slice(0,40):null,instructions:String(x.instructions||"").slice(0,2000),published:x.published===true,createdAt:x.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
-if(typeof x.examFile==="string"&&/^\\/resources\\/[a-zA-Z0-9._%()-]+$/.test(x.examFile))return {...common,mode:"single-file",examFile:x.examFile,maxScore:20};
+if(typeof x.examFile==="string"&&/^\/resources\/[a-zA-Z0-9._%()-]+$/.test(x.examFile))return {...common,mode:"single-file",examFile:x.examFile,maxScore:20};
 const ex=JSON.parse(JSON.stringify(x.exercises||{})),keys=["k1","k2","m1","m2"];
-for(const k of keys){if(!ex[k]||typeof ex[k].file!=="string"||!/^\\/resources\\/[a-zA-Z0-9._%()-]+$/.test(ex[k].file))throw Error("Fichier d'exercice invalide : "+k);const p=Number(ex[k].points);if(!Number.isFinite(p)||p<0)throw Error("Barème invalide : "+k);ex[k]={file:ex[k].file,points:p};}
+for(const k of keys){if(!ex[k]||typeof ex[k].file!=="string"||!/^\/resources\/[a-zA-Z0-9._%()-]+$/.test(ex[k].file))throw Error("Fichier d'exercice invalide : "+k);const p=Number(ex[k].points);if(!Number.isFinite(p)||p<0)throw Error("Barème invalide : "+k);ex[k]={file:ex[k].file,points:p};}
 if(Math.abs(ex.k1.points+ex.k2.points-5)>0.001||Math.abs(ex.m1.points+ex.m2.points-15)>0.001)throw Error("Le barème doit totaliser 5 points et 15 points.");
 return {...common,mode:"legacy",exercises:ex};
 }
