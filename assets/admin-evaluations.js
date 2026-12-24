@@ -31,7 +31,7 @@ function openGrading(s,ev,target){
  target.innerHTML="";
  const box=document.createElement("article");box.className="eval-item";box.style.display="block";
  const heading=document.createElement("h3");heading.textContent="Correction : "+s.firstName+" "+s.lastName;box.append(heading);
- const form=document.createElement("form");form.className="eval-form";
+ const answerTitle=document.createElement("h4");answerTitle.textContent="Réponses enregistrées";box.append(answerTitle);const answerView=document.createElement("pre");answerView.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f7f4;border-radius:10px;padding:12px;font-size:12px;max-height:320px;overflow:auto";answerView.textContent=JSON.stringify(s.answers||{},null,2);box.append(answerView);const form=document.createElement("form");form.className="eval-form";
  const titles=[["k1","Partie 1 · Exercice 1"],["k2","Partie 1 · Exercice 2"],["m1","Partie 2 · Exercice 1"],["m2","Partie 2 · Exercice 2"]];
  titles.forEach(([key,label])=>{const wrap=document.createElement("label");wrap.textContent=label+" — / "+ev.exercises[key].points;const input=document.createElement("input");input.type="number";input.min="0";input.max=String(ev.exercises[key].points);input.step="0.25";input.required=true;input.value=s.scores?.[key]??"0";input.id="score-"+key;wrap.append(input);form.append(wrap);});
  const note=document.createElement("p");note.className="eval-help";note.textContent="Les réponses enregistrées sont conservées côté serveur. Attribue les points après lecture des réponses dans le fichier de l’exercice.";form.append(note);
