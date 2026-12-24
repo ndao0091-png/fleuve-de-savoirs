@@ -1,0 +1,3771 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Laboratoire Virtuel 3D — Les Organes du Réflexe chez la Grenouille</title>
+<!-- Dépendance externe unique : Three.js r128 (mode 2D de secours intégré automatiquement si WebGL ou le réseau est indisponible) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --accent: #0284c7;
+    --pink: #be185d;
+    --amber: #d97706;
+    --green: #16a34a;
+    --purple: #6d28d9;
+    --red: #dc2626;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 86px;
+  }
+
+  /* En-tête sticky (continuité plateforme Fleuve de savoirs) */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 11px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.24);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.90rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.71rem;
+    color: #bae6fd;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  /* Bandeau horizontal des 8 scènes expérimentales */
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scene-strip::-webkit-scrollbar { display: none; }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 11px;
+    font-size: 0.73rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 41, 58, 0.25);
+  }
+
+  .scene-pill.visited:not(.active) {
+    background: #dcfce7;
+    color: #14532d;
+    border-color: #86efac;
+  }
+
+  .progress-bar {
+    height: 5px;
+    background: #e2e8f0;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 12%;
+    background: linear-gradient(90deg, #16a34a, #0284c7, #d97706, #dc2626, #6d28d9);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Légende dynamique */
+  .legend-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 12px;
+    font-size: 0.71rem;
+    font-weight: 800;
+    color: #1e293b;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 1px solid rgba(15, 23, 42, 0.22);
+  }
+
+  /* Carte principale 3D */
+  .stage-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .stage-title {
+    font-size: 0.78rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-transform: uppercase;
+  }
+
+  .transport-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .nav-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: opacity 0.15s ease, transform 0.1s ease;
+  }
+
+  .nav-btn:active { transform: scale(0.96); }
+  .nav-btn.go { background: #16a34a; }
+  .nav-btn.warn { background: #d97706; }
+  .nav-btn.slow { background: #6d28d9; }
+  .nav-btn.slow.active { background: #a855f7; box-shadow: 0 0 0 2px #fde047; }
+  .nav-btn.rst { background: #475569; }
+  .nav-btn:disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; }
+
+  /* Fenêtre 3D studio à fort contraste */
+  .stage-viewport {
+    position: relative;
+    width: 100%;
+    height: 365px;
+    background: radial-gradient(circle at 50% 42%, #1d3557 0%, #10243d 56%, #07111f 100%);
+    overflow: hidden;
+  }
+
+  @media (min-width: 640px) {
+    .stage-viewport { height: 430px; }
+  }
+
+  #webgl-canvas-host {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  #webgl-canvas-host:active { cursor: grabbing; }
+
+  #webgl-canvas-host canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  #overlay-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .mode-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 16;
+    background: rgba(15, 23, 42, 0.90);
+    color: #e0f2fe;
+    border: 1px solid #38bdf8;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 0.67rem;
+    font-weight: 800;
+    pointer-events: none;
+  }
+
+  .physio-hud {
+    position: absolute;
+    top: 38px;
+    left: 8px;
+    z-index: 16;
+    background: rgba(15, 23, 42, 0.88);
+    color: #f8fafc;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-width: 278px;
+  }
+
+  .hud-main { color: #4ade80; font-size: 0.74rem; font-weight: 900; }
+  .hud-sub { color: #38bdf8; font-size: 0.65rem; }
+  .hud-extra { color: #facc15; font-size: 0.65rem; }
+
+  .views-bar {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 16;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+    max-width: 52%;
+  }
+
+  .view-chip {
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #94a3b8;
+    color: #0f172a;
+    border-radius: 6px;
+    padding: 4px 7px;
+    font-size: 0.67rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+  }
+
+  .view-chip:hover, .view-chip.active {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent);
+  }
+
+  /* Étiquettes 3D projetées (DOM mis en cache) */
+  .tag-3d {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: rgba(255, 255, 255, 0.95);
+    border: 2px solid #0f293a;
+    color: #0f172a;
+    border-radius: 8px;
+    padding: 2px 7px;
+    font-size: 0.65rem;
+    font-weight: 900;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+    pointer-events: auto;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+
+  .tag-3d:hover { transform: translate(-50%, -50%) scale(1.06); }
+  .tag-3d.active-tag {
+    transform: translate(-50%, -50%) scale(1.09);
+    background: #fef08a;
+    border-color: #b45309;
+    color: #78350f;
+    box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.45);
+    z-index: 14;
+  }
+
+  .tag-3d.green { border-color: #16a34a; color: #14532d; background: #f0fdf4; }
+  .tag-3d.blue { border-color: #0284c7; color: #075985; background: #f0f9ff; }
+  .tag-3d.red { border-color: #dc2626; color: #7f1d1d; background: #fef2f2; }
+  .tag-3d.amber { border-color: #d97706; color: #78350f; background: #fffbeb; }
+  .tag-3d.purple { border-color: #6d28d9; color: #4c1d95; background: #f5f3ff; }
+
+  .tag-leader-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .camera-controls {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 16;
+    display: flex;
+    gap: 5px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid #64748b;
+    border-radius: 9px;
+    padding: 4px 6px;
+    align-items: center;
+  }
+
+  .zoom-btn {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #64748b;
+    border-radius: 6px;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 6px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .zoom-btn:hover { background: #334155; }
+  .zoom-btn.pan-active { background: #d97706; border-color: #fbbf24; }
+  .zoom-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Commandes rapides contextuelles sous la vue 3D */
+  .stage-quick-bar {
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .stage-quick-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+  }
+
+  .stage-quick-row .toggle-chip {
+    flex: 1 1 0;
+    min-width: 96px;
+    padding: 8px 7px;
+  }
+
+  .live-op-banner {
+    background: #eff6ff;
+    border-top: 1px solid #bfdbfe;
+    color: #1e3a8a;
+    padding: 7px 12px;
+    font-size: 0.77rem;
+    font-weight: 800;
+    line-height: 1.38;
+  }
+
+  /* Moniteur analytique 2D synchronisé (Coupe peau, nerf sectionné, racines, arc réflexe) */
+  .op-result-panel {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    color: #f8fafc;
+    border-top: 2px solid #38bdf8;
+    padding: 10px 12px;
+  }
+
+  .op-result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+    font-size: 0.74rem;
+    font-weight: 900;
+    color: #38bdf8;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .op-result-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  @media (min-width: 680px) {
+    .op-result-grid {
+      grid-template-columns: 1.28fr 1fr;
+    }
+  }
+
+  .op-canvas-wrap {
+    background: #020617;
+    border: 1.5px solid #334155;
+    border-radius: 10px;
+    padding: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #op-result-canvas {
+    width: 100%;
+    height: 204px;
+    display: block;
+    border-radius: 6px;
+  }
+
+  .op-details {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 0.76rem;
+    line-height: 1.42;
+  }
+
+  .op-line {
+    background: rgba(255, 255, 255, 0.06);
+    border-left: 3px solid #38bdf8;
+    border-radius: 6px;
+    padding: 5px 8px;
+  }
+
+  .op-line.res { border-left-color: #4ade80; background: rgba(22, 163, 74, 0.14); }
+  .op-line.cmp { border-left-color: #facc15; background: rgba(234, 179, 8, 0.12); }
+
+  .op-line strong { color: #e0f2fe; }
+  .op-line.res strong { color: #86efac; }
+  .op-line.cmp strong { color: #fde047; }
+
+  /* Cartes pédagogiques */
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-phase {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .card-h2 {
+    font-size: 1.01rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .key-box {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-size: 0.83rem;
+    font-weight: 700;
+    color: #0c4a6e;
+    line-height: 1.46;
+    margin-bottom: 9px;
+  }
+
+  .warn-box {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-size: 0.77rem;
+    font-weight: 800;
+    color: #78350f;
+    line-height: 1.42;
+    margin-top: 8px;
+  }
+
+  .ethics-box {
+    background: #f0fdf4;
+    border: 1px solid #86efac;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #14532d;
+    line-height: 1.4;
+    margin-top: 8px;
+  }
+
+  .result-box {
+    background: #f0fdf4;
+    border: 1.5px solid #16a34a;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 9px;
+    font-size: 0.81rem;
+    color: #14532d;
+    line-height: 1.46;
+  }
+
+  .result-box-title {
+    font-size: 0.77rem;
+    font-weight: 900;
+    color: #15803d;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .toggle-chip {
+    background: #f8fafc;
+    border: 1.5px solid #94a3b8;
+    border-radius: 9px;
+    padding: 8px 6px;
+    font-size: 0.73rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+
+  .toggle-chip.active { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+  .toggle-chip.danger { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+  .toggle-chip.blue-act { background: #e0f2fe; border-color: #0284c7; color: #0369a1; }
+  .toggle-chip.purple-act { background: #f3e8ff; border-color: #9333ea; color: #581c87; }
+  .toggle-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.75rem;
+    margin-top: 8px;
+    background: #ffffff;
+  }
+
+  .data-table th, .data-table td {
+    border: 1px solid #cbd5e1;
+    padding: 6px 6px;
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  .data-table th {
+    background: #0f293a;
+    color: #ffffff;
+    font-weight: 900;
+  }
+
+  .data-table tr.hl-row td { background: #fef9c3; }
+
+  .data-table select {
+    width: 100%;
+    padding: 5px;
+    border-radius: 6px;
+    border: 1.5px solid #94a3b8;
+    font-size: 0.73rem;
+    font-weight: 700;
+    background: #f8fafc;
+    color: #0f172a;
+  }
+
+  .view-panel { display: none; }
+  .view-panel.active { display: block; }
+
+  /* Exercices & Jeux */
+  .exo-strip {
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .exo-strip::-webkit-scrollbar { display: none; }
+
+  .exo-pill {
+    flex-shrink: 0;
+    background: #f1f5f9;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 16px;
+    padding: 5px 10px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #334155;
+    cursor: pointer;
+  }
+  .exo-pill.active { background: #0284c7; color: #ffffff; border-color: #0284c7; }
+  .exo-pill.done { background: #dcfce7; color: #14532d; border-color: #16a34a; }
+
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.87rem;
+    font-weight: 800;
+    color: #78350f;
+    margin-bottom: 10px;
+    line-height: 1.45;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #94a3b8;
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 7px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+
+  .opt-btn.ok { background: #dcfce7; border-color: #16a34a; color: #14532d; font-weight: 800; }
+  .opt-btn.ko { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 9px 11px;
+    font-size: 0.81rem;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+
+  .fb-ok { background: #f0fdf4; border: 1.5px solid #22c55e; color: #14532d; }
+  .fb-ko { background: #fef2f2; border: 1.5px solid #ef4444; color: #991b1b; }
+
+  .hint-box {
+    background: #eff6ff;
+    border: 1.5px dashed #0284c7;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #075985;
+    margin-bottom: 8px;
+  }
+
+  .quiz-canvas-box {
+    background: #0f172a;
+    border: 1.5px solid #334155;
+    border-radius: 10px;
+    padding: 8px;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+
+  .quiz-canvas-box canvas {
+    width: 100%;
+    max-width: 390px;
+    height: 196px;
+    display: block;
+    margin: 0 auto;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .drag-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    background: #f8fafc;
+    border: 1.5px solid #94a3b8;
+    border-radius: 9px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: grab;
+  }
+
+  .drag-row.drag-over {
+    border-color: #0284c7;
+    background: #e0f2fe;
+  }
+
+  /* Trace écrite */
+  .notes-hero {
+    background: linear-gradient(135deg, #0f293a 0%, #16425b 100%);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+
+  .notes-hero h2 { font-size: 1.02rem; font-weight: 900; margin-bottom: 3px; }
+  .notes-hero p { font-size: 0.77rem; color: #bae6fd; font-weight: 600; }
+
+  .fiche-card {
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    border: 1.5px solid;
+    background: #ffffff;
+  }
+
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-pink { border-color: #be185d; background: #fdf2f8; }
+  .fiche-amber { border-color: #d97706; background: #fffbeb; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+  .fiche-purple { border-color: #6d28d9; background: #f5f3ff; }
+
+  .fiche-title { font-size: 0.9rem; font-weight: 900; margin-bottom: 6px; }
+  .fiche-blue .fiche-title { color: #0369a1; }
+  .fiche-pink .fiche-title { color: #9d174d; }
+  .fiche-amber .fiche-title { color: #92400e; }
+  .fiche-green .fiche-title { color: #14532d; }
+  .fiche-purple .fiche-title { color: #4c1d95; }
+
+  .fiche-body { font-size: 0.83rem; line-height: 1.52; color: #1e293b; }
+  .fiche-body ul, .fiche-body ol { padding-left: 18px; margin-top: 4px; }
+  .fiche-body li { margin-bottom: 4px; }
+
+  .svg-recap {
+    width: 100%;
+    height: auto;
+    display: block;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    margin-top: 8px;
+  }
+
+  .export-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-export {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 8px;
+    font-size: 0.80rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  /* Modale d'aide */
+  .help-modal-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: rgba(15, 23, 42, 0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .help-modal-bg.open { display: flex; }
+
+  .help-modal {
+    background: #ffffff;
+    border-radius: 16px;
+    max-width: 480px;
+    width: 100%;
+    padding: 16px;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.35);
+    border: 2px solid #0284c7;
+  }
+
+  /* Navigation inférieure fixe (4 espaces permanents) */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .tab-btn .ico { font-size: 1.15rem; line-height: 1; }
+  .tab-btn.active { background: #f1f5f9; color: var(--primary); font-weight: 900; }
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: #0f293a;
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.35);
+    display: none;
+  }
+
+  html.is-fullscreen, body.is-fullscreen { width: 100%; height: 100%; overflow-y: auto; }
+  body.is-fullscreen .stage-viewport { height: 47vh; min-height: 280px; }
+  body.is-fullscreen .container { max-width: 1120px; }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row, .help-modal-bg { display: none !important; }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- En-tête sticky -->
+  <header class="app-header">
+    <div>
+      <div class="app-title">🐸 LABORATOIRE VIRTUEL 3D — LE RÉFLEXE CHEZ LA GRENOUILLE</div>
+      <div class="app-sub">SVT 3e — Expériences de mise en évidence des organes de l'arc réflexe • Fleuve de savoirs</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-mini" onclick="toggleHelpModal(true)" title="Guide d'utilisation">❓</button>
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="btn-mini" onclick="toggleAutoDemo()">▶ Auto</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <!-- Bandeau horizontal des 8 scènes expérimentales -->
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <!-- Légende dynamique -->
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#16a34a"></i>Récepteur (Peau)</span>
+      <span class="legend-item"><i class="dot" style="background:#0284c7"></i>Voie sensitive (Afférente)</span>
+      <span class="legend-item"><i class="dot" style="background:#f59e0b"></i>Centre nerveux (Moelle épinière)</span>
+      <span class="legend-item"><i class="dot" style="background:#dc2626"></i>Voie motrice (Efférente)</span>
+      <span class="legend-item"><i class="dot" style="background:#be185d"></i>Effecteur (Muscle)</span>
+    </div>
+
+    <!-- Zone centrale 3D -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">1. OBSERVATION DE LA GRENOUILLE &amp; MISE EN ÉVIDENCE DU RÉFLEXE</span>
+        <div class="transport-bar">
+          <button id="btn-prev" class="nav-btn" onclick="prevScene()">⏮ Préc.</button>
+          <button class="nav-btn go" onclick="runScenePrimaryTest()">⚡ Stimuler</button>
+          <button id="btn-pause" class="nav-btn warn" onclick="toggleSimPause()">⏸ Pause</button>
+          <button id="btn-slow" class="nav-btn slow" onclick="toggleSpeed()">⚡ 1,0×</button>
+          <button class="nav-btn rst" onclick="resetCurrentScene()">↺ Réinit.</button>
+          <button id="btn-next" class="nav-btn" onclick="nextScene()">Suiv. ⏭</button>
+        </div>
+      </div>
+
+      <div id="stage-viewport" class="stage-viewport">
+        <div id="mode-badge" class="mode-badge">🧪 Simulation pédagogique 3D — Neurophysiologie virtuelle</div>
+
+        <div id="physio-hud" class="physio-hud">
+          <div id="hud-main" class="hud-main">🐸 Grenouille prête à l'observation</div>
+          <div id="hud-sub" class="hud-sub">Sélectionne une zone cutanée puis stimule</div>
+          <div id="hud-extra" class="hud-extra">Rotation 360° • Zoom • Ralenti</div>
+        </div>
+
+        <div id="views-bar" class="views-bar">
+          <button class="view-chip active" data-view="front" onclick="setCameraPreset('front')">Face</button>
+          <button class="view-chip" data-view="top" onclick="setCameraPreset('top')">Dessus</button>
+          <button class="view-chip" data-view="side" onclick="setCameraPreset('side')">Côté</button>
+          <button class="view-chip" data-view="close" onclick="setCameraPreset('close')">Zoom</button>
+        </div>
+
+        <div id="webgl-canvas-host"></div>
+        <div id="overlay-layer"></div>
+
+        <div id="camera-controls" class="camera-controls">
+          <button id="btn-pan-mode" class="zoom-btn" onclick="togglePanMode()" title="Déplacer">✥</button>
+          <button class="zoom-btn" onclick="zoomCamera(-0.75)" aria-label="Zoomer">+</button>
+          <button class="zoom-btn" onclick="zoomCamera(0.75)" aria-label="Dézoomer">−</button>
+          <button class="zoom-btn" style="font-size:0.75rem;" onclick="resetCamera()" title="Réinitialiser">↺</button>
+        </div>
+      </div>
+
+      <!-- Commandes de manipulation directe sous la vue 3D -->
+      <div id="stage-quick-bar" class="stage-quick-bar"></div>
+
+      <!-- Retour opératoire immédiat -->
+      <div id="live-op-banner" class="live-op-banner">⚡ Manipulation : réalise virtuellement une stimulation ou une section pour observer la réponse et renseigner le tableau expérimental.</div>
+
+      <!-- Moniteur visuel analytique synchronisé (Schéma 2D temps réel + Résultat après expérience) -->
+      <div id="op-result-panel" class="op-result-panel">
+        <div class="op-result-header">
+          <span id="op-result-title">📊 SCHÉMA EXPÉRIMENTAL &amp; TRAJET DU MESSAGE NERVEUX EN TEMPS RÉEL</span>
+          <span id="prog-badge" style="color:#4ade80; font-size:0.70rem;">Progression : 0%</span>
+        </div>
+        <div class="op-result-grid">
+          <div class="op-canvas-wrap">
+            <canvas id="op-result-canvas"></canvas>
+          </div>
+          <div class="op-details">
+            <div class="op-line"><strong>Préparation active :</strong> <span id="op-det-name">—</span></div>
+            <div class="op-line"><strong>Stimulation appliquée :</strong> <span id="op-det-eff">—</span></div>
+            <div class="op-line res"><strong>Résultat observé :</strong> <span id="op-det-res">—</span></div>
+            <div class="op-line cmp"><strong>Interprétation scientifique :</strong> <span id="op-det-cmp">—</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Onglet 1 : APPRENDRE (Explications + Tableau expérimental dynamique rempli APRÈS manipulation) -->
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+      <div id="exp-table-card" class="card" style="margin-top:10px;"></div>
+    </section>
+
+    <!-- Onglet 2 : QUESTIONS (6 exercices variés avec indices progressifs) -->
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 3 : JEUX (5 jeux pédagogiques complets) -->
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 4 : TRACE ÉCRITE (Niveau 3e + Schéma fonctionnel SVG + Téléchargement) -->
+    <section id="view-notes" class="view-panel">
+      <div class="notes-hero">
+        <h2>📘 TRACE ÉCRITE (3e) — LES ORGANES INTERVENANT DANS UN RÉFLEXE</h2>
+        <p>Mise en évidence expérimentale chez la grenouille, trajet du message nerveux et schéma fonctionnel de l'arc réflexe</p>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">⚡ 1. Qu'est-ce qu'un réflexe médullaire ?</div>
+        <div class="fiche-body">
+          Un <strong>réflexe</strong> est une réponse motrice <strong>rapide, automatique et involontaire</strong> déclenchée par une stimulation (ex. retrait de la patte de la grenouille lorsqu'on pince ou stimule sa peau). Chez une <strong>grenouille spinale</strong> (encéphale neutralisé mais <strong>moelle épinière intacte</strong>), ce réflexe persiste : le cerveau n'est donc pas indispensable à ce réflexe, c'est la <strong>moelle épinière</strong> qui le commande.
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">🧩 2. Les 5 organes indispensables au réflexe et leur rôle</div>
+        <div class="fiche-body">
+          <ol>
+            <li><strong>La peau (récepteur sensoriel) :</strong> reçoit la stimulation grâce à ses récepteurs sensoriels et fait naître un <strong>message nerveux sensitif</strong>. (Anesthésier la peau supprime le réflexe.)</li>
+            <li><strong>Les fibres sensitives du nerf sciatique (conducteur sensitif) :</strong> conduisent le message nerveux sensitif de la peau vers la moelle épinière. Elles entrent dans la moelle par la <strong>racine postérieure</strong> (portant le <em>ganglion spinal</em>).</li>
+            <li><strong>La moelle épinière (centre nerveux) :</strong> reçoit le message nerveux sensitif et le transforme en un <strong>message nerveux moteur</strong>. (Sa destruction supprime tout réflexe médullaire.)</li>
+            <li><strong>Les fibres motrices du nerf sciatique (conducteur moteur) :</strong> quittent la moelle épinière par la <strong>racine antérieure</strong> et conduisent le message nerveux moteur jusqu'au muscle.</li>
+            <li><strong>Le muscle (organe effecteur) :</strong> reçoit le message nerveux moteur, se <strong>contracte</strong> et provoque le <strong>mouvement de retrait</strong> du membre.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">🔬 3. Bilan des expériences clés sur le nerf sciatique et les racines rachidiennes</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Nerf sciatique sectionné :</strong> la stimulation du <strong>bout central</strong> (relié à la moelle épinière) déclenche une réponse réflexe (présence de <em>fibres sensitives</em>) ; la stimulation du <strong>bout périphérique</strong> (relié au muscle) provoque une contraction musculaire directe (présence de <em>fibres motrices</em>). Le nerf sciatique est donc un <strong>nerf mixte</strong>.</li>
+            <li><strong>Racines rachidiennes (ne pas confondre avec le nerf sectionné) :</strong> la <strong>racine postérieure</strong> (dorsale, avec ganglion spinal) est <strong>uniquement sensitive</strong> ; la <strong>racine antérieure</strong> (ventrale) est <strong>uniquement motrice</strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-purple">
+        <div class="fiche-title">🗺️ 4. Schéma fonctionnel de l'arc réflexe (Trajet du message nerveux)</div>
+        <div class="fiche-body">
+          <svg class="svg-recap" viewBox="0 0 680 215" xmlns="http://www.w3.org/2000/svg">
+            <rect x="0" y="0" width="680" height="215" fill="#f8fafc"/>
+            <!-- Titre -->
+            <text x="340" y="20" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f293a">SCHÉMA FONCTIONNEL DE L'ARC RÉFLEXE MÉDULLAIRE</text>
+
+            <!-- 1. Stimulation & Récepteur -->
+            <rect x="14" y="54" width="122" height="58" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2.2"/>
+            <text x="75" y="76" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#14532d">1. RÉCEPTEUR</text>
+            <text x="75" y="92" text-anchor="middle" font-size="9.5" fill="#166534">Peau (récepteurs)</text>
+            <text x="75" y="105" text-anchor="middle" font-size="8.5" fill="#0f293a">Stimulation cutanée</text>
+
+            <!-- Flèche sensitive (Bleu) -->
+            <line x1="136" y1="83" x2="246" y2="83" stroke="#0284c7" stroke-width="3.2"/>
+            <polygon points="242,77 254,83 242,89" fill="#0284c7"/>
+            <text x="192" y="66" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#0369a1">2. NERF SENSITIF</text>
+            <text x="192" y="77" text-anchor="middle" font-size="8.5" fill="#0284c7">(Racine postérieure)</text>
+            <text x="192" y="100" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#0369a1">Message sensitif ➔</text>
+
+            <!-- 3. Moelle épinière -->
+            <rect x="256" y="46" width="152" height="122" rx="14" fill="#fef3c7" stroke="#d97706" stroke-width="2.5"/>
+            <text x="332" y="72" text-anchor="middle" font-size="11" font-weight="bold" fill="#92400e">3. CENTRE NERVEUX</text>
+            <text x="332" y="92" text-anchor="middle" font-size="11" font-weight="bold" fill="#78350f">MOELLE ÉPINIÈRE</text>
+            <text x="332" y="114" text-anchor="middle" font-size="9" fill="#78350f">Intègre le message sensitif</text>
+            <text x="332" y="128" text-anchor="middle" font-size="9" fill="#78350f">et élabore le message moteur</text>
+            <path d="M295,146 Q332,162 369,146" fill="none" stroke="#d97706" stroke-width="2.2"/>
+            <polygon points="365,142 375,146 367,152" fill="#d97706"/>
+
+            <!-- Flèche motrice (Rouge) -->
+            <line x1="408" y1="132" x2="518" y2="132" stroke="#dc2626" stroke-width="3.2"/>
+            <polygon points="514,126 526,132 514,138" fill="#dc2626"/>
+            <text x="464" y="114" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#991b1b">4. NERF MOTEUR</text>
+            <text x="464" y="125" text-anchor="middle" font-size="8.5" fill="#dc2626">(Racine antérieure)</text>
+            <text x="464" y="149" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#991b1b">Message moteur ➔</text>
+
+            <!-- 5. Effecteur Muscle -->
+            <rect x="528" y="102" width="138" height="62" rx="10" fill="#fce7f3" stroke="#be185d" stroke-width="2.2"/>
+            <text x="597" y="124" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#9d174d">5. EFFECTEUR</text>
+            <text x="597" y="140" text-anchor="middle" font-size="9.5" fill="#831843">Muscle du membre</text>
+            <text x="597" y="154" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#be185d">Contraction ➔ Retrait</text>
+
+            <!-- Légende bas -->
+            <text x="340" y="198" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#475569">Voie sensitive (afférente, bleu) ➔ Moelle épinière (centre) ➔ Voie motrice (efférente, rouge) ➔ Contraction</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier le cours</button>
+        <button class="btn-export" style="background:#dcfce7; color:#14532d;" onclick="downloadNotesFile()">⬇️ Télécharger fiche</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Imprimer / PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modale d'aide -->
+  <div id="help-modal-bg" class="help-modal-bg" onclick="if(event.target===this) toggleHelpModal(false)">
+    <div class="help-modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="font-size:0.96rem;font-weight:900;color:#0f293a;">🧭 Guide du laboratoire virtuel 3D</h3>
+        <button class="zoom-btn" onclick="toggleHelpModal(false)">✕</button>
+      </div>
+      <div style="font-size:0.81rem;line-height:1.5;color:#1e293b;">
+        <p style="margin-bottom:6px;"><strong>1. Vue 3D à 360° :</strong> glisse un doigt (ou la souris) pour tourner le modèle anatomique, pince ou utilise la molette / <strong>+ −</strong> pour zoomer, et <strong>✥</strong> pour déplacer la caméra.</p>
+        <p style="margin-bottom:6px;"><strong>2. Expérimenter pour découvrir :</strong> choisis une préparation, effectue une section ou une stimulation virtuelle. Le <strong>tableau expérimental</strong> se remplit uniquement <em>après</em> chaque expérience pour te permettre de raisonner.</p>
+        <p style="margin-bottom:10px;"><strong>3. Cadre éthique :</strong> toutes les manipulations sont des simulations pédagogiques 3D inspirées d'expériences historiques de neurophysiologie, sans aucune manipulation sur un animal vivant.</p>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="toggle-chip blue-act" style="flex:1;" onclick="toggleHelpModal(false)">Compris !</button>
+        <button class="toggle-chip danger" onclick="clearSavedProgress()">↺ Tout réinitialiser</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navigation inférieure fixe (4 espaces permanents) -->
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span><span>Apprendre</span>
+    </button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span><span>Questions</span>
+    </button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span><span>Jeux</span>
+    </button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span><span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. DONNÉES SCIENTIFIQUES DES 8 SCÈNES & DES 5 ORGANES DE L'ARC RÉFLEXE
+  // =========================================================================
+  const STORAGE_KEY = "svt_reflexe_grenouille_3d_v2";
+
+  const SCENES = [
+    { id: 0, tabLabel: "1. Observation",   phase: "SCÈNE 1 • MISE EN ÉVIDENCE",       title: "1. Observation de la grenouille et mise en évidence du réflexe" },
+    { id: 1, tabLabel: "2. Spinale",       phase: "SCÈNE 2 • GRENOUILLE SPINALE",     title: "2. Expérience sur la grenouille spinale" },
+    { id: 2, tabLabel: "3. Peau",          phase: "SCÈNE 3 • ORGANE RÉCEPTEUR",       title: "3. Mise en évidence du rôle de la peau" },
+    { id: 3, tabLabel: "4. Nerf sciatique",phase: "SCÈNE 4 • NERF MIXTE",             title: "4. Mise en évidence du rôle du nerf sciatique" },
+    { id: 4, tabLabel: "5. Moelle",        phase: "SCÈNE 5 • CENTRE NERVEUX",         title: "5. Mise en évidence du rôle de la moelle épinière" },
+    { id: 5, tabLabel: "6. Muscle",        phase: "SCÈNE 6 • ORGANE EFFECTEUR",       title: "6. Mise en évidence du rôle du muscle" },
+    { id: 6, tabLabel: "7. Racines",       phase: "MODULE • EXPÉRIENCES DE MAGENDIE", title: "7. Étude des racines rachidiennes (Postérieure & Antérieure)" },
+    { id: 7, tabLabel: "8. Arc réflexe",   phase: "SYNTHÈSE • TRAJET DU MESSAGE",     title: "8. Synthèse interactive : Trajet du message nerveux & Arc réflexe" }
+  ];
+
+  const ARC_ORGANS = {
+    recepteur: {
+      order: 1, name: "Peau (Récepteur sensoriel)",
+      pos: "Surface du membre postérieur de la grenouille",
+      func: "Organe récepteur sensible aux stimulations mécaniques ou chimiques",
+      role: "Capte la stimulation cutanée et fait naître un message nerveux sensitif."
+    },
+    nerf_sens: {
+      order: 2, name: "Fibres sensitives (Nerf sensitif)",
+      pos: "Dans le nerf sciatique puis dans la racine postérieure (avec ganglion spinal)",
+      func: "Conducteur nerveux afférent (centripète)",
+      role: "Conduit le message nerveux sensitif de la peau vers la moelle épinière."
+    },
+    moelle: {
+      order: 3, name: "Moelle épinière (Centre nerveux)",
+      pos: "Logée dans la colonne vertébrale, le long du dos de la grenouille",
+      func: "Centre nerveux réflexe médullaire",
+      role: "Reçoit le message sensitif, l'intègre et élabore un message nerveux moteur."
+    },
+    nerf_mot: {
+      order: 4, name: "Fibres motrices (Nerf moteur)",
+      pos: "Dans la racine antérieure puis dans le nerf sciatique jusqu'au muscle",
+      func: "Conducteur nerveux efférent (centrifuge)",
+      role: "Conduit le message nerveux moteur de la moelle épinière vers le muscle."
+    },
+    muscle: {
+      order: 5, name: "Muscle du membre (Effecteur)",
+      pos: "Dans la patte postérieure, relié aux os par le tendon d'Achille",
+      func: "Organe effecteur contractile",
+      role: "Se contracte à la réception du message moteur et provoque le retrait du membre."
+    }
+  };
+
+  // =========================================================================
+  // 2. ÉTAT CENTRALISÉ & SAUVEGARDE LOCALE
+  // =========================================================================
+  const state = {
+    currentScene: 0,
+    activeTab: "learn",
+    visitedScenes: { 0: true },
+    autoPlay: false,
+    autoTimer: 0,
+    simPaused: false,
+    speedMult: 1.0,
+    simTime: 0,
+    soundEnabled: true,
+    webglReady: false,
+
+    // États expérimentaux des 8 scènes
+    s1Region: "patte_d",       // patte_d | patte_g | dos
+    s1StimType: "pincement",   // pincement | acide
+    s2Prep: "spinale",         // spinale | demedullee
+    s3SkinState: "intacte",    // intacte | anesthesiee
+    s4Cut: false,
+    s4EndSelected: "central",  // central | peripherique
+    s5CordState: "intacte",    // intacte | detruite
+    s6TendonCut: false,
+    s7Cut: "aucune",           // aucune | posterieure | anterieure
+    s7Target: "peau",          // peau | post_central | post_periph | ant_periph | ant_central
+    s8SelectedOrgan: "recepteur",
+
+    // Animations synchronisées sur la grenouille 3D
+    impulseProg: -1,
+    impulseMode: "none",
+    flexRight: 0,
+    flexLeft: 0,
+    muscleContract: 0,
+    lastExpDisplay: null,
+    expLog: [],
+
+    // FX & Caméra 3D
+    fxPulse: 0,
+    fxColor: 0x38bdf8,
+    camYaw: 0.22, camPitch: 0.20, camDist: 6.8,
+    tYaw: 0.22, tPitch: 0.20, tDist: 6.8,
+    panX: 0, panY: -0.10, tPanX: 0, tPanY: -0.10,
+    panMode: false, dragging: false, rightDrag: false, prevX: 0, prevY: 0, downX: 0, downY: 0,
+
+    // Exercices & Jeux
+    activeExo: 0,
+    exoDone: {},
+    exoPoints: {},
+    exoAns: {},
+    exoHints: {},
+    exo3Ans: {},
+    exo3Check: null,
+    exo4Order: null,
+    exo4Check: null,
+    activeGame: 0
+  };
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        visitedScenes: state.visitedScenes,
+        exoDone: state.exoDone,
+        exoPoints: state.exoPoints
+      }));
+    } catch (e) {}
+    updateGlobalProgressBadge();
+  }
+
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (d && typeof d === "object") {
+        if (d.visitedScenes) state.visitedScenes = d.visitedScenes;
+        if (d.exoDone) state.exoDone = d.exoDone;
+        if (d.exoPoints) state.exoPoints = d.exoPoints;
+      }
+    } catch (e) {}
+  }
+
+  function clearSavedProgress() {
+    playClick();
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    state.visitedScenes = { 0: true };
+    state.expLog = [];
+    state.lastExpDisplay = null;
+    state.exoDone = {}; state.exoPoints = {}; state.exoAns = {}; state.exoHints = {};
+    state.exo3Ans = {}; state.exo3Check = null; state.exo4Order = null; state.exo4Check = null;
+    toggleHelpModal(false);
+    showToast("Progression et tableau expérimental réinitialisés !");
+    renderSceneStrip(); renderLearnCard(); renderExpTable(); renderQuizCard(); updateGlobalProgressBadge();
+  }
+
+  function updateGlobalProgressBadge() {
+    const scPct = Object.keys(state.visitedScenes).length / SCENES.length;
+    const exPct = Object.keys(state.exoDone).filter(function(k) { return state.exoDone[k]; }).length / 6;
+    const pct = Math.min(100, Math.round((scPct * 0.5 + exPct * 0.5) * 100));
+    const el = document.getElementById("prog-badge");
+    if (el) el.textContent = "Progression : " + pct + "%";
+  }
+
+  // =========================================================================
+  // 3. AUDIO WEBAUDIO, MODALE D'AIDE, TOAST & PLEIN ÉCRAN
+  // =========================================================================
+  let audioCtx = null;
+  function playTone(freq, dur, type, vol) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = type || "triangle";
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(vol || 0.032, now + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, now + (dur || 0.08));
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + (dur || 0.08) + 0.01);
+    } catch (e) {}
+  }
+
+  function playClick() { playTone(460, 0.05, "triangle", 0.026); }
+  function playCutSound() { playTone(260, 0.09, "sawtooth", 0.045); }
+  function playSuccess() {
+    playTone(523.25, 0.09, "triangle", 0.045);
+    setTimeout(function() { playTone(659.25, 0.12, "triangle", 0.045); }, 85);
+  }
+  function playError() { playTone(195, 0.14, "sawtooth", 0.04); }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    const b = document.getElementById("btn-sound");
+    if (b) b.textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  function toggleHelpModal(open) {
+    playClick();
+    const el = document.getElementById("help-modal-bg");
+    if (el) el.classList.toggle("open", open);
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function() { t.style.display = "none"; }, 2400);
+  }
+
+  function triggerVisualFX(colHex) { state.fxPulse = 1.0; state.fxColor = colHex || 0x38bdf8; }
+
+  function syncFullscreenBtn() {
+    const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.documentElement.classList.contains("is-fullscreen"));
+    const btn = document.getElementById("btn-fullscreen");
+    if (btn) { btn.textContent = active ? "🗗" : "⛶"; btn.classList.toggle("active", active); }
+  }
+
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement || root.classList.contains("is-fullscreen"));
+    if (!active) {
+      root.classList.add("is-fullscreen"); document.body.classList.add("is-fullscreen");
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) { try { const p = req.call(root); if (p && p.catch) p.catch(function(){}); } catch (e) {} }
+    } else {
+      root.classList.remove("is-fullscreen"); document.body.classList.remove("is-fullscreen");
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try { const p = exit.call(document); if (p && p.catch) p.catch(function(){}); } catch (e) {}
+      }
+    }
+    syncFullscreenBtn();
+    setTimeout(handleResize, 80);
+  }
+
+  document.addEventListener("fullscreenchange", function() {
+    if (!document.fullscreenElement) {
+      document.documentElement.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+    }
+    syncFullscreenBtn();
+    setTimeout(handleResize, 80);
+  });
+
+  // =========================================================================
+  // 4. EXÉCUTION DES EXPÉRIENCES VIRTUELLES & TABLEAU EXPÉRIMENTAL PROGRESSIF
+  // =========================================================================
+  function recordExperiment(expName, manip, result, interp, fxCol) {
+    state.lastExpDisplay = { prep: expName, stim: manip, res: result, interp: interp };
+    state.expLog.unshift({ exp: expName, manip: manip, res: result, interp: interp });
+    if (state.expLog.length > 14) state.expLog.pop();
+    triggerVisualFX(fxCol || 0x38bdf8);
+    refreshMonitorPanel(expName + " : " + result);
+    renderExpTable();
+    updateHUD();
+  }
+
+  function runScenePrimaryTest() {
+    state.simPaused = false;
+    const pb = document.getElementById("btn-pause");
+    if (pb) pb.textContent = "⏸ Pause";
+    const s = state.currentScene;
+
+    if (s === 0) {
+      const zLbl = state.s1Region === "patte_d" ? "patte droite" : (state.s1Region === "patte_g" ? "patte gauche" : "peau dorsale");
+      const stLbl = state.s1StimType === "pincement" ? "Pincement doux" : "Goutte d'acide dilué simulée";
+      state.impulseMode = "full_reflex"; state.impulseProg = 0;
+      if (state.s1Region === "patte_d" || state.s1Region === "dos") state.flexRight = 1.0;
+      if (state.s1Region === "patte_g" || state.s1Region === "dos") state.flexLeft = 1.0;
+      state.muscleContract = 1.0;
+      playSuccess();
+      recordExperiment(
+        "Scène 1 — Grenouille intacte",
+        stLbl + " sur " + zLbl,
+        "Retrait rapide, automatique et involontaire du membre stimulé.",
+        "Une stimulation cutanée déclenche un réflexe de retrait protecteur.",
+        0x22c55e
+      );
+    } else if (s === 1) {
+      if (state.s2Prep === "spinale") {
+        state.impulseMode = "full_reflex"; state.impulseProg = 0; state.flexRight = 1.0; state.muscleContract = 1.0;
+        playSuccess();
+        recordExperiment(
+          "Scène 2 — Grenouille spinale",
+          "Stimulation cutanée de la patte droite (encéphale neutralisé, moelle intacte)",
+          "Retrait réflexe net de la patte droite.",
+          "L'encéphale (cerveau) n'est pas indispensable : la moelle épinière suffit à ce réflexe.",
+          0x22c55e
+        );
+      } else {
+        state.impulseMode = "blocked_cord"; state.impulseProg = 0; state.flexRight = 0; state.muscleContract = 0;
+        playError();
+        recordExperiment(
+          "Scène 2 — Moelle épinière détruite",
+          "Stimulation cutanée de la patte droite (moelle détruite)",
+          "Aucune réponse motrice : la patte reste inerte.",
+          "La moelle épinière est indispensable à la réalisation du réflexe médullaire.",
+          0xef4444
+        );
+      }
+    } else if (s === 2) {
+      if (state.s3SkinState === "intacte") {
+        state.impulseMode = "full_reflex"; state.impulseProg = 0; state.flexRight = 1.0; state.muscleContract = 1.0;
+        playSuccess();
+        recordExperiment(
+          "Scène 3 — Peau intacte",
+          "Stimulation cutanée sur la patte droite (peau intacte)",
+          "Départ d'un message sensitif et retrait réflexe de la patte.",
+          "Les récepteurs sensoriels de la peau perçoivent la stimulation.",
+          0x22c55e
+        );
+      } else {
+        state.impulseMode = "blocked_skin"; state.impulseProg = 0; state.flexRight = 0; state.muscleContract = 0;
+        playError();
+        recordExperiment(
+          "Scène 3 — Peau anesthésiée",
+          "Stimulation sur la patte droite après anesthésie locale virtuelle de la peau",
+          "Aucun message sensitif généré et aucun mouvement de retrait.",
+          "La peau est l'organe RÉCEPTEUR indispensable pour déclencher le réflexe.",
+          0xef4444
+        );
+      }
+    } else if (s === 3) {
+      if (!state.s4Cut) {
+        state.impulseMode = "full_reflex"; state.impulseProg = 0; state.flexRight = 1.0; state.muscleContract = 1.0;
+        playSuccess();
+        recordExperiment(
+          "Scène 4 — Nerf sciatique intact",
+          "Stimulation de la patte droite (nerf sciatique intact)",
+          "Retrait réflexe normal de la patte droite.",
+          "Le nerf sciatique assure la liaison entre la patte et la moelle épinière.",
+          0x22c55e
+        );
+      } else if (state.s4EndSelected === "central") {
+        state.impulseMode = "sciatic_central"; state.impulseProg = 0; state.flexLeft = 1.0; state.flexRight = 0; state.muscleContract = 0;
+        playSuccess();
+        recordExperiment(
+          "Scène 4A — Bout CENTRAL du nerf sectionné",
+          "Stimulation électrique du bout central (relié à la moelle épinière)",
+          "Réponse réflexe du membre opposé intact (patte gauche) ; patte droite immobile.",
+          "Le nerf sciatique contient des fibres SENSITIVES conduisant le message vers la moelle épinière.",
+          0x0284c7
+        );
+      } else {
+        state.impulseMode = "sciatic_periph"; state.impulseProg = 0; state.flexRight = 1.0; state.muscleContract = 1.0;
+        playSuccess();
+        recordExperiment(
+          "Scène 4B — Bout PÉRIPHÉRIQUE du nerf sectionné",
+          "Stimulation électrique du bout périphérique (relié au muscle droit)",
+          "Contraction directe du muscle droit et flexion de la patte droite (sans passage par la moelle).",
+          "Le nerf sciatique contient aussi des fibres MOTRICES : c'est un NERF MIXTE. (Contraction directe ≠ réflexe complet.)",
+          0xdc2626
+        );
+      }
+    } else if (s === 4) {
+      if (state.s5CordState === "intacte") {
+        state.impulseMode = "full_reflex"; state.impulseProg = 0; state.flexRight = 1.0; state.muscleContract = 1.0;
+        playSuccess();
+        recordExperiment(
+          "Scène 5 — Moelle épinière fonctionnelle",
+          "Stimulation cutanée de la patte droite",
+          "Message sensitif transformé en message moteur : retrait réflexe de la patte.",
+          "La moelle épinière joue le rôle de CENTRE NERVEUX du réflexe.",
+          0xf59e0b
+        );
+      } else {
+        state.impulseMode = "blocked_cord"; state.impulseProg = 0; state.flexRight = 0; state.muscleContract = 0;
+        playError();
+        recordExperiment(
+          "Scène 5 — Moelle épinière détruite",
+          "Stimulation cutanée de la patte droite (moelle détruite)",
+          "Le message sensitif n'est pas traité : disparition totale du réflexe.",
+          "Sans moelle épinière fonctionnelle, aucun message moteur réflexe n'est élaboré.",
+          0xef4444
+        );
+      }
+    } else if (s === 5) {
+      state.impulseMode = "muscle_direct"; state.impulseProg = 0; state.muscleContract = 1.0;
+      if (!state.s6TendonCut) {
+        state.flexRight = 1.0;
+        playSuccess();
+        recordExperiment(
+          "Scène 6 — Muscle & tendon intacts",
+          "Arrivée du message nerveux moteur au muscle du mollet droit",
+          "Contraction visible du muscle (raccourcissement et épaississement) → traction du tendon → flexion du membre.",
+          "Le muscle est l'organe EFFECTEUR qui exécute la réponse motrice.",
+          0xbe185d
+        );
+      } else {
+        state.flexRight = 0;
+        playError();
+        recordExperiment(
+          "Scène 6 — Tendon d'Achille sectionné",
+          "Arrivée du message moteur avec tendon sectionné",
+          "Le muscle se contracte sur place, mais la patte ne se fléchit plus.",
+          "La transmission de la contraction musculaire au squelette par le tendon est nécessaire au mouvement du membre.",
+          0xf59e0b
+        );
+      }
+    } else if (s === 6) {
+      if (state.s7Cut === "aucune") {
+        state.impulseMode = "full_reflex"; state.impulseProg = 0; state.flexRight = 1.0; state.muscleContract = 1.0;
+        playSuccess();
+        recordExperiment(
+          "Scène 7 — Racines rachidiennes intactes",
+          "Stimulation cutanée de la patte droite",
+          "Réflexe normal : entrée par la racine postérieure, sortie par la racine antérieure.",
+          "Les deux racines assurent la continuité complète de l'arc réflexe.",
+          0x22c55e
+        );
+      } else if (state.s7Cut === "posterieure") {
+        if (state.s7Target === "peau") {
+          state.impulseMode = "blocked_skin"; state.impulseProg = 0;
+          playError();
+          recordExperiment("Scène 7 — Racine POST. sectionnée", "Stimulation cutanée", "Aucune réaction réflexe (perte de sensibilité du territoire).", "Les messages sensitifs ne peuvent plus entrer dans la moelle épinière.", 0xef4444);
+        } else if (state.s7Target === "post_central") {
+          state.impulseMode = "root_post_c"; state.impulseProg = 0; state.flexLeft = 1.0;
+          playSuccess();
+          recordExperiment("Scène 7 — Racine POST. (bout central)", "Stimulation du bout central de la racine postérieure", "Réaction réflexe déclenchée via la moelle épinière.", "La racine POSTÉRIEURE (portant le ganglion spinal) est exclusivement SENSITIVE.", 0x0284c7);
+        } else {
+          state.impulseMode = "none"; state.impulseProg = -1;
+          playError();
+          recordExperiment("Scène 7 — Racine POST. (bout périph.)", "Stimulation du bout périphérique de la racine postérieure", "Aucune contraction musculaire.", "La racine postérieure ne conduit pas de messages moteurs vers le muscle.", 0x94a3b8);
+        }
+      } else {
+        if (state.s7Target === "peau") {
+          state.impulseMode = "blocked_cord"; state.impulseProg = 0;
+          playError();
+          recordExperiment("Scène 7 — Racine ANT. sectionnée", "Stimulation cutanée", "Paralysie du membre droit (pas de retrait réflexe).", "Les messages moteurs ne peuvent plus quitter la moelle vers le muscle droit.", 0xef4444);
+        } else if (state.s7Target === "ant_periph") {
+          state.impulseMode = "root_ant_p"; state.impulseProg = 0; state.flexRight = 1.0; state.muscleContract = 1.0;
+          playSuccess();
+          recordExperiment("Scène 7 — Racine ANT. (bout périph.)", "Stimulation du bout périphérique de la racine antérieure", "Contraction immédiate du muscle et flexion de la patte droite.", "La racine ANTÉRIEURE est exclusivement MOTRICE.", 0xdc2626);
+        } else {
+          state.impulseMode = "none"; state.impulseProg = -1;
+          playError();
+          recordExperiment("Scène 7 — Racine ANT. (bout central)", "Stimulation du bout central de la racine antérieure", "Aucune réponse réflexe ni contraction.", "La racine antérieure ne conduit pas de messages sensitifs vers la moelle.", 0x94a3b8);
+        }
+      }
+    } else {
+      state.impulseMode = "full_reflex"; state.impulseProg = 0; state.flexRight = 1.0; state.muscleContract = 1.0;
+      playSuccess();
+      recordExperiment(
+        "Scène 8 — Arc réflexe complet",
+        "Simulation complète du trajet 1 → 2 → 3 → 4 → 5",
+        "Voie sensitive (bleu) → Moelle (jaune) → Voie motrice (rouge) → Contraction et retrait !",
+        "L'intégrité des 5 organes dans leur ordre fonctionnel est indispensable au réflexe.",
+        0x38bdf8
+      );
+    }
+  }
+
+  function refreshMonitorPanel(bannerMsg) {
+    const bEl = document.getElementById("live-op-banner");
+    if (bEl && bannerMsg) bEl.textContent = "⚡ " + bannerMsg;
+
+    const d = state.lastExpDisplay;
+    const nEl = document.getElementById("op-det-name");
+    const eEl = document.getElementById("op-det-eff");
+    const rEl = document.getElementById("op-det-res");
+    const cEl = document.getElementById("op-det-cmp");
+
+    if (d) {
+      if (nEl) nEl.textContent = d.prep;
+      if (eEl) eEl.textContent = d.stim;
+      if (rEl) rEl.textContent = d.res;
+      if (cEl) cEl.textContent = d.interp;
+    } else {
+      if (nEl) nEl.textContent = SCENES[state.currentScene].title;
+      if (eEl) eEl.textContent = "En attente d'une manipulation…";
+      if (rEl) rEl.textContent = "Déclenche une stimulation pour observer la réponse !";
+      if (cEl) cEl.textContent = "Formule ton hypothèse avant d'interpréter le résultat.";
+    }
+    drawOpResultCanvas();
+  }
+
+  function renderExpTable() {
+    const card = document.getElementById("exp-table-card");
+    if (!card) return;
+    if (state.expLog.length === 0) {
+      card.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+        '<span style="font-size:0.84rem;font-weight:900;color:#0f293a;">📋 TABLEAU EXPÉRIMENTAL (se remplit APRÈS chaque expérience)</span></div>' +
+        '<div style="font-size:0.78rem;color:#475569;margin-top:6px;">Aucune expérience encore réalisée : clique sur <strong>⚡ Stimuler</strong> ci-dessus pour observer le résultat et le consigner ici.</div>';
+      return;
+    }
+    card.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">' +
+      '<span style="font-size:0.84rem;font-weight:900;color:#0f293a;">📋 TABLEAU EXPÉRIMENTAL (' + state.expLog.length + ' essai' + (state.expLog.length > 1 ? 's' : '') + ')</span>' +
+      '<button class="toggle-chip" style="padding:3px 9px;font-size:0.71rem;" onclick="state.expLog=[]; playClick(); renderExpTable();">↺ Vider le tableau</button></div>' +
+      '<div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Expérience</th><th>Manipulation</th><th>Résultat observé</th><th>Interprétation</th></tr></thead><tbody>' +
+      state.expLog.map(function(row, idx) {
+        return '<tr class="' + (idx === 0 ? 'hl-row' : '') + '"><td><strong>' + row.exp + '</strong></td><td>' + row.manip + '</td><td>' + row.res + '</td><td>' + row.interp + '</td></tr>';
+      }).join("") +
+      '</tbody></table></div>';
+  }
+
+  // =========================================================================
+  // 5. MONITEUR ANALYTIQUE 2D SYNCHRONISÉ (TRAJET DU MESSAGE NERVEUX)
+  // =========================================================================
+  function drawOpResultCanvas() {
+    const c = document.getElementById("op-result-canvas");
+    if (!c) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = c.clientWidth || 360;
+    const h = c.clientHeight || 204;
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+      c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    }
+    const ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#020617"; ctx.fillRect(0, 0, w, h);
+
+    const s = state.currentScene;
+    const p = state.impulseProg;
+
+    if (s === 2) {
+      // Coupe simplifiée de la peau & récepteurs sensoriels
+      const intact = (state.s3SkinState === "intacte");
+      ctx.fillStyle = "#38bdf8"; ctx.font = "bold 10px sans-serif";
+      ctx.fillText("Coupe simplifiée de la peau (Patte droite) : " + (intact ? "Récepteurs ACTIFS" : "Peau ANESTHÉSIÉE ⛔"), 10, 16);
+      ctx.fillStyle = intact ? "#15803d" : "#475569"; ctx.fillRect(14, 34, w - 28, 28);
+      ctx.fillStyle = intact ? "#1e3a5f" : "#334155"; ctx.fillRect(14, 62, w - 28, 76);
+      ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 9px sans-serif";
+      ctx.fillText("Épiderme", 20, 52); ctx.fillText("Derme + Récepteurs sensoriels", 20, 78);
+      for (let i = 0; i < 4; i++) {
+        const rx = 68 + i * ((w - 136) / 3);
+        ctx.fillStyle = intact ? "#facc15" : "#94a3b8";
+        ctx.beginPath(); ctx.arc(rx, 98, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(rx, 107); ctx.lineTo(w / 2, 168); ctx.stroke();
+      }
+      if (p >= 0 && state.impulseMode === "full_reflex") {
+        const u = Math.min(1, p * 1.6);
+        ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(w / 2, 100 + u * 82, 6, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = "#38bdf8"; ctx.fillText("Message sensitif ➔ vers moelle épinière", 14, h - 10);
+    } else if (s === 3) {
+      // Schéma nerf sciatique sectionné : Bout CENTRAL (moelle) vs Bout PÉRIPHÉRIQUE (muscle)
+      ctx.fillStyle = "#38bdf8"; ctx.font = "bold 10px sans-serif";
+      ctx.fillText("Nerf sciatique dans la cuisse : Bout CENTRAL ≠ Bout PÉRIPHÉRIQUE", 10, 16);
+      // Moelle à gauche
+      ctx.fillStyle = "#f59e0b"; ctx.fillRect(16, 62, 56, 76);
+      ctx.fillStyle = "#0f172a"; ctx.font = "bold 9px sans-serif"; ctx.fillText("Moelle", 28, 103);
+      // Muscle à droite
+      ctx.fillStyle = "#be185d"; ctx.beginPath(); ctx.ellipse(w - 50, 100, 36, 22, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.fillText("Muscle", w - 68, 103);
+      // Bout central (bleu) et bout périphérique (rouge)
+      const midX = w / 2;
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.moveTo(72, 100); ctx.lineTo(state.s4Cut ? midX - 14 : midX, 100); ctx.stroke();
+      ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.moveTo(state.s4Cut ? midX + 14 : midX, 100); ctx.lineTo(w - 86, 100); ctx.stroke();
+      if (state.s4Cut) {
+        ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2.5; ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(midX, 58); ctx.lineTo(midX, 142); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = "#facc15"; ctx.fillText("✂️ Section", midX - 24, 52);
+      }
+      ctx.fillStyle = "#38bdf8"; ctx.fillText("⬅ Bout CENTRAL (moelle)", 76, 82);
+      ctx.fillStyle = "#f87171"; ctx.fillText("Bout PÉRIPHÉRIQUE ➔", midX + 12, 128);
+      if (p >= 0 && (state.impulseMode === "sciatic_central" || state.impulseMode === "sciatic_periph")) {
+        const u = Math.min(1, p);
+        const ix = state.impulseMode === "sciatic_central" ? (midX - 14 - u * (midX - 88)) : (midX + 14 + u * (w - 102 - midX));
+        ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(ix, 100, 6.5, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (s === 6) {
+      // Racines rachidiennes (Magendie) : Racine postérieure + Ganglion spinal vs Racine antérieure
+      ctx.fillStyle = "#e0f2fe"; ctx.font = "bold 10px sans-serif";
+      ctx.fillText("Expériences de Magendie : Racines rachidiennes lombaires", 10, 16);
+      const mx = 74, my = 104;
+      ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.ellipse(mx, my, 42, 34, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#64748b"; ctx.fillRect(mx - 16, my - 15, 9, 30); ctx.fillRect(mx + 7, my - 15, 9, 30); ctx.fillRect(mx - 10, my - 4, 20, 8);
+      // Racine postérieure (haut, bleue + ganglion spinal)
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.moveTo(mx + 20, my - 14); ctx.quadraticCurveTo(180, 40, 260, 96); ctx.stroke();
+      ctx.fillStyle = "#0284c7"; ctx.beginPath(); ctx.ellipse(180, 56, 17, 10, 0.2, 0, Math.PI * 2); ctx.fill();
+      // Racine antérieure (bas, rouge)
+      ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.moveTo(mx + 20, my + 14); ctx.quadraticCurveTo(180, 168, 260, 112); ctx.stroke();
+      // Nerf rachidien mixte
+      ctx.strokeStyle = "#a855f7"; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(260, 104); ctx.lineTo(w - 18, 104); ctx.stroke();
+      if (state.s7Cut === "posterieure") {
+        ctx.strokeStyle = "#facc15"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(145, 42); ctx.lineTo(145, 76); ctx.stroke();
+      } else if (state.s7Cut === "anterieure") {
+        ctx.strokeStyle = "#facc15"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(155, 136); ctx.lineTo(155, 170); ctx.stroke();
+      }
+      ctx.fillStyle = "#38bdf8"; ctx.font = "bold 9px sans-serif"; ctx.fillText("Racine POST. + Ganglion (sensitive)", 122, 34);
+      ctx.fillStyle = "#f87171"; ctx.fillText("Racine ANT. (motrice)", 132, 184);
+      ctx.fillStyle = "#d8b4fe"; ctx.fillText("Nerf mixte", 268, 92);
+    } else {
+      // Schéma fonctionnel temps réel de l'arc réflexe (Scènes 1, 2, 5, 6, 8)
+      ctx.fillStyle = "#38bdf8"; ctx.font = "bold 10px sans-serif";
+      ctx.fillText("Trajet du message nerveux : Voie sensitive (bleu) ➔ Moelle ➔ Voie motrice (rouge)", 8, 16);
+      const y1 = 68, y2 = 148;
+      // 1. Peau
+      ctx.fillStyle = "#16a34a"; ctx.fillRect(14, y1 - 20, 74, 40);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 9px sans-serif"; ctx.fillText("1. PEAU", 32, y1 - 2); ctx.fillText("Récepteur", 28, y1 + 11);
+      // 3. Moelle
+      const cordOk = !((s === 1 && state.s2Prep === "demedullee") || (s === 4 && state.s5CordState === "detruite"));
+      ctx.fillStyle = cordOk ? "#d97706" : "#475569"; ctx.fillRect(w - 96, 46, 82, 124);
+      ctx.fillStyle = "#fff"; ctx.fillText("3. MOELLE", w - 82, 102); ctx.fillText(cordOk ? "Centre" : "Détruite ⛔", w - 82, 117);
+      // 5. Muscle
+      ctx.fillStyle = "#be185d"; ctx.fillRect(14, y2 - 20, 74, 40);
+      ctx.fillStyle = "#fff"; ctx.fillText("5. MUSCLE", 25, y2 - 2); ctx.fillText("Effecteur", 30, y2 + 11);
+      // 2. Voie sensitive (Peau -> Moelle)
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(88, y1); ctx.lineTo(w - 96, y1); ctx.stroke();
+      ctx.fillStyle = "#38bdf8"; ctx.fillText("2. Nerf sensitif ➔", w / 2 - 44, y1 - 10);
+      // 4. Voie motrice (Moelle -> Muscle)
+      ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(w - 96, y2); ctx.lineTo(88, y2); ctx.stroke();
+      ctx.fillStyle = "#f87171"; ctx.fillText("⬅ 4. Nerf moteur", w / 2 - 44, y2 + 18);
+
+      // Impulsion animée synchronisée
+      if (p >= 0 && state.impulseMode !== "none" && state.impulseMode !== "blocked_skin") {
+        const u = Math.min(1, p);
+        let ix = 88, iy = y1, col = "#38bdf8";
+        if (state.impulseMode === "blocked_cord") {
+          ix = 88 + Math.min(1, u * 1.9) * (w - 184); iy = y1; col = "#38bdf8";
+        } else if (state.impulseMode === "muscle_direct") {
+          ix = (w - 96) - u * (w - 184); iy = y2; col = "#ef4444";
+        } else if (u < 0.48) {
+          ix = 88 + (u / 0.48) * (w - 184); iy = y1; col = "#38bdf8";
+        } else if (u < 0.56) {
+          ix = w - 55; iy = y1 + ((u - 0.48) / 0.08) * (y2 - y1); col = "#facc15";
+        } else {
+          ix = (w - 96) - ((u - 0.56) / 0.44) * (w - 184); iy = y2; col = "#ef4444";
+        }
+        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(ix, iy, 6.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
+      }
+    }
+  }
+
+  // =========================================================================
+  // 6. MOTEUR 3D THREE.JS — GRENOUILLE COMPLÈTE IN SITU DANS TOUTES LES SCÈNES
+  //    (AUCUN ORGANE DÉTACHÉ DE LA GRENOUILLE)
+  // =========================================================================
+  let scene3D, camera3D, renderer3D, raycaster, pointerNDC;
+  let sceneGroups = [];
+  let refs = {};
+  let interactiveMeshes = [];
+  let fxRing = null, fxLight = null;
+
+  function phong(colorHex, opts) {
+    const cfg = Object.assign({ color: colorHex, shininess: 68, specular: 0x334155 }, opts || {});
+    if (cfg.transparent) cfg.depthWrite = false;
+    return new THREE.MeshPhongMaterial(cfg);
+  }
+
+  function addEdges(mesh, colHex, opacity) {
+    const ed = new THREE.LineSegments(
+      new THREE.EdgesGeometry(mesh.geometry, 24),
+      new THREE.LineBasicMaterial({ color: colHex || 0xbae6fd, transparent: true, opacity: opacity || 0.45 })
+    );
+    mesh.add(ed);
+    return ed;
+  }
+
+  function registerClick(mesh, tag, sceneIdx) {
+    mesh.userData.clickTag = tag;
+    mesh.userData.sceneIdx = sceneIdx;
+    interactiveMeshes.push(mesh);
+  }
+
+  // Support de laboratoire pédagogique (potence maintenant la grenouille)
+  function makeLabStand() {
+    const st = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.16, 2.3), phong(0x475569));
+    base.position.set(0, -1.92, -0.42);
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.85, 12), phong(0x94a3b8));
+    rod.position.set(-1.55, 0.0, -0.48);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.65, 10), phong(0x94a3b8));
+    bar.rotation.z = Math.PI / 2; bar.position.set(-0.74, 1.72, -0.48);
+    const clamp = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.035, 8, 16), phong(0xcbd5e1));
+    clamp.rotation.x = Math.PI / 2; clamp.position.set(0, 1.72, -0.18);
+    st.add(base, rod, bar, clamp);
+    return st;
+  }
+
+  // Textures procédurales réalistes de peau de grenouille verte (mise en cache locale, aucune URL externe)
+  let frogTexCache = null;
+  function getFrogTextures() {
+    if (frogTexCache) return frogTexCache;
+
+    // 1. Texture du corps (dorsale verte tachetée + raie vertébrale + ventre crème nacré)
+    const cBody = document.createElement("canvas");
+    cBody.width = 512; cBody.height = 512;
+    const ctx = cBody.getContext("2d");
+
+    // Dégradé circulaire : u=0.25 (x=128) = DOS (+Z), u=0.75 (x=384) = VENTRE (-Z)
+    const baseGrad = ctx.createLinearGradient(0, 0, 512, 0);
+    baseGrad.addColorStop(0.00, "#75994c");
+    baseGrad.addColorStop(0.12, "#3f7a2c");
+    baseGrad.addColorStop(0.25, "#336922");
+    baseGrad.addColorStop(0.38, "#3f7a2c");
+    baseGrad.addColorStop(0.50, "#75994c");
+    baseGrad.addColorStop(0.62, "#d8e6c8");
+    baseGrad.addColorStop(0.75, "#eef5e6");
+    baseGrad.addColorStop(0.88, "#d8e6c8");
+    baseGrad.addColorStop(1.00, "#75994c");
+    ctx.fillStyle = baseGrad;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Ligne vertébrale claire caractéristique (au milieu du dos x=128)
+    const midGrad = ctx.createLinearGradient(112, 0, 144, 0);
+    midGrad.addColorStop(0, "rgba(186,225,112,0)");
+    midGrad.addColorStop(0.5, "rgba(196,236,120,0.72)");
+    midGrad.addColorStop(1, "rgba(186,225,112,0)");
+    ctx.fillStyle = midGrad;
+    ctx.fillRect(112, 16, 32, 470);
+
+    // Replis dorso-latéraux légèrement bronzés (x=66 et x=190)
+    [66, 190].forEach(function(rx) {
+      const rg = ctx.createLinearGradient(rx - 10, 0, rx + 10, 0);
+      rg.addColorStop(0, "rgba(170,152,72,0)");
+      rg.addColorStop(0.5, "rgba(188,166,78,0.68)");
+      rg.addColorStop(1, "rgba(170,152,72,0)");
+      ctx.fillStyle = rg;
+      ctx.fillRect(rx - 10, 48, 20, 410);
+    });
+
+    // Taches ocellées sombres organiques sur le dos et les flancs (x de 18 à 238)
+    let seed = 4219;
+    const rand = function() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    for (let i = 0; i < 46; i++) {
+      const sx = 20 + rand() * 216;
+      const sy = 45 + rand() * 420;
+      if (Math.abs(sx - 128) < 12) continue;
+      const rx = 7 + rand() * 14;
+      const ry = 9 + rand() * 17;
+      const rot = (rand() - 0.5) * 1.1;
+      // Halo vert clair autour de chaque tache
+      ctx.fillStyle = "rgba(145,190,88,0.38)";
+      ctx.beginPath(); ctx.ellipse(sx, sy, rx + 3, ry + 3, rot, 0, Math.PI * 2); ctx.fill();
+      // Tache sombre olive-brun
+      ctx.fillStyle = "rgba(22,42,16,0.72)";
+      ctx.beginPath(); ctx.ellipse(sx, sy, rx, ry, rot, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Marbrures discrètes sur les flancs ventraux et grain cutané humide
+    for (let j = 0; j < 260; j++) {
+      const gx = rand() * 512, gy = rand() * 512;
+      const isBelly = (gx > 280 && gx < 488);
+      ctx.fillStyle = isBelly ? "rgba(130,150,115,0.12)" : (rand() > 0.5 ? "rgba(220,245,170,0.16)" : "rgba(15,35,12,0.18)");
+      ctx.beginPath(); ctx.arc(gx, gy, 1.2 + rand() * 2.4, 0, Math.PI * 2); ctx.fill();
+    }
+
+    const bodyTex = new THREE.CanvasTexture(cBody);
+
+    // 2. Texture des membres (bandes transversales sombres typiques des pattes de grenouille)
+    const cLimb = document.createElement("canvas");
+    cLimb.width = 256; cLimb.height = 256;
+    const lctx = cLimb.getContext("2d");
+    const lg = lctx.createLinearGradient(0, 0, 256, 0);
+    lg.addColorStop(0.0, "#4c8434");
+    lg.addColorStop(0.5, "#366c24");
+    lg.addColorStop(1.0, "#85a858");
+    lctx.fillStyle = lg;
+    lctx.fillRect(0, 0, 256, 256);
+    for (let b = 0; b < 5; b++) {
+      const by = 24 + b * 48;
+      lctx.fillStyle = "rgba(24,44,18,0.68)";
+      lctx.beginPath();
+      lctx.ellipse(128, by, 120, 11 + (b % 2) * 4, (b % 2 === 0 ? 0.08 : -0.08), 0, Math.PI * 2);
+      lctx.fill();
+    }
+    for (let p = 0; p < 120; p++) {
+      lctx.fillStyle = p % 2 === 0 ? "rgba(210,240,150,0.18)" : "rgba(16,36,12,0.18)";
+      lctx.beginPath(); lctx.arc(rand() * 256, rand() * 256, 1.2 + rand() * 2, 0, Math.PI * 2); lctx.fill();
+    }
+    const limbTex = new THREE.CanvasTexture(cLimb);
+
+    frogTexCache = { bodyTex: bodyTex, limbTex: limbTex };
+    return frogTexCache;
+  }
+
+  // Géométrie organique galbée pour membre musculeux (y = +len/2 proximal, y = -len/2 distal)
+  function makeMuscularSegmentGeom(len, rTop, rMid, rBot, midShift) {
+    const pts = [];
+    const n = 14;
+    for (let i = 0; i <= n; i++) {
+      const u = i / n; // 0 = bas (distal), 1 = haut (proximal)
+      const y = (u - 0.5) * len;
+      const bulge = Math.sin(Math.pow(u, midShift || 0.85) * Math.PI);
+      const baseR = rBot + (rTop - rBot) * u;
+      const r = Math.max(0.015, baseR + bulge * (rMid - (rTop + rBot) * 0.5));
+      pts.push(new THREE.Vector2(r, y));
+    }
+    return new THREE.LatheGeometry(pts, 16);
+  }
+
+  // Modèle anatomique 3D RÉALISTE d'une GRENOUILLE avec TOUS les organes IN SITU
+  // (peau & récepteurs, nerf sciatique sectionnable dans la cuisse, moelle épinière,
+  //  racines rachidiennes lombaires + ganglion spinal, os, muscle du mollet & tendon)
+  function buildFrog3D(opts) {
+    const cfg = Object.assign({
+      scale: 0.78,
+      xray: false,
+      showBrainTag: false,
+      showSkinReceptors: false,
+      showSciaticDetail: false,
+      showMuscleDetail: false,
+      showRootsDetail: false,
+      showArcPaths: false,
+      clickMode: "none", // "s1" | "s4" | "s8" | "none"
+      sceneIdx: -1
+    }, opts || {});
+
+    const grp = new THREE.Group();
+    const tex = getFrogTextures();
+    const skinOpacity = cfg.xray ? 0.34 : 0.98;
+    const skinMat = phong(0xffffff, {
+      map: tex.bodyTex, shininess: 112, specular: 0x99cc88,
+      transparent: cfg.xray, opacity: skinOpacity
+    });
+    const limbMat = phong(0xffffff, {
+      map: tex.limbTex, shininess: 105, specular: 0x88bb77,
+      transparent: cfg.xray, opacity: skinOpacity
+    });
+    const headMat = phong(0x3a7227, {
+      map: tex.limbTex, shininess: 115, specular: 0x99cc88,
+      transparent: cfg.xray, opacity: skinOpacity
+    });
+    const throatMat = phong(0xe4f0d5, {
+      shininess: 65, transparent: cfg.xray, opacity: cfg.xray ? 0.22 : 0.96
+    });
+    const webMat = phong(0x7ca64c, {
+      shininess: 90, side: THREE.DoubleSide, transparent: true, opacity: cfg.xray ? 0.22 : 0.74
+    });
+
+    // 1. TRONC ANATOMIQUE SCULPTÉ (piriforme, épaules marquées, bassin large, bosse sacrée)
+    const torsoGeom = new THREE.SphereGeometry(0.95, 36, 26);
+    const tp = torsoGeom.attributes.position;
+    for (let i = 0; i < tp.count; i++) {
+      let x = tp.getX(i), y = tp.getY(i), z = tp.getZ(i);
+      const ny = y / 0.95; // -1 (bassin) -> +1 (nuque)
+      // Silhouette d'anoure : plus large aux flancs/bassin, resserrée à la nuque et au coccyx
+      const widthProf = 0.88 + 0.16 * Math.sin((ny + 0.6) * 1.45) - 0.18 * Math.max(0, ny - 0.45);
+      const depthProf = z > 0 ? (0.56 + 0.08 * Math.exp(-Math.pow(ny + 0.25, 2) * 4)) : 0.44;
+      // Replis dorso-latéraux légèrement saillants sur le dos (+Z)
+      const ridge = (z > 0.15 && Math.abs(Math.abs(x) - 0.48) < 0.16 && Math.abs(ny) < 0.75) ? 0.045 : 0;
+      tp.setXYZ(i, x * widthProf, y * 1.32, z * depthProf + ridge);
+    }
+    torsoGeom.computeVertexNormals();
+    const torso = new THREE.Mesh(torsoGeom, skinMat);
+
+    // 2. TÊTE TRIANGULAIRE APLATIE, MUSEAU ARRONDI, NARINES, TYMPANS & YEUX DORÉS PROÉMINENTS
+    const headGrp = new THREE.Group();
+    headGrp.position.set(0, 1.24, 0.02);
+
+    const headGeom = new THREE.SphereGeometry(0.68, 28, 20);
+    const hp = headGeom.attributes.position;
+    for (let i = 0; i < hp.count; i++) {
+      let x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i);
+      const ny = y / 0.68; // -1 (cou) -> +1 (bout du museau)
+      const snoutTaper = ny > -0.1 ? (1.0 - 0.58 * Math.pow((ny + 0.1) / 1.1, 1.35)) : (1.0 + 0.08 * ny);
+      const flatZ = z > 0 ? (0.48 - 0.14 * Math.max(0, ny)) : 0.34;
+      hp.setXYZ(i, x * 1.12 * snoutTaper, y * 1.02, z * flatZ);
+    }
+    headGeom.computeVertexNormals();
+    const head = new THREE.Mesh(headGeom, headMat);
+
+    // Sac gulaire (gorge crème légèrement animée par la respiration en Scène 1)
+    const throat = new THREE.Mesh(new THREE.SphereGeometry(0.46, 18, 12), throatMat);
+    throat.scale.set(1.02, 0.72, 0.32);
+    throat.position.set(0, -0.14, -0.14);
+
+    // Narines (2 petites ouvertures foncées près du bout du museau)
+    const nostrilMat = phong(0x142410, { shininess: 30 });
+    const nosL = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), nostrilMat);
+    nosL.position.set(-0.13, 0.44, 0.17);
+    const nosR = nosL.clone(); nosR.position.x = 0.13;
+
+    // Tympans (disques bronzés caractéristiques derrière les yeux)
+    const tympMat = phong(0x7c6830, { shininess: 90, transparent: cfg.xray, opacity: skinOpacity });
+    const tympL = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.03, 16), tympMat);
+    tympL.rotation.z = Math.PI / 2; tympL.rotation.y = 0.35;
+    tympL.position.set(-0.56, -0.06, 0.08);
+    const tympR = tympL.clone(); tympR.position.x = 0.56; tympR.rotation.y = -0.35;
+
+    // Yeux globuleux réalistes : paupière supérieure + iris doré-ambré + pupille ovale horizontale + reflet humide
+    const makeRealisticEye = function(side) {
+      const eGrp = new THREE.Group();
+      eGrp.position.set(side * 0.36, 0.16, 0.24);
+      const socket = new THREE.Mesh(new THREE.SphereGeometry(0.195, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), headMat);
+      socket.rotation.x = -0.35; socket.rotation.z = -side * 0.3;
+      const iris = new THREE.Mesh(new THREE.SphereGeometry(0.165, 18, 14), phong(0xeab308, { emissive: 0x713f12, emissiveIntensity: 0.28, shininess: 140, specular: 0xffffff }));
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 10), phong(0x090d16, { shininess: 150 }));
+      pupil.scale.set(1.18, 0.68, 0.55);
+      pupil.position.set(side * 0.04, 0.02, 0.12);
+      const gleam = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      gleam.position.set(side * 0.08, 0.07, 0.155);
+      eGrp.add(socket, iris, pupil, gleam);
+      return eGrp;
+    };
+    headGrp.add(head, throat, nosL, nosR, tympL, tympR, makeRealisticEye(-1), makeRealisticEye(1));
+
+    // 3. MEMBRES ANTÉRIEURS ARTICULÉS (Bras + Avant-bras + Main à 4 doigts)
+    const makeForeLimb = function(side) {
+      const fl = new THREE.Group();
+      fl.position.set(side * 0.72, 0.68, 0.02);
+      const upperArm = new THREE.Mesh(makeMuscularSegmentGeom(0.56, 0.13, 0.14, 0.10, 0.8), limbMat);
+      upperArm.position.set(side * 0.22, -0.12, 0.03);
+      upperArm.rotation.z = side * 1.05;
+      const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.10, 10, 8), limbMat);
+      elbow.position.set(side * 0.44, -0.24, 0.06);
+      const foreArm = new THREE.Mesh(makeMuscularSegmentGeom(0.52, 0.105, 0.115, 0.075, 0.7), limbMat);
+      foreArm.position.set(side * 0.46, -0.48, 0.12);
+      foreArm.rotation.z = -side * 0.12; foreArm.rotation.x = 0.22;
+      const palm = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), limbMat);
+      palm.scale.set(1.1, 0.6, 0.8);
+      palm.position.set(side * 0.44, -0.74, 0.17);
+      // 4 doigts écartés munis de pelotes arrondies
+      const fingerAngs = [-0.55, -0.18, 0.22, 0.62];
+      const fingerLens = [0.22, 0.28, 0.30, 0.24];
+      fingerAngs.forEach(function(ang, idx) {
+        const dig = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.026, fingerLens[idx], 8), limbMat);
+        const ax = side * 0.44 + Math.sin(ang * side) * (fingerLens[idx] * 0.5);
+        const ay = -0.76 - Math.cos(ang) * (fingerLens[idx] * 0.5);
+        dig.position.set(ax, ay, 0.20);
+        dig.rotation.z = ang * side;
+        const pad = new THREE.Mesh(new THREE.SphereGeometry(0.026, 6, 6), limbMat);
+        pad.position.set(0, -fingerLens[idx] * 0.5, 0);
+        dig.add(pad);
+        fl.add(dig);
+      });
+      fl.add(upperArm, elbow, foreArm, palm);
+      return fl;
+    };
+    const armL = makeForeLimb(-1);
+    const armR = makeForeLimb(1);
+
+    // 4. MEMBRES POSTÉRIEURS MUSCULEUX & PIEDS PALMÉS À 5 LONGS ORTEILS
+    // Hanche : (+-0.50, -0.88, 0) | Genou rel : (+-0.58, -0.74, 0) | Cheville rel : (-+0.34, -0.88, 0)
+    const thighAng = Math.atan2(0.58, 0.74);
+    const thighLen = Math.hypot(0.58, 0.74);
+    const calfAng = Math.atan2(0.34, 0.88);
+    const calfLen = Math.hypot(0.34, 0.88);
+
+    const makeHindLeg = function(side) {
+      const hip = new THREE.Group();
+      hip.position.set(side * 0.50, -0.88, 0);
+
+      // Cuisse puissante galbée + articulation de hanche
+      const hipJoint = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), limbMat);
+      const thigh = new THREE.Mesh(makeMuscularSegmentGeom(thighLen, 0.24, 0.27, 0.16, 0.85), limbMat);
+      thigh.position.set(side * 0.29, -0.37, 0);
+      thigh.rotation.z = side * thighAng;
+
+      const knee = new THREE.Group();
+      knee.position.set(side * 0.58, -0.74, 0);
+
+      // Genou arrondi + mollet fusiforme galbé (gastrocnémien) + cheville fine
+      const kneeJoint = new THREE.Mesh(new THREE.SphereGeometry(0.165, 14, 12), limbMat);
+      const calf = new THREE.Mesh(makeMuscularSegmentGeom(calfLen, 0.165, 0.205, 0.095, 0.62), limbMat);
+      calf.position.set(-side * 0.17, -0.44, 0);
+      calf.rotation.z = -side * calfAng;
+
+      // Pied palmé réaliste (tarse + 5 longs orteils gradués + membrane interdigitale translucide)
+      const foot = new THREE.Group();
+      foot.position.set(-side * 0.34, -0.88, 0.02);
+      const ankle = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), limbMat);
+      const tarsus = new THREE.Mesh(makeMuscularSegmentGeom(0.30, 0.09, 0.095, 0.075, 0.7), limbMat);
+      tarsus.position.set(-side * 0.04, -0.14, 0.04);
+      tarsus.rotation.z = -side * 0.22;
+      tarsus.rotation.x = 0.25;
+      foot.add(ankle, tarsus);
+
+      // 5 orteils (le 4e est le plus long chez la grenouille) + palmure interdigitale
+      const toeDefs = [
+        { ang: -0.62, len: 0.30 },
+        { ang: -0.30, len: 0.44 },
+        { ang:  0.00, len: 0.54 },
+        { ang:  0.28, len: 0.64 },
+        { ang:  0.56, len: 0.46 }
+      ];
+      const toeBaseX = -side * 0.08, toeBaseY = -0.26, toeBaseZ = 0.08;
+      const webPts = [];
+      toeDefs.forEach(function(td) {
+        const a = td.ang * side;
+        const tx = toeBaseX + Math.sin(a) * td.len;
+        const ty = toeBaseY - Math.cos(a) * td.len;
+        const toe = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.027, td.len, 8), limbMat);
+        toe.position.set((toeBaseX + tx) * 0.5, (toeBaseY + ty) * 0.5, toeBaseZ);
+        toe.rotation.z = a;
+        const tipPad = new THREE.Mesh(new THREE.SphereGeometry(0.026, 6, 6), limbMat);
+        tipPad.position.set(0, -td.len * 0.5, 0);
+        toe.add(tipPad);
+        foot.add(toe);
+        // Point de palmure à 78% de la longueur de chaque orteil
+        webPts.push({ x: toeBaseX + Math.sin(a) * td.len * 0.78, y: toeBaseY - Math.cos(a) * td.len * 0.78 });
+      });
+
+      // Membrane palmée reliant les 5 orteils avec festons concaves
+      const webShape = new THREE.Shape();
+      webShape.moveTo(toeBaseX, toeBaseY);
+      webShape.lineTo(webPts[0].x, webPts[0].y);
+      for (let w = 0; w < webPts.length - 1; w++) {
+        const p0 = webPts[w], p1 = webPts[w + 1];
+        const mx = (p0.x + p1.x) * 0.5;
+        const my = (p0.y + p1.y) * 0.5;
+        // Léger creux concave vers la base du pied entre deux orteils
+        webShape.quadraticCurveTo(mx * 0.85 + toeBaseX * 0.15, my * 0.85 + toeBaseY * 0.15, p1.x, p1.y);
+      }
+      webShape.lineTo(toeBaseX, toeBaseY);
+      const webMesh = new THREE.Mesh(new THREE.ShapeGeometry(webShape), webMat);
+      webMesh.position.z = toeBaseZ - 0.005;
+      foot.add(webMesh);
+
+      knee.add(kneeJoint, calf, foot);
+      hip.add(hipJoint, thigh, knee);
+      return { hip: hip, knee: knee, thigh: thigh, calf: calf, foot: foot };
+    };
+    const legR = makeHindLeg(1);
+    const legL = makeHindLeg(-1);
+
+    // =====================================================================
+    // ORGANES INTERNES IN SITU (INTÉGRÉS DANS LE CORPS & LA PATTE DROITE)
+    // =====================================================================
+
+    // 1. Moelle épinière logée le long du dos de la grenouille
+    const cord = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.115, 0.095, 1.85, 16),
+      phong(0xf59e0b, { emissive: 0xd97706, emissiveIntensity: 0.42 })
+    );
+    cord.position.set(0, 0.16, 0.20);
+    cord.visible = cfg.xray || cfg.showRootsDetail || cfg.showArcPaths;
+
+    // Marqueur d'encéphale neutralisé (Scène 2 : grenouille spinale)
+    const brainTag = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10), phong(0xef4444, { transparent: true, opacity: 0.85 }));
+    brainTag.position.set(0, 1.48, 0.32);
+    brainTag.visible = Boolean(cfg.showBrainTag);
+
+    // 2. Nerfs sciatiques gauche et droit reliant directement la moelle aux pattes
+    // Côté gauche (pour réflexe croisé Scène 4A)
+    const sciLeftCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.06, -0.44, 0.20),
+      new THREE.Vector3(-0.50, -0.88, 0.14),
+      new THREE.Vector3(-0.96, -1.52, 0.12)
+    ]);
+    const sciLeft = new THREE.Mesh(
+      new THREE.TubeGeometry(sciLeftCurve, 18, 0.036, 8, false),
+      phong(0x38bdf8, { emissive: 0x0284c7, emissiveIntensity: 0.28 })
+    );
+    sciLeft.visible = cfg.xray;
+
+    // Côté droit : tronçon pelvien (moelle -> hanche)
+    const sciPelvisCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.06, -0.44, 0.20),
+      new THREE.Vector3(0.32, -0.62, 0.18),
+      new THREE.Vector3(0.50, -0.88, 0.14)
+    ]);
+    const sciPelvis = new THREE.Mesh(
+      new THREE.TubeGeometry(sciPelvisCurve, 14, 0.044, 8, false),
+      phong(0x38bdf8, { emissive: 0x0284c7, emissiveIntensity: 0.35 })
+    );
+    sciPelvis.visible = cfg.xray;
+
+    // Dans la cuisse droite (attaché à legR.hip) : BOUT CENTRAL + JONCTION + BOUT PÉRIPHÉRIQUE
+    const sciCentralMat = phong(0x38bdf8, { emissive: 0x0284c7, emissiveIntensity: 0.42 });
+    const sciCentral = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, thighLen * 0.46, 10), sciCentralMat);
+    sciCentral.position.set(0.14, -0.18, 0.13);
+    sciCentral.rotation.z = thighAng;
+    sciCentral.visible = cfg.xray;
+
+    const sciMid = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.050, thighLen * 0.14, 10), phong(0x94a3b8));
+    sciMid.position.set(0.29, -0.37, 0.13);
+    sciMid.rotation.z = thighAng;
+    sciMid.visible = cfg.xray;
+
+    const sciPeriphMat = phong(0xef4444, { emissive: 0xb91c1c, emissiveIntensity: 0.42 });
+    const sciPeriph = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, thighLen * 0.46, 10), sciPeriphMat);
+    sciPeriph.position.set(0.44, -0.56, 0.13);
+    sciPeriph.rotation.z = thighAng;
+    sciPeriph.visible = cfg.xray;
+
+    const sciCutMark = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.05, 0.22), phong(0xfacc15, { emissive: 0xca8a04, emissiveIntensity: 0.75 }));
+    sciCutMark.position.set(0.29, -0.37, 0.14);
+    sciCutMark.rotation.z = thighAng;
+    sciCutMark.visible = false;
+
+    legR.hip.add(sciCentral, sciMid, sciPeriph, sciCutMark);
+
+    // 3. Squelette, muscle du mollet (effecteur) et tendon d'Achille directement dans la patte droite !
+    const boneMat = phong(0xf8fafc, { shininess: 40 });
+    const femurR = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, thighLen * 0.92, 10), boneMat);
+    femurR.position.set(0.29, -0.37, -0.02);
+    femurR.rotation.z = thighAng;
+    femurR.visible = cfg.showMuscleDetail;
+    legR.hip.add(femurR);
+
+    const tibiaR = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.042, calfLen * 0.92, 10), boneMat);
+    tibiaR.position.set(-0.17, -0.44, -0.02);
+    tibiaR.rotation.z = -calfAng;
+    tibiaR.visible = cfg.showMuscleDetail;
+
+    const muscleBellyR = new THREE.Mesh(
+      new THREE.SphereGeometry(0.22, 20, 16),
+      phong(0xbe185d, { emissive: 0x831843, emissiveIntensity: 0.36 })
+    );
+    muscleBellyR.scale.set(0.68, 1.55, 0.68);
+    muscleBellyR.position.set(-0.12, -0.34, 0.10);
+    muscleBellyR.rotation.z = -calfAng;
+    muscleBellyR.visible = cfg.showMuscleDetail || cfg.showSciaticDetail || cfg.showArcPaths;
+
+    const tendonR = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.026, 0.42, 10), phong(0xe2e8f0));
+    tendonR.position.set(-0.27, -0.71, 0.08);
+    tendonR.rotation.z = -calfAng;
+    tendonR.visible = cfg.showMuscleDetail;
+
+    const tendonCutMark = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.045, 0.18), phong(0xfacc15, { emissive: 0xca8a04, emissiveIntensity: 0.75 }));
+    tendonCutMark.position.set(-0.28, -0.74, 0.10);
+    tendonCutMark.visible = false;
+
+    // Fibre nerveuse descendant le long du mollet jusqu'au pied droit
+    const calfNerve = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.032, 0.028, calfLen * 0.95, 8),
+      phong(0x38bdf8, { emissive: 0x0284c7, emissiveIntensity: 0.35 })
+    );
+    calfNerve.position.set(-0.18, -0.46, 0.14);
+    calfNerve.rotation.z = -calfAng;
+    calfNerve.visible = cfg.showSkinReceptors || cfg.showArcPaths || cfg.showMuscleDetail;
+
+    // 4. Patch cutané & récepteurs sensoriels directement sur la peau de la patte droite !
+    const skinPatchR = new THREE.Mesh(
+      new THREE.SphereGeometry(0.24, 16, 12),
+      phong(0x22c55e, { emissive: 0x16a34a, emissiveIntensity: 0.48, transparent: true, opacity: 0.85 })
+    );
+    skinPatchR.scale.set(1.15, 0.85, 0.55);
+    skinPatchR.position.set(-0.36, -0.98, 0.14);
+    skinPatchR.visible = cfg.showSkinReceptors || cfg.showArcPaths;
+
+    const recDotsR = new THREE.Group();
+    const recMat = phong(0xfacc15, { emissive: 0xca8a04, emissiveIntensity: 0.75 });
+    [[-0.08, 0.06], [0.08, 0.05], [0, -0.06], [-0.05, -0.02], [0.06, -0.04]].forEach(function(pt) {
+      const d = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), recMat);
+      d.position.set(pt[0], pt[1], 0.12);
+      recDotsR.add(d);
+    });
+    skinPatchR.add(recDotsR);
+
+    legR.knee.add(tibiaR, muscleBellyR, tendonR, tendonCutMark, calfNerve, skinPatchR);
+
+    // 5. Racines rachidiennes lombaires + ganglion spinal IN SITU dans le dos de la grenouille !
+    const rootsGrp = new THREE.Group();
+    rootsGrp.visible = Boolean(cfg.showRootsDetail || cfg.showArcPaths);
+    const rootPostCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.08, -0.26, 0.25),
+      new THREE.Vector3(0.32, -0.18, 0.36),
+      new THREE.Vector3(0.52, -0.44, 0.24)
+    ]);
+    const rootPost = new THREE.Mesh(
+      new THREE.TubeGeometry(rootPostCurve, 20, 0.048, 8, false),
+      phong(0x0284c7, { emissive: 0x0369a1, emissiveIntensity: 0.52 })
+    );
+    const ganglion = new THREE.Mesh(
+      new THREE.SphereGeometry(0.115, 14, 12),
+      phong(0x38bdf8, { emissive: 0x0284c7, emissiveIntensity: 0.65 })
+    );
+    ganglion.scale.set(1.35, 0.85, 0.85);
+    ganglion.position.set(0.32, -0.18, 0.36);
+
+    const rootAntCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.08, -0.56, 0.17),
+      new THREE.Vector3(0.30, -0.66, 0.22),
+      new THREE.Vector3(0.52, -0.44, 0.24)
+    ]);
+    const rootAnt = new THREE.Mesh(
+      new THREE.TubeGeometry(rootAntCurve, 20, 0.048, 8, false),
+      phong(0xdc2626, { emissive: 0x991b1b, emissiveIntensity: 0.52 })
+    );
+    const mixRootCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.52, -0.44, 0.24),
+      new THREE.Vector3(0.52, -0.68, 0.19),
+      new THREE.Vector3(0.50, -0.88, 0.14)
+    ]);
+    const mixRoot = new THREE.Mesh(
+      new THREE.TubeGeometry(mixRootCurve, 12, 0.056, 8, false),
+      phong(0xa855f7, { emissive: 0x6d28d9, emissiveIntensity: 0.42 })
+    );
+    const rootCutMark = new THREE.Mesh(
+      new THREE.BoxGeometry(0.06, 0.24, 0.24),
+      phong(0xfacc15, { emissive: 0xca8a04, emissiveIntensity: 0.8 })
+    );
+    rootCutMark.visible = false;
+    rootsGrp.add(rootPost, ganglion, rootAnt, mixRoot, rootCutMark);
+
+    // 6. Voies sensitives (bleu) et motrices (rouge) complètes le long de la patte (Scène 8)
+    const arcCurves = {
+      sens: new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.72, -2.56, 0.18),
+        new THREE.Vector3(1.06, -1.62, 0.18),
+        new THREE.Vector3(0.52, -0.88, 0.18),
+        new THREE.Vector3(0.34, -0.18, 0.36),
+        new THREE.Vector3(0.04, -0.26, 0.24)
+      ]),
+      mot: new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.04, -0.56, 0.18),
+        new THREE.Vector3(0.32, -0.66, 0.24),
+        new THREE.Vector3(0.50, -0.88, 0.16),
+        new THREE.Vector3(1.04, -1.62, 0.14),
+        new THREE.Vector3(0.94, -1.96, 0.14)
+      ]),
+      centralToLeft: new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.79, -1.25, 0.16),
+        new THREE.Vector3(0.50, -0.88, 0.16),
+        new THREE.Vector3(0.04, -0.44, 0.22),
+        new THREE.Vector3(-0.50, -0.88, 0.16),
+        new THREE.Vector3(-0.96, -1.75, 0.14)
+      ]),
+      periphToMusc: new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.79, -1.25, 0.16),
+        new THREE.Vector3(1.08, -1.62, 0.16),
+        new THREE.Vector3(0.94, -1.96, 0.16)
+      ])
+    };
+
+    const arcSensTube = new THREE.Mesh(
+      new THREE.TubeGeometry(arcCurves.sens, 32, 0.042, 8, false),
+      phong(0x0284c7, { emissive: 0x0369a1, emissiveIntensity: 0.45 })
+    );
+    const arcMotTube = new THREE.Mesh(
+      new THREE.TubeGeometry(arcCurves.mot, 32, 0.042, 8, false),
+      phong(0xdc2626, { emissive: 0x991b1b, emissiveIntensity: 0.45 })
+    );
+    arcSensTube.visible = Boolean(cfg.showArcPaths);
+    arcMotTube.visible = Boolean(cfg.showArcPaths);
+
+    // 7. Impulsion nerveuse lumineuse 3D circulant directement sur la grenouille !
+    const impDot = new THREE.Mesh(
+      new THREE.SphereGeometry(0.115, 12, 10),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    );
+    impDot.visible = false;
+
+    // Enregistrement des clics 3D directement sur la grenouille
+    if (cfg.clickMode === "s1") {
+      legR.foot.traverse(function(c) { if (c.isMesh) registerClick(c, "patte_d", cfg.sceneIdx); });
+      registerClick(legR.calf, "patte_d", cfg.sceneIdx);
+      registerClick(legR.thigh, "patte_d", cfg.sceneIdx);
+      legL.foot.traverse(function(c) { if (c.isMesh) registerClick(c, "patte_g", cfg.sceneIdx); });
+      registerClick(legL.calf, "patte_g", cfg.sceneIdx);
+      registerClick(legL.thigh, "patte_g", cfg.sceneIdx);
+      registerClick(torso, "dos", cfg.sceneIdx);
+    } else if (cfg.clickMode === "s4") {
+      registerClick(sciCentral, "central", cfg.sceneIdx);
+      registerClick(sciPeriph, "peripherique", cfg.sceneIdx);
+    } else if (cfg.clickMode === "s8") {
+      registerClick(skinPatchR, "recepteur", cfg.sceneIdx);
+      registerClick(arcSensTube, "nerf_sens", cfg.sceneIdx);
+      registerClick(cord, "moelle", cfg.sceneIdx);
+      registerClick(arcMotTube, "nerf_mot", cfg.sceneIdx);
+      registerClick(muscleBellyR, "muscle", cfg.sceneIdx);
+    }
+
+    grp.add(
+      torso, headGrp, armL, armR, legR.hip, legL.hip,
+      cord, brainTag, sciLeft, sciPelvis, rootsGrp,
+      arcSensTube, arcMotTube, impDot
+    );
+    grp.scale.set(cfg.scale, cfg.scale, cfg.scale);
+    grp.position.set(0, 0.65, 0);
+
+    return {
+      group: grp, torso: torso, headGrp: headGrp, throat: throat, legR: legR, legL: legL,
+      cord: cord, brainTag: brainTag,
+      sciCentral: sciCentral, sciMid: sciMid, sciPeriph: sciPeriph, sciCutMark: sciCutMark,
+      muscleBellyR: muscleBellyR, tendonR: tendonR, tendonCutMark: tendonCutMark,
+      skinPatchR: skinPatchR, recDotsR: recDotsR,
+      rootsGrp: rootsGrp, rootCutMark: rootCutMark,
+      arcSensTube: arcSensTube, arcMotTube: arcMotTube,
+      arcCurves: arcCurves, impDot: impDot
+    };
+  }
+
+  function poseFrogLegs(rig, flexR, flexL) {
+    rig.legR.hip.rotation.z = flexR * 0.70;
+    rig.legR.knee.rotation.z = -flexR * 1.15;
+    rig.legL.hip.rotation.z = -flexL * 0.70;
+    rig.legL.knee.rotation.z = flexL * 1.15;
+  }
+
+  function init3DScene() {
+    const host = document.getElementById("webgl-canvas-host");
+    if (!host) return;
+    const w = host.clientWidth || 360;
+    const h = host.clientHeight || 365;
+    if (typeof THREE === "undefined") { renderFallback2D(host); return; }
+
+    try {
+      scene3D = new THREE.Scene();
+      camera3D = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
+      camera3D.position.set(1.5, 2.2, 6.2);
+      camera3D.lookAt(0, 0, 0);
+      renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer3D.setSize(w, h);
+      renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer3D.domElement.addEventListener("webglcontextlost", function(ev) {
+        ev.preventDefault(); state.webglReady = false; renderFallback2D(host);
+      }, false);
+      host.innerHTML = "";
+      host.appendChild(renderer3D.domElement);
+
+      raycaster = new THREE.Raycaster();
+      pointerNDC = new THREE.Vector2();
+
+      scene3D.add(new THREE.AmbientLight(0xffffff, 0.48));
+      scene3D.add(new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 0.90));
+      const keyL = new THREE.DirectionalLight(0xffffff, 1.05); keyL.position.set(5, 8, 6); scene3D.add(keyL);
+      const rimL = new THREE.DirectionalLight(0x7dd3fc, 0.58); rimL.position.set(-5, 3, -5); scene3D.add(rimL);
+
+      fxLight = new THREE.PointLight(0x38bdf8, 0, 12); fxLight.position.set(0, 1.8, 1.5); scene3D.add(fxLight);
+      fxRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.35, 0.52, 36),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false })
+      );
+      fxRing.rotation.x = -Math.PI / 2; fxRing.position.set(0, -1.75, 0); scene3D.add(fxRing);
+
+      buildAllScenes3D();
+      setupPointerControls(host);
+      window.addEventListener("resize", handleResize);
+      if (typeof ResizeObserver !== "undefined") new ResizeObserver(handleResize).observe(host);
+      state.webglReady = true;
+    } catch (e) {
+      state.webglReady = false;
+      renderFallback2D(host);
+    }
+  }
+
+  function renderFallback2D(host) {
+    host.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;padding:20px;text-align:center;color:#e0f2fe;font-weight:800;font-size:0.86rem;">🐸 Mode 2D sécurisé actif (WebGL indisponible sur cet appareil).<br>Toutes les expériences, schémas animés, 6 exercices et 5 jeux restent pleinement fonctionnels.</div>';
+  }
+
+  function buildAllScenes3D() {
+    sceneGroups = [];
+    interactiveMeshes = [];
+    refs.frogs = [];
+
+    // Les 8 scènes utilisent TOUTES la grenouille complète sur sa potence (aucun organe détaché !)
+    const sceneFrogConfigs = [
+      { xray: false, clickMode: "s1", sceneIdx: 0 },                                                                  // Scène 1 : Observation & réflexe
+      { xray: true,  showBrainTag: true, sceneIdx: 1 },                                                               // Scène 2 : Grenouille spinale
+      { xray: true,  showSkinReceptors: true, sceneIdx: 2 },                                                          // Scène 3 : Rôle de la peau (sur la patte)
+      { xray: true,  showSciaticDetail: true, clickMode: "s4", sceneIdx: 3 },                                         // Scène 4 : Nerf sciatique (dans la cuisse)
+      { xray: true,  showBrainTag: true, sceneIdx: 4 },                                                               // Scène 5 : Moelle épinière (dans le dos)
+      { xray: true,  showMuscleDetail: true, sceneIdx: 5 },                                                           // Scène 6 : Muscle & tendon (dans la jambe)
+      { xray: true,  showRootsDetail: true, showMuscleDetail: true, sceneIdx: 6 },                                    // Scène 7 : Racines rachidiennes (colonne lombaire)
+      { xray: true,  showSkinReceptors: true, showMuscleDetail: true, showArcPaths: true, clickMode: "s8", sceneIdx: 7 } // Scène 8 : Arc réflexe complet sur la grenouille
+    ];
+
+    for (let i = 0; i < 8; i++) {
+      const g = new THREE.Group();
+      g.visible = (i === 0);
+      g.add(makeLabStand());
+      const frog = buildFrog3D(sceneFrogConfigs[i]);
+      g.add(frog.group);
+      scene3D.add(g);
+      sceneGroups.push(g);
+      refs.frogs.push(frog);
+    }
+  }
+
+  function setCameraPreset(preset) {
+    playClick();
+    document.querySelectorAll(".view-chip[data-view]").forEach(function(b) { b.classList.toggle("active", b.dataset.view === preset); });
+    state.tPanX = 0; state.tPanY = -0.10;
+    if (preset === "front") { state.tYaw = 0.22; state.tPitch = 0.20; state.tDist = 6.8; }
+    else if (preset === "top") { state.tYaw = 0.0; state.tPitch = 1.15; state.tDist = 7.0; }
+    else if (preset === "side") { state.tYaw = 1.38; state.tPitch = 0.18; state.tDist = 6.4; }
+    else if (preset === "close") { applySceneFocusCamera(state.currentScene); }
+  }
+
+  function applySceneFocusCamera(s) {
+    state.tYaw = 0.20; state.tPitch = 0.18;
+    if (s === 2) { state.tPanX = 0.42; state.tPanY = -0.78; state.tDist = 4.9; }
+    else if (s === 3) { state.tPanX = 0.36; state.tPanY = -0.40; state.tDist = 4.9; }
+    else if (s === 4) { state.tPanX = 0.0;  state.tPanY = 0.22;  state.tDist = 6.0; }
+    else if (s === 5) { state.tPanX = 0.50; state.tPanY = -0.82; state.tDist = 4.7; }
+    else if (s === 6) { state.tPanX = 0.20; state.tPanY = 0.14;  state.tDist = 4.5; }
+    else { state.tPanX = 0.0; state.tPanY = -0.10; state.tDist = 6.8; }
+  }
+
+  function togglePanMode() {
+    playClick(); state.panMode = !state.panMode;
+    const b = document.getElementById("btn-pan-mode"); if (b) b.classList.toggle("pan-active", state.panMode);
+  }
+  function zoomCamera(d) { playClick(); state.tDist = Math.max(3.0, Math.min(11.5, state.tDist + d)); }
+  function resetCamera() { applySceneFocusCamera(state.currentScene); }
+  function projectToScreen(x, y, z) {
+    const host = document.getElementById("webgl-canvas-host");
+    if (!host || !camera3D || typeof THREE === "undefined") return { x: 0, y: 0, visible: false };
+    const v = new THREE.Vector3(x, y, z).project(camera3D);
+    return {
+      x: (v.x * 0.5 + 0.5) * host.clientWidth,
+      y: (-v.y * 0.5 + 0.5) * host.clientHeight,
+      visible: v.z < 1
+    };
+  }
+
+  function isObjectVisibleInHierarchy(obj) {
+    let cur = obj;
+    while (cur) { if (!cur.visible) return false; cur = cur.parent; }
+    return true;
+  }
+
+  function handle3DClick(tag) {
+    playClick();
+    if (state.currentScene === 0 && (tag === "patte_d" || tag === "patte_g" || tag === "dos")) {
+      state.s1Region = tag;
+      renderLearnCard(); updateHUD();
+      runScenePrimaryTest();
+    } else if (state.currentScene === 3 && (tag === "central" || tag === "peripherique")) {
+      state.s4Cut = true;
+      state.s4EndSelected = tag;
+      renderLearnCard(); updateHUD();
+      refreshMonitorPanel("Extrémité sélectionnée : Bout " + tag.toUpperCase() + ". Clique sur ⚡ Déclencher la stimulation !");
+    } else if (state.currentScene === 7 && ARC_ORGANS[tag]) {
+      state.s8SelectedOrgan = tag;
+      renderLearnCard(); updateHUD();
+      refreshMonitorPanel("Organe n°" + ARC_ORGANS[tag].order + " — " + ARC_ORGANS[tag].name + " : " + ARC_ORGANS[tag].role);
+    }
+  }
+
+  function setupPointerControls(host) {
+    let pinchDist = 0;
+    host.addEventListener("contextmenu", function(e) { e.preventDefault(); });
+    host.addEventListener("pointerdown", function(e) {
+      state.dragging = true; state.rightDrag = (e.button === 2);
+      state.prevX = e.clientX; state.prevY = e.clientY;
+      state.downX = e.clientX; state.downY = e.clientY;
+    });
+    window.addEventListener("pointermove", function(e) {
+      if (!state.dragging || pinchDist > 0) return;
+      const dx = e.clientX - state.prevX, dy = e.clientY - state.prevY;
+      state.prevX = e.clientX; state.prevY = e.clientY;
+      if (state.panMode || state.rightDrag) {
+        state.tPanX = Math.max(-2.6, Math.min(2.6, state.tPanX - dx * 0.008));
+        state.tPanY = Math.max(-1.8, Math.min(1.8, state.tPanY + dy * 0.008));
+      } else {
+        state.tYaw -= dx * 0.009;
+        state.tPitch = Math.max(-1.15, Math.min(1.25, state.tPitch + dy * 0.008));
+      }
+    });
+    window.addEventListener("pointercancel", function() { state.dragging = false; state.rightDrag = false; });
+    window.addEventListener("pointerup", function(e) {
+      if (!state.dragging) return;
+      const moved = Math.hypot(e.clientX - state.downX, e.clientY - state.downY);
+      state.dragging = false; state.rightDrag = false;
+      if (moved < 6 && state.webglReady && raycaster && camera3D) {
+        const rect = host.getBoundingClientRect();
+        pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera3D);
+        const cands = interactiveMeshes.filter(function(m) {
+          return m.userData.sceneIdx === state.currentScene && isObjectVisibleInHierarchy(m);
+        });
+        const hits = raycaster.intersectObjects(cands, false);
+        if (hits.length > 0 && hits[0].object.userData.clickTag) {
+          handle3DClick(hits[0].object.userData.clickTag);
+        }
+      }
+    });
+    host.addEventListener("wheel", function(e) {
+      e.preventDefault();
+      state.tDist = Math.max(3.0, Math.min(11.5, state.tDist + e.deltaY * 0.004));
+    }, { passive: false });
+    host.addEventListener("touchstart", function(e) {
+      if (e.touches.length === 2) {
+        pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        state.dragging = false;
+      }
+    }, { passive: true });
+    host.addEventListener("touchmove", function(e) {
+      if (e.touches.length === 2 && pinchDist > 0) {
+        e.preventDefault();
+        const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        state.tDist = Math.max(3.0, Math.min(11.5, state.tDist + (pinchDist - nd) * 0.015));
+        pinchDist = nd;
+      }
+    }, { passive: false });
+    host.addEventListener("touchend", function() { pinchDist = 0; }, { passive: true });
+  }
+
+  function handleResize() {
+    const host = document.getElementById("webgl-canvas-host");
+    if (host && renderer3D && camera3D) {
+      const w = host.clientWidth, h = host.clientHeight;
+      if (w > 0 && h > 0) {
+        camera3D.aspect = w / h;
+        camera3D.updateProjectionMatrix();
+        renderer3D.setSize(w, h);
+      }
+    }
+    drawOpResultCanvas();
+  }
+
+  // Étiquettes 3D mises en cache — toutes pointent directement sur les organes de la grenouille !
+  let lblCacheKey = "", lblNodes = [];
+  function update3DLabels() {
+    const overlay = document.getElementById("overlay-layer");
+    const host = document.getElementById("webgl-canvas-host");
+    if (!overlay || !host || !state.webglReady) return;
+    const w = host.clientWidth || 360, h = host.clientHeight || 365;
+    const s = state.currentScene;
+    let labels = [];
+
+    if (s === 0) {
+      labels = [
+        { p: [0.55, -1.45, 0.1], dx: 58, dy: 10, cls: "green", txt: "Patte droite (Peau)", tag: "patte_d" },
+        { p: [-0.55, -1.45, 0.1], dx: -58, dy: 10, cls: "green", txt: "Patte gauche", tag: "patte_g" },
+        { p: [0, 0.65, 0.3], dx: 64, dy: -22, cls: "blue", txt: "Peau dorsale", tag: "dos" }
+      ];
+    } else if (s === 1) {
+      labels = [
+        { p: [0, 1.78, 0.25], dx: 62, dy: -10, cls: "red", txt: "Encéphale neutralisé" },
+        { p: [0, 0.72, 0.22], dx: -76, dy: 0, cls: "amber", txt: state.s2Prep === "spinale" ? "Moelle épinière INTACTE" : "Moelle épinière DÉTRUITE" }
+      ];
+    } else if (s === 2) {
+      labels = [
+        { p: [0.56, -1.40, 0.16], dx: 66, dy: 12, cls: "green", txt: state.s3SkinState === "intacte" ? "Peau & Récepteurs (Patte)" : "Peau anesthésiée ⛔" },
+        { p: [0.76, -0.78, 0.16], dx: 64, dy: -16, cls: "blue", txt: "Fibre sensitive (Patte)" },
+        { p: [0, 0.55, 0.20], dx: -64, dy: -14, cls: "amber", txt: "Moelle épinière" }
+      ];
+    } else if (s === 3) {
+      labels = [
+        { p: [0, 0.45, 0.20], dx: -68, dy: -16, cls: "amber", txt: "Moelle épinière" },
+        { p: [0.48, -0.18, 0.14], dx: 76, dy: -22, cls: "blue", txt: "Bout CENTRAL (moelle)", tag: "central" },
+        { p: [0.74, -0.48, 0.14], dx: 82, dy: 8, cls: "red", txt: "Bout PÉRIPHÉRIQUE (muscle)", tag: "peripherique" },
+        { p: [0.74, -0.92, 0.12], dx: 66, dy: 26, cls: "purple", txt: "Muscle de la patte" }
+      ];
+    } else if (s === 4) {
+      labels = [
+        { p: [0, 0.78, 0.20], dx: 72, dy: -14, cls: "amber", txt: state.s5CordState === "intacte" ? "Moelle épinière (Centre nerveux)" : "Moelle détruite ⛔" },
+        { p: [0.55, -0.25, 0.16], dx: 68, dy: 16, cls: "blue", txt: "Nerf sciatique (Patte)" }
+      ];
+    } else if (s === 5) {
+      labels = [
+        { p: [0.76, -0.88, 0.12], dx: 68, dy: -16, cls: "red", txt: "Muscle du mollet (Effecteur)" },
+        { p: [0.64, -1.16, 0.10], dx: 66, dy: 18, cls: "blue", txt: state.s6TendonCut ? "Tendon sectionné ⛔" : "Tendon d'Achille & Os" },
+        { p: [0.62, -0.35, 0.14], dx: -62, dy: -18, cls: "amber", txt: "Nerf moteur" }
+      ];
+    } else if (s === 6) {
+      labels = [
+        { p: [0, 0.50, 0.22], dx: -68, dy: -16, cls: "amber", txt: "Moelle épinière" },
+        { p: [0.28, 0.50, 0.30], dx: 74, dy: -24, cls: "blue", txt: "Racine post. + Ganglion" },
+        { p: [0.26, 0.12, 0.22], dx: 76, dy: 8, cls: "red", txt: "Racine ant. (motrice)" },
+        { p: [0.46, -0.04, 0.16], dx: 72, dy: 28, cls: "purple", txt: "Nerf rachidien → Patte" }
+      ];
+    } else {
+      labels = [
+        { p: [0.56, -1.40, 0.16], dx: 64, dy: 16, cls: "green", txt: "1. Récepteur (Peau)", tag: "recepteur" },
+        { p: [0.76, -0.45, 0.16], dx: 68, dy: -14, cls: "blue", txt: "2. Nerf sensitif", tag: "nerf_sens" },
+        { p: [0, 0.52, 0.20], dx: -68, dy: -16, cls: "amber", txt: "3. Moelle épinière", tag: "moelle" },
+        { p: [0.36, -0.02, 0.18], dx: 74, dy: -26, cls: "red", txt: "4. Nerf moteur", tag: "nerf_mot" },
+        { p: [0.76, -0.88, 0.12], dx: -66, dy: 22, cls: "purple", txt: "5. Muscle (Patte)", tag: "muscle" }
+      ];
+    }
+
+    const key = s + ":" + state.s2Prep + ":" + state.s5CordState + ":" + state.s6TendonCut + ":" + labels.length;
+    if (key !== lblCacheKey) {
+      lblCacheKey = key;
+      let svg = "", html = "";
+      labels.forEach(function(it, i) {
+        svg += '<line id="rg-line-' + i + '" x1="0" y1="0" x2="0" y2="0" stroke="#e0f2fe" stroke-width="1.3" stroke-dasharray="3 2"/>';
+        const clickAttr = it.tag ? ' onclick="handle3DClick(\'' + it.tag + '\')"' : '';
+        html += '<div id="rg-tag-' + i + '" class="tag-3d ' + it.cls + '"' + clickAttr + '>' + it.txt + '</div>';
+      });
+      overlay.innerHTML = '<svg class="tag-leader-svg">' + svg + '</svg>' + html;
+      lblNodes = labels.map(function(_, i) {
+        return { line: document.getElementById("rg-line-" + i), tag: document.getElementById("rg-tag-" + i) };
+      });
+    }
+
+    labels.forEach(function(it, i) {
+      const nd = lblNodes[i];
+      if (!nd || !nd.line || !nd.tag) return;
+      const pt = projectToScreen(it.p[0], it.p[1], it.p[2]);
+      if (!pt.visible) { nd.line.style.display = "none"; nd.tag.style.display = "none"; return; }
+      const lx = Math.max(72, Math.min(w - 72, pt.x + it.dx));
+      const ly = Math.max(46, Math.min(h - 38, pt.y + it.dy));
+      nd.line.style.display = ""; nd.tag.style.display = "";
+      nd.line.setAttribute("x1", pt.x.toFixed(1)); nd.line.setAttribute("y1", pt.y.toFixed(1));
+      nd.line.setAttribute("x2", lx.toFixed(1)); nd.line.setAttribute("y2", ly.toFixed(1));
+      nd.tag.style.left = lx.toFixed(1) + "px"; nd.tag.style.top = ly.toFixed(1) + "px";
+      if (nd.tag.textContent !== it.txt) nd.tag.textContent = it.txt;
+      if (it.tag) nd.tag.classList.toggle("active-tag", (s === 7 && state.s8SelectedOrgan === it.tag) || (s === 3 && state.s4Cut && state.s4EndSelected === it.tag));
+    });
+  }
+
+  function updateHUD() {
+    const s = state.currentScene;
+    const hm = document.getElementById("hud-main");
+    const hs = document.getElementById("hud-sub");
+    const he = document.getElementById("hud-extra");
+    if (!hm) return;
+    const spdTxt = state.simPaused ? "PAUSE" : ("Vitesse " + state.speedMult.toFixed(1).replace(".", ",") + "×");
+
+    if (s === 0) {
+      hm.textContent = "🐸 Réflexe de retrait";
+      hs.textContent = "Zone : " + (state.s1Region === "patte_d" ? "Patte droite" : (state.s1Region === "patte_g" ? "Patte gauche" : "Dos"));
+      he.textContent = "Stimulus : " + state.s1StimType + " • " + spdTxt;
+    } else if (s === 1) {
+      hm.textContent = state.s2Prep === "spinale" ? "🐸 Grenouille spinale" : "⛔ Moelle détruite";
+      hs.textContent = state.s2Prep === "spinale" ? "Encéphale neutralisé • Moelle intacte" : "Centre nerveux détruit";
+      he.textContent = spdTxt;
+    } else if (s === 2) {
+      hm.textContent = state.s3SkinState === "intacte" ? "🟢 Peau intacte" : "⛔ Peau anesthésiée";
+      hs.textContent = "Récepteurs sensoriels cutanés";
+      he.textContent = spdTxt;
+    } else if (s === 3) {
+      hm.textContent = state.s4Cut ? "✂️ Nerf sciatique sectionné" : "🧵 Nerf sciatique intact";
+      hs.textContent = state.s4Cut ? ("Cible : Bout " + state.s4EndSelected.toUpperCase()) : "Sectionne le nerf pour tester les 2 bouts";
+      he.textContent = "Central (moelle) ≠ Périphérique (muscle)";
+    } else if (s === 4) {
+      hm.textContent = state.s5CordState === "intacte" ? "🟡 Moelle épinière intacte" : "⛔ Moelle épinière détruite";
+      hs.textContent = "Centre nerveux médullaire";
+      he.textContent = spdTxt;
+    } else if (s === 5) {
+      hm.textContent = "💪 Muscle du membre";
+      hs.textContent = state.s6TendonCut ? "Tendon sectionné ⛔" : "Muscle & tendon fonctionnels ✓";
+      he.textContent = "Organe effecteur • " + spdTxt;
+    } else if (s === 6) {
+      hm.textContent = "🧬 Racines rachidiennes";
+      hs.textContent = "Section : " + state.s7Cut + " • Test : " + state.s7Target;
+      he.textContent = "Postérieure = sensitive • Antérieure = motrice";
+    } else {
+      hm.textContent = "🗺️ Arc réflexe complet";
+      hs.textContent = "Focus : " + ARC_ORGANS[state.s8SelectedOrgan].name;
+      he.textContent = "1→2→3→4→5 • " + spdTxt;
+    }
+  }
+
+  // =========================================================================
+  // 7. BOUCLE D'ANIMATION 3D SYNCHRONISÉE SUR LA GRENOUILLE IN SITU
+  // =========================================================================
+  let lastTs = 0, uiAcc = 0;
+
+  function animateLoop(ts) {
+    try {
+      if (!lastTs) lastTs = ts;
+      const rawDt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      const dt = state.simPaused ? 0 : rawDt * state.speedMult;
+      state.simTime += dt;
+
+      if (state.autoPlay && !state.simPaused) {
+        state.autoTimer += rawDt;
+        if (state.autoTimer >= 3.8) { state.autoTimer = 0; nextScene(); }
+      }
+
+      // Progression de l'impulsion nerveuse et retour progressif des membres au repos
+      if (state.impulseProg >= 0 && !state.simPaused) {
+        state.impulseProg += dt * 0.65;
+        if (state.impulseProg >= 1.15) { state.impulseProg = -1; }
+      }
+      state.flexRight = Math.max(0, state.flexRight - dt * 0.42);
+      state.flexLeft = Math.max(0, state.flexLeft - dt * 0.42);
+      state.muscleContract = Math.max(0, state.muscleContract - dt * 0.48);
+
+      if (state.fxPulse > 0) {
+        state.fxPulse = Math.max(0, state.fxPulse - rawDt * 2.0);
+        if (fxRing) {
+          const sc = 1 + (1 - state.fxPulse) * 3.8;
+          fxRing.scale.set(sc, sc, 1); fxRing.material.color.setHex(state.fxColor); fxRing.material.opacity = state.fxPulse * 0.72;
+        }
+        if (fxLight) { fxLight.color.setHex(state.fxColor); fxLight.intensity = state.fxPulse * 1.8; }
+      } else if (fxLight) { fxLight.intensity = 0; }
+
+      const s = state.currentScene;
+      const p = state.impulseProg;
+
+      if (state.webglReady && renderer3D && camera3D && refs.frogs && refs.frogs[s]) {
+        const frog = refs.frogs[s];
+
+        // Respiration discrète de la gorge sur la grenouille intacte (Scène 1)
+        if (frog.throat) {
+          const breath = (s === 0 && !state.simPaused) ? (1 + 0.14 * Math.sin(state.simTime * 3.6)) : 1.0;
+          frog.throat.scale.set(1.02, 0.72 * breath, 0.32 * breath);
+        }
+
+        // Flexion des membres de la grenouille (sauf si tendon sectionné en Scène 6)
+        const effFlexR = (s === 5 && state.s6TendonCut) ? 0 : state.flexRight;
+        poseFrogLegs(frog, effFlexR, state.flexLeft);
+
+        // Contraction visible du muscle du mollet IN SITU dans la patte droite
+        const mc = state.muscleContract;
+        frog.muscleBellyR.scale.set(0.68 + mc * 0.28, 1.55 - mc * 0.36, 0.68 + mc * 0.28);
+
+        // États visuels spécifiques de chaque scène directement sur la grenouille
+        if (s === 1) {
+          frog.cord.material.color.setHex(state.s2Prep === "spinale" ? 0xf59e0b : 0x334155);
+          frog.cord.material.emissiveIntensity = state.s2Prep === "spinale" ? 0.50 : 0;
+        } else if (s === 2) {
+          const intact = (state.s3SkinState === "intacte");
+          frog.skinPatchR.material.color.setHex(intact ? 0x22c55e : 0x94a3b8);
+          frog.skinPatchR.material.emissiveIntensity = intact ? 0.52 : 0.05;
+          frog.recDotsR.visible = intact;
+        } else if (s === 3) {
+          frog.sciMid.visible = !state.s4Cut;
+          frog.sciCutMark.visible = state.s4Cut;
+          frog.sciCentral.material.emissiveIntensity = (state.s4Cut && state.s4EndSelected === "central") ? 0.95 : 0.35;
+          frog.sciPeriph.material.emissiveIntensity = (state.s4Cut && state.s4EndSelected === "peripherique") ? 0.95 : 0.35;
+        } else if (s === 4) {
+          frog.cord.material.color.setHex(state.s5CordState === "intacte" ? 0xf59e0b : 0x334155);
+          frog.cord.material.emissiveIntensity = state.s5CordState === "intacte" ? 0.58 : 0;
+        } else if (s === 5) {
+          frog.tendonR.visible = !state.s6TendonCut;
+          frog.tendonCutMark.visible = state.s6TendonCut;
+        } else if (s === 6) {
+          frog.rootCutMark.visible = (state.s7Cut !== "aucune");
+          if (state.s7Cut === "posterieure") frog.rootCutMark.position.set(0.20, -0.22, 0.32);
+          else if (state.s7Cut === "anterieure") frog.rootCutMark.position.set(0.20, -0.62, 0.22);
+        } else if (s === 7) {
+          const sel = state.s8SelectedOrgan;
+          frog.skinPatchR.material.emissiveIntensity = sel === "recepteur" ? 0.95 : 0.35;
+          frog.arcSensTube.material.emissiveIntensity = sel === "nerf_sens" ? 0.95 : 0.35;
+          frog.cord.material.emissiveIntensity = sel === "moelle" ? 0.95 : 0.35;
+          frog.arcMotTube.material.emissiveIntensity = sel === "nerf_mot" ? 0.95 : 0.35;
+          frog.muscleBellyR.material.emissiveIntensity = sel === "muscle" ? 0.95 : 0.35;
+        }
+
+        // Propagation 3D du message nerveux directement le long du corps et des pattes de la grenouille !
+        const dot = frog.impDot;
+        dot.visible = false;
+        if (p >= 0 && state.impulseMode !== "none" && state.impulseMode !== "blocked_skin") {
+          const u = Math.min(1, p);
+          if (state.impulseMode === "full_reflex" || state.impulseMode === "root_post_c") {
+            dot.visible = true;
+            if (u < 0.48) {
+              dot.material.color.setHex(0x38bdf8);
+              dot.position.copy(frog.arcCurves.sens.getPoint(Math.min(1, u / 0.48)));
+            } else if (u < 0.56) {
+              dot.material.color.setHex(0xfacc15);
+              dot.position.set(0.04, -0.40, 0.26);
+            } else {
+              dot.material.color.setHex(0xef4444);
+              dot.position.copy(frog.arcCurves.mot.getPoint(Math.min(1, (u - 0.56) / 0.44)));
+            }
+          } else if (state.impulseMode === "blocked_cord") {
+            if (u < 0.52) {
+              dot.visible = true;
+              dot.material.color.setHex(0x38bdf8);
+              dot.position.copy(frog.arcCurves.sens.getPoint(Math.min(1, u / 0.52)));
+            }
+          } else if (state.impulseMode === "sciatic_central") {
+            dot.visible = true;
+            dot.material.color.setHex(u < 0.5 ? 0x38bdf8 : 0xef4444);
+            dot.position.copy(frog.arcCurves.centralToLeft.getPoint(u));
+          } else if (state.impulseMode === "sciatic_periph") {
+            dot.visible = true;
+            dot.material.color.setHex(0xef4444);
+            dot.position.copy(frog.arcCurves.periphToMusc.getPoint(u));
+          } else if (state.impulseMode === "muscle_direct" || state.impulseMode === "root_ant_p") {
+            dot.visible = true;
+            dot.material.color.setHex(0xef4444);
+            dot.position.copy(frog.arcCurves.mot.getPoint(u));
+          }
+        }
+
+        // Caméra lissée
+        state.camYaw += (state.tYaw - state.camYaw) * 0.12;
+        state.camPitch += (state.tPitch - state.camPitch) * 0.12;
+        state.camDist += (state.tDist - state.camDist) * 0.12;
+        state.panX += (state.tPanX - state.panX) * 0.12;
+        state.panY += (state.tPanY - state.panY) * 0.12;
+
+        camera3D.position.x = state.panX + Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+        camera3D.position.y = state.panY + Math.sin(state.camPitch) * state.camDist;
+        camera3D.position.z = Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+        camera3D.lookAt(state.panX, state.panY, 0);
+
+        update3DLabels();
+        renderer3D.render(scene3D, camera3D);
+      }
+
+      uiAcc += rawDt;
+      if (uiAcc >= 0.06) {
+        uiAcc = 0;
+        if (state.activeTab === "learn") drawOpResultCanvas();
+      }
+    } catch (e) {}
+
+    requestAnimationFrame(animateLoop);
+  }
+
+  // =========================================================================
+  // 8. COMMANDES RAPIDES & PANNEAU APPRENDRE (SCÈNES 1 À 8)
+  // =========================================================================
+  function toggleSimPause() {
+    playClick(); state.simPaused = !state.simPaused;
+    const pb = document.getElementById("btn-pause");
+    if (pb) pb.textContent = state.simPaused ? "▶ Reprendre" : "⏸ Pause";
+    updateHUD();
+  }
+
+  function toggleSpeed() {
+    playClick();
+    state.speedMult = state.speedMult === 1.0 ? 0.35 : (state.speedMult === 0.35 ? 2.0 : 1.0);
+    const sb = document.getElementById("btn-slow");
+    if (sb) {
+      sb.classList.toggle("active", state.speedMult !== 1.0);
+      sb.textContent = state.speedMult === 0.35 ? "🐢 0,35×" : (state.speedMult === 2.0 ? "⚡ 2,0×" : "⚡ 1,0×");
+    }
+    updateHUD();
+  }
+
+  function resetCurrentScene() {
+    playClick(); state.simPaused = false; state.impulseProg = -1; state.flexRight = 0; state.flexLeft = 0; state.muscleContract = 0;
+    state.lastExpDisplay = null;
+    const s = state.currentScene;
+    if (s === 1) state.s2Prep = "spinale";
+    else if (s === 2) state.s3SkinState = "intacte";
+    else if (s === 3) { state.s4Cut = false; state.s4EndSelected = "central"; }
+    else if (s === 4) state.s5CordState = "intacte";
+    else if (s === 5) state.s6TendonCut = false;
+    else if (s === 6) { state.s7Cut = "aucune"; state.s7Target = "peau"; }
+    resetCamera(); renderLearnCard(); updateHUD();
+    refreshMonitorPanel("Préparation réinitialisée : prêt pour une nouvelle expérience.");
+  }
+
+  function toggleAutoDemo() {
+    playClick(); state.autoPlay = !state.autoPlay; state.autoTimer = 0;
+    const b = document.getElementById("btn-auto");
+    if (b) { b.textContent = state.autoPlay ? "⏸ Auto" : "▶ Auto"; b.classList.toggle("active", state.autoPlay); }
+  }
+
+  function renderStageQuickBar() {
+    const bar = document.getElementById("stage-quick-bar");
+    if (!bar) return;
+    const s = state.currentScene;
+    let html = "";
+
+    if (s === 0) {
+      html = '<div class="stage-quick-row">' +
+        '<button class="toggle-chip ' + (state.s1Region === 'patte_d' ? 'blue-act' : '') + '" onclick="state.s1Region=\'patte_d\'; playClick(); renderLearnCard(); updateHUD();">📍 Patte droite</button>' +
+        '<button class="toggle-chip ' + (state.s1Region === 'patte_g' ? 'blue-act' : '') + '" onclick="state.s1Region=\'patte_g\'; playClick(); renderLearnCard(); updateHUD();">📍 Patte gauche</button>' +
+        '<button class="toggle-chip ' + (state.s1StimType === 'pincement' ? 'active' : '') + '" onclick="state.s1StimType=\'pincement\'; playClick(); renderLearnCard();">🤏 Pincement</button>' +
+        '<button class="toggle-chip ' + (state.s1StimType === 'acide' ? 'purple-act' : '') + '" onclick="state.s1StimType=\'acide\'; playClick(); renderLearnCard();">🧪 Acide dilué</button>' +
+        '<button class="toggle-chip danger" onclick="runScenePrimaryTest()">⚡ Stimuler la peau</button></div>';
+    } else if (s === 1) {
+      html = '<div class="stage-quick-row">' +
+        '<button class="toggle-chip ' + (state.s2Prep === 'spinale' ? 'active' : '') + '" onclick="state.s2Prep=\'spinale\'; state.lastExpDisplay=null; playClick(); renderLearnCard(); updateHUD(); refreshMonitorPanel(\'Préparation : Grenouille spinale (moelle épinière intacte).\');">🐸 Grenouille spinale (Moelle intacte)</button>' +
+        '<button class="toggle-chip ' + (state.s2Prep === 'demedullee' ? 'danger' : '') + '" onclick="state.s2Prep=\'demedullee\'; state.lastExpDisplay=null; playClick(); renderLearnCard(); updateHUD(); refreshMonitorPanel(\'Préparation : Moelle épinière détruite.\');">⛔ Moelle détruite</button>' +
+        '<button class="toggle-chip blue-act" onclick="runScenePrimaryTest()">⚡ Stimuler la peau</button></div>';
+    } else if (s === 2) {
+      html = '<div class="stage-quick-row">' +
+        '<button class="toggle-chip ' + (state.s3SkinState === 'intacte' ? 'active' : '') + '" onclick="state.s3SkinState=\'intacte\'; state.lastExpDisplay=null; playClick(); renderLearnCard(); updateHUD(); refreshMonitorPanel(\'Peau intacte : récepteurs sensoriels actifs.\');">🟢 Peau intacte</button>' +
+        '<button class="toggle-chip ' + (state.s3SkinState === 'anesthesiee' ? 'danger' : '') + '" onclick="state.s3SkinState=\'anesthesiee\'; state.lastExpDisplay=null; playClick(); renderLearnCard(); updateHUD(); refreshMonitorPanel(\'Anesthésie locale virtuelle appliquée sur la peau.\');">💧 Anesthésier la peau</button>' +
+        '<button class="toggle-chip blue-act" onclick="runScenePrimaryTest()">⚡ Stimuler la peau</button></div>';
+    } else if (s === 3) {
+      html = '<div class="stage-quick-row">' +
+        '<button class="toggle-chip ' + (state.s4Cut ? 'danger' : 'active') + '" onclick="state.s4Cut=!state.s4Cut; state.lastExpDisplay=null; playCutSound(); renderLearnCard(); updateHUD(); refreshMonitorPanel(state.s4Cut?\'Nerf sciatique sectionné : sélectionne le bout central ou le bout périphérique !\':\'Nerf sciatique restauré intact.\');">' + (state.s4Cut ? '↺ Restaurer nerf intact' : '✂️ Sectionner le nerf sciatique') + '</button>' +
+        (state.s4Cut
+          ? '<button class="toggle-chip ' + (state.s4EndSelected === 'central' ? 'blue-act' : '') + '" onclick="state.s4EndSelected=\'central\'; playClick(); renderLearnCard(); updateHUD();">Exp. A : Bout CENTRAL (moelle)</button>' +
+            '<button class="toggle-chip ' + (state.s4EndSelected === 'peripherique' ? 'danger' : '') + '" onclick="state.s4EndSelected=\'peripherique\'; playClick(); renderLearnCard(); updateHUD();">Exp. B : Bout PÉRIPHÉRIQUE (muscle)</button>'
+          : '') +
+        '<button class="toggle-chip purple-act" onclick="runScenePrimaryTest()">⚡ Déclencher la stimulation</button></div>';
+    } else if (s === 4) {
+      html = '<div class="stage-quick-row">' +
+        '<button class="toggle-chip ' + (state.s5CordState === 'intacte' ? 'active' : '') + '" onclick="state.s5CordState=\'intacte\'; state.lastExpDisplay=null; playClick(); renderLearnCard(); updateHUD(); refreshMonitorPanel(\'Moelle épinière fonctionnelle.\');">🟡 Moelle épinière intacte</button>' +
+        '<button class="toggle-chip ' + (state.s5CordState === 'detruite' ? 'danger' : '') + '" onclick="state.s5CordState=\'detruite\'; state.lastExpDisplay=null; playCutSound(); renderLearnCard(); updateHUD(); refreshMonitorPanel(\'Destruction virtuelle de la moelle épinière.\');">⛔ Détruire la moelle épinière</button>' +
+        '<button class="toggle-chip blue-act" onclick="runScenePrimaryTest()">⚡ Stimuler la peau</button></div>';
+    } else if (s === 5) {
+      html = '<div class="stage-quick-row">' +
+        '<button class="toggle-chip ' + (!state.s6TendonCut ? 'active' : '') + '" onclick="state.s6TendonCut=false; state.lastExpDisplay=null; playClick(); renderLearnCard(); updateHUD();">💪 Muscle &amp; tendon intacts</button>' +
+        '<button class="toggle-chip ' + (state.s6TendonCut ? 'danger' : '') + '" onclick="state.s6TendonCut=true; state.lastExpDisplay=null; playCutSound(); renderLearnCard(); updateHUD();">✂️ Sectionner le tendon</button>' +
+        '<button class="toggle-chip purple-act" onclick="runScenePrimaryTest()">⚡ Envoyer message moteur</button></div>';
+    } else if (s === 6) {
+      html = '<div class="stage-quick-row">' +
+        '<button class="toggle-chip ' + (state.s7Cut === 'aucune' ? 'active' : '') + '" onclick="state.s7Cut=\'aucune\'; state.s7Target=\'peau\'; state.lastExpDisplay=null; playClick(); renderLearnCard(); updateHUD();">Racines intactes</button>' +
+        '<button class="toggle-chip ' + (state.s7Cut === 'posterieure' ? 'blue-act' : '') + '" onclick="state.s7Cut=\'posterieure\'; state.s7Target=\'peau\'; state.lastExpDisplay=null; playCutSound(); renderLearnCard(); updateHUD();">✂️ Section racine POST.</button>' +
+        '<button class="toggle-chip ' + (state.s7Cut === 'anterieure' ? 'danger' : '') + '" onclick="state.s7Cut=\'anterieure\'; state.s7Target=\'peau\'; state.lastExpDisplay=null; playCutSound(); renderLearnCard(); updateHUD();">✂️ Section racine ANT.</button></div>' +
+        '<div class="stage-quick-row">' +
+        (state.s7Cut === "posterieure"
+          ? '<button class="toggle-chip ' + (state.s7Target === 'peau' ? 'active' : '') + '" onclick="state.s7Target=\'peau\'; playClick(); renderLearnCard();">Stim. Peau</button>' +
+            '<button class="toggle-chip ' + (state.s7Target === 'post_central' ? 'blue-act' : '') + '" onclick="state.s7Target=\'post_central\'; playClick(); renderLearnCard();">Stim. Bout central post.</button>' +
+            '<button class="toggle-chip ' + (state.s7Target === 'post_periph' ? 'blue-act' : '') + '" onclick="state.s7Target=\'post_periph\'; playClick(); renderLearnCard();">Stim. Bout périph. post.</button>'
+          : (state.s7Cut === "anterieure"
+            ? '<button class="toggle-chip ' + (state.s7Target === 'peau' ? 'active' : '') + '" onclick="state.s7Target=\'peau\'; playClick(); renderLearnCard();">Stim. Peau</button>' +
+              '<button class="toggle-chip ' + (state.s7Target === 'ant_periph' ? 'danger' : '') + '" onclick="state.s7Target=\'ant_periph\'; playClick(); renderLearnCard();">Stim. Bout périph. ant.</button>' +
+              '<button class="toggle-chip ' + (state.s7Target === 'ant_central' ? 'danger' : '') + '" onclick="state.s7Target=\'ant_central\'; playClick(); renderLearnCard();">Stim. Bout central ant.</button>'
+            : '')) +
+        '<button class="toggle-chip purple-act" onclick="runScenePrimaryTest()">⚡ Lancer le test</button></div>';
+    } else {
+      html = '<div class="stage-quick-row">' + Object.keys(ARC_ORGANS).map(function(k) {
+        return '<button class="toggle-chip ' + (state.s8SelectedOrgan === k ? 'blue-act' : '') + '" onclick="handle3DClick(\'' + k + '\')">' + ARC_ORGANS[k].order + '. ' + ARC_ORGANS[k].name.split(" (")[0] + '</button>';
+      }).join("") + '<button class="toggle-chip active" onclick="runScenePrimaryTest()">⚡ Animer l\'arc réflexe</button></div>';
+    }
+    bar.innerHTML = html;
+  }
+
+  function renderLearnCard() {
+    renderStageQuickBar();
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    const card = document.getElementById("learn-card");
+    if (!card) return;
+
+    const ethicsNote = '<div class="ethics-box">🛡️ <strong>Simulation pédagogique virtuelle :</strong> ce laboratoire 3D modélise des expériences historiques de neurophysiologie afin de comprendre le réflexe sans aucune pratique invasive sur des animaux vivants.</div>';
+
+    if (s === 0) {
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + '</span>' +
+        '<h2 class="card-h2">Observation de la grenouille et mise en évidence du réflexe</h2>' +
+        '<div class="key-box">Fais tourner le modèle 3D, sélectionne une région de la peau (patte droite, patte gauche ou dos), choisis un stimulus puis clique sur <strong>⚡ Stimuler la peau</strong>. Observe la rapidité et l\'automaticité du retrait du membre !</div>' +
+        ethicsNote;
+    } else if (s === 1) {
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + '</span>' +
+        '<h2 class="card-h2">Expérience sur la grenouille spinale</h2>' +
+        '<div class="key-box">Une <strong>grenouille spinale</strong> est une préparation virtuelle dont l\'<strong>encéphale (cerveau) est neutralisé</strong>, mais dont la <strong>moelle épinière reste intacte</strong>. Compare le résultat d\'une stimulation cutanée sur la grenouille spinale puis sur une grenouille dont la moelle épinière a été détruite.</div>' +
+        '<div class="warn-box">⚠️ Ne jamais confondre : <strong>grenouille spinale</strong> (moelle épinière fonctionnelle → réflexe conservé) ≠ <strong>grenouille démédullée</strong> (moelle épinière détruite → aucun réflexe).</div>';
+    } else if (s === 2) {
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + '</span>' +
+        '<h2 class="card-h2">Mise en évidence du rôle de la peau (Organe récepteur)</h2>' +
+        '<div class="key-box">Directement sur la patte droite de la grenouille, teste une stimulation avec une <strong>peau intacte</strong> puis après une <strong>anesthésie locale virtuelle</strong> de la peau : observe les récepteurs cutanés en place sur le membre et le départ (ou l\'absence) du message nerveux sensitif vers la moelle épinière.</div>';
+    } else if (s === 3) {
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + '</span>' +
+        '<h2 class="card-h2">Mise en évidence du rôle du nerf sciatique (Nerf mixte)</h2>' +
+        '<div class="key-box">Dans la cuisse droite de la grenouille (vue en transparence), clique sur <strong>✂️ Sectionner le nerf sciatique</strong>, puis réalise successivement l\'<strong>Expérience A (bout central)</strong> et l\'<strong>Expérience B (bout périphérique)</strong> :<ul>' +
+        '<li><strong>Bout central :</strong> extrémité restant reliée à la <strong>moelle épinière</strong> de la grenouille (conduit les messages sensitifs vers le centre).</li>' +
+        '<li><strong>Bout périphérique :</strong> extrémité restant reliée au <strong>muscle de la patte droite</strong> (conduit les messages moteurs vers le muscle).</li></ul></div>' +
+        '<div class="warn-box">⚠️ Rigueur scientifique : ne jamais inverser bout central et bout périphérique ! De plus, une contraction obtenue par stimulation directe du bout périphérique ne prouve pas un réflexe complet, mais uniquement le rôle <strong>moteur</strong> des fibres nerveuses.</div>';
+    } else if (s === 4) {
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + '</span>' +
+        '<h2 class="card-h2">Mise en évidence du rôle de la moelle épinière (Centre nerveux)</h2>' +
+        '<div class="key-box">Observe la position dorsale de la moelle épinière le long du dos de la grenouille et ses liaisons avec les nerfs des pattes. Compare une stimulation cutanée avec une <strong>moelle intacte</strong> puis avec une <strong>moelle détruite</strong>.</div>' +
+        '<div class="warn-box">⚠️ La moelle épinière est le <strong>centre nerveux</strong> du réflexe médullaire : elle n\'est ni l\'organe récepteur (peau), ni l\'organe effecteur (muscle).</div>';
+    } else if (s === 5) {
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + '</span>' +
+        '<h2 class="card-h2">Mise en évidence du rôle du muscle (Organe effecteur)</h2>' +
+        '<div class="key-box">Dans le membre postérieur droit de la grenouille, envoie un message nerveux moteur vers le <strong>muscle du mollet</strong> : observe son raccourcissement et son épaississement (contraction) qui tirent sur le <strong>tendon d\'Achille</strong> et provoquent la flexion de la patte. Compare ensuite avec le tendon sectionné.</div>';
+    } else if (s === 6) {
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + '</span>' +
+        '<h2 class="card-h2">Module complémentaire : Étude des racines rachidiennes (Magendie)</h2>' +
+        '<div class="key-box">Directement dans la région lombaire de la grenouille, chaque nerf rachidien se relie à la moelle épinière par deux racines : la <strong>racine postérieure (dorsale)</strong> reconnaissable à son <strong>ganglion spinal</strong>, et la <strong>racine antérieure (ventrale)</strong>. Teste les sections et stimulations ci-dessus et observe la réponse de la patte de la grenouille !</div>' +
+        '<div class="warn-box">⚠️ Ne confonds pas les <strong>racines rachidiennes</strong> (une sensitive, une motrice) avec les <strong>deux bouts d\'un nerf sciatique sectionné</strong> (qui est déjà mixte).</div>';
+    } else {
+      const o = ARC_ORGANS[state.s8SelectedOrgan];
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + '</span>' +
+        '<h2 class="card-h2">Synthèse interactive : Trajet du message nerveux &amp; Arc réflexe sur la grenouille</h2>' +
+        '<div class="key-box">Directement sur la grenouille entière en transparence, clique sur <strong>⚡ Animer l\'arc réflexe</strong> (pense au mode <strong>🐢 Ralenti</strong>) et sélectionne chacun des 5 organes en place : 1. Récepteur cutané (patte) → 2. Nerf sensitif (bleu) → 3. Moelle épinière (jaune) → 4. Nerf moteur (rouge) → 5. Muscle effecteur (mollet).</div>' +
+        '<div class="result-box"><div class="result-box-title">🔬 Élément n°' + o.order + ' — ' + o.name + '</div>' +
+        '<strong>Position :</strong> ' + o.pos + '<br>' +
+        '<strong>Fonction :</strong> ' + o.func + '<br>' +
+        '<strong>Rôle dans le réflexe :</strong> ' + o.role + '</div>';
+    }
+  }
+
+  // =========================================================================
+  // 9. ESPACE « QUESTIONS » — 6 EXERCICES VARIÉS AVEC INDICES PROGRESSIFS
+  // =========================================================================
+  const EXO_LABELS = [
+    "Ex. 1 : QCM",
+    "Ex. 2 : Vrai / Faux",
+    "Ex. 3 : Organe / Rôle",
+    "Ex. 4 : Ordre réflexe",
+    "Ex. 5 : Schéma moelle",
+    "Ex. 6 : Interprétation"
+  ];
+
+  const EXO1_QS = [
+    {
+      q: "Qu'est-ce qu'une grenouille spinale ?",
+      opts: ["Une grenouille dont l'encéphale est neutralisé mais dont la moelle épinière est intacte", "Une grenouille dont la moelle épinière a été détruite", "Une grenouille dont tous les muscles sont retirés"],
+      ans: 0,
+      hints: ["Indice 1 : le mot « spinal » vient de la colonne vertébrale / moelle épinière.", "Indice 2 : on garde la moelle épinière fonctionnelle pour montrer que le cerveau n'est pas indispensable au réflexe."],
+      exp: "La grenouille spinale a un encéphale neutralisé et une moelle épinière intacte : elle réalise encore les réflexes médullaires."
+    },
+    {
+      q: "Sur un nerf sciatique sectionné, que désigne le BOUT CENTRAL ?",
+      opts: ["L'extrémité du nerf qui reste reliée à la moelle épinière", "L'extrémité du nerf qui reste reliée au muscle de la patte", "La peau de la patte"],
+      ans: 0,
+      hints: ["Indice 1 : « central » fait référence au centre nerveux.", "Indice 2 : quel est le centre nerveux du réflexe médullaire ? La moelle épinière !"],
+      exp: "Le bout central reste relié au centre nerveux (moelle épinière), tandis que le bout périphérique reste relié à la périphérie (muscle/peau)."
+    },
+    {
+      q: "Quelle racine rachidienne porte le ganglion spinal et conduit exclusivement les messages nerveux sensitifs ?",
+      opts: ["La racine postérieure (dorsale)", "La racine antérieure (ventrale)", "Le tendon d'Achille"],
+      ans: 0,
+      hints: ["Indice 1 : regarde la Scène 7 : le renflement (ganglion spinal) est situé sur la racine du haut.", "Indice 2 : la racine dorsale est aussi appelée racine postérieure."],
+      exp: "La racine postérieure (avec ganglion spinal) est sensitive ; la racine antérieure est motrice."
+    }
+  ];
+
+  const EXO2_QS = [
+    { q: "Vrai ou Faux : Un réflexe de retrait est un mouvement volontaire décidé par le cerveau.", opts: ["Vrai", "Faux"], ans: 1, exp: "Faux ! Un réflexe médullaire est rapide, automatique et involontaire (il persiste chez la grenouille spinale)." },
+    { q: "Vrai ou Faux : Le nerf sciatique est un nerf mixte car il contient à la fois des fibres sensitives et des fibres motrices.", opts: ["Vrai", "Faux"], ans: 0, exp: "Vrai ! La stimulation du bout central révèle son rôle sensitif et celle du bout périphérique son rôle moteur." },
+    { q: "Vrai ou Faux : La contraction directe d'un muscle après stimulation du bout périphérique d'un nerf sectionné suffit à prouver un arc réflexe complet.", opts: ["Vrai", "Faux"], ans: 1, exp: "Faux ! Elle prouve seulement le rôle moteur du nerf et la contractilité du muscle, sans intervention du récepteur ni de la moelle épinière." }
+  ];
+
+  const EXO3_PAIRS = [
+    { left: "Peau (récepteurs sensoriels)", right: "Reçoit la stimulation et génère le message nerveux sensitif", choices: ["Reçoit la stimulation et génère le message nerveux sensitif", "Conduit le message sensitif vers la moelle épinière", "Intègre le message sensitif et élabore le message moteur", "Conduit le message moteur vers le muscle", "Se contracte et provoque le mouvement du membre"] },
+    { left: "Fibres sensitives (nerf sensitif)", right: "Conduit le message sensitif vers la moelle épinière", choices: ["Reçoit la stimulation et génère le message nerveux sensitif", "Conduit le message sensitif vers la moelle épinière", "Intègre le message sensitif et élabore le message moteur", "Conduit le message moteur vers le muscle", "Se contracte et provoque le mouvement du membre"] },
+    { left: "Moelle épinière", right: "Intègre le message sensitif et élabore le message moteur", choices: ["Reçoit la stimulation et génère le message nerveux sensitif", "Conduit le message sensitif vers la moelle épinière", "Intègre le message sensitif et élabore le message moteur", "Conduit le message moteur vers le muscle", "Se contracte et provoque le mouvement du membre"] },
+    { left: "Fibres motrices (nerf moteur)", right: "Conduit le message moteur vers le muscle", choices: ["Reçoit la stimulation et génère le message nerveux sensitif", "Conduit le message sensitif vers la moelle épinière", "Intègre le message sensitif et élabore le message moteur", "Conduit le message moteur vers le muscle", "Se contracte et provoque le mouvement du membre"] },
+    { left: "Muscle du membre", right: "Se contracte et provoque le mouvement du membre", choices: ["Reçoit la stimulation et génère le message nerveux sensitif", "Conduit le message sensitif vers la moelle épinière", "Intègre le message sensitif et élabore le message moteur", "Conduit le message moteur vers le muscle", "Se contracte et provoque le mouvement du membre"] }
+  ];
+
+  const EXO4_CORRECT = [
+    "Stimulation de la peau (organe récepteur sensoriel)",
+    "Propagation du message nerveux sensitif (nerf sensitif & racine postérieure)",
+    "Traitement dans la moelle épinière (centre nerveux)",
+    "Propagation du message nerveux moteur (racine antérieure & nerf moteur)",
+    "Contraction du muscle effecteur et retrait du membre"
+  ];
+
+  const EXO5_SPOTS = [
+    { x: 0.24, y: 0.54 }, // Repère 1 : Moelle épinière
+    { x: 0.50, y: 0.30 }, // Repère 2 : Ganglion spinal (racine postérieure sensitive)
+    { x: 0.50, y: 0.78 }  // Repère 3 : Racine antérieure motrice
+  ];
+
+  function awardExo(idx, pts) {
+    state.exoDone[idx] = true;
+    state.exoPoints[idx] = Math.max(state.exoPoints[idx] || 0, pts);
+    saveProgress();
+  }
+
+  function resetAllExos() {
+    playClick();
+    state.exoDone = {}; state.exoPoints = {}; state.exoAns = {}; state.exoHints = {};
+    state.exo3Ans = {}; state.exo3Check = null;
+    state.exo4Order = [EXO4_CORRECT[2], EXO4_CORRECT[0], EXO4_CORRECT[4], EXO4_CORRECT[1], EXO4_CORRECT[3]];
+    state.exo4Check = null;
+    saveProgress(); showToast("Exercices réinitialisés !"); renderQuizCard();
+  }
+
+  function revealHint(key) {
+    playClick();
+    state.exoHints[key] = (state.exoHints[key] || 0) + 1;
+    renderQuizCard();
+  }
+
+  function answerMultiExo(exoIdx, prefix, qNum, optIdx, list) {
+    state.exoAns[prefix + "_" + qNum] = optIdx;
+    if (optIdx === list[qNum].ans) playSuccess(); else playError();
+    if (list.every(function(q, k) { return state.exoAns[prefix + "_" + k] === q.ans; })) awardExo(exoIdx, 100);
+    renderQuizCard();
+  }
+
+  function answerSingleExo(exoIdx, key, optIdx, rightIdx) {
+    state.exoAns[key] = optIdx;
+    if (optIdx === rightIdx) { awardExo(exoIdx, 100); playSuccess(); } else playError();
+    renderQuizCard();
+  }
+
+  function verifyExo3() {
+    state.exo3Check = EXO3_PAIRS.every(function(p, i) { return state.exo3Ans[i] === p.right; });
+    if (state.exo3Check) { awardExo(2, 100); playSuccess(); } else playError();
+    renderQuizCard();
+  }
+
+  let dragSrcIdx = -1;
+  function onExo4DragStart(i) { dragSrcIdx = i; }
+  function onExo4DragOver(ev, el) { ev.preventDefault(); if (el) el.classList.add("drag-over"); }
+  function onExo4DragLeave(el) { if (el) el.classList.remove("drag-over"); }
+  function onExo4Drop(ev, tIdx, el) {
+    ev.preventDefault(); if (el) el.classList.remove("drag-over");
+    if (dragSrcIdx < 0 || dragSrcIdx === tIdx || !state.exo4Order) return;
+    playClick();
+    const it = state.exo4Order.splice(dragSrcIdx, 1)[0];
+    state.exo4Order.splice(tIdx, 0, it);
+    dragSrcIdx = -1; state.exo4Check = null; renderQuizCard();
+  }
+
+  function moveExo4(idx, dir) {
+    playClick();
+    if (!state.exo4Order) return;
+    const t = idx + dir;
+    if (t < 0 || t >= state.exo4Order.length) return;
+    const tmp = state.exo4Order[idx]; state.exo4Order[idx] = state.exo4Order[t]; state.exo4Order[t] = tmp;
+    state.exo4Check = null; renderQuizCard();
+  }
+
+  function verifyExo4() {
+    state.exo4Check = state.exo4Order.every(function(v, i) { return v === EXO4_CORRECT[i]; });
+    if (state.exo4Check) { awardExo(3, 100); playSuccess(); } else playError();
+    renderQuizCard();
+  }
+
+  function drawExo5Canvas() {
+    const c = document.getElementById("exo-canvas");
+    if (!c) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = 390, h = 196;
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    const ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, w, h);
+
+    // Coupe moelle + 2 racines + nerf rachidien
+    const mx = 94, my = 104;
+    ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.ellipse(mx, my, 48, 38, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#64748b"; ctx.fillRect(mx - 22, my - 18, 12, 36); ctx.fillRect(mx + 10, my - 18, 12, 36); ctx.fillRect(mx - 12, my - 5, 24, 10);
+    ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 4.5;
+    ctx.beginPath(); ctx.moveTo(mx + 22, my - 16); ctx.quadraticCurveTo(195, 42, 275, 96); ctx.stroke();
+    ctx.fillStyle = "#0284c7"; ctx.beginPath(); ctx.ellipse(196, 58, 18, 11, 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 4.5;
+    ctx.beginPath(); ctx.moveTo(mx + 22, my + 16); ctx.quadraticCurveTo(195, 166, 275, 112); ctx.stroke();
+    ctx.strokeStyle = "#a855f7"; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(275, 104); ctx.lineTo(w - 20, 104); ctx.stroke();
+
+    const pick = state.exoAns["e5_spot"];
+    EXO5_SPOTS.forEach(function(sp, i) {
+      const px = sp.x * w, py = sp.y * h;
+      ctx.fillStyle = (pick === i) ? "#facc15" : "#0f293a";
+      ctx.beginPath(); ctx.arc(px, py, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = (pick === i) ? "#0f172a" : "#fff";
+      ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(String(i + 1), px, py + 0.5);
+    });
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "#38bdf8"; ctx.font = "bold 10px sans-serif";
+    ctx.fillText("Clique le repère désignant le GANGLION SPINAL (racine postérieure) :", 10, 16);
+  }
+
+  function handleExo5Click(ev) {
+    const c = ev.currentTarget;
+    const rect = c.getBoundingClientRect();
+    const nx = (ev.clientX - rect.left) / rect.width;
+    const ny = (ev.clientY - rect.top) / rect.height;
+    let best = -1, bestD = 0.16;
+    EXO5_SPOTS.forEach(function(sp, i) {
+      const d = Math.hypot(nx - sp.x, ny - sp.y);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    if (best !== -1) answerSingleExo(4, "e5_spot", best, 1);
+  }
+
+  function renderQuizCard() {
+    const qc = document.getElementById("quiz-card");
+    if (!qc) return;
+    if (!state.exo4Order) {
+      state.exo4Order = [EXO4_CORRECT[2], EXO4_CORRECT[0], EXO4_CORRECT[4], EXO4_CORRECT[1], EXO4_CORRECT[3]];
+    }
+
+    const doneCount = Object.keys(state.exoDone).filter(function(k) { return state.exoDone[k]; }).length;
+    const totalPts = Object.keys(state.exoPoints).reduce(function(a, k) { return a + (state.exoPoints[k] || 0); }, 0);
+
+    const pills = '<div class="exo-strip">' + EXO_LABELS.map(function(lb, i) {
+      const cls = state.activeExo === i ? "active" : (state.exoDone[i] ? "done" : "");
+      return '<button class="exo-pill ' + cls + '" onclick="state.activeExo=' + i + '; playClick(); renderQuizCard();">' + lb + (state.exoDone[i] ? ' ✓' : '') + '</button>';
+    }).join("") + '</div>';
+
+    const hdr = '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">' +
+      '<span class="badge-phase" style="margin:0;">' + EXO_LABELS[state.activeExo] + ' (' + (state.activeExo + 1) + '/6)</span>' +
+      '<div style="display:flex;align-items:center;gap:6px;">' +
+      '<span style="font-size:0.78rem;font-weight:900;color:#16a34a;">🏆 ' + totalPts + ' / 600 pts (' + doneCount + '/6)</span>' +
+      '<button class="toggle-chip" style="padding:3px 8px;font-size:0.7rem;" onclick="resetAllExos()">↺ Recommencer</button></div></div>' +
+      '<div class="progress-bar" style="border-radius:4px;margin-bottom:10px;"><div class="progress-fill" style="width:' + Math.round((doneCount / 6) * 100) + '%;"></div></div>';
+
+    let body = "";
+    const ex = state.activeExo;
+
+    if (ex === 0) {
+      body = '<div class="question-prompt">Exercice 1 (QCM avec indices progressifs) — Vérifie tes connaissances sur le réflexe :</div>' +
+        EXO1_QS.map(function(q, qi) {
+          const pick = state.exoAns["e1_" + qi];
+          const hCount = state.exoHints["e1_" + qi] || 0;
+          return '<div style="margin-bottom:10px;padding:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">' +
+            '<span style="font-size:0.82rem;font-weight:800;">Q' + (qi + 1) + '. ' + q.q + '</span>' +
+            '<button class="toggle-chip" style="padding:3px 7px;font-size:0.68rem;flex-shrink:0;" onclick="revealHint(\'e1_' + qi + '\')" ' + (hCount >= q.hints.length ? 'disabled' : '') + '>💡 Indice (' + hCount + '/' + q.hints.length + ')</button></div>' +
+            (hCount > 0 ? '<div class="hint-box">' + q.hints.slice(0, hCount).join("<br>") + '</div>' : '') +
+            q.opts.map(function(o, oi) {
+              let cls = "opt-btn";
+              if (pick !== undefined) { if (oi === q.ans) cls += " ok"; else if (pick === oi) cls += " ko"; }
+              return '<button class="' + cls + '" onclick="answerMultiExo(0,\'e1\',' + qi + ',' + oi + ',EXO1_QS)">' + o + '</button>';
+            }).join("") +
+            (pick !== undefined ? '<div class="fb-box ' + (pick === q.ans ? 'fb-ok' : 'fb-ko') + '">' + (pick === q.ans ? '✅ ' : '⚠️ ') + q.exp + '</div>' : '') + '</div>';
+        }).join("");
+    } else if (ex === 1) {
+      body = '<div class="question-prompt">Exercice 2 (Vrai ou Faux) — Distingue les faits scientifiques des idées fausses :</div>' +
+        EXO2_QS.map(function(q, qi) {
+          const pick = state.exoAns["e2_" + qi];
+          return '<div style="margin-bottom:10px;padding:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;">' +
+            '<div style="font-size:0.82rem;font-weight:800;margin-bottom:6px;">' + q.q + '</div>' +
+            '<div class="stage-quick-row">' + q.opts.map(function(o, oi) {
+              let cls = "toggle-chip";
+              if (pick !== undefined) { if (oi === q.ans) cls += " active"; else if (pick === oi) cls += " danger"; }
+              return '<button class="' + cls + '" onclick="answerMultiExo(1,\'e2\',' + qi + ',' + oi + ',EXO2_QS)">' + o + '</button>';
+            }).join("") + '</div>' +
+            (pick !== undefined ? '<div class="fb-box ' + (pick === q.ans ? 'fb-ok' : 'fb-ko') + '">' + (pick === q.ans ? '✅ ' : '⚠️ ') + q.exp + '</div>' : '') + '</div>';
+        }).join("");
+    } else if (ex === 2) {
+      body = '<div class="question-prompt">Exercice 3 — Associe chaque organe du réflexe à sa fonction exacte :</div>' +
+        '<table class="data-table" style="margin-bottom:8px;"><thead><tr><th>Organe</th><th>Fonction dans le réflexe</th></tr></thead><tbody>' +
+        EXO3_PAIRS.map(function(p, i) {
+          return '<tr><td><strong>' + p.left + '</strong></td><td><select onchange="state.exo3Ans[' + i + ']=this.value;">' +
+            '<option value="">-- Sélectionner --</option>' +
+            p.choices.map(function(c) { return '<option value="' + c + '" ' + (state.exo3Ans[i] === c ? 'selected' : '') + '>' + c + '</option>'; }).join("") +
+            '</select></td></tr>';
+        }).join("") + '</tbody></table>' +
+        '<button class="btn-export" style="background:#0284c7;color:#fff;width:100%;" onclick="verifyExo3()">✔️ Vérifier les associations (+100 pts)</button>' +
+        (state.exo3Check !== null ? '<div class="fb-box ' + (state.exo3Check ? 'fb-ok' : 'fb-ko') + '">' + (state.exo3Check ? '✅ +100 pts ! Tous les organes de l\'arc réflexe sont correctement associés.' : '⚠️ Vérifie : peau = récepteur ; fibres sensitives = vers moelle ; moelle = centre nerveux ; fibres motrices = vers muscle ; muscle = contraction.') + '</div>' : '');
+    } else if (ex === 3) {
+      body = '<div class="question-prompt">Exercice 4 — Remets dans l\'ordre chronologique les 5 étapes du trajet du message nerveux lors d\'un réflexe (glisser-déposer ou flèches ⬆️⬇️) :</div>' +
+        state.exo4Order.map(function(txt, i) {
+          return '<div class="drag-row" draggable="true" ondragstart="onExo4DragStart(' + i + ')" ondragover="onExo4DragOver(event,this)" ondragleave="onExo4DragLeave(this)" ondrop="onExo4Drop(event,' + i + ',this)">' +
+            '<span>☰ <strong>' + (i + 1) + '.</strong> ' + txt + '</span><div style="display:flex;gap:4px;flex-shrink:0;">' +
+            '<button class="zoom-btn" onclick="moveExo4(' + i + ',-1)" ' + (i === 0 ? 'disabled' : '') + '>⬆️</button>' +
+            '<button class="zoom-btn" onclick="moveExo4(' + i + ',1)" ' + (i === 4 ? 'disabled' : '') + '>⬇️</button></div></div>';
+        }).join("") +
+        '<button class="btn-export" style="background:#0284c7;color:#fff;width:100%;margin-top:6px;" onclick="verifyExo4()">✔️ Vérifier l\'ordre (+100 pts)</button>' +
+        (state.exo4Check !== null ? '<div class="fb-box ' + (state.exo4Check ? 'fb-ok' : 'fb-ko') + '">' + (state.exo4Check ? '✅ +100 pts ! Trajet exact : Peau → Nerf sensitif → Moelle épinière → Nerf moteur → Muscle.' : '⚠️ Ordre incorrect : on part toujours de la peau (récepteur) pour aller vers la moelle épinière puis revenir au muscle.') + '</div>' : '');
+    } else if (ex === 4) {
+      const pick = state.exoAns["e5_spot"];
+      body = '<div class="quiz-canvas-box"><canvas id="exo-canvas" onclick="handleExo5Click(event)"></canvas></div>' +
+        '<div class="question-prompt">Exercice 5 — Identification anatomique : quel repère désigne le GANGLION SPINAL situé sur la racine postérieure sensitive ?</div>' +
+        '<div class="stage-quick-row">' + EXO5_SPOTS.map(function(_, i) {
+          let cls = "toggle-chip";
+          if (pick !== undefined) { if (i === 1) cls += " active"; else if (pick === i) cls += " danger"; }
+          return '<button class="' + cls + '" onclick="answerSingleExo(4,\'e5_spot\',' + i + ',1)">Repère ' + (i + 1) + '</button>';
+        }).join("") + '</div>' +
+        (pick !== undefined ? '<div class="fb-box ' + (pick === 1 ? 'fb-ok' : 'fb-ko') + '">' + (pick === 1 ? '✅ +100 pts ! Repère 2 = ganglion spinal sur la racine postérieure sensitive (Repère 1 = moelle épinière ; Repère 3 = racine antérieure motrice).' : '⚠️ Indice : Repère 1 = moelle épinière, Repère 3 = racine antérieure motrice (en bas). Le ganglion spinal est le renflement sur la racine postérieure (Repère 2) !') + '</div>' : '');
+    } else {
+      const pick = state.exoAns["e6"];
+      const hCount = state.exoHints["e6"] || 0;
+      const hints6 = [
+        "Indice 1 : compare les lignes 1 et 2 : quelle structure a été sectionnée ?",
+        "Indice 2 : la stimulation du bout central provoque un réflexe (fibres sensitives) et celle du bout périphérique provoque une contraction musculaire (fibres motrices)."
+      ];
+      const opts = [
+        "Le nerf sciatique est un nerf mixte (sensitif + moteur) et la moelle épinière est le centre nerveux indispensable au réflexe",
+        "Le nerf sciatique est uniquement moteur et le muscle sert de centre nerveux",
+        "La peau est inutile pour déclencher le réflexe"
+      ];
+      body = '<div class="question-prompt">Exercice 6 — Interprétation de résultats expérimentaux sur une grenouille spinale :</div>' +
+        '<table class="data-table" style="margin-bottom:8px;"><thead><tr><th>Expérience</th><th>Résultat observé</th></tr></thead><tbody>' +
+        '<tr><td>1. Section du nerf sciatique droit + stimulation du BOUT CENTRAL</td><td>Réponse réflexe côté intact</td></tr>' +
+        '<tr><td>2. Section du nerf sciatique droit + stimulation du BOUT PÉRIPHÉRIQUE</td><td>Contraction directe du muscle droit</td></tr>' +
+        '<tr><td>3. Destruction de la moelle épinière + stimulation de la peau</td><td>Aucune réponse réflexe</td></tr></tbody></table>' +
+        '<button class="toggle-chip" style="margin-bottom:8px;" onclick="revealHint(\'e6\')" ' + (hCount >= 2 ? 'disabled' : '') + '>💡 Afficher un indice (' + hCount + '/2)</button>' +
+        (hCount > 0 ? '<div class="hint-box">' + hints6.slice(0, hCount).join("<br>") + '</div>' : '') +
+        opts.map(function(o, i) {
+          let cls = "opt-btn";
+          if (pick !== undefined) { if (i === 0) cls += " ok"; else if (pick === i) cls += " ko"; }
+          return '<button class="' + cls + '" onclick="answerSingleExo(5,\'e6\',' + i + ',0)">' + o + '</button>';
+        }).join("") +
+        (pick !== undefined ? '<div class="fb-box ' + (pick === 0 ? 'fb-ok' : 'fb-ko') + '">' + (pick === 0 ? '✅ +100 pts ! Interprétation rigoureuse : bout central (sensitif) + bout périphérique (moteur) = nerf mixte ; sans moelle = plus de réflexe.' : '⚠️ Relis les 3 lignes du tableau : chaque expérience met en évidence un rôle précis (sensitif, moteur et centre nerveux).') + '</div>' : '');
+    }
+
+    qc.innerHTML = pills + hdr + body +
+      '<div class="stage-quick-row" style="margin-top:10px;">' +
+      '<button class="toggle-chip" onclick="state.activeExo=Math.max(0,state.activeExo-1); playClick(); renderQuizCard();" ' + (state.activeExo === 0 ? 'disabled' : '') + '>⬅ Exercice préc.</button>' +
+      '<button class="toggle-chip blue-act" onclick="state.activeExo=Math.min(5,state.activeExo+1); playClick(); renderQuizCard();" ' + (state.activeExo === 5 ? 'disabled' : '') + '>Exercice suivant ➔</button></div>';
+
+    if (ex === 4) drawExo5Canvas();
+  }
+
+  // =========================================================================
+  // 10. ESPACE « JEUX » — 5 JEUX PÉDAGOGIQUES INTERACTIFS
+  // =========================================================================
+  const GAME_TABS = [
+    "Jeu 1 : Reconstituer l'arc",
+    "Jeu 2 : Modèle anatomique",
+    "Jeu 3 : Exp. → Conclusion",
+    "Jeu 4 : Trajet du message",
+    "Jeu 5 : Corriger schéma"
+  ];
+
+  // État dédié des 5 jeux
+  const g1 = { seq: [], done: false, err: "" };
+  const G1_TARGET = ["Peau (Récepteur)", "Nerf sensitif", "Moelle épinière", "Nerf moteur", "Muscle (Effecteur)"];
+  const G1_POOL   = ["Moelle épinière", "Muscle (Effecteur)", "Peau (Récepteur)", "Nerf moteur", "Nerf sensitif"];
+
+  const g2 = { qIdx: 0, score: 0, ans: null };
+  const G2_QS = [
+    { ask: "Clique sur la MOELLE ÉPINIÈRE (centre nerveux) :", right: 0, exp: "La moelle épinière est logée dans la colonne vertébrale." },
+    { ask: "Clique sur la RACINE POSTÉRIEURE (portant le ganglion spinal) :", right: 1, exp: "La racine postérieure est exclusivement sensitive." },
+    { ask: "Clique sur la RACINE ANTÉRIEURE (voie motrice) :", right: 2, exp: "La racine antérieure conduit les messages moteurs vers les muscles." }
+  ];
+
+  const g3 = { r: 0, score: 0, ans: false, pick: null, done: false };
+  const G3_ROUNDS = [
+    { q: "Expérience : Anesthésie de la peau de la patte → aucune réaction au pincement. Conclusion :", opts: ["La peau est l'organe récepteur indispensable", "La moelle épinière est détruite", "Le muscle ne peut plus se contracter"], ans: 0, exp: "Inactiver les récepteurs cutanés empêche la naissance du message sensitif." },
+    { q: "Expérience : Stimulation du bout périphérique du nerf sciatique sectionné → contraction du muscle. Conclusion :", opts: ["Le nerf sciatique contient des fibres motrices", "Le nerf sciatique est uniquement sensitif", "Le cerveau commande cette contraction"], ans: 0, exp: "Le bout périphérique reste relié au muscle et conduit un ordre moteur." },
+    { q: "Expérience : Destruction de la moelle épinière → disparition totale du réflexe. Conclusion :", opts: ["La moelle épinière est le centre nerveux du réflexe", "La peau a perdu ses récepteurs", "Le muscle est sectionné"], ans: 0, exp: "Sans centre nerveux médullaire, l'arc réflexe est rompu." },
+    { q: "Expérience : Stimulation du bout central de la racine postérieure sectionnée → réaction réflexe. Conclusion :", opts: ["La racine postérieure est sensitive", "La racine postérieure est motrice", "La racine antérieure porte le ganglion spinal"], ans: 0, exp: "La racine postérieure achemine les messages sensitifs vers la moelle." }
+  ];
+
+  const g4 = { step: 0, score: 0, ans: null };
+  const G4_STEPS = [
+    { q: "Étape 1 du trajet : un pincement est appliqué sur la peau. Quel type de message naît et dans quelle direction part-il ?", opts: ["Message nerveux SENSITIF partant vers la moelle épinière", "Message nerveux MOTEUR partant vers le muscle", "Aucun message ne part de la peau"], ans: 0, exp: "Le récepteur cutané fait naître un message sensitif afférent." },
+    { q: "Étape 2 du trajet : par quelle racine rachidienne ce message sensitif entre-t-il dans la moelle épinière ?", opts: ["Par la racine postérieure (portant le ganglion spinal)", "Par la racine antérieure", "Directement par le tendon"], ans: 0, exp: "Les fibres sensitives entrent par la racine postérieure (dorsale)." },
+    { q: "Étape 3 du trajet : après traitement dans la moelle épinière, par quelle voie le message moteur rejoint-il le muscle ?", opts: ["Racine antérieure → fibres motrices du nerf sciatique → muscle", "Racine postérieure → peau", "Encéphale → os du pied"], ans: 0, exp: "Le message moteur sort par la racine antérieure et déclenche la contraction musculaire." }
+  ];
+
+  const g5 = { a1: "", a2: "", a3: "", check: null };
+
+  function selectGame(i) {
+    playClick(); state.activeGame = i; renderGameCard();
+  }
+
+  function clickG1Organ(name) {
+    if (g1.done) return;
+    const expected = G1_TARGET[g1.seq.length];
+    if (name === expected) {
+      g1.seq.push(name); g1.err = ""; playSuccess();
+      if (g1.seq.length === G1_TARGET.length) g1.done = true;
+    } else {
+      g1.err = "⚠️ Pas encore ! Attendu en position " + (g1.seq.length + 1) + " : réfléchis au trajet depuis la peau jusqu'au muscle.";
+      playError();
+    }
+    renderGameCard();
+  }
+
+  function drawG2Canvas() {
+    const c = document.getElementById("g2-canvas");
+    if (!c) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = 390, h = 196;
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    const ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, w, h);
+    const mx = 94, my = 104;
+    ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.ellipse(mx, my, 48, 38, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#64748b"; ctx.fillRect(mx - 22, my - 18, 12, 36); ctx.fillRect(mx + 10, my - 18, 12, 36); ctx.fillRect(mx - 12, my - 5, 24, 10);
+    ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 4.5;
+    ctx.beginPath(); ctx.moveTo(mx + 22, my - 16); ctx.quadraticCurveTo(195, 42, 275, 96); ctx.stroke();
+    ctx.fillStyle = "#0284c7"; ctx.beginPath(); ctx.ellipse(196, 58, 18, 11, 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 4.5;
+    ctx.beginPath(); ctx.moveTo(mx + 22, my + 16); ctx.quadraticCurveTo(195, 166, 275, 112); ctx.stroke();
+    ctx.strokeStyle = "#a855f7"; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(275, 104); ctx.lineTo(w - 20, 104); ctx.stroke();
+    EXO5_SPOTS.forEach(function(sp, i) {
+      const px = sp.x * w, py = sp.y * h;
+      ctx.fillStyle = (g2.ans === i) ? "#facc15" : "#0284c7";
+      ctx.beginPath(); ctx.arc(px, py, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = (g2.ans === i) ? "#0f172a" : "#fff";
+      ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(String(i + 1), px, py + 0.5);
+    });
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  }
+
+  function handleG2Click(ev) {
+    const c = ev.currentTarget;
+    const rect = c.getBoundingClientRect();
+    const nx = (ev.clientX - rect.left) / rect.width;
+    const ny = (ev.clientY - rect.top) / rect.height;
+    let best = -1, bestD = 0.16;
+    EXO5_SPOTS.forEach(function(sp, i) {
+      const d = Math.hypot(nx - sp.x, ny - sp.y);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    if (best !== -1) answerG2(best);
+  }
+
+  function answerG2(idx) {
+    if (g2.ans !== null) return;
+    g2.ans = idx;
+    if (idx === G2_QS[g2.qIdx].right) { g2.score += 100; playSuccess(); } else playError();
+    renderGameCard();
+  }
+
+  function renderGameCard() {
+    const gc = document.getElementById("game-card");
+    if (!gc) return;
+    const tabs = '<div class="exo-strip">' + GAME_TABS.map(function(lb, i) {
+      return '<button class="exo-pill ' + (state.activeGame === i ? 'active' : '') + '" onclick="selectGame(' + i + ')">' + lb + '</button>';
+    }).join("") + '</div>';
+
+    let body = "";
+    const g = state.activeGame;
+
+    if (g === 0) {
+      // Jeu 1 : Reconstituer l'arc réflexe dans l'ordre exact 1 -> 5
+      body = '<span class="badge-phase">Jeu 1 • Reconstituer l\'arc réflexe</span>' +
+        '<div class="question-prompt">Clique sur les 5 organes dans l\'ordre EXACT du trajet du message nerveux (de 1 à 5) :</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;padding:8px;background:#f0fdf4;border:1.5px solid #86efac;border-radius:9px;">' +
+        (g1.seq.length === 0 ? '<span style="font-size:0.78rem;color:#475569;font-weight:700;">Chaîne en construction : clique sur l\'organe n°1…</span>' :
+          g1.seq.map(function(n, i) { return '<span style="background:#16a34a;color:#fff;padding:4px 8px;border-radius:7px;font-size:0.75rem;font-weight:900;">' + (i + 1) + '. ' + n + '</span>'; }).join('<span style="font-weight:900;color:#0f293a;">➔</span>')) + '</div>' +
+        '<div class="stage-quick-row">' + G1_POOL.map(function(name) {
+          const used = g1.seq.indexOf(name) !== -1;
+          return '<button class="toggle-chip ' + (used ? 'active' : '') + '" ' + (used ? 'disabled' : '') + ' onclick="clickG1Organ(\'' + name.replace(/'/g, "\\'") + '\')">' + name + '</button>';
+        }).join("") + '</div>' +
+        (g1.err ? '<div class="fb-box fb-ko">' + g1.err + '</div>' : '') +
+        (g1.done ? '<div class="fb-box fb-ok">🏆 Bravo ! Arc réflexe complet reconstitué : Peau → Nerf sensitif → Moelle épinière → Nerf moteur → Muscle !</div>' : '') +
+        '<button class="toggle-chip" style="width:100%;margin-top:8px;" onclick="g1.seq=[]; g1.done=false; g1.err=\'\'; playClick(); renderGameCard();">↺ Rejouer</button>';
+    } else if (g === 1) {
+      // Jeu 2 : Identifier sur modèle anatomique
+      const q = G2_QS[g2.qIdx];
+      body = '<span class="badge-phase">Jeu 2 • Modèle anatomique (' + (g2.qIdx + 1) + '/3 • ⭐ ' + g2.score + ' pts)</span>' +
+        '<div class="quiz-canvas-box"><canvas id="g2-canvas" onclick="handleG2Click(event)"></canvas></div>' +
+        '<div class="question-prompt">' + q.ask + '</div>' +
+        '<div class="stage-quick-row">' + [0, 1, 2].map(function(i) {
+          let cls = "toggle-chip";
+          if (g2.ans !== null) { if (i === q.right) cls += " active"; else if (g2.ans === i) cls += " danger"; }
+          return '<button class="' + cls + '" onclick="answerG2(' + i + ')">Repère ' + (i + 1) + '</button>';
+        }).join("") + '</div>' +
+        (g2.ans !== null ? '<div class="fb-box ' + (g2.ans === q.right ? 'fb-ok' : 'fb-ko') + '">' + (g2.ans === q.right ? '✅ Exact ! ' : '⚠️ Correction : ') + q.exp + '</div>' +
+          '<button class="btn-export" style="background:#0f293a;color:#fff;width:100%;margin-top:8px;" onclick="if(g2.qIdx<2){g2.qIdx++; g2.ans=null;}else{g2.qIdx=0; g2.score=0; g2.ans=null;} playClick(); renderGameCard();">' + (g2.qIdx < 2 ? 'Organe suivant ➔' : '🔁 Rejouer') + '</button>' : '');
+    } else if (g === 2) {
+      // Jeu 3 : Associer chaque expérience à sa conclusion
+      if (g3.done) {
+        body = '<div style="text-align:center;padding:14px;"><h3>🏆 Jeu 3 terminé !</h3><p style="margin:8px 0;font-weight:700;">Score : ' + g3.score + ' / 400 pts</p>' +
+          '<button class="btn-export" style="background:#0f293a;color:#fff;width:100%;" onclick="g3.r=0; g3.score=0; g3.ans=false; g3.pick=null; g3.done=false; playClick(); renderGameCard();">🔁 Rejouer</button></div>';
+      } else {
+        const rd = G3_ROUNDS[g3.r];
+        body = '<span class="badge-phase">Jeu 3 • Expérience → Conclusion (' + (g3.r + 1) + '/4 • ⭐ ' + g3.score + ' pts)</span>' +
+          '<div class="question-prompt">' + rd.q + '</div>' +
+          rd.opts.map(function(o, i) {
+            let cls = "opt-btn";
+            if (g3.ans) { if (i === rd.ans) cls += " ok"; else if (i === g3.pick) cls += " ko"; }
+            return '<button class="' + cls + '" ' + (g3.ans ? 'disabled' : '') + ' onclick="g3.ans=true; g3.pick=' + i + '; if(' + i + '===' + rd.ans + '){g3.score+=100; playSuccess();}else{playError();} renderGameCard();">' + o + '</button>';
+          }).join("") +
+          (g3.ans ? '<div class="fb-box ' + (g3.pick === rd.ans ? 'fb-ok' : 'fb-ko') + '">' + (g3.pick === rd.ans ? '✅ Bravo ! ' : '⚠️ À retenir : ') + rd.exp + '</div>' +
+            '<button class="btn-export" style="background:#0f293a;color:#fff;width:100%;margin-top:8px;" onclick="if(g3.r<3){g3.r++; g3.ans=false; g3.pick=null;}else{g3.done=true;} playClick(); renderGameCard();">' + (g3.r < 3 ? 'Expérience suivante ➔' : 'Voir le score 🏆') + '</button>' : '');
+      }
+    } else if (g === 3) {
+      // Jeu 4 : Retrouver le trajet du message nerveux étape par étape
+      const st = G4_STEPS[g4.step];
+      body = '<span class="badge-phase">Jeu 4 • Trajet du message nerveux (' + (g4.step + 1) + '/3 • ⭐ ' + g4.score + ' pts)</span>' +
+        '<div class="question-prompt">' + st.q + '</div>' +
+        st.opts.map(function(o, i) {
+          let cls = "opt-btn";
+          if (g4.ans !== null) { if (i === st.ans) cls += " ok"; else if (g4.ans === i) cls += " ko"; }
+          return '<button class="' + cls + '" ' + (g4.ans !== null ? 'disabled' : '') + ' onclick="g4.ans=' + i + '; if(' + i + '===' + st.ans + '){g4.score+=100; playSuccess();}else{playError();} renderGameCard();">' + o + '</button>';
+        }).join("") +
+        (g4.ans !== null ? '<div class="fb-box ' + (g4.ans === st.ans ? 'fb-ok' : 'fb-ko') + '">' + (g4.ans === st.ans ? '✅ Exact ! ' : '⚠️ ') + st.exp + '</div>' +
+          '<button class="btn-export" style="background:#0f293a;color:#fff;width:100%;margin-top:8px;" onclick="if(g4.step<2){g4.step++; g4.ans=null;}else{g4.step=0; g4.score=0; g4.ans=null;} playClick(); renderGameCard();">' + (g4.step < 2 ? 'Étape suivante du trajet ➔' : '🔁 Recommencer le trajet') + '</button>' : '');
+    } else {
+      // Jeu 5 : Corriger un schéma fonctionnel incomplet
+      body = '<span class="badge-phase">Jeu 5 • Corriger le schéma fonctionnel incomplet</span>' +
+        '<div class="question-prompt">Complète les 3 cases manquantes ([A], [B], [C]) de ce schéma fonctionnel d\'arc réflexe :</div>' +
+        '<div style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;padding:10px;font-size:0.80rem;font-weight:800;text-align:center;line-height:1.8;margin-bottom:10px;">' +
+        'Stimulation ➔ <span style="background:#dcfce7;padding:2px 6px;border-radius:5px;">[A] ?</span> ➔ Nerf sensitif (racine postérieure) ➔ <span style="background:#fef3c7;padding:2px 6px;border-radius:5px;">[B] ?</span> ➔ Nerf moteur (racine antérieure) ➔ <span style="background:#fce7f3;padding:2px 6px;border-radius:5px;">[C] ?</span> ➔ Retrait du membre</div>' +
+        '<table class="data-table" style="margin-bottom:8px;"><thead><tr><th>Case manquante</th><th>Organe exact</th></tr></thead><tbody>' +
+        '<tr><td><strong>Case [A]</strong></td><td><select onchange="g5.a1=this.value;"><option value="">-- Choisir --</option><option value="peau" ' + (g5.a1 === "peau" ? "selected" : "") + '>Peau (récepteur sensoriel)</option><option value="moelle" ' + (g5.a1 === "moelle" ? "selected" : "") + '>Moelle épinière (centre nerveux)</option><option value="muscle" ' + (g5.a1 === "muscle" ? "selected" : "") + '>Muscle (organe effecteur)</option></select></td></tr>' +
+        '<tr><td><strong>Case [B]</strong></td><td><select onchange="g5.a2=this.value;"><option value="">-- Choisir --</option><option value="peau" ' + (g5.a2 === "peau" ? "selected" : "") + '>Peau (récepteur sensoriel)</option><option value="moelle" ' + (g5.a2 === "moelle" ? "selected" : "") + '>Moelle épinière (centre nerveux)</option><option value="muscle" ' + (g5.a2 === "muscle" ? "selected" : "") + '>Muscle (organe effecteur)</option></select></td></tr>' +
+        '<tr><td><strong>Case [C]</strong></td><td><select onchange="g5.a3=this.value;"><option value="">-- Choisir --</option><option value="peau" ' + (g5.a3 === "peau" ? "selected" : "") + '>Peau (récepteur sensoriel)</option><option value="moelle" ' + (g5.a3 === "moelle" ? "selected" : "") + '>Moelle épinière (centre nerveux)</option><option value="muscle" ' + (g5.a3 === "muscle" ? "selected" : "") + '>Muscle (organe effecteur)</option></select></td></tr>' +
+        '</tbody></table>' +
+        '<button class="btn-export" style="background:#0284c7;color:#fff;width:100%;" onclick="g5.check=(g5.a1===\'peau\' && g5.a2===\'moelle\' && g5.a3===\'muscle\'); if(g5.check){playSuccess();}else{playError();} renderGameCard();">✔️ Corriger le schéma</button>' +
+        (g5.check !== null ? '<div class="fb-box ' + (g5.check ? 'fb-ok' : 'fb-ko') + '">' + (g5.check ? '✅ Schéma parfait ! [A] = Peau (récepteur), [B] = Moelle épinière (centre nerveux), [C] = Muscle (effecteur).' : '⚠️ Vérifie : [A] reçoit la stimulation (peau), [B] transforme le message sensitif en message moteur (moelle épinière), [C] réalise la contraction (muscle).') + '</div>' : '');
+    }
+
+    gc.innerHTML = tabs + body;
+    if (g === 1) drawG2Canvas();
+  }
+
+  // =========================================================================
+  // 11. NAVIGATION DES 8 SCÈNES, 4 ONGLETS, EXPORT & DÉMARRAGE GARANTI
+  // =========================================================================
+  function renderSceneStrip() {
+    const strip = document.getElementById("scene-strip");
+    if (!strip) return;
+    strip.innerHTML = SCENES.map(function(sc, i) {
+      const isAct = (state.activeTab === "learn" && i === state.currentScene);
+      const vis = state.visitedScenes[i] ? " visited" : "";
+      return '<button class="scene-pill ' + (isAct ? 'active' : vis) + '" onclick="goToScene(' + i + ')">' + sc.tabLabel + '</button>';
+    }).join("");
+    const active = strip.children[state.currentScene];
+    if (active && active.scrollIntoView) active.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }
+
+  function goToScene(idx, silent) {
+    if (!silent) playClick();
+    const clamped = Math.max(0, Math.min(SCENES.length - 1, idx));
+    state.currentScene = clamped;
+    state.visitedScenes[clamped] = true;
+    state.impulseProg = -1;
+    state.flexRight = 0; state.flexLeft = 0; state.muscleContract = 0;
+    state.lastExpDisplay = null;
+    saveProgress();
+
+    if (state.activeTab !== "learn") switchTab("learn", true);
+
+    const stEl = document.getElementById("stage-title");
+    if (stEl) stEl.textContent = SCENES[state.currentScene].title;
+    const prevBtn = document.getElementById("btn-prev");
+    const nextBtn = document.getElementById("btn-next");
+    if (prevBtn) prevBtn.disabled = (state.currentScene === 0);
+    if (nextBtn) nextBtn.disabled = (state.currentScene === SCENES.length - 1);
+    const fill = document.getElementById("progress-fill");
+    if (fill) fill.style.width = Math.round(((state.currentScene + 1) / SCENES.length) * 100) + "%";
+
+    sceneGroups.forEach(function(g, i) { g.visible = (i === state.currentScene); });
+    applySceneFocusCamera(state.currentScene);
+    renderSceneStrip();
+    renderLearnCard();
+    renderExpTable();
+    updateHUD();
+    refreshMonitorPanel("Poste ouvert : " + SCENES[state.currentScene].title + ". Lance une manipulation directement sur la grenouille !");
+  }
+
+  function prevScene() { goToScene(state.currentScene - 1); }
+  function nextScene() { goToScene(state.currentScene + 1); }
+
+  function switchTab(tabName, silent) {
+    if (!silent) playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(function(b) { b.classList.toggle("active", b.dataset.tab === tabName); });
+    document.querySelectorAll(".view-panel").forEach(function(p) { p.classList.remove("active"); });
+    const panel = document.getElementById("view-" + tabName);
+    if (panel) panel.classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    document.querySelector(".app-header").style.display = isNotes ? "none" : "flex";
+    document.getElementById("scene-strip").style.display = isNotes ? "none" : "flex";
+    document.querySelector(".progress-bar").style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    const scard = document.getElementById("stage-card");
+    const lbar = document.getElementById("legend-bar");
+    if (scard) scard.style.display = showStage ? "block" : "none";
+    if (lbar) lbar.style.display = showStage ? "flex" : "none";
+
+    renderSceneStrip();
+    window.scrollTo(0, 0);
+    if (showStage) setTimeout(handleResize, 50);
+    if (tabName === "quiz") {
+      renderQuizCard();
+      setTimeout(function() { if (state.activeExo === 4) drawExo5Canvas(); }, 30);
+    }
+    if (tabName === "game") {
+      renderGameCard();
+      setTimeout(function() { if (state.activeGame === 1) drawG2Canvas(); }, 30);
+    }
+  }
+
+  function copyNotesText() {
+    const notesEl = document.getElementById("view-notes");
+    if (!notesEl) return;
+    const text = notesEl.innerText.replace("📋 Copier le cours", "").replace("⬇️ Télécharger fiche", "").replace("🖨️ Imprimer / PDF", "").trim();
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); playSuccess(); showToast("Trace écrite copiée !"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  function downloadNotesFile() {
+    playSuccess();
+    const notesEl = document.getElementById("view-notes");
+    if (!notesEl) return;
+    const clone = notesEl.cloneNode(true);
+    const expRow = clone.querySelector(".export-row");
+    if (expRow) expRow.remove();
+    const htmlDoc = '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Fiche de synthèse — Le réflexe chez la grenouille (3e)</title>' +
+      '<style>body{font-family:Arial,sans-serif;max-width:780px;margin:20px auto;padding:0 14px;color:#0f172a;line-height:1.5;}' +
+      '.notes-hero{background:#0f293a;color:#fff;padding:14px;border-radius:10px;margin-bottom:12px;}' +
+      '.fiche-card{border:1.5px solid #cbd5e1;border-radius:10px;padding:12px;margin-bottom:10px;background:#f8fafc;}' +
+      '.fiche-title{font-weight:bold;color:#0f293a;margin-bottom:6px;}</style></head><body>' + clone.innerHTML + '</body></html>';
+    try {
+      const blob = new Blob([htmlDoc], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "fiche_synthese_reflexe_grenouille_3e.html";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+      showToast("Fiche de synthèse téléchargée !");
+    } catch (e) {
+      window.print();
+    }
+  }
+
+  let appStarted = false;
+  function startApp() {
+    if (appStarted) return;
+    appStarted = true;
+    try { loadProgress(); } catch (e) {}
+    try { init3DScene(); } catch (e) {}
+    try { renderQuizCard(); } catch (e) {}
+    try { renderGameCard(); } catch (e) {}
+    try { goToScene(0, true); } catch (e) {}
+    try { updateGlobalProgressBadge(); } catch (e) {}
+    setTimeout(handleResize, 80);
+    setTimeout(handleResize, 250);
+    requestAnimationFrame(animateLoop);
+  }
+
+  window.addEventListener("load", startApp);
+  document.addEventListener("DOMContentLoaded", startApp);
+  if (document.readyState === "complete" || document.readyState === "interactive") {
+    setTimeout(startApp, 10);
+  }
+</script>
+</body>
+</html>
