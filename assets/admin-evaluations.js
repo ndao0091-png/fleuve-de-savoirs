@@ -59,6 +59,13 @@ $("eval-exam-file").addEventListener("change",e=>{
  $("eval-exam-current").textContent=f?"Fichier sélectionné : "+f.name+" ("+(f.size/1024/1024).toFixed(2)+" Mo)":"Aucun fichier sélectionné";
  say("eval-status",f?"Fichier prêt à être importé. Clique sur « Enregistrer l’évaluation ».":"Sélectionne le fichier HTML du devoir.");
 });
+$("eval-exam-file").addEventListener("change",e=>{
+ const f=e.target.files&&e.target.files[0];
+ $("eval-exam-current").textContent=f?"Fichier sélectionné : "+f.name+" ("+(f.size/1024/1024).toFixed(2)+" Mo)":"Aucun fichier importé";
+ if(f&&!/\.html?$/i.test(f.name)) say("eval-status","Erreur : sélectionne un fichier .html ou .htm.");
+ else if(f&&f.size>4*1024*1024) say("eval-status","Erreur : le fichier dépasse la limite de 4 Mo.");
+ else if(f) say("eval-status","Fichier prêt à être importé. Clique sur « Enregistrer l’évaluation ».");
+});
 window.__fleuveSaveHandlerReady=true;
 $("eval-new").onclick=()=>{reset();window.scrollTo({top:0,behavior:"smooth"});};$("eval-cancel").onclick=reset;$("eval-logout").onclick=()=>{token="";refreshToken="";location.reload();};reset();
 })();
