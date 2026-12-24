@@ -1,0 +1,1820 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Anomalies de la vision et corrections — SVT Mobile (BST de Podor)</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #1a5f63;
+    --primary-dark: #0f293a;
+    --primary-light: #e6f2f3;
+    --danger: #dc2626;
+    --success: #15803d;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --green: #16a34a;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 78px;
+  }
+
+  .app-header {
+    background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+    color: #ffffff;
+    padding: 12px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.22);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.96rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.72rem;
+    color: #bae6fd;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scene-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(26, 95, 99, 0.25);
+  }
+
+  .scene-pill.done {
+    border-color: var(--green);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: #e2e8f0;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 33.3%;
+    background: linear-gradient(90deg, #1a5f63, #dc2626, #15803d);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .stage-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  }
+
+  .stage-top-bar {
+    padding: 8px 12px;
+    font-weight: 800;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    border-bottom: 2px solid #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stage-top-bar.anom {
+    color: var(--primary);
+    background: #f8fafc;
+  }
+
+  .stage-top-bar.corr {
+    color: var(--success);
+    background: #f0fdf4;
+  }
+
+  .stage-viewport {
+    position: relative;
+    width: 100%;
+    height: 295px;
+    background: #ffffff;
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  @media (min-width: 640px) {
+    .stage-viewport {
+      height: 390px;
+    }
+  }
+
+  #svg-zoom-wrapper {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform-origin: top left;
+    transition: transform 0.15s ease;
+    padding: 4px;
+  }
+
+  svg#eye-svg {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    user-select: none;
+  }
+
+  @keyframes photonFlow {
+    to { stroke-dashoffset: -36; }
+  }
+  .ray-flow-anim {
+    stroke-dasharray: 10 8;
+    animation: photonFlow 1.1s linear infinite;
+  }
+
+  #compare-view {
+    flex: 1;
+    padding: 8px 10px;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    min-height: 285px;
+    max-height: 440px;
+    overflow-y: auto;
+  }
+
+  #compare-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 0;
+  }
+
+  .compare-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    overflow: hidden;
+    min-height: 120px;
+  }
+
+  .compare-item svg {
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    min-height: 100px;
+    object-fit: contain;
+  }
+
+  .camera-controls {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 15;
+    display: flex;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid #94a3b8;
+    border-radius: 9px;
+    padding: 4px 7px;
+    align-items: center;
+  }
+
+  .zoom-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    width: 28px;
+    height: 28px;
+    font-size: 1rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .stage-caption-bar {
+    background: #f8fafc;
+    color: var(--muted);
+    padding: 8px 12px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .step-indicators {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .step-pill {
+    padding: 4px 9px;
+    border-radius: 20px;
+    font-size: 0.73rem;
+    background: #e2e8f0;
+    color: #475569;
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  .step-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+  }
+
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .badge-anom { background: #fee2e2; color: #991b1b; }
+  .badge-corr { background: #dcfce7; color: #166534; }
+
+  .card-h2 {
+    font-size: 1.02rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .key-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .key-pill {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 0.79rem;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .action-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .btn-exp-run {
+    background: var(--primary-light);
+    color: var(--primary);
+    border: 1.5px solid var(--primary);
+    border-radius: 10px;
+    padding: 10px 10px;
+    font-size: 0.84rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .toggle-correction {
+    background: #fef2f2;
+    color: var(--danger);
+    border: 2px solid var(--danger);
+    border-radius: 10px;
+    padding: 10px 10px;
+    font-size: 0.84rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .toggle-correction.corrected {
+    background: #f0fdf4;
+    color: var(--success);
+    border-color: var(--success);
+  }
+
+  .view-panel {
+    display: none;
+  }
+
+  .view-panel.active {
+    display: block;
+  }
+
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 10px;
+    line-height: 1.42;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #1e293b;
+    margin-bottom: 8px;
+    cursor: pointer;
+    line-height: 1.35;
+  }
+
+  .opt-btn.ok {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+  }
+
+  .opt-btn.ko {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+  }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 9px 12px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    line-height: 1.4;
+    margin-top: 6px;
+  }
+
+  .fb-ok {
+    background: #f0fdf4;
+    border: 1.5px solid #22c55e;
+    color: #15803d;
+  }
+
+  .fb-ko {
+    background: #fef2f2;
+    border: 1.5px solid #ef4444;
+    color: #dc2626;
+  }
+
+  .toggle-chip {
+    background: #f8fafc;
+    border: 1.5px solid #94a3b8;
+    border-radius: 9px;
+    padding: 8px 6px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .toggle-chip.active {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+  }
+
+  .fiche-card {
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    border: 1.5px solid;
+    background: #ffffff;
+  }
+
+  .fiche-red { border-color: #dc2626; background: #fef2f2; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+
+  .fiche-title {
+    font-size: 0.9rem;
+    font-weight: 900;
+    margin-bottom: 6px;
+    color: var(--primary);
+  }
+
+  .fiche-body {
+    font-size: 0.86rem;
+    line-height: 1.52;
+    color: #1e293b;
+  }
+
+  .fiche-body ul {
+    padding-left: 18px;
+    margin-top: 5px;
+  }
+
+  .fiche-body li {
+    margin-bottom: 5px;
+  }
+
+  .export-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-export {
+    border: none;
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .tab-btn .ico {
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+
+  .tab-btn.active {
+    background: var(--primary-light);
+    color: var(--primary);
+    font-weight: 900;
+  }
+
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: var(--primary-dark);
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    display: none;
+  }
+
+  html.is-fullscreen {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body.is-fullscreen {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 84px;
+  }
+
+  body.is-fullscreen .stage-viewport {
+    height: clamp(190px, 40vh, 360px);
+    min-height: 190px;
+  }
+
+  body.is-fullscreen .container {
+    max-width: 760px;
+    padding: 8px 12px 76px 12px;
+  }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .stage-card, .bottom-nav, .export-row {
+      display: none !important;
+    }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div>
+      <div class="app-title">LES ANOMALIES DE LA VISION ET LEURS CORRECTIONS</div>
+      <div class="app-sub">SVT — BST de Podor (M. NDAO)</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-mini" id="btn-compare" onclick="toggleCompareMode()">Avant / Après</button>
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <nav id="scene-strip" class="scene-strip">
+    <button class="scene-pill active" data-type="myopie" onclick="selectAnomaly('myopie')">1. Myopie</button>
+    <button class="scene-pill" data-type="hypermetropie" onclick="selectAnomaly('hypermetropie')">2. Hypermétropie</button>
+    <button class="scene-pill" data-type="astigmatisme" onclick="selectAnomaly('astigmatisme')">3. Astigmatisme</button>
+  </nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar anom" id="schema-banner">
+        <span id="banner-title">L'IMAGE SE FORME AVANT LA RÉTINE</span>
+        <span id="banner-tag" style="font-size:0.74rem; font-weight:800;">ŒIL MYOPE NON CORRIGÉ</span>
+      </div>
+
+      <div id="stage-viewport" class="stage-viewport">
+        <div id="svg-zoom-wrapper">
+          <svg id="eye-svg" viewBox="0 0 960 415" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="scleraGrad" cx="45%" cy="50%" r="55%">
+                <stop offset="65%" stop-color="#ffffff"/>
+                <stop offset="88%" stop-color="#f3d8d8"/>
+                <stop offset="100%" stop-color="#dfb5b5"/>
+              </radialGradient>
+              <linearGradient id="lensGlass" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.75"/>
+                <stop offset="50%" stop-color="#e0f2fe" stop-opacity="0.9"/>
+                <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0.75"/>
+              </linearGradient>
+              <linearGradient id="cristallinGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#cbd5e1" stop-opacity="0.9"/>
+                <stop offset="50%" stop-color="#f8fafc" stop-opacity="0.98"/>
+                <stop offset="100%" stop-color="#94a3b8" stop-opacity="0.9"/>
+              </linearGradient>
+              <filter id="blurHeavy" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="4.5"/>
+              </filter>
+              <filter id="blurMedium" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="2.8"/>
+              </filter>
+
+              <g id="person-upright">
+                <circle cx="0" cy="-34" r="6.5"/>
+                <path d="M-8,-25 C-8,-27 8,-27 8,-25 L13,-8 L9,-7 L6,-19 L6,-10 L11,6 L5,6 L5,22 L1,22 L1,6 L-1,6 L-1,22 L-5,22 L-5,6 L-11,6 L-6,-10 L-6,-19 L-9,-7 L-13,-8 Z"/>
+              </g>
+
+              <g id="person-inverted" transform="scale(1, -1)">
+                <circle cx="0" cy="-34" r="6.5"/>
+                <path d="M-8,-25 C-8,-27 8,-27 8,-25 L13,-8 L9,-7 L6,-19 L6,-10 L11,6 L5,6 L5,22 L1,22 L1,6 L-1,6 L-1,22 L-5,22 L-5,6 L-11,6 L-6,-10 L-6,-19 L-9,-7 L-13,-8 Z"/>
+              </g>
+            </defs>
+
+            <!-- SUJET (OBJET) À GAUCHE -->
+            <g id="subject-group" transform="translate(85, 205)">
+              <text x="0" y="-62" text-anchor="middle" font-size="18" font-weight="700" fill="#1e293b">SUJET</text>
+              <use href="#person-upright" fill="#0f172a" transform="scale(1.15)"/>
+            </g>
+
+            <!-- LENTILLE CORRECTRICE -->
+            <g id="corrective-lens-group" style="display:none;">
+              <text x="385" y="98" text-anchor="middle" font-size="16" font-weight="700" fill="#1e293b">LENTILLE</text>
+              <text x="385" y="117" text-anchor="middle" font-size="16" font-weight="700" fill="#1e293b">CORRECTRICE</text>
+              <line x1="435" y1="112" x2="475" y2="142" stroke="#94a3b8" stroke-width="1.5"/>
+
+              <path id="lens-myopie" d="M 468,125 Q 488,125 496,125 Q 486,205 496,285 Q 488,285 468,285 Q 478,205 468,125 Z"
+                    fill="url(#lensGlass)" stroke="#64748b" stroke-width="1.5" style="display:none;"/>
+
+              <path id="lens-hypermetropie" d="M 482,122 Q 505,205 482,288 Q 459,205 482,122 Z"
+                    fill="url(#lensGlass)" stroke="#64748b" stroke-width="1.5" style="display:none;"/>
+
+              <g id="lens-astigmatisme" style="display:none;">
+                <path d="M 476,122 C 492,122 498,125 498,125 C 486,165 486,245 498,285 C 498,285 492,288 476,288 C 468,245 468,165 476,122 Z"
+                      fill="url(#lensGlass)" stroke="#64748b" stroke-width="1.5"/>
+                <line x1="482" y1="126" x2="482" y2="284" stroke="#0284c7" stroke-width="1" stroke-dasharray="4,3"/>
+                <line x1="471" y1="205" x2="493" y2="205" stroke="#0284c7" stroke-width="1" stroke-dasharray="4,3"/>
+              </g>
+            </g>
+
+            <!-- GLOBE OCULAIRE -->
+            <g id="eyeball-group">
+              <path d="M 795,252 L 885,274 L 875,314 L 782,288 Z" fill="#d98a8c" stroke="#4a151b" stroke-width="3"/>
+              <path d="M 792,268 L 880,292" stroke="#9e474b" stroke-width="2.5"/>
+
+              <path id="eye-outer-wall" d="M 555,132 A 145,142 0 1,1 555,278" fill="url(#scleraGrad)" stroke="#3b0d11" stroke-width="10"/>
+              <path id="eye-retina-wall" d="M 560,138 A 136,134 0 1,1 560,272" fill="none" stroke="#c86d71" stroke-width="6"/>
+
+              <path id="cornea-normal" d="M 556,132 C 512,155 512,255 556,278" fill="#fce7e8" fill-opacity="0.65" stroke="#7f2d32" stroke-width="4"/>
+              <path id="cornea-astigmate" d="M 556,132 C 522,148 504,175 524,205 C 506,232 522,262 556,278" fill="#fce7e8" fill-opacity="0.7" stroke="#b91c1c" stroke-width="4" style="display:none;"/>
+
+              <path d="M 556,132 L 566,156 M 556,278 L 566,254" stroke="#4a151b" stroke-width="8" stroke-linecap="round"/>
+              <g id="zonule-fibers" stroke="#475569" stroke-width="1.6">
+                <line id="zonule-top-1" x1="564" y1="145" x2="578" y2="161"/>
+                <line id="zonule-top-2" x1="569" y1="150" x2="581" y2="162"/>
+                <line id="zonule-bot-1" x1="564" y1="265" x2="578" y2="249"/>
+                <line id="zonule-bot-2" x1="569" y1="260" x2="581" y2="248"/>
+              </g>
+
+              <ellipse id="cristallin" cx="578" cy="205" rx="16" ry="44" fill="url(#cristallinGrad)" stroke="#64748b" stroke-width="1.8"/>
+
+              <g id="cristallin-effort-arrows" style="display:none;">
+                <g id="arrows-stretch" stroke="#0284c7" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="578" y1="185" x2="578" y2="147"/>
+                  <polyline points="572,155 578,147 584,155"/>
+                  <line x1="578" y1="225" x2="578" y2="263"/>
+                  <polyline points="572,255 578,263 584,255"/>
+                </g>
+                <g id="arrows-bulge" stroke="#d97706" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                  <line x1="574" y1="205" x2="550" y2="205"/>
+                  <polyline points="558,199 550,205 558,211"/>
+                  <line x1="582" y1="205" x2="606" y2="205"/>
+                  <polyline points="598,199 606,205 598,211"/>
+                </g>
+              </g>
+            </g>
+
+            <!-- FAISCEAUX LUMINEUX -->
+            <g id="rays-group" stroke="#64748b" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <polyline id="ray-top" points="85,168 532,168 578,168 742,205 795,216"/>
+              <polyline id="ray-bot" points="85,242 532,242 578,242 742,205 795,194"/>
+
+              <polyline id="ray-top-flow" class="ray-flow-anim" points="85,168 532,168 578,168 742,205 795,216" stroke="#0284c7" stroke-width="2" opacity="0.75"/>
+              <polyline id="ray-bot-flow" class="ray-flow-anim" points="85,242 532,242 578,242 742,205 795,194" stroke="#0284c7" stroke-width="2" opacity="0.75"/>
+
+              <polyline id="ray-astig-top" points="532,168 578,173 845,205" stroke="#0284c7" stroke-width="1.8" stroke-dasharray="5,4" style="display:none;"/>
+              <polyline id="ray-astig-bot" points="532,242 578,237 845,205" stroke="#0284c7" stroke-width="1.8" stroke-dasharray="5,4" style="display:none;"/>
+
+              <g id="arrows-incident">
+                <polyline points="215,162 225,168 215,174"/>
+                <polyline points="215,236 225,242 215,248"/>
+                <polyline points="385,162 395,168 385,174"/>
+                <polyline points="385,236 395,242 385,248"/>
+              </g>
+              <g id="arrows-refracted">
+                <polyline id="arr-ref-top" points="655,180 666,187 653,191"/>
+                <polyline id="arr-ref-bot" points="653,219 666,223 655,230"/>
+              </g>
+            </g>
+
+            <!-- IMAGES FORMÉES -->
+            <g id="formed-images-group">
+              <g id="img-myopie-anom">
+                <use id="myopie-sharp-img" href="#person-inverted" x="742" y="205" fill="#0f172a" transform="translate(742,205) scale(0.55) translate(-742,-205)"/>
+                <use id="myopie-blur-img" href="#person-inverted" x="795" y="205" fill="#0f172a" opacity="0.82" filter="url(#blurHeavy)" transform="translate(795,205) scale(1.05) translate(-795,-205)"/>
+              </g>
+
+              <g id="img-hyper-anom" style="display:none;">
+                <use id="hyper-blur-img" href="#person-inverted" x="795" y="205" fill="#0f172a" opacity="0.82" filter="url(#blurHeavy)" transform="translate(795,205) scale(0.95) translate(-795,-205)"/>
+                <use id="hyper-sharp-img" href="#person-inverted" x="862" y="205" fill="#64748b" opacity="0.85" transform="translate(862,205) scale(0.62) translate(-862,-205)"/>
+              </g>
+
+              <g id="img-astig-anom" style="display:none;">
+                <use href="#person-inverted" x="726" y="205" fill="#64748b" opacity="0.7" transform="translate(726,205) scale(0.45) translate(-726,-205)"/>
+                <use href="#person-inverted" x="752" y="205" fill="#0f172a" opacity="0.85" transform="translate(752,205) scale(0.52) translate(-752,-205)"/>
+                <use href="#person-inverted" x="795" y="205" fill="#0f172a" opacity="0.85" filter="url(#blurMedium)" transform="translate(795,205) scale(1.18, 0.92) translate(-795,-205)"/>
+              </g>
+
+              <g id="img-corrected" style="display:none;">
+                <use href="#person-inverted" x="802" y="205" fill="#0f172a" transform="translate(802,205) scale(0.58) translate(-802,-205)"/>
+              </g>
+            </g>
+
+            <!-- ÉTIQUETTE COURTE D'ACCOMMODATION -->
+            <g id="cristallin-callout" style="display:none;">
+              <rect x="315" y="324" width="340" height="28" rx="6" fill="#eff6ff" stroke="#0284c7" stroke-width="1.5"/>
+              <text id="callout-line1" x="485" y="343" text-anchor="middle" font-size="13" font-weight="700" fill="#0369a1">
+                Étirement maximal du cristallin : insuffisant !
+              </text>
+            </g>
+
+            <!-- LÉGENDES ANATOMIQUES -->
+            <g id="labels-group" font-size="16" font-weight="600" fill="#1e293b">
+              <text x="485" y="58" text-anchor="middle">CORNÉE</text>
+              <line x1="485" y1="64" x2="532" y2="145" stroke="#94a3b8" stroke-width="1.5"/>
+
+              <text x="495" y="395" text-anchor="middle">CRISTALLIN</text>
+              <line x1="495" y1="376" x2="572" y2="235" stroke="#94a3b8" stroke-width="1.5"/>
+
+              <text x="865" y="55" text-anchor="middle">RÉTINE</text>
+              <line x1="855" y1="62" x2="788" y2="138" stroke="#94a3b8" stroke-width="1.5"/>
+
+              <text x="900" y="362" text-anchor="middle">NERF</text>
+              <text x="900" y="381" text-anchor="middle">OPTIQUE</text>
+              <line x1="880" y1="342" x2="845" y2="298" stroke="#94a3b8" stroke-width="1.5"/>
+
+              <g id="label-status-anom">
+                <text x="842" y="108" fill="#dc2626" font-size="18" font-weight="800">✖</text>
+                <text x="862" y="108" fill="#1e293b" font-size="15" font-weight="700">IMAGE DU</text>
+                <text x="842" y="127" fill="#1e293b" font-size="15" font-weight="700" id="status-anom-line2">SUJET FLOUE</text>
+                <text x="842" y="146" fill="#1e293b" font-size="15" font-weight="700" id="status-anom-line3"></text>
+                <line x1="840" y1="132" x2="798" y2="182" stroke="#94a3b8" stroke-width="1.5"/>
+              </g>
+
+              <g id="label-status-corr" style="display:none;">
+                <text x="680" y="128" fill="#15803d" font-size="22" font-weight="800">✓</text>
+                <text x="702" y="126" fill="#1e293b" font-size="15" font-weight="700">IMAGE DU</text>
+                <text x="702" y="145" fill="#1e293b" font-size="15" font-weight="700">SUJET NETTE</text>
+                <line x1="755" y1="152" x2="795" y2="192" stroke="#94a3b8" stroke-width="1.5"/>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <div class="camera-controls">
+          <span style="font-size:0.7rem; font-weight:800; color:#334155;">Zoom</span>
+          <button class="zoom-btn" onclick="adjustSvgZoom(0.25)" aria-label="Zoomer">+</button>
+          <button class="zoom-btn" onclick="adjustSvgZoom(-0.25)" aria-label="Dézoomer">−</button>
+          <button class="zoom-btn" style="width:auto; padding:0 7px; font-size:0.72rem;" onclick="resetSvgZoom()">↺</button>
+        </div>
+      </div>
+
+      <div id="compare-view" style="display:none;">
+        <div id="compare-container"></div>
+      </div>
+
+      <div class="stage-caption-bar">
+        <div class="step-indicators">
+          <span class="step-pill" data-step="1" onclick="setStep(1)">1. Rayons</span>
+          <span class="step-pill" data-step="2" onclick="setStep(2)">2. Repos</span>
+          <span class="step-pill" data-step="3" onclick="setStep(3)">3. Cristallin</span>
+          <span class="step-pill active" data-step="4" onclick="setStep(4)">4. Rétine</span>
+        </div>
+        <span style="font-size:0.76rem; color:var(--muted); font-weight:700;" id="step-caption">4/4 : Bilan sur la rétine</span>
+      </div>
+    </section>
+
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+    </section>
+
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <section id="view-notes" class="view-panel">
+      <div class="fiche-card fiche-red">
+        <div class="fiche-title">👁️ 1. Myopie, hypermétropie et astigmatisme</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Myopie :</strong> l'image se forme avant la rétine (œil trop convergent) ; l'image sur la rétine est floue et renversée.</li>
+            <li><strong>Hypermétropie :</strong> l'image théorique se forme après la rétine ; le cristallin doit accommoder (se bomber) pour ramener la netteté.</li>
+            <li><strong>Astigmatisme :</strong> courbure irrégulière de la cornée (forme ovale) créant deux foyers distincts et une image floue et déformée.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">👓 2. Les lentilles correctrices</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Myopie :</strong> corrigée par une <strong>lentille divergente</strong> (biconcave).</li>
+            <li><strong>Hypermétropie :</strong> corrigée par une <strong>lentille convergente</strong> (biconvexe).</li>
+            <li><strong>Astigmatisme :</strong> corrigé par une <strong>lentille cylindrique</strong> (torique) qui ramène la focalisation sur la rétine.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier le cours</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Enregistrer PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>Apprendre</span>
+    </button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>Questions</span>
+    </button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>Jeux</span>
+    </button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  const DATA = {
+    myopie: {
+      name: "La Myopie",
+      anomBanner: "L'IMAGE SE FORME AVANT LA RÉTINE",
+      anomTag: "ŒIL MYOPE NON CORRIGÉ",
+      corrBanner: "L'IMAGE SE FORME SUR LA RÉTINE",
+      corrTag: "ŒIL MYOPE CORRIGÉ (LENTILLE DIVERGENTE)",
+      statusLine2: "SUJET FLOUE",
+      statusLine3: "",
+      pillsAnom: ["Foyer : avant la rétine", "Cristallin : étirement insuffisant", "Rétine : image floue & renversée"],
+      pillsCorr: ["Correction : lentille divergente", "Foyer : sur la rétine", "Rétine : image nette & renversée"],
+      lensRest: { rx: 16, ry: 44 },
+      lensAttempt: { rx: 10.5, ry: 51 },
+      focusRestX: 725,
+      focusAttemptX: 752,
+      callout1: "Étirement maximal du cristallin : insuffisant !",
+      effortType: "stretch",
+      rayCorrTop: "85,168 475,168 532,158 578,162 802,205",
+      rayCorrBot: "85,242 475,242 532,252 578,248 802,205",
+      arrCorrTop: "685,176 696,184 683,188",
+      arrCorrBot: "683,222 696,226 685,234",
+      progress: "33.3%",
+      questions: [
+        {
+          q: "1. Où se forme l'image nette dans un œil myope sans lunettes ?",
+          opts: ["Avant la rétine", "Après la rétine", "Sur le nerf optique"],
+          ok: 0,
+          exp: "Bravo ! L'œil myope est trop convergent : le foyer se situe avant la rétine."
+        },
+        {
+          q: "2. Que fait le cristallin pour tenter de voir net de loin ?",
+          opts: ["Il se bombe au maximum", "Il s'étire (s'aplatit), mais cela ne suffit pas", "Il recule vers la rétine"],
+          ok: 1,
+          exp: "Exact ! Même étiré au maximum, le cristallin ne ramène pas l'image jusqu'à la rétine."
+        },
+        {
+          q: "3. Quelle lentille corrige la myopie ?",
+          opts: ["Lentille convergente (biconvexe)", "Lentille cylindrique", "Lentille divergente (biconcave)"],
+          ok: 2,
+          exp: "Parfait ! La lentille divergente écarte les rayons pour repousser l'image sur la rétine."
+        }
+      ]
+    },
+    hypermetropie: {
+      name: "L'Hypermétropie",
+      anomBanner: "L'IMAGE SE FORME APRÈS LA RÉTINE",
+      anomTag: "ŒIL HYPERMÉTROPE NON CORRIGÉ",
+      corrBanner: "L'IMAGE SE FORME SUR LA RÉTINE",
+      corrTag: "ŒIL HYPERMÉTROPE CORRIGÉ (LENTILLE CONVERGENTE)",
+      statusLine2: "SUJET FLOUE",
+      statusLine3: "",
+      pillsAnom: ["Foyer : après la rétine", "Cristallin : bombement forcé", "Rétine : image floue & renversée"],
+      pillsCorr: ["Correction : lentille convergente", "Foyer : sur la rétine", "Rétine : image nette & renversée"],
+      lensRest: { rx: 14, ry: 45 },
+      lensAttempt: { rx: 22, ry: 38 },
+      focusRestX: 878,
+      focusAttemptX: 848,
+      callout1: "Bombement du cristallin : insuffisant de près !",
+      effortType: "bulge",
+      rayCorrTop: "85,168 482,168 532,175 578,178 802,205",
+      rayCorrBot: "85,242 482,242 532,235 578,232 802,205",
+      arrCorrTop: "685,185 696,192 683,196",
+      arrCorrBot: "683,214 696,218 685,225",
+      progress: "66.6%",
+      questions: [
+        {
+          q: "1. Où se forme l'image théorique d'un œil hypermétrope au repos ?",
+          opts: ["Avant la rétine", "Après la rétine", "Directement sur la cornée"],
+          ok: 1,
+          exp: "Exact ! L'œil hypermétrope n'est pas assez convergent."
+        },
+        {
+          q: "2. Comment réagit le cristallin de l'hypermétrope ?",
+          opts: ["Il s'aplatit au maximum", "Il se bombe (accommodation forcée)", "Il devient opaque"],
+          ok: 1,
+          exp: "Bravo ! Ce bombement permanent entraîne une fatigue visuelle."
+        },
+        {
+          q: "3. Quel verre correcteur corrige l'hypermétropie ?",
+          opts: ["Lentille convergente (biconvexe)", "Lentille divergente (biconcave)", "Vitre plane"],
+          ok: 0,
+          exp: "Parfait ! La lentille convergente ramène le foyer sur la rétine."
+        }
+      ]
+    },
+    astigmatisme: {
+      name: "L'Astigmatisme",
+      anomBanner: "DEUX FOYERS DISTINCTS (AVANT ET APRÈS LA RÉTINE)",
+      anomTag: "ŒIL ASTIGMATE NON CORRIGÉ",
+      corrBanner: "L'IMAGE SE FORME SUR LA RÉTINE",
+      corrTag: "ŒIL ASTIGMATE CORRIGÉ (LENTILLE CYLINDRIQUE)",
+      statusLine2: "SUJET FLOUE",
+      statusLine3: "ET DÉFORMÉE",
+      pillsAnom: ["Cause : cornée ovale", "Foyers : 2 foyers séparés", "Rétine : image floue & déformée"],
+      pillsCorr: ["Correction : lentille cylindrique", "Foyer : unique sur la rétine", "Rétine : image nette & renversée"],
+      lensRest: { rx: 16, ry: 44 },
+      lensAttempt: { rx: 12, ry: 49 },
+      focusRestX: 720,
+      focusAttemptX: 736,
+      callout1: "Cristallin impuissant face aux 2 foyers de la cornée !",
+      effortType: "stretch",
+      rayCorrTop: "85,168 482,168 532,163 578,166 802,205",
+      rayCorrBot: "85,242 482,242 532,247 578,244 802,205",
+      arrCorrTop: "685,179 696,186 683,190",
+      arrCorrBot: "683,220 696,224 685,231",
+      progress: "100%",
+      questions: [
+        {
+          q: "1. Quelle partie de l'œil a une courbure irrégulière dans l'astigmatisme ?",
+          opts: ["Le nerf optique", "La cornée", "La rétine"],
+          ok: 1,
+          exp: "Exact ! La cornée est ovale au lieu d'être sphérique."
+        },
+        {
+          q: "2. Pourquoi le cristallin ne peut-il pas corriger seul l'astigmatisme ?",
+          opts: ["Il y a 2 foyers distincts à réunir", "Le cristallin est absent", "Les rayons sont bloqués"],
+          ok: 0,
+          exp: "Bravo ! Un cristallin symétrique ne peut pas compenser deux courbures différentes."
+        },
+        {
+          q: "3. Quelle lentille corrige l'astigmatisme ?",
+          opts: ["Lentille divergente simple", "Lentille convergente simple", "Lentille cylindrique (torique)"],
+          ok: 2,
+          exp: "Parfait ! La lentille cylindrique réunit les deux foyers en un point unique sur la rétine."
+        }
+      ]
+    }
+  };
+
+  let currentType = 'myopie';
+  let isCorrected = false;
+  let currentStep = 4;
+  let compareMode = false;
+  let animFrameId = null;
+  let seqTimers = [];
+
+  let qIndex = 0;
+  let qSolved = { myopie: [false, false, false], hypermetropie: [false, false, false], astigmatisme: [false, false, false] };
+  let qPicked = { myopie: [undefined, undefined, undefined], hypermetropie: [undefined, undefined, undefined], astigmatisme: [undefined, undefined, undefined] };
+  let qWrongOpts = { myopie: [[], [], []], hypermetropie: [[], [], []], astigmatisme: [[], [], []] };
+
+  let curRx = 16;
+  let curRy = 44;
+  let curFocusX = 742;
+
+  let activeTab = 'learn';
+  let soundEnabled = true;
+  let svgZoom = 1.0;
+  let audioCtx = null;
+
+  function playTone(freq, dur = 0.1, type = "sine", vol = 0.04) {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
+
+  function playClick() { playTone(460, 0.05, "triangle", 0.035); }
+  function playSuccess() {
+    playTone(523.25, 0.11, "triangle", 0.06);
+    setTimeout(() => playTone(659.25, 0.14, "triangle", 0.06), 90);
+  }
+  function playError() { playTone(210, 0.16, "sawtooth", 0.045); }
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    document.getElementById("btn-sound").textContent = soundEnabled ? "🔊" : "🔇";
+  }
+
+  function clearAllTimers() {
+    seqTimers.forEach(t => clearTimeout(t));
+    seqTimers = [];
+    if (animFrameId) {
+      cancelAnimationFrame(animFrameId);
+      animFrameId = null;
+    }
+  }
+
+  function selectAnomaly(type) {
+    playClick();
+    clearAllTimers();
+    currentType = type;
+    qIndex = 0;
+    document.querySelectorAll('.scene-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.type === type);
+    });
+    const d = DATA[currentType];
+    document.getElementById('progress-fill').style.width = d.progress;
+    curRx = isCorrected ? 16 : d.lensAttempt.rx;
+    curRy = isCorrected ? 44 : d.lensAttempt.ry;
+    curFocusX = isCorrected ? 802 : d.focusAttemptX;
+    currentStep = 4;
+    renderScene();
+    renderLearnCard();
+    renderQuizCard();
+    if (compareMode) buildCompareView();
+  }
+
+  function toggleCorrection() {
+    playClick();
+    clearAllTimers();
+    isCorrected = !isCorrected;
+    syncCorrectionButtons();
+    const d = DATA[currentType];
+    if (compareMode) {
+      toggleCompareMode();
+    } else {
+      currentStep = 4;
+      animateMorphTo(
+        isCorrected ? 16 : d.lensAttempt.rx,
+        isCorrected ? 44 : d.lensAttempt.ry,
+        isCorrected ? 802 : d.focusAttemptX,
+        650
+      );
+    }
+  }
+
+  function syncCorrectionButtons() {
+    const btn = document.getElementById('btn-correction');
+    if (btn) {
+      if (isCorrected) {
+        btn.classList.add('corrected');
+        btn.innerHTML = "✅ Avec correction";
+      } else {
+        btn.classList.remove('corrected');
+        btn.innerHTML = "❌ Sans correction";
+      }
+    }
+  }
+
+  function animateMorphTo(targetRx, targetRy, targetFocusX, durationMs) {
+    if (animFrameId) cancelAnimationFrame(animFrameId);
+    const startRx = curRx;
+    const startRy = curRy;
+    const startFx = curFocusX;
+    const startTime = performance.now();
+
+    function step(now) {
+      const elapsed = now - startTime;
+      const t = Math.min(1, elapsed / durationMs);
+      const ease = 1 - Math.pow(1 - t, 3);
+      curRx = startRx + (targetRx - startRx) * ease;
+      curRy = startRy + (targetRy - startRy) * ease;
+      curFocusX = startFx + (targetFocusX - startFx) * ease;
+      renderScene();
+      if (t < 1) {
+        animFrameId = requestAnimationFrame(step);
+      } else {
+        animFrameId = null;
+      }
+    }
+    animFrameId = requestAnimationFrame(step);
+  }
+
+  function updateOpticalGeometry() {
+    const d = DATA[currentType];
+    const cristallin = document.getElementById('cristallin');
+    cristallin.setAttribute('rx', curRx.toFixed(2));
+    cristallin.setAttribute('ry', curRy.toFixed(2));
+
+    const topPoleY = 205 - curRy;
+    const botPoleY = 205 + curRy;
+    document.getElementById('zonule-top-1').setAttribute('y2', (topPoleY + 1).toFixed(1));
+    document.getElementById('zonule-top-2').setAttribute('y2', (topPoleY + 2).toFixed(1));
+    document.getElementById('zonule-bot-1').setAttribute('y2', (botPoleY - 1).toFixed(1));
+    document.getElementById('zonule-bot-2').setAttribute('y2', (botPoleY - 2).toFixed(1));
+
+    const rayTop = document.getElementById('ray-top');
+    const rayBot = document.getElementById('ray-bot');
+    const flowTop = document.getElementById('ray-top-flow');
+    const flowBot = document.getElementById('ray-bot-flow');
+    const arrTop = document.getElementById('arr-ref-top');
+    const arrBot = document.getElementById('arr-ref-bot');
+
+    if (isCorrected) {
+      rayTop.setAttribute('points', d.rayCorrTop);
+      rayBot.setAttribute('points', d.rayCorrBot);
+      flowTop.setAttribute('points', d.rayCorrTop);
+      flowBot.setAttribute('points', d.rayCorrBot);
+      arrTop.setAttribute('points', d.arrCorrTop);
+      arrBot.setAttribute('points', d.arrCorrBot);
+    } else {
+      const retinaX = 795;
+      const lensX = 578;
+      const yTopLens = 168;
+      const yBotLens = 242;
+      const slopeTop = (205 - yTopLens) / (curFocusX - lensX);
+      const slopeBot = (205 - yBotLens) / (curFocusX - lensX);
+
+      let ptsTop, ptsBot;
+      if (curFocusX < retinaX) {
+        const yRetinaTop = 205 + slopeTop * (retinaX - curFocusX);
+        const yRetinaBot = 205 + slopeBot * (retinaX - curFocusX);
+        ptsTop = `85,168 532,168 ${lensX},${yTopLens} ${curFocusX.toFixed(1)},205 ${retinaX},${yRetinaTop.toFixed(1)}`;
+        ptsBot = `85,242 532,242 ${lensX},${yBotLens} ${curFocusX.toFixed(1)},205 ${retinaX},${yRetinaBot.toFixed(1)}`;
+      } else {
+        const yRetinaTop = yTopLens + slopeTop * (retinaX - lensX);
+        const yRetinaBot = yBotLens + slopeBot * (retinaX - lensX);
+        ptsTop = `85,168 532,168 ${lensX},${yTopLens} ${retinaX},${yRetinaTop.toFixed(1)} ${curFocusX.toFixed(1)},205`;
+        ptsBot = `85,242 532,242 ${lensX},${yBotLens} ${retinaX},${yRetinaBot.toFixed(1)} ${curFocusX.toFixed(1)},205`;
+      }
+
+      rayTop.setAttribute('points', ptsTop);
+      rayBot.setAttribute('points', ptsBot);
+      flowTop.setAttribute('points', ptsTop);
+      flowBot.setAttribute('points', ptsBot);
+
+      const midX = 655;
+      const midYTop = yTopLens + slopeTop * (midX - lensX);
+      const midYBot = yBotLens + slopeBot * (midX - lensX);
+      arrTop.setAttribute('points', `${midX-6},${(midYTop-6).toFixed(1)} ${midX+5},${(midYTop+1).toFixed(1)} ${midX-7},${(midYTop+5).toFixed(1)}`);
+      arrBot.setAttribute('points', `${midX-7},${(midYBot-5).toFixed(1)} ${midX+5},${(midYBot-1).toFixed(1)} ${midX-6},${(midYBot+6).toFixed(1)}`);
+
+      if (currentType === 'myopie') {
+        const sharpEl = document.getElementById('myopie-sharp-img');
+        const blurEl = document.getElementById('myopie-blur-img');
+        sharpEl.setAttribute('x', curFocusX.toFixed(1));
+        sharpEl.setAttribute('transform', `translate(${curFocusX.toFixed(1)},205) scale(0.55) translate(${-curFocusX.toFixed(1)},-205)`);
+        const blurScale = Math.max(0.88, 1.15 - (curFocusX - 725) * 0.004);
+        blurEl.setAttribute('transform', `translate(795,205) scale(${blurScale.toFixed(2)}) translate(-795,-205)`);
+      } else if (currentType === 'hypermetropie') {
+        const sharpEl = document.getElementById('hyper-sharp-img');
+        sharpEl.setAttribute('x', curFocusX.toFixed(1));
+        sharpEl.setAttribute('transform', `translate(${curFocusX.toFixed(1)},205) scale(0.62) translate(${-curFocusX.toFixed(1)},-205)`);
+      }
+    }
+  }
+
+  function renderScene() {
+    const d = DATA[currentType];
+
+    const banner = document.getElementById('schema-banner');
+    const bTitle = document.getElementById('banner-title');
+    const bTag = document.getElementById('banner-tag');
+    if (isCorrected) {
+      banner.className = "stage-top-bar corr";
+      bTitle.textContent = d.corrBanner;
+      bTag.textContent = d.corrTag;
+    } else {
+      banner.className = "stage-top-bar anom";
+      bTitle.textContent = d.anomBanner;
+      bTag.textContent = d.anomTag;
+    }
+
+    const isAstig = currentType === 'astigmatisme';
+    document.getElementById('cornea-normal').style.display = isAstig ? 'none' : 'block';
+    document.getElementById('cornea-astigmate').style.display = isAstig ? 'block' : 'none';
+
+    const lensGroup = document.getElementById('corrective-lens-group');
+    lensGroup.style.display = isCorrected ? 'block' : 'none';
+    document.getElementById('lens-myopie').style.display = (isCorrected && currentType === 'myopie') ? 'block' : 'none';
+    document.getElementById('lens-hypermetropie').style.display = (isCorrected && currentType === 'hypermetropie') ? 'block' : 'none';
+    document.getElementById('lens-astigmatisme').style.display = (isCorrected && currentType === 'astigmatisme') ? 'block' : 'none';
+
+    updateOpticalGeometry();
+
+    const showEffort = (!isCorrected && currentStep === 3);
+    document.getElementById('cristallin-effort-arrows').style.display = showEffort ? 'block' : 'none';
+    document.getElementById('arrows-stretch').style.display = (d.effortType === 'stretch') ? 'block' : 'none';
+    document.getElementById('arrows-bulge').style.display = (d.effortType === 'bulge') ? 'block' : 'none';
+
+    const callout = document.getElementById('cristallin-callout');
+    callout.style.display = (!isCorrected && currentStep >= 3) ? 'block' : 'none';
+    document.getElementById('callout-line1').textContent = d.callout1;
+
+    const showAstigRays = (!isCorrected && isAstig && currentStep >= 2);
+    document.getElementById('ray-astig-top').style.display = showAstigRays ? 'block' : 'none';
+    document.getElementById('ray-astig-bot').style.display = showAstigRays ? 'block' : 'none';
+
+    const showImgs = (currentStep >= 3);
+    document.getElementById('img-myopie-anom').style.display = (!isCorrected && currentType === 'myopie' && showImgs) ? 'block' : 'none';
+    document.getElementById('img-hyper-anom').style.display = (!isCorrected && currentType === 'hypermetropie' && showImgs) ? 'block' : 'none';
+    document.getElementById('img-astig-anom').style.display = (!isCorrected && currentType === 'astigmatisme' && showImgs) ? 'block' : 'none';
+    document.getElementById('img-corrected').style.display = (isCorrected && showImgs) ? 'block' : 'none';
+
+    document.getElementById('label-status-anom').style.display = (!isCorrected && currentStep === 4) ? 'block' : 'none';
+    document.getElementById('label-status-corr').style.display = (isCorrected && currentStep === 4) ? 'block' : 'none';
+    document.getElementById('status-anom-line2').textContent = d.statusLine2;
+    document.getElementById('status-anom-line3').textContent = d.statusLine3;
+
+    applyStepVisibility();
+  }
+
+  function applyStepVisibility() {
+    document.querySelectorAll('.step-pill').forEach(p => {
+      p.classList.toggle('active', parseInt(p.dataset.step) === currentStep);
+    });
+
+    const raysGroup = document.getElementById('rays-group');
+    const arrRef = document.getElementById('arrows-refracted');
+    const caption = document.getElementById('step-caption');
+
+    if (currentStep === 1) {
+      raysGroup.style.opacity = '0.5';
+      arrRef.style.display = 'none';
+      caption.textContent = "1/4 : Rayons incidents";
+    } else if (currentStep === 2) {
+      raysGroup.style.opacity = '0.9';
+      arrRef.style.display = 'block';
+      caption.textContent = isCorrected ? "2/4 : Déviation par la lentille" : "2/4 : Cristallin au repos";
+    } else if (currentStep === 3) {
+      raysGroup.style.opacity = '1';
+      arrRef.style.display = 'block';
+      caption.textContent = isCorrected ? "3/4 : Focalisation ajustée" : "3/4 : Accommodation insuffisante";
+    } else {
+      raysGroup.style.opacity = '1';
+      arrRef.style.display = 'block';
+      caption.textContent = isCorrected ? "4/4 : Image nette sur la rétine" : "4/4 : Image floue sur la rétine";
+    }
+  }
+
+  function setStep(step) {
+    playClick();
+    clearAllTimers();
+    currentStep = step;
+    const d = DATA[currentType];
+
+    if (isCorrected) {
+      curRx = 16; curRy = 44; curFocusX = 802;
+      renderScene();
+    } else {
+      if (step === 1 || step === 2) {
+        animateMorphTo(d.lensRest.rx, d.lensRest.ry, d.focusRestX, 500);
+      } else {
+        animateMorphTo(d.lensAttempt.rx, d.lensAttempt.ry, d.focusAttemptX, 850);
+      }
+    }
+    if (compareMode) buildCompareView();
+  }
+
+  function playFullSequence() {
+    playClick();
+    clearAllTimers();
+    const d = DATA[currentType];
+
+    currentStep = 1;
+    curRx = isCorrected ? 16 : d.lensRest.rx;
+    curRy = isCorrected ? 44 : d.lensRest.ry;
+    curFocusX = isCorrected ? 802 : d.focusRestX;
+    renderScene();
+
+    seqTimers.push(setTimeout(() => {
+      currentStep = 2;
+      renderScene();
+    }, 900));
+
+    seqTimers.push(setTimeout(() => {
+      currentStep = 3;
+      if (!isCorrected) {
+        animateMorphTo(d.lensAttempt.rx, d.lensAttempt.ry, d.focusAttemptX, 1100);
+      } else {
+        renderScene();
+      }
+    }, 2000));
+
+    seqTimers.push(setTimeout(() => {
+      currentStep = 4;
+      renderScene();
+    }, 3600));
+  }
+
+  function renderLearnCard() {
+    const d = DATA[currentType];
+    const pills = isCorrected ? d.pillsCorr : d.pillsAnom;
+    document.getElementById('learn-card').innerHTML = `
+      <span class="badge ${isCorrected ? 'badge-corr' : 'badge-anom'}">${isCorrected ? 'CORRIGÉ' : 'ANOMALIE'}</span>
+      <h2 class="card-h2" id="info-title">${d.name}</h2>
+      <div class="key-pills" id="key-pills">
+        ${pills.map(p => `<span class="key-pill">${p}</span>`).join('')}
+      </div>
+      <div class="action-row">
+        <button class="btn-exp-run" onclick="playFullSequence()">▶ Animer rayons &amp; cristallin</button>
+        <button class="toggle-correction ${isCorrected ? 'corrected' : ''}" id="btn-correction" onclick="toggleCorrection()">
+          ${isCorrected ? '✅ Avec correction' : '❌ Sans correction'}
+        </button>
+      </div>
+    `;
+  }
+
+  function selectQuizOption(idx) {
+    const qList = DATA[currentType].questions;
+    const qData = qList[qIndex];
+    qPicked[currentType][qIndex] = idx;
+    if (idx === qData.ok) {
+      qSolved[currentType][qIndex] = true;
+      playSuccess();
+    } else {
+      if (!qWrongOpts[currentType][qIndex].includes(idx)) {
+        qWrongOpts[currentType][qIndex].push(idx);
+      }
+      playError();
+    }
+    renderQuizCard();
+  }
+
+  function nextQuestion() {
+    playClick();
+    const total = DATA[currentType].questions.length;
+    qIndex = (qIndex + 1) % total;
+    renderQuizCard();
+  }
+
+  function renderQuizCard() {
+    const qList = DATA[currentType].questions;
+    const qData = qList[qIndex];
+    const score = qSolved[currentType].filter(Boolean).length;
+    const picked = qPicked[currentType][qIndex];
+    const wrongList = qWrongOpts[currentType][qIndex] || [];
+    const solved = Boolean(qSolved[currentType][qIndex]);
+    const hasAnswered = (picked !== undefined && picked !== null);
+
+    document.getElementById('quiz-card').innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
+        <span class="badge badge-anom" style="margin:0;">Questions interactives • ${DATA[currentType].name}</span>
+        <span style="font-size:0.78rem; font-weight:900; color:#1a5f63;">Score : ${score} / ${qList.length}</span>
+      </div>
+      <div class="q-dots">
+        ${qList.map((_, idx) => `<div class="q-dot ${idx === qIndex ? 'active' : ''} ${qSolved[currentType][idx] ? 'done' : ''}" onclick="qIndex=${idx}; renderQuizCard();"></div>`).join('')}
+      </div>
+      <div class="question-prompt">${qData.q}</div>
+      ${qData.opts.map((optText, idx) => {
+        let cls = "opt-btn";
+        let icon = "○";
+        if (solved && idx === qData.ok) {
+          cls += " ok";
+          icon = "✅";
+        } else if (hasAnswered && picked === idx && idx === qData.ok) {
+          cls += " ok";
+          icon = "✅";
+        } else if (hasAnswered && wrongList.includes(idx)) {
+          cls += " ko";
+          icon = "❌";
+        }
+        return `<button class="${cls}" onclick="selectQuizOption(${idx})">${icon} ${optText}</button>`;
+      }).join('')}
+      ${hasAnswered ? `
+        <div class="fb-box ${picked === qData.ok ? 'fb-ok' : 'fb-ko'}">
+          ${picked === qData.ok ? "✓ " + qData.exp : "✗ Faux ! Observe le schéma et réessaie."}
+        </div>
+      ` : ''}
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:10px; padding-top:8px; border-top:1px solid #e2e8f0;">
+        <button class="toggle-chip active" onclick="switchTab('learn')" style="padding:6px 10px;">🟢 Retour à Apprendre</button>
+        <span style="font-size:0.78rem; color:var(--muted); font-weight:700;">Question ${qIndex + 1} / ${qList.length}</span>
+        <button class="nav-arrow" onclick="nextQuestion()">Question suivante ➔</button>
+      </div>
+    `;
+  }
+
+  const GAME_CHALLENGES = [
+    {
+      badge: "Mission 1 • Myopie",
+      question: "Où se forme l'image nette dans un œil myope sans lunettes ?",
+      options: ["Avant la rétine", "Après la rétine", "Sur le nerf optique", "Sur la cornée"],
+      correctIndex: 0,
+      feedback: "L'œil myope est trop convergent : le foyer se situe avant la rétine."
+    },
+    {
+      badge: "Mission 2 • Correction de la myopie",
+      question: "Quelle lentille corrige la myopie ?",
+      options: ["Lentille convergente (biconvexe)", "Lentille cylindrique", "Lentille divergente (biconcave)", "Lentille plane"],
+      correctIndex: 2,
+      feedback: "La lentille divergente écarte les rayons pour ramener l'image nette sur la rétine."
+    },
+    {
+      badge: "Mission 3 • Hypermétropie",
+      question: "Où se forme l'image théorique d'un œil hypermétrope au repos ?",
+      options: ["Avant la rétine", "Après la rétine", "Directement sur la cornée", "Au centre du cristallin"],
+      correctIndex: 1,
+      feedback: "L'œil hypermétrope n'est pas assez convergent : le foyer tend à se former après la rétine."
+    },
+    {
+      badge: "Mission 4 • Correction de l'hypermétropie",
+      question: "Quel verre correcteur corrige l'hypermétropie ?",
+      options: ["Lentille convergente (biconvexe)", "Lentille divergente (biconcave)", "Vitre plane", "Filtre teinté"],
+      correctIndex: 0,
+      feedback: "La lentille convergente aide le cristallin à faire converger les rayons sur la rétine."
+    },
+    {
+      badge: "Mission 5 • Astigmatisme",
+      question: "Quelle partie de l'œil a une courbure irrégulière dans l'astigmatisme ?",
+      options: ["Le nerf optique", "La cornée", "La sclérotique seule", "Les cils"],
+      correctIndex: 1,
+      feedback: "Dans l'astigmatisme, la cornée est ovale au lieu d'être sphérique et produit deux foyers distincts."
+    },
+    {
+      badge: "Mission 6 • Correction de l'astigmatisme",
+      question: "Quelle lentille corrige l'astigmatisme ?",
+      options: ["Lentille divergente simple", "Lentille convergente simple", "Lentille cylindrique (torique)", "Aucune lentille"],
+      correctIndex: 2,
+      feedback: "La lentille cylindrique corrige l'astigmatisme en ramenant la focalisation sur la rétine."
+    }
+  ];
+
+  const game = { idx: 0, score: 0, streak: 0, answered: false, picked: null, finished: false };
+
+  function answerGame(idx) {
+    if (game.answered || game.finished) return;
+    const q = GAME_CHALLENGES[game.idx];
+    game.answered = true;
+    game.picked = idx;
+    if (idx === q.correctIndex) {
+      game.streak++;
+      game.score += 100 + (game.streak > 1 ? (game.streak - 1) * 25 : 0);
+      playSuccess();
+    } else {
+      game.streak = 0;
+      playError();
+    }
+    renderGameCard();
+  }
+
+  function nextGameStep() {
+    playClick();
+    if (game.idx < GAME_CHALLENGES.length - 1) {
+      game.idx++;
+      game.answered = false;
+      game.picked = null;
+    } else {
+      game.finished = true;
+    }
+    renderGameCard();
+  }
+
+  function restartGame() {
+    playClick();
+    game.idx = 0; game.score = 0; game.streak = 0; game.answered = false; game.picked = null; game.finished = false;
+    renderGameCard();
+  }
+
+  function renderGameCard() {
+    const card = document.getElementById("game-card");
+    const hud = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #e2e8f0;">
+        <span style="font-size:0.8rem; font-weight:900; color:#0f293a;">🎯 Mission ${Math.min(game.idx + 1, 6)} / 6</span>
+        <div style="display:flex; gap:6px;">
+          <span style="background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">⭐ ${game.score} pts</span>
+          <span style="background:#dcfce7; color:#14532d; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">🔥 Série ${game.streak}</span>
+        </div>
+      </div>
+    `;
+
+    if (game.finished) {
+      const rank = game.score >= 550 ? "🏆 Expert des anomalies & corrections !" : (game.score >= 350 ? "🎖️ Explorateur confirmé SVT !" : "📘 Apprenti biologiste");
+      card.innerHTML = `
+        ${hud}
+        <div style="text-align:center; padding:12px 4px;">
+          <h3 style="font-size:1.1rem; font-weight:900; color:#0f293a; margin-bottom:6px;">${rank}</h3>
+          <p style="font-size:0.88rem; color:#334155; font-weight:700; margin-bottom:14px;">Score final : <strong>${game.score} points</strong></p>
+          <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%;" onclick="restartGame()">🔁 Rejouer le défi</button>
+        </div>
+      `;
+      return;
+    }
+
+    const q = GAME_CHALLENGES[game.idx];
+    const isOk = game.answered && game.picked === q.correctIndex;
+
+    card.innerHTML = `
+      ${hud}
+      <span class="badge badge-anom">${q.badge}</span>
+      <h3 style="font-size:0.95rem; font-weight:900; color:#0f172a; margin-bottom:10px; line-height:1.4;">${q.question}</h3>
+      ${q.options.map((opt, idx) => {
+        let cls = "opt-btn";
+        if (game.answered) {
+          if (idx === q.correctIndex) cls += " ok";
+          else if (idx === game.picked) cls += " ko";
+        }
+        return `<button class="${cls}" ${game.answered ? "disabled" : ""} onclick="answerGame(${idx})"><strong>${["A","B","C","D"][idx]}.</strong> ${opt}</button>`;
+      }).join("")}
+      ${game.answered ? `
+        <div class="fb-box ${isOk ? 'fb-ok' : 'fb-ko'}">
+          ${isOk ? "✅ Bonne réponse ! " : "❌ À retenir : "} ${q.feedback}
+        </div>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%; margin-top:10px;" onclick="nextGameStep()">
+          ${game.idx < GAME_CHALLENGES.length - 1 ? "Mission suivante ➔" : "Voir mon résultat 🏆"}
+        </button>
+      ` : ""}
+    `;
+  }
+
+  function toggleCompareMode() {
+    playClick();
+    clearAllTimers();
+    compareMode = !compareMode;
+    const btn = document.getElementById('btn-compare');
+    const singleView = document.getElementById('stage-viewport');
+    const compareView = document.getElementById('compare-view');
+    const banner = document.getElementById('schema-banner');
+
+    if (compareMode) {
+      btn.textContent = "Vue Simple";
+      singleView.style.display = 'none';
+      banner.style.display = 'none';
+      compareView.style.display = 'flex';
+      buildCompareView();
+    } else {
+      btn.textContent = "Avant / Après";
+      singleView.style.display = 'block';
+      banner.style.display = 'flex';
+      compareView.style.display = 'none';
+      renderScene();
+    }
+  }
+
+  function buildCompareView() {
+    const container = document.getElementById('compare-container');
+    container.innerHTML = "";
+    const savedState = isCorrected;
+    const savedStep = currentStep;
+    const d = DATA[currentType];
+    currentStep = 4;
+
+    [false, true].forEach(corrState => {
+      isCorrected = corrState;
+      curRx = corrState ? 16 : d.lensAttempt.rx;
+      curRy = corrState ? 44 : d.lensAttempt.ry;
+      curFocusX = corrState ? 802 : d.focusAttemptX;
+      renderScene();
+
+      const box = document.createElement('div');
+      box.className = "compare-item";
+
+      const titleBar = document.createElement('div');
+      titleBar.style.padding = "5px 10px";
+      titleBar.style.fontWeight = "800";
+      titleBar.style.fontSize = "0.78rem";
+      titleBar.style.flexShrink = "0";
+      titleBar.style.background = corrState ? "#f0fdf4" : "#f8fafc";
+      titleBar.style.color = corrState ? "#15803d" : "#1a5f63";
+      titleBar.style.borderBottom = "1px solid #e2e8f0";
+      titleBar.textContent = corrState ? d.corrBanner : d.anomBanner;
+
+      const svgClone = document.getElementById('eye-svg').cloneNode(true);
+      svgClone.removeAttribute('id');
+
+      box.appendChild(titleBar);
+      box.appendChild(svgClone);
+      container.appendChild(box);
+    });
+
+    isCorrected = savedState;
+    currentStep = savedStep;
+    curRx = isCorrected ? 16 : d.lensAttempt.rx;
+    curRy = isCorrected ? 44 : d.lensAttempt.ry;
+    curFocusX = isCorrected ? 802 : d.focusAttemptX;
+    renderScene();
+  }
+
+  function applySvgZoom() {
+    const wrapper = document.getElementById("svg-zoom-wrapper");
+    if (!wrapper) return;
+    wrapper.style.transform = `scale(${svgZoom.toFixed(2)})`;
+    wrapper.style.width = `${(100 * svgZoom).toFixed(0)}%`;
+    wrapper.style.height = `${(100 * svgZoom).toFixed(0)}%`;
+  }
+
+  function adjustSvgZoom(delta) {
+    playClick();
+    svgZoom = Math.max(1.0, Math.min(2.5, svgZoom + delta));
+    applySvgZoom();
+  }
+
+  function resetSvgZoom() {
+    playClick();
+    svgZoom = 1.0;
+    applySvgZoom();
+  }
+
+  function switchTab(tabName) {
+    playClick();
+    activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    const header = document.querySelector(".app-header");
+    const strip = document.getElementById("scene-strip");
+    const prog = document.querySelector(".progress-bar");
+    if (header) header.style.display = isNotes ? "none" : "flex";
+    if (strip) strip.style.display = isNotes ? "none" : "flex";
+    if (prog) prog.style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2200);
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText.replace("📋 Copier le cours", "").replace("🖨️ Enregistrer PDF", "").trim();
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      playSuccess();
+      showToast("Trace écrite copiée !");
+    } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  function isFullScreenActive() {
+    return Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.documentElement.classList.contains("is-fullscreen")
+    );
+  }
+
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active);
+    document.body.classList.toggle("is-fullscreen", active);
+    const btn = document.getElementById("btn-fullscreen");
+    if (btn) {
+      btn.textContent = active ? "🗗" : "⛶";
+      btn.classList.toggle("active", active);
+    }
+  }
+
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(root);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.add("is-fullscreen");
+              document.body.classList.add("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.add("is-fullscreen");
+      document.body.classList.add("is-fullscreen");
+      syncFullScreenUI();
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          const p = exit.call(document);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.remove("is-fullscreen");
+              document.body.classList.remove("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+      syncFullScreenUI();
+    }
+  }
+
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+  document.addEventListener("webkitfullscreenchange", syncFullScreenUI);
+
+  selectAnomaly('myopie');
+  renderGameCard();
+  playFullSequence();
+</script>
+</body>
+</html>
