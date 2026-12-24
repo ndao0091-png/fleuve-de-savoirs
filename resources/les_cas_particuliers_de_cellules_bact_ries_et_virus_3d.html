@@ -1,0 +1,3728 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Les cas particuliers de cellules — Bactéries et Virus 3D</title>
+<!-- Dépendance externe unique : Three.js r128 (nécessite une connexion Internet pour la 3D ; mode 2D de secours intégré automatiquement si WebGL ou le réseau est indisponible) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --accent: #0284c7;
+    --pink: #be185d;
+    --amber: #d97706;
+    --green: #16a34a;
+    --purple: #6d28d9;
+    --red: #dc2626;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 86px;
+  }
+
+  /* En-tête sticky */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 11px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.24);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.90rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.71rem;
+    color: #bae6fd;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  /* Bandeau horizontal des 7 scènes */
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scene-strip::-webkit-scrollbar { display: none; }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 11px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 41, 58, 0.25);
+  }
+
+  .scene-pill.visited:not(.active) {
+    background: #dcfce7;
+    color: #14532d;
+    border-color: #86efac;
+  }
+
+  .progress-bar {
+    height: 5px;
+    background: #e2e8f0;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 14%;
+    background: linear-gradient(90deg, #16a34a, #0284c7, #6d28d9, #be185d, #d97706);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Légende dynamique */
+  .legend-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 12px;
+    font-size: 0.71rem;
+    font-weight: 800;
+    color: #1e293b;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 1px solid rgba(15, 23, 42, 0.22);
+  }
+
+  /* Carte principale 3D */
+  .stage-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .stage-title {
+    font-size: 0.78rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-transform: uppercase;
+  }
+
+  .transport-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .nav-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 0.73rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: opacity 0.15s ease, transform 0.1s ease;
+  }
+
+  .nav-btn:active { transform: scale(0.96); }
+  .nav-btn.go { background: #16a34a; }
+  .nav-btn.warn { background: #d97706; }
+  .nav-btn.rst { background: #475569; }
+  .nav-btn:disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; }
+
+  /* Fenêtre 3D sombre à fort contraste studio */
+  .stage-viewport {
+    position: relative;
+    width: 100%;
+    height: 365px;
+    background: radial-gradient(circle at 50% 42%, #334155 0%, #1e293b 58%, #0f172a 100%);
+    overflow: hidden;
+  }
+
+  @media (min-width: 640px) {
+    .stage-viewport { height: 435px; }
+  }
+
+  #webgl-canvas-host {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  #webgl-canvas-host:active { cursor: grabbing; }
+
+  #webgl-canvas-host canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  #overlay-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .mode-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 16;
+    background: rgba(15, 23, 42, 0.90);
+    color: #e0f2fe;
+    border: 1px solid #38bdf8;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 0.67rem;
+    font-weight: 800;
+    pointer-events: none;
+  }
+
+  .physio-hud {
+    position: absolute;
+    top: 38px;
+    left: 8px;
+    z-index: 16;
+    background: rgba(15, 23, 42, 0.88);
+    color: #f8fafc;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-width: 268px;
+  }
+
+  .hud-main { color: #4ade80; font-size: 0.74rem; font-weight: 900; }
+  .hud-sub { color: #38bdf8; font-size: 0.65rem; }
+  .hud-extra { color: #facc15; font-size: 0.65rem; }
+
+  .views-bar {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 16;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+    max-width: 52%;
+  }
+
+  .view-chip {
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #94a3b8;
+    color: #0f172a;
+    border-radius: 6px;
+    padding: 4px 7px;
+    font-size: 0.67rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+  }
+
+  .view-chip:hover, .view-chip.active {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent);
+  }
+
+  /* Étiquettes 3D projetées (DOM mis en cache) */
+  .tag-3d {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: rgba(255, 255, 255, 0.95);
+    border: 2px solid #0f293a;
+    color: #0f172a;
+    border-radius: 8px;
+    padding: 2px 7px;
+    font-size: 0.65rem;
+    font-weight: 900;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+    pointer-events: auto;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+
+  .tag-3d:hover { transform: translate(-50%, -50%) scale(1.06); }
+  .tag-3d.active-tag {
+    transform: translate(-50%, -50%) scale(1.09);
+    background: #fef08a;
+    border-color: #b45309;
+    color: #78350f;
+    box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.45);
+    z-index: 14;
+  }
+
+  .tag-3d.green { border-color: #16a34a; color: #14532d; background: #f0fdf4; }
+  .tag-3d.blue { border-color: #0284c7; color: #075985; background: #f0f9ff; }
+  .tag-3d.pink { border-color: #be185d; color: #831843; background: #fdf2f8; }
+  .tag-3d.amber { border-color: #d97706; color: #78350f; background: #fffbeb; }
+  .tag-3d.purple { border-color: #6d28d9; color: #4c1d95; background: #f5f3ff; }
+
+  .tag-leader-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .camera-controls {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 16;
+    display: flex;
+    gap: 5px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid #64748b;
+    border-radius: 9px;
+    padding: 4px 6px;
+    align-items: center;
+  }
+
+  .zoom-btn {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #64748b;
+    border-radius: 6px;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 6px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .zoom-btn:hover { background: #334155; }
+  .zoom-btn.pan-active { background: #d97706; border-color: #fbbf24; }
+  .zoom-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Commandes rapides sous la vue 3D */
+  .stage-quick-bar {
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .stage-quick-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+  }
+
+  .stage-quick-row .toggle-chip {
+    flex: 1 1 0;
+    min-width: 90px;
+    padding: 7px 7px;
+  }
+
+  .live-op-banner {
+    background: #eff6ff;
+    border-top: 1px solid #bfdbfe;
+    color: #1e3a8a;
+    padding: 7px 12px;
+    font-size: 0.77rem;
+    font-weight: 800;
+    line-height: 1.38;
+  }
+
+  /* Panneau visuel analytique synchronisé */
+  .op-result-panel {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    color: #f8fafc;
+    border-top: 2px solid #38bdf8;
+    padding: 10px 12px;
+  }
+
+  .op-result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+    font-size: 0.74rem;
+    font-weight: 900;
+    color: #38bdf8;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .op-result-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  @media (min-width: 680px) {
+    .op-result-grid {
+      grid-template-columns: 1.22fr 1fr;
+    }
+  }
+
+  .op-canvas-wrap {
+    background: #020617;
+    border: 1.5px solid #334155;
+    border-radius: 10px;
+    padding: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #op-result-canvas {
+    width: 100%;
+    height: 186px;
+    display: block;
+    border-radius: 6px;
+  }
+
+  .op-details {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 0.76rem;
+    line-height: 1.42;
+  }
+
+  .op-line {
+    background: rgba(255, 255, 255, 0.06);
+    border-left: 3px solid #38bdf8;
+    border-radius: 6px;
+    padding: 5px 8px;
+  }
+
+  .op-line.res { border-left-color: #4ade80; background: rgba(22, 163, 74, 0.14); }
+  .op-line.cmp { border-left-color: #facc15; background: rgba(234, 179, 8, 0.12); }
+
+  .op-line strong { color: #e0f2fe; }
+  .op-line.res strong { color: #86efac; }
+  .op-line.cmp strong { color: #fde047; }
+
+  /* Cartes pédagogiques */
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-phase {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .card-h2 {
+    font-size: 1.01rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .key-box {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-size: 0.83rem;
+    font-weight: 700;
+    color: #0c4a6e;
+    line-height: 1.46;
+    margin-bottom: 9px;
+  }
+
+  .warn-box {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-size: 0.77rem;
+    font-weight: 800;
+    color: #78350f;
+    line-height: 1.42;
+    margin-top: 8px;
+  }
+
+  .result-box {
+    background: #f0fdf4;
+    border: 1.5px solid #16a34a;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 9px;
+    font-size: 0.81rem;
+    color: #14532d;
+    line-height: 1.46;
+  }
+
+  .result-box-title {
+    font-size: 0.77rem;
+    font-weight: 900;
+    color: #15803d;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .reflect-box {
+    background: #f5f3ff;
+    border: 1.5px solid #8b5cf6;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 10px;
+  }
+
+  .reflect-title {
+    font-size: 0.76rem;
+    font-weight: 900;
+    color: #5b21b6;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .mat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    margin: 8px 0;
+  }
+
+  @media (min-width: 600px) {
+    .mat-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  .mat-btn {
+    background: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 9px;
+    padding: 7px 6px;
+    font-size: 0.73rem;
+    font-weight: 800;
+    color: #0f172a;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .mat-btn.active { background: #e0f2fe; border-color: #0284c7; color: #0c4a6e; box-shadow: 0 0 0 2px rgba(2,132,199,0.2); }
+  .mat-btn.seen { background: #f0fdf4; border-color: #86efac; color: #14532d; }
+
+  .toggle-chip {
+    background: #f8fafc;
+    border: 1.5px solid #94a3b8;
+    border-radius: 9px;
+    padding: 8px 6px;
+    font-size: 0.73rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+
+  .toggle-chip.active { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+  .toggle-chip.danger { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+  .toggle-chip.blue-act { background: #e0f2fe; border-color: #0284c7; color: #0369a1; }
+  .toggle-chip.purple-act { background: #f3e8ff; border-color: #9333ea; color: #581c87; }
+  .toggle-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .sim-panel {
+    background: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 11px;
+    padding: 9px 10px;
+  }
+
+  .sim-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+    font-size: 0.76rem;
+    font-weight: 900;
+    color: var(--primary);
+  }
+
+  .sim-slider {
+    width: 100%;
+    accent-color: #0284c7;
+    margin: 4px 0 6px 0;
+    cursor: pointer;
+  }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.75rem;
+    margin-top: 8px;
+    background: #ffffff;
+  }
+
+  .data-table th, .data-table td {
+    border: 1px solid #cbd5e1;
+    padding: 6px 6px;
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  .data-table th {
+    background: #0f293a;
+    color: #ffffff;
+    font-weight: 900;
+  }
+
+  .data-table tr.hl-row td { background: #fef9c3; }
+  .data-table tr.same-row td { background: #f0fdf4; }
+  .data-table tr.diff-row td { background: #fffbeb; }
+
+  .data-table select {
+    width: 100%;
+    padding: 5px;
+    border-radius: 6px;
+    border: 1.5px solid #94a3b8;
+    font-size: 0.73rem;
+    font-weight: 700;
+    background: #f8fafc;
+    color: #0f172a;
+  }
+
+  .view-panel { display: none; }
+  .view-panel.active { display: block; }
+
+  /* Exercices & Évaluation */
+  .exo-strip {
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .exo-strip::-webkit-scrollbar { display: none; }
+
+  .exo-pill {
+    flex-shrink: 0;
+    background: #f1f5f9;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 16px;
+    padding: 5px 10px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #334155;
+    cursor: pointer;
+  }
+  .exo-pill.active { background: #0284c7; color: #ffffff; border-color: #0284c7; }
+  .exo-pill.done { background: #dcfce7; color: #14532d; border-color: #16a34a; }
+
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.87rem;
+    font-weight: 800;
+    color: #78350f;
+    margin-bottom: 10px;
+    line-height: 1.45;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #94a3b8;
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 7px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+
+  .opt-btn.ok { background: #dcfce7; border-color: #16a34a; color: #14532d; font-weight: 800; }
+  .opt-btn.ko { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+  .opt-btn.picked { background: #e0f2fe; border-color: #0284c7; color: #0c4a6e; }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 9px 11px;
+    font-size: 0.81rem;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+
+  .fb-ok { background: #f0fdf4; border: 1.5px solid #22c55e; color: #14532d; }
+  .fb-ko { background: #fef2f2; border: 1.5px solid #ef4444; color: #991b1b; }
+
+  .quiz-canvas-box {
+    background: #0f172a;
+    border: 1.5px solid #334155;
+    border-radius: 10px;
+    padding: 8px;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+
+  .quiz-canvas-box canvas {
+    width: 100%;
+    max-width: 360px;
+    height: 190px;
+    display: block;
+    margin: 0 auto;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  /* Trace écrite */
+  .notes-hero {
+    background: linear-gradient(135deg, #0f293a 0%, #16425b 100%);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+
+  .notes-hero h2 { font-size: 1.02rem; font-weight: 900; margin-bottom: 3px; }
+  .notes-hero p { font-size: 0.77rem; color: #bae6fd; font-weight: 600; }
+
+  .fiche-card {
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    border: 1.5px solid;
+    background: #ffffff;
+  }
+
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-pink { border-color: #be185d; background: #fdf2f8; }
+  .fiche-amber { border-color: #d97706; background: #fffbeb; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+  .fiche-purple { border-color: #6d28d9; background: #f5f3ff; }
+
+  .fiche-title { font-size: 0.9rem; font-weight: 900; margin-bottom: 6px; }
+  .fiche-blue .fiche-title { color: #0369a1; }
+  .fiche-pink .fiche-title { color: #9d174d; }
+  .fiche-amber .fiche-title { color: #92400e; }
+  .fiche-green .fiche-title { color: #14532d; }
+  .fiche-purple .fiche-title { color: #4c1d95; }
+
+  .fiche-body { font-size: 0.83rem; line-height: 1.52; color: #1e293b; }
+  .fiche-body ul { padding-left: 18px; margin-top: 4px; }
+  .fiche-body li { margin-bottom: 4px; }
+
+  .export-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-export {
+    border: none;
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 0.83rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  /* Modale d'aide pédagogique */
+  .help-modal-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: rgba(15, 23, 42, 0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .help-modal-bg.open { display: flex; }
+
+  .help-modal {
+    background: #ffffff;
+    border-radius: 16px;
+    max-width: 480px;
+    width: 100%;
+    padding: 16px;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.35);
+    border: 2px solid #0284c7;
+  }
+
+  /* Navigation inférieure fixe */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .tab-btn .ico { font-size: 1.15rem; line-height: 1; }
+  .tab-btn.active { background: #f1f5f9; color: var(--primary); font-weight: 900; }
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: #0f293a;
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.35);
+    display: none;
+  }
+
+  html.is-fullscreen, body.is-fullscreen { width: 100%; height: 100%; overflow-y: auto; }
+  body.is-fullscreen .stage-viewport { height: 47vh; min-height: 280px; }
+  body.is-fullscreen .container { max-width: 1140px; }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row, .help-modal-bg { display: none !important; }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- En-tête sticky -->
+  <header class="app-header">
+    <div>
+      <div class="app-title">🦠 CAS PARTICULIERS DE CELLULES — BACTÉRIES &amp; VIRUS 3D</div>
+      <div class="app-sub">SVT — Procaryote, Eucaryote, Bactérie &amp; Structure Acellulaire • M. NDAO</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-mini" onclick="toggleHelpModal(true)" title="Aide pédagogique">❓</button>
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="btn-mini" onclick="toggleAutoDemo()">▶ Auto</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <!-- Bandeau horizontal des 7 scènes -->
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <!-- Légende dynamique -->
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#16a34a"></i>Bactérie (Procaryote)</span>
+      <span class="legend-item"><i class="dot" style="background:#0284c7"></i>Cellule eucaryote</span>
+      <span class="legend-item"><i class="dot" style="background:#a855f7"></i>Virus (Acellulaire)</span>
+      <span class="legend-item"><i class="dot" style="background:#d97706"></i>Laboratoire d'identification</span>
+      <span class="legend-item"><i class="dot" style="background:#be185d"></i>Évaluation (7 exercices)</span>
+    </div>
+
+    <!-- Zone centrale 3D -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">1. SITUATION DE DÉPART &amp; DÉCOUVERTE</span>
+        <div class="transport-bar">
+          <button id="btn-prev" class="nav-btn" onclick="prevScene()">⏮ Préc.</button>
+          <button class="nav-btn go" onclick="startCurrentOp()">▶ Animer</button>
+          <button id="btn-pause" class="nav-btn warn" onclick="toggleSimPause()">⏸ Pause</button>
+          <button class="nav-btn rst" onclick="resetCurrentScene()">↺ Réinit.</button>
+          <button id="btn-next" class="nav-btn" onclick="nextScene()">Suiv. ⏭</button>
+        </div>
+      </div>
+
+      <div id="stage-viewport" class="stage-viewport">
+        <div id="mode-badge" class="mode-badge">🔬 Laboratoire 3D — Modèles pédagogiques (échelle non proportionnelle en vue comparative)</div>
+
+        <div id="physio-hud" class="physio-hud">
+          <div id="hud-main" class="hud-main">🧪 Investigation SVT</div>
+          <div id="hud-sub" class="hud-sub">Observe, compare et formule tes hypothèses</div>
+          <div id="hud-extra" class="hud-extra">Rotation 360° • Zoom • Coupe 3D</div>
+        </div>
+
+        <div id="views-bar" class="views-bar">
+          <button class="view-chip active" data-view="front" onclick="setCameraPreset('front')">Face</button>
+          <button class="view-chip" data-view="top" onclick="setCameraPreset('top')">Dessus</button>
+          <button class="view-chip" data-view="side" onclick="setCameraPreset('side')">Côté</button>
+          <button class="view-chip" data-view="close" onclick="setCameraPreset('close')">Zoom</button>
+        </div>
+
+        <div id="webgl-canvas-host"></div>
+        <div id="overlay-layer"></div>
+
+        <div id="camera-controls" class="camera-controls">
+          <button id="btn-pan-mode" class="zoom-btn" onclick="togglePanMode()" title="Déplacer">✥</button>
+          <button class="zoom-btn" onclick="zoomCamera(-0.75)" aria-label="Zoomer">+</button>
+          <button class="zoom-btn" onclick="zoomCamera(0.75)" aria-label="Dézoomer">−</button>
+          <button class="zoom-btn" style="font-size:0.75rem;" onclick="resetCamera()" title="Réinitialiser">↺</button>
+        </div>
+      </div>
+
+      <!-- Commandes rapides contextuelles sous la vue 3D -->
+      <div id="stage-quick-bar" class="stage-quick-bar"></div>
+
+      <!-- Retour opératoire immédiat -->
+      <div id="live-op-banner" class="live-op-banner">⚡ Manipulation : fais pivoter les modèles 3D, active la coupe ou clique directement sur une structure.</div>
+
+      <!-- Panneau visuel analytique synchronisé -->
+      <div id="op-result-panel" class="op-result-panel">
+        <div class="op-result-header">
+          <span id="op-result-title">📊 ANALYSE STRUCTURALE &amp; OBSERVATION MICROSCOPIQUE SYNCHRONISÉE</span>
+          <span id="prog-badge" style="color:#4ade80; font-size:0.70rem;">Progression : 0%</span>
+        </div>
+        <div class="op-result-grid">
+          <div class="op-canvas-wrap">
+            <canvas id="op-result-canvas"></canvas>
+          </div>
+          <div class="op-details">
+            <div class="op-line"><strong>Structure / Étude :</strong> <span id="op-det-name">—</span></div>
+            <div class="op-line"><strong>Organisation :</strong> <span id="op-det-eff">—</span></div>
+            <div class="op-line res"><strong>Rôle biologique :</strong> <span id="op-det-res">—</span></div>
+            <div class="op-line cmp"><strong>Repère clé SVT :</strong> <span id="op-det-cmp">—</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Onglet 1 : APPRENDRE (Démarche d'investigation guidée) -->
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 2 : QUESTIONS (Scène 7 : Évaluation et consolidation — 7 exercices) -->
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 3 : JEUX (4 mini-jeux chronométrés) -->
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 4 : TRACE ÉCRITE SCIENTIFIQUE -->
+    <section id="view-notes" class="view-panel">
+      <div class="notes-hero">
+        <h2>📘 TRACE ÉCRITE — LES CAS PARTICULIERS DE CELLULES : BACTÉRIES ET VIRUS</h2>
+        <p>Notions essentielles : Procaryote • Eucaryote • Bactérie • Virus (structure acellulaire)</p>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">🦠 1. La bactérie : un organisme unicellulaire procaryote</div>
+        <div class="fiche-body">
+          <ul>
+            <li>Une <strong>cellule procaryote</strong> ne possède <strong>pas de véritable noyau</strong> délimité par une enveloppe nucléaire.</li>
+            <li>Une <strong>bactérie</strong> est un organisme unicellulaire procaryote autonome : elle possède une <strong>membrane plasmique</strong>, une <strong>paroi bactérienne</strong> (parfois entourée d'une <strong>capsule</strong>), un <strong>cytoplasme</strong> contenant des <strong>ribosomes</strong>, et un matériel génétique (ADN circulaire) regroupé dans une zone libre appelée <strong>nucléoïde</strong> (parfois accompagné de petits anneaux d'ADN appelés <strong>plasmides</strong>).</li>
+            <li>Elle peut porter des <strong>flagelles</strong> (mobilité) et des <strong>pili / fimbriae</strong> (adhérence). Elle ne possède pas les organites membranaires caractéristiques des eucaryotes (ni mitochondries, ni appareil de Golgi, ni réticulum endoplasmique).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">🧬 2. Distinction fondamentale : Cellule procaryote vs Cellule eucaryote</div>
+        <div class="fiche-body">
+          <ul>
+            <li>Une <strong>cellule eucaryote</strong> possède un <strong>véritable noyau délimité par une enveloppe nucléaire</strong>, qui renferme le matériel génétique, ainsi que des <strong>organites membranaires</strong> dans son cytoplasme (mitochondries, réticulum endoplasmique, appareil de Golgi…).</li>
+            <li>La <strong>paroi cellulaire</strong> est présente chez la plupart des bactéries mais aussi chez <em>certaines</em> cellules eucaryotes (cellules végétales et fongiques) ; elle est <strong>absente chez les cellules animales</strong>.</li>
+            <li><strong>Point de vigilance :</strong> le critère fondamental distinguant procaryote et eucaryote est l'<strong>organisation nucléaire</strong> (absence ou présence d'un noyau délimité par une enveloppe nucléaire), et non la seule taille ou la forme.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-purple">
+        <div class="fiche-title">🧬 3. Le virus : une structure acellulaire</div>
+        <div class="fiche-body">
+          <ul>
+            <li>Un <strong>virus n'est pas une cellule</strong> : c'est une <strong>structure acellulaire</strong> constituée d'un <strong>génome viral</strong> (soit de l'<strong>ADN</strong>, soit de l'<strong>ARN</strong>, jamais les deux simultanément) protégé par une coque protéique appelée <strong>capside</strong>, parfois entourée d'une <strong>enveloppe lipidique</strong>.</li>
+            <li>Chez un <strong>bactériophage</strong> (virus à ADN infectant des bactéries), on observe une tête (capside icosaédrique), un génome interne, une queue entourée d'une gaine caudale, une plaque basale et des fibres caudales permettant la fixation sur la bactérie hôte.</li>
+            <li>Un virus ne possède <strong>ni cytoplasme, ni ribosomes, ni métabolisme autonome</strong> : il ne peut se multiplier qu'en infectant une <strong>cellule hôte</strong> dont il détourne la machinerie cellulaire.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">⚖️ 4. Tableau récapitulatif comparatif</div>
+        <div class="fiche-body">
+          <table class="data-table">
+            <thead>
+              <tr><th>Critère</th><th>Bactérie (Procaryote)</th><th>Cellule Eucaryote</th><th>Virus (Acellulaire)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Nature</strong></td><td>Cellule vivante</td><td>Cellule vivante</td><td>Structure acellulaire</td></tr>
+              <tr><td><strong>Noyau (enveloppe nucléaire)</strong></td><td>Absent (nucléoïde)</td><td>Présent</td><td>Absent</td></tr>
+              <tr><td><strong>Matériel génétique</strong></td><td>ADN (chromosome circulaire ± plasmides)</td><td>ADN dans le noyau</td><td>ADN <em>ou</em> ARN (jamais les deux)</td></tr>
+              <tr><td><strong>Cytoplasme &amp; Ribosomes</strong></td><td>Présents</td><td>Présents</td><td>Absents</td></tr>
+              <tr><td><strong>Organites membranaires</strong></td><td>Absents</td><td>Présents (mitochondries, Golgi…)</td><td>Absents</td></tr>
+              <tr><td><strong>Enveloppe / Protection</strong></td><td>Membrane + paroi (± capsule)</td><td>Membrane (± paroi végétale/fongique)</td><td>Capside protéique (± enveloppe)</td></tr>
+              <tr><td><strong>Multiplication</strong></td><td>Autonome (division cellulaire)</td><td>Autonome (mitose)</td><td>Dépendante d'une cellule hôte</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier la trace écrite</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Enregistrer PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modale d'aide pédagogique -->
+  <div id="help-modal-bg" class="help-modal-bg" onclick="if(event.target===this) toggleHelpModal(false)">
+    <div class="help-modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="font-size:0.96rem;font-weight:900;color:#0f293a;">🧭 Guide d'utilisation du laboratoire 3D</h3>
+        <button class="zoom-btn" onclick="toggleHelpModal(false)">✕</button>
+      </div>
+      <div style="font-size:0.81rem;line-height:1.5;color:#1e293b;">
+        <p style="margin-bottom:6px;"><strong>1. Manipuler en 3D :</strong> glisse un doigt (ou la souris) pour tourner à <strong>360°</strong>, pince avec deux doigts (ou utilise la molette / boutons <strong>+ −</strong>) pour zoomer, et active <strong>✥</strong> pour déplacer la caméra.</p>
+        <p style="margin-bottom:6px;"><strong>2. Explorer l'intérieur :</strong> utilise les curseurs <strong>Coupe 3D</strong> et <strong>Vue éclatée</strong>, ainsi que les boutons de masquage de couches, puis clique directement sur une structure 3D ou son étiquette.</p>
+        <p style="margin-bottom:6px;"><strong>3. Démarche scientifique :</strong> commence à la <em>Scène 1</em> en formulant tes hypothèses, explore les modèles (Scènes 2 à 5), teste ton œil au <em>Laboratoire d'identification</em> (Scène 6), puis valide les <strong>7 exercices</strong>.</p>
+        <p style="margin-bottom:10px;"><strong>4. Sauvegarde :</strong> ta progression, tes hypothèses et tes scores sont enregistrés automatiquement sur cet appareil.</p>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="toggle-chip blue-act" style="flex:1;" onclick="toggleHelpModal(false)">Compris, c'est parti !</button>
+        <button class="toggle-chip danger" onclick="clearSavedProgress()">↺ Effacer la progression</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navigation inférieure fixe -->
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span><span>Apprendre</span>
+    </button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span><span>Questions</span>
+    </button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span><span>Jeux</span>
+    </button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span><span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. DONNÉES SCIENTIFIQUES RIGOUREUSES (BACTÉRIES, EUCARYOTES & VIRUS)
+  // =========================================================================
+  const STORAGE_KEY = "svt_bacteries_virus_3d_v1";
+
+  const SCENES = [
+    { id: 0, tabLabel: "1. Découverte", phase: "SCÈNE 1 • SITUATION-PROBLÈME", title: "1. Situation de départ : toutes sont-elles des cellules ?" },
+    { id: 1, tabLabel: "2. Bactérie 3D", phase: "SCÈNE 2 • CELLULE PROCARYOTE", title: "2. Exploration 3D d'une bactérie (Bacille)" },
+    { id: 2, tabLabel: "3. Pro / Euca", phase: "SCÈNE 3 • COMPARAISON CELLULAIRE", title: "3. Comparaison : Cellule procaryote vs Eucaryote" },
+    { id: 3, tabLabel: "4. Virus 3D", phase: "SCÈNE 4 • STRUCTURE ACELLULAIRE", title: "4. Exploration 3D d'un virus (Phage & Virus à ARN)" },
+    { id: 4, tabLabel: "5. Bact. / Virus", phase: "SCÈNE 5 • CELLULE VS ACELLULAIRE", title: "5. Comparaison : Bactérie vs Virus" },
+    { id: 5, tabLabel: "6. Labo Identif.", phase: "SCÈNE 6 • LABORATOIRE D'IDENTIFICATION", title: "6. Laboratoire d'identification (5 spécimens 3D)" },
+    { id: 6, tabLabel: "7. Évaluation", phase: "SCÈNE 7 • CONSOLIDATION & DÉFI", title: "7. Évaluation et consolidation (7 exercices)" }
+  ];
+
+  // Structures de la bactérie bacillaire (Scène 2)
+  const BACT_PARTS = {
+    capsule: {
+      name: "Capsule (facultative)",
+      org: "Couche externe visqueuse (polysaccharidique) enveloppant la paroi chez certaines bactéries.",
+      role: "Protège la bactérie contre la dessiccation et contre les défenses immunitaires (phagocytose) ; favorise l'adhérence.",
+      key: "Toutes les bactéries ne possèdent pas de capsule : tu peux la masquer/afficher."
+    },
+    paroi: {
+      name: "Paroi bactérienne",
+      org: "Enveloppe rigide riche en peptidoglycane située autour de la membrane plasmique.",
+      role: "Donne sa forme à la bactérie (ici bacille en bâtonnet) et la protège contre l'éclatement osmotique.",
+      key: "Attention : sa composition (peptidoglycane) diffère de la paroi cellulosique des végétaux."
+    },
+    membrane: {
+      name: "Membrane plasmique",
+      org: "Bicouche lipidique souple située juste sous la paroi bactérienne.",
+      role: "Délimite la cellule vivante, régule les échanges avec le milieu et assure certaines réactions métaboliques.",
+      key: "Point commun à toutes les cellules vivantes (procaryotes et eucaryotes)."
+    },
+    cytoplasme: {
+      name: "Cytoplasme",
+      org: "Milieu aqueux interne remplissant la bactérie, dépourvu d'organites membranaires eucaryotes.",
+      role: "Siège des réactions chimiques du métabolisme autonome de la bactérie.",
+      key: "Présent dans toute cellule (absent chez les virus)."
+    },
+    nucleoide: {
+      name: "Nucléoïde (Matériel génétique)",
+      org: "Région du cytoplasme où est regroupé le chromosome bactérien (ADN circulaire libre, SANS enveloppe nucléaire).",
+      role: "Porte l'information génétique essentielle au fonctionnement et à la division de la bactérie.",
+      key: "Caractère clé du PROCARYOTE : jamais de véritable noyau délimité par une enveloppe nucléaire !"
+    },
+    ribosomes: {
+      name: "Ribosomes bactériens",
+      org: "Nombreux petits complexes ribonucléoprotéiques (70S) libres dans le cytoplasme.",
+      role: "Synthétisent les protéines de la bactérie à partir de l'information génétique.",
+      key: "Permettent à la bactérie de fabriquer elle-même ses protéines (contrairement aux virus)."
+    },
+    plasmide: {
+      name: "Plasmides (facultatifs)",
+      org: "Petits anneaux d'ADN circulaires extrachromosomiques indépendants du nucléoïde.",
+      role: "Portent des gènes accessoires avantageux (ex. résistance à certains antibiotiques).",
+      key: "Peuvent être échangés entre bactéries."
+    },
+    flagelle: {
+      name: "Flagelle bactérien",
+      org: "Long filament protéique hélicoïdal ancré dans les enveloppes cellulaires.",
+      role: "Assure la propulsion et le déplacement de la bactérie dans un milieu liquide.",
+      key: "Structure facultative : certaines bactéries sont mobiles, d'autres non."
+    },
+    pili: {
+      name: "Pili / Fimbriae",
+      org: "Fins filaments protéiques courts répartis autour de la surface bactérienne.",
+      role: "Permettent l'adhérence aux surfaces/tissus (fimbriae) ou le transfert de matériel génétique (pilus sexuel).",
+      key: "Ne pas confondre avec le flagelle, beaucoup plus long et dédié au déplacement."
+    }
+  };
+
+  // Critères comparatifs Procaryote vs Eucaryote (Scène 3)
+  const PRO_EUC_CRITERIA = [
+    {
+      id: "noyau", label: "Noyau & Enveloppe",
+      pro: "Absent : l'ADN est regroupé dans le nucléoïde, directement dans le cytoplasme.",
+      euc: "Présent : véritable noyau délimité par une double enveloppe nucléaire percée de pores.",
+      same: false,
+      note: "C'est le critère FONDAMENTAL qui définit la distinction procaryote / eucaryote."
+    },
+    {
+      id: "adn", label: "Matériel génétique",
+      pro: "En général un chromosome circulaire libre dans le nucléoïde (± plasmides).",
+      euc: "Chromosomes linéaires associés à des protéines (chromatine) à l'intérieur du noyau.",
+      same: false,
+      note: "Les deux possèdent de l'ADN, mais son organisation et sa compartimentation diffèrent."
+    },
+    {
+      id: "organites", label: "Organites membranaires",
+      pro: "Absents (pas de mitochondries, ni RER, ni appareil de Golgi).",
+      euc: "Présents : mitochondries, réticulum endoplasmique, appareil de Golgi (± chloroplastes chez les végétaux).",
+      same: false,
+      note: "La cellule eucaryote est fortement compartimentée par des membranes internes."
+    },
+    {
+      id: "cytoplasme", label: "Cytoplasme & Ribosomes",
+      pro: "Cytoplasme unique contenant des ribosomes libres (70S).",
+      euc: "Cytoplasme entourant le noyau, contenant ribosomes (80S) et organites.",
+      same: true,
+      note: "Les deux sont de véritables cellules capables de synthétiser leurs propres protéines."
+    },
+    {
+      id: "membrane", label: "Membrane plasmique",
+      pro: "Présente (bicouche lipidique délimitant la bactérie).",
+      euc: "Présente (bicouche lipidique délimitant la cellule).",
+      same: true,
+      note: "Toute cellule vivante est délimitée par une membrane plasmique."
+    },
+    {
+      id: "paroi", label: "Paroi cellulaire",
+      pro: "Présente chez la grande majorité des bactéries (peptidoglycane).",
+      euc: "Absente chez la cellule animale, mais PRÉSENTE chez les cellules végétales (cellulose) et fongiques (chitine).",
+      same: false,
+      note: "Piège classique : la présence d'une paroi ne suffit pas à distinguer procaryote et eucaryote !"
+    }
+  ];
+
+  // Structures des virus (Scène 4) : Bactériophage (ADN) & Virus sphérique enveloppé (ARN)
+  const VIRUS_PARTS = {
+    phage: {
+      capside: {
+        name: "Tête / Capside protéique",
+        org: "Coque géométrique icosaédrique assemblée à partir de sous-unités protéiques (capsomères).",
+        role: "Protège mécaniquement et chimiquement le génome viral dans le milieu extérieur.",
+        key: "Structure protéique acellulaire : ce n'est ni une membrane plasmique, ni un noyau !"
+      },
+      genome: {
+        name: "Matériel génétique (ADN viral)",
+        org: "Molécule d'ADN double brin compactée à l'intérieur de la capside du bactériophage.",
+        role: "Contient les instructions permettant de détourner la bactérie hôte pour produire de nouveaux virus.",
+        key: "Ce bactériophage est un virus à ADN ; d'autres virus sont à ARN (jamais ADN et ARN ensemble)."
+      },
+      queue: {
+        name: "Queue (Tube caudal interne)",
+        org: "Tube protéique creux prolongeant la tête jusqu'à la plaque basale.",
+        role: "Sert de canal d'injection pour faire passer l'ADN viral dans la bactérie hôte.",
+        key: "Fonctionne comme une micro-seringue protéique lors de l'infection."
+      },
+      gaine: {
+        name: "Gaine caudale contractile",
+        org: "Manchon protéique hélicoïdal entourant le tube de la queue.",
+        role: "Se contracte brusquement lors de l'attachement pour pousser le tube à travers la paroi bactérienne.",
+        key: "Présente chez les bactériophages à queue contractile (ex. phage T4)."
+      },
+      plaque: {
+        name: "Plaque basale (avec épines)",
+        org: "Structure hexagonale à la base de la queue portant de courtes épines d'ancrage.",
+        role: "Reconnaît la surface bactérienne et déclenche la contraction de la gaine caudale.",
+        key: "Assure le positionnement précis du tube d'injection."
+      },
+      fibres: {
+        name: "Fibres caudales",
+        org: "6 longs filaments protéiques articulés fixés sur la plaque basale.",
+        role: "Reconnaissent spécifiquement des récepteurs de la bactérie hôte et permettent l'amarrage du phage.",
+        key: "Expliquent la spécificité d'hôte du virus."
+      }
+    },
+    rna_env: {
+      enveloppe: {
+        name: "Enveloppe lipidique & Spicules",
+        org: "Bicouche lipidique (issue d'une membrane de la cellule hôte) hérissée de glycoprotéines (spicules).",
+        role: "Les spicules reconnaissent la cellule hôte et permettent la fusion/entrée du virus.",
+        key: "L'enveloppe est facultative selon les virus (les virus sans enveloppe sont dits « nus »)."
+      },
+      capside: {
+        name: "Capside protéique interne",
+        org: "Coque protéique située sous l'enveloppe lipidique.",
+        role: "Protège directement le génome viral à ARN.",
+        key: "Tous les virus possèdent une capside protéique protégeant leur génome."
+      },
+      genome: {
+        name: "Matériel génétique (ARN viral)",
+        org: "Brin d'ARN viral enfermé dans la capside (pas d'ADN dans cette particule virale).",
+        role: "Détourne les ribosomes de la cellule hôte pour fabriquer des protéines virales et répliquer l'ARN.",
+        key: "Illustre la diversité virale : certains virus sont à ADN (phage T4), d'autres à ARN (ex. grippe, coronavirus)."
+      }
+    }
+  };
+
+  // Critères comparatifs Bactérie vs Virus (Scène 5)
+  const BACT_VIRUS_CRITERIA = [
+    { id: "org", label: "Organisation", b: "Cellule vivante procaryote complète.", v: "Structure acellulaire (génome + capside ± enveloppe).", key: "Un virus n'est JAMAIS une petite bactérie ni une cellule miniature." },
+    { id: "gen", label: "Matériel génétique", b: "ADN (chromosome circulaire dans le nucléoïde ± plasmides) + ARN produits par la cellule.", v: "Un seul type d'acide nucléique dans la particule : soit ADN, soit ARN.", key: "Un virus ne possède pas simultanément ADN et ARN." },
+    { id: "prot", label: "Enveloppe / Protection", b: "Membrane plasmique + paroi bactérienne (± capsule).", v: "Capside protéique (± enveloppe lipidique issue de l'hôte).", key: "La capside virale est protéique, différente d'une paroi bactérienne." },
+    { id: "cyto", label: "Cytoplasme", b: "Présent (milieu réactionnel du métabolisme).", v: "Absent.", key: "L'absence de cytoplasme confirme le caractère acellulaire." },
+    { id: "ribo", label: "Ribosomes", b: "Présents (synthèse autonome des protéines).", v: "Absents (détourne les ribosomes de la cellule hôte).", key: "Sans ribosomes, le virus ne peut fabriquer aucune protéine seul." },
+    { id: "mult", label: "Multiplication", b: "Autonome par division cellulaire (scissiparité) si le milieu est favorable.", v: "Strictement dépendante d'une cellule hôte vivante (parasite intracellulaire obligatoire).", key: "Seule la bactérie possède un métabolisme autonome." }
+  ];
+
+  // Laboratoire d'identification (Scène 6) : 5 spécimens 3D mystères
+  const LAB_SPECIMENS = [
+    {
+      id: "spec1", name: "Spécimen A", model: "bact_bacille",
+      clues: ["Forme en bâtonnet avec paroi et membrane plasmique", "ADN libre dans un nucléoïde (aucune enveloppe nucléaire)", "Présence de cytoplasme, ribosomes et flagelle"],
+      ans: "procaryote",
+      exp: "C'est une BACTÉRIE (cellule procaryote) : elle possède membrane, cytoplasme et ribosomes, mais son ADN est dans un nucléoïde sans enveloppe nucléaire."
+    },
+    {
+      id: "spec2", name: "Spécimen B", model: "virus_phage",
+      clues: ["Tête géométrique protéique (capside) renfermant de l'ADN", "Queue, plaque basale et 6 fibres caudales", "Aucun cytoplasme, aucun ribosome, aucun noyau"],
+      ans: "virus",
+      exp: "C'est un VIRUS (bactériophage) : structure acellulaire dépourvue de cytoplasme et de ribosomes, qui ne peut se multiplier qu'en infectant une bactérie hôte."
+    },
+    {
+      id: "spec3", name: "Spécimen C", model: "euc_animale",
+      clues: ["Cellule délimitée par une membrane plasmique souple (sans paroi)", "Noyau volumineux entouré d'une enveloppe nucléaire à pores", "Cytoplasme riche en mitochondries, RER et appareil de Golgi"],
+      ans: "eucaryote",
+      exp: "C'est une CELLULE EUCARYOTE (ici animale) : la présence d'un véritable noyau délimité par une enveloppe nucléaire et d'organites membranaires le prouve."
+    },
+    {
+      id: "spec4", name: "Spécimen D", model: "virus_rna",
+      clues: ["Particule sphérique entourée d'une enveloppe à spicules", "Capside protéique interne protégeant un brin d'ARN", "Aucun cytoplasme, aucun ribosome, incapable de se diviser seul"],
+      ans: "virus",
+      exp: "C'est un VIRUS enveloppé à ARN : malgré sa forme sphérique, il est acellulaire (pas de cytoplasme ni de ribosomes) et dépend d'une cellule hôte."
+    },
+    {
+      id: "spec5", name: "Spécimen E", model: "bact_coque",
+      clues: ["Petite cellule sphérique entourée d'une paroi et d'une membrane plasmique", "Cytoplasme avec ribosomes, mais AUCUN noyau ni mitochondrie", "ADN circulaire libre regroupé au centre (nucléoïde)"],
+      ans: "procaryote",
+      exp: "C'est une BACTÉRIE de forme sphérique (coque), donc une cellule PROCARYOTE : la forme ronde ne signifie pas eucaryote ; l'absence d'enveloppe nucléaire est décisive !"
+    }
+  ];
+
+  // =========================================================================
+  // 2. ÉTAT CENTRALISÉ + SAUVEGARDE LOCALE
+  // =========================================================================
+  const state = {
+    currentScene: 0,
+    activeTab: "learn",
+    visitedScenes: { 0: true },
+    autoPlay: false,
+    autoTimer: 0,
+    simPaused: false,
+    soundEnabled: true,
+    webglReady: false,
+
+    // Scène 1 : Hypothèses de départ
+    hypAllCells: null,       // "oui" | "non"
+    hypVirusCell: null,      // "oui" | "non"
+    hypBactNucleus: null,    // "oui" | "non"
+    hypSaved: false,
+
+    // Scène 2 : Bactérie 3D
+    bactPart: "nucleoide",
+    bactCutaway: 0.45,       // 0 (entier) -> 1 (coupe ouverte)
+    bactExplode: 0.0,        // 0 -> 1 (vue éclatée)
+    bactShowCapsule: true,
+    bactShowWall: true,
+    bactShowAppendages: true,
+    bactSeenParts: { nucleoide: true },
+    bactReflectAns: null,
+
+    // Scène 3 : Comparaison Procaryote / Eucaryote
+    cmpPECrit: "noyau",
+    cmpPEClassAns: {},
+    cmpPEClassChecked: null,
+
+    // Scène 4 : Virus 3D
+    virusModel: "phage",     // phage | rna_env
+    virusPart: "capside",
+    virusExplode: 0.25,      // 0 -> 1 (démontage progressif)
+    virusSeenParts: { capside: true },
+    virusReflectAns: null,
+
+    // Scène 5 : Comparaison Bactérie / Virus
+    cmpBVCrit: "org",
+    cmpBVAnimMode: "struct", // struct | mult
+    cmpBVReflectAns: null,
+
+    // Scène 6 : Laboratoire d'identification
+    labIdx: 0,
+    labCutaway: 0.65,
+    labAns: {},
+    labCluesChecked: {},
+
+    // Scène 7 / Onglet Questions : 7 exercices
+    activeExo: 0,
+    exoDone: {},
+    exoPoints: {},
+    exoAns: {},
+    exoClassAns: {},
+    exoClassCheck: null,
+    exoAssocAns: {},
+    exoAssocCheck: null,
+    activeGame: 0,
+
+    // FX & Caméra 3D
+    fxPulse: 0,
+    fxColor: 0x38bdf8,
+    camYaw: 0.30, camPitch: 0.28, camDist: 6.4,
+    tYaw: 0.30, tPitch: 0.28, tDist: 6.4,
+    panX: 0, panY: -0.05, tPanX: 0, tPanY: -0.05,
+    panMode: false, dragging: false, rightDrag: false, prevX: 0, prevY: 0, downX: 0, downY: 0
+  };
+
+  function saveProgress() {
+    try {
+      const payload = {
+        visitedScenes: state.visitedScenes,
+        hypAllCells: state.hypAllCells,
+        hypVirusCell: state.hypVirusCell,
+        hypBactNucleus: state.hypBactNucleus,
+        hypSaved: state.hypSaved,
+        bactSeenParts: state.bactSeenParts,
+        virusSeenParts: state.virusSeenParts,
+        labAns: state.labAns,
+        exoDone: state.exoDone,
+        exoPoints: state.exoPoints
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch (e) {}
+    updateGlobalProgressBadge();
+  }
+
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (d && typeof d === "object") {
+        if (d.visitedScenes) state.visitedScenes = d.visitedScenes;
+        if (d.hypAllCells !== undefined) state.hypAllCells = d.hypAllCells;
+        if (d.hypVirusCell !== undefined) state.hypVirusCell = d.hypVirusCell;
+        if (d.hypBactNucleus !== undefined) state.hypBactNucleus = d.hypBactNucleus;
+        if (d.hypSaved) state.hypSaved = true;
+        if (d.bactSeenParts) state.bactSeenParts = d.bactSeenParts;
+        if (d.virusSeenParts) state.virusSeenParts = d.virusSeenParts;
+        if (d.labAns) state.labAns = d.labAns;
+        if (d.exoDone) state.exoDone = d.exoDone;
+        if (d.exoPoints) state.exoPoints = d.exoPoints;
+      }
+    } catch (e) {}
+  }
+
+  function clearSavedProgress() {
+    playClick();
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    state.visitedScenes = { 0: true };
+    state.hypAllCells = null; state.hypVirusCell = null; state.hypBactNucleus = null; state.hypSaved = false;
+    state.bactSeenParts = { nucleoide: true };
+    state.virusSeenParts = { capside: true };
+    state.labAns = {};
+    state.exoDone = {}; state.exoPoints = {}; state.exoAns = {};
+    state.exoClassAns = {}; state.exoClassCheck = null;
+    state.exoAssocAns = {}; state.exoAssocCheck = null;
+    toggleHelpModal(false);
+    showToast("Progression réinitialisée !");
+    renderSceneStrip();
+    renderLearnCard();
+    renderQuizCard();
+    updateGlobalProgressBadge();
+  }
+
+  function computeGlobalProgress() {
+    const scDone = Object.keys(state.visitedScenes).length / 7;
+    const labOk = LAB_SPECIMENS.filter(function(sp, i) { return state.labAns[i] === sp.ans; }).length / 5;
+    const exoOk = Object.keys(state.exoDone).filter(function(k) { return state.exoDone[k]; }).length / 7;
+    return Math.min(100, Math.round((scDone * 0.35 + labOk * 0.25 + exoOk * 0.40) * 100));
+  }
+
+  function updateGlobalProgressBadge() {
+    const pct = computeGlobalProgress();
+    const el = document.getElementById("prog-badge");
+    if (el) el.textContent = "Progression globale : " + pct + "%";
+  }
+
+  // =========================================================================
+  // 3. AUDIO WEBAUDIO, TOAST, AIDE & PLEIN ÉCRAN
+  // =========================================================================
+  let audioCtx = null;
+  function playTone(freq, dur, type, vol) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = type || "triangle";
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(vol || 0.032, now + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, now + (dur || 0.08));
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + (dur || 0.08) + 0.01);
+    } catch (e) {}
+  }
+
+  function playClick() { playTone(460, 0.05, "triangle", 0.026); }
+  function playSuccess() {
+    playTone(523.25, 0.09, "triangle", 0.045);
+    setTimeout(function() { playTone(659.25, 0.12, "triangle", 0.045); }, 85);
+  }
+  function playError() { playTone(195, 0.14, "sawtooth", 0.04); }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    const b = document.getElementById("btn-sound");
+    if (b) b.textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  function toggleHelpModal(open) {
+    playClick();
+    const el = document.getElementById("help-modal-bg");
+    if (el) el.classList.toggle("open", open);
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function() { t.style.display = "none"; }, 2400);
+  }
+
+  function triggerVisualFX(colHex) {
+    state.fxPulse = 1.0;
+    state.fxColor = colHex || 0x38bdf8;
+  }
+
+  function syncFullscreenBtn() {
+    const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.documentElement.classList.contains("is-fullscreen"));
+    const btn = document.getElementById("btn-fullscreen");
+    if (btn) {
+      btn.textContent = active ? "🗗" : "⛶";
+      btn.classList.toggle("active", active);
+    }
+  }
+
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement || root.classList.contains("is-fullscreen"));
+    if (!active) {
+      root.classList.add("is-fullscreen");
+      document.body.classList.add("is-fullscreen");
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) { try { const p = req.call(root); if (p && p.catch) p.catch(function(){}); } catch (e) {} }
+    } else {
+      root.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try { const p = exit.call(document); if (p && p.catch) p.catch(function(){}); } catch (e) {}
+      }
+    }
+    syncFullscreenBtn();
+    setTimeout(handleResize, 80);
+  }
+
+  document.addEventListener("fullscreenchange", function() {
+    if (!document.fullscreenElement) {
+      document.documentElement.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+    }
+    syncFullscreenBtn();
+    setTimeout(handleResize, 80);
+  });
+
+  // =========================================================================
+  // 4. PANNEAU ANALYTIQUE SYNCHRONISÉ (TEXTE + DESSINS SCIENTIFIQUES HiDPI)
+  // =========================================================================
+  function getCurrentAnalysis() {
+    const s = state.currentScene;
+    if (s === 0) {
+      return {
+        name: "Situation de départ : 3 objets microscopiques",
+        org: "De gauche à droite : cellule animale eucaryote (~15–30 µm), bactérie bacillaire (~1–3 µm) et virus bactériophage (~0,1–0,2 µm).",
+        role: "Formule d'abord tes hypothèses ci-dessous avant d'ouvrir la bactérie et le virus en 3D.",
+        key: "À noter : en vue comparative 3D, les tailles ne sont pas à la même échelle pour rester lisibles."
+      };
+    }
+    if (s === 1) {
+      const p = BACT_PARTS[state.bactPart] || BACT_PARTS.nucleoide;
+      return { name: "Bactérie — " + p.name, org: p.org, role: p.role, key: p.key };
+    }
+    if (s === 2) {
+      const c = PRO_EUC_CRITERIA.filter(function(x) { return x.id === state.cmpPECrit; })[0] || PRO_EUC_CRITERIA[0];
+      return {
+        name: "Comparaison — " + c.label,
+        org: "Procaryote : " + c.pro,
+        role: "Eucaryote : " + c.euc,
+        key: c.note
+      };
+    }
+    if (s === 3) {
+      const dict = VIRUS_PARTS[state.virusModel];
+      const p = dict[state.virusPart] || dict.capside;
+      return {
+        name: (state.virusModel === "phage" ? "Bactériophage (Virus à ADN)" : "Virus enveloppé (Virus à ARN)") + " — " + p.name,
+        org: p.org, role: p.role, key: p.key
+      };
+    }
+    if (s === 4) {
+      const c = BACT_VIRUS_CRITERIA.filter(function(x) { return x.id === state.cmpBVCrit; })[0] || BACT_VIRUS_CRITERIA[0];
+      return {
+        name: "Bactérie vs Virus — " + c.label,
+        org: "Bactérie (cellule) : " + c.b,
+        role: "Virus (acellulaire) : " + c.v,
+        key: c.key
+      };
+    }
+    const sp = LAB_SPECIMENS[state.labIdx];
+    const picked = state.labAns[state.labIdx];
+    return {
+      name: "Laboratoire d'identification — " + sp.name,
+      org: "Fais pivoter et coupe le modèle 3D pour repérer : noyau ou nucléoïde ? cytoplasme ? capside ?",
+      role: picked ? (picked === sp.ans ? "✅ Identifié correctement ! " + sp.exp : "❌ Revois les indices observés dans la coupe 3D.") : "Sélectionne ci-dessous s'il s'agit d'un procaryote, d'un eucaryote ou d'un virus.",
+      key: "Méthode : 1) Cellule ou acellulaire ? 2) Si cellule : enveloppe nucléaire présente ou absente ?"
+    };
+  }
+
+  function setLiveOp(msg) {
+    const el = document.getElementById("live-op-banner");
+    if (el) el.textContent = "⚡ " + msg;
+    const cols = [0x38bdf8, 0x22c55e, 0x0ea5e9, 0xa855f7, 0xec4899, 0xf59e0b];
+    triggerVisualFX(cols[state.currentScene] || 0x38bdf8);
+
+    const a = getCurrentAnalysis();
+    const n = document.getElementById("op-det-name");
+    const e = document.getElementById("op-det-eff");
+    const r = document.getElementById("op-det-res");
+    const k = document.getElementById("op-det-cmp");
+    if (n) n.textContent = a.name;
+    if (e) e.textContent = a.org;
+    if (r) r.textContent = a.role;
+    if (k) k.textContent = a.key;
+    drawOpResultCanvas();
+  }
+
+  // Dessins scientifiques synchronisés sur le canevas 2D
+  function drawOpResultCanvas() {
+    const c = document.getElementById("op-result-canvas");
+    if (!c) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = c.clientWidth || 350;
+    const h = c.clientHeight || 186;
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+      c.width = Math.round(w * dpr);
+      c.height = Math.round(h * dpr);
+    }
+    const ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const s = state.currentScene;
+
+    if (s === 0) {
+      // Échelle logarithmique réaliste des tailles (Virus ~100 nm | Bactérie ~2 µm | Eucaryote ~20 µm)
+      ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#38bdf8"; ctx.font = "bold 10px sans-serif";
+      ctx.fillText("Échelle réelle approximative (du nanomètre au micromètre)", 10, 18);
+      // Eucaryote
+      ctx.fillStyle = "rgba(56,189,248,0.28)"; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(w * 0.20, 96, 44, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#a855f7"; ctx.beginPath(); ctx.arc(w * 0.20 - 5, 94, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#e0f2fe"; ctx.font = "bold 9px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("Cellule animale", w * 0.20, 155); ctx.fillStyle = "#94a3b8"; ctx.fillText("~15 à 30 µm", w * 0.20, 169);
+      // Bactérie
+      ctx.fillStyle = "rgba(34,197,94,0.35)"; ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(w * 0.50 - 22, 84, 44, 22, 11) : ctx.rect(w * 0.50 - 22, 84, 44, 22);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#86efac"; ctx.fillText("Bactérie", w * 0.50, 155); ctx.fillStyle = "#94a3b8"; ctx.fillText("~1 à 3 µm (10× plus petite)", w * 0.50, 169);
+      // Virus
+      ctx.fillStyle = "#c084fc"; ctx.strokeStyle = "#e9d5ff"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(w * 0.82, 82); ctx.lineTo(w * 0.82 + 9, 90); ctx.lineTo(w * 0.82 + 6, 102); ctx.lineTo(w * 0.82 - 6, 102); ctx.lineTo(w * 0.82 - 9, 90); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(w * 0.82, 102); ctx.lineTo(w * 0.82, 118); ctx.stroke();
+      ctx.fillStyle = "#e9d5ff"; ctx.fillText("Virus (Phage)", w * 0.82, 155); ctx.fillStyle = "#94a3b8"; ctx.fillText("~0,05 à 0,2 µm (100× plus petit)", w * 0.82, 169);
+      ctx.textAlign = "left";
+    } else if (s === 1) {
+      // Coupe schématique annotée de la bactérie avec surbrillance de la pièce sélectionnée
+      const cx = w / 2, cy = h / 2 + 6;
+      const sel = state.bactPart;
+      const drawPill = function(rx, ry, fill, stroke, lw) {
+        ctx.beginPath();
+        ctx.moveTo(cx - rx + ry, cy - ry);
+        ctx.lineTo(cx + rx - ry, cy - ry);
+        ctx.arc(cx + rx - ry, cy, ry, -Math.PI / 2, Math.PI / 2);
+        ctx.lineTo(cx - rx + ry, cy + ry);
+        ctx.arc(cx - rx + ry, cy, ry, Math.PI / 2, -Math.PI / 2);
+        ctx.closePath();
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+      };
+      if (state.bactShowCapsule) drawPill(116, 56, "rgba(134,239,172,0.16)", sel === "capsule" ? "#facc15" : "#86efac", sel === "capsule" ? 3 : 1.5);
+      if (state.bactShowWall) drawPill(104, 46, "rgba(22,163,74,0.22)", sel === "paroi" ? "#facc15" : "#22c55e", sel === "paroi" ? 3.5 : 2.2);
+      drawPill(95, 38, "rgba(14,165,233,0.18)", sel === "membrane" ? "#facc15" : "#38bdf8", sel === "membrane" ? 3 : 1.6);
+      // Nucléoïde (ADN libre en pelote, PAS d'enveloppe nucléaire !)
+      ctx.strokeStyle = sel === "nucleoide" ? "#facc15" : "#f43f5e";
+      ctx.lineWidth = sel === "nucleoide" ? 3 : 2.2;
+      ctx.beginPath();
+      for (let t = 0; t <= 42; t++) {
+        const a = t * 0.48;
+        const px = cx - 10 + Math.cos(a) * 32 + Math.sin(a * 2.3) * 14;
+        const py = cy + Math.sin(a * 1.4) * 18;
+        if (t === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      // Plasmide
+      ctx.strokeStyle = sel === "plasmide" ? "#facc15" : "#a855f7";
+      ctx.lineWidth = sel === "plasmide" ? 3 : 2;
+      ctx.beginPath(); ctx.arc(cx + 58, cy - 10, 9, 0, Math.PI * 2); ctx.stroke();
+      // Ribosomes
+      ctx.fillStyle = sel === "ribosomes" ? "#facc15" : "#fb923c";
+      [[-62, -16], [-48, 18], [32, -20], [40, 18], [66, 12], [-70, 4]].forEach(function(pt) {
+        ctx.beginPath(); ctx.arc(cx + pt[0], cy + pt[1], 3.2, 0, Math.PI * 2); ctx.fill();
+      });
+      // Flagelle
+      if (state.bactShowAppendages) {
+        ctx.strokeStyle = sel === "flagelle" ? "#facc15" : "#e2e8f0";
+        ctx.lineWidth = sel === "flagelle" ? 3 : 2;
+        ctx.beginPath();
+        ctx.moveTo(cx + 114, cy);
+        ctx.bezierCurveTo(cx + 134, cy - 22, cx + 146, cy + 22, cx + 165, cy - 6);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#facc15"; ctx.font = "bold 10px sans-serif";
+      ctx.fillText("Coupe schématique bactérienne — Focus : " + BACT_PARTS[sel].name, 10, 16);
+      ctx.fillStyle = "#fca5a5"; ctx.font = "bold 9px sans-serif";
+      ctx.fillText("AUCUNE enveloppe nucléaire autour de l'ADN (Nucléoïde)", 10, h - 8);
+    } else if (s === 2) {
+      // Schéma comparatif Procaryote (gauche) vs Eucaryote (droite)
+      const hl = state.cmpPECrit;
+      ctx.fillStyle = "#86efac"; ctx.font = "bold 10px sans-serif"; ctx.fillText("PROCARYOTE (Bactérie)", 18, 16);
+      ctx.fillStyle = "#38bdf8"; ctx.fillText("EUCARYOTE (Cellule animale)", w * 0.54, 16);
+      ctx.strokeStyle = "#475569"; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(w / 2, 10); ctx.lineTo(w / 2, h - 10); ctx.stroke(); ctx.setLineDash([]);
+
+      // Bactérie à gauche
+      ctx.fillStyle = "rgba(34,197,94,0.22)"; ctx.strokeStyle = hl === "paroi" ? "#facc15" : "#22c55e"; ctx.lineWidth = hl === "paroi" ? 3.5 : 2;
+      ctx.beginPath(); ctx.ellipse(w * 0.25, h / 2 + 4, 58, 32, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = hl === "noyau" || hl === "adn" ? "#facc15" : "#f43f5e"; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(w * 0.25, h / 2 + 4, 14, 0.2, Math.PI * 1.8); ctx.stroke();
+      ctx.fillStyle = "#cbd5e1"; ctx.font = "9px sans-serif"; ctx.fillText("ADN libre (nucléoïde)", w * 0.25 - 46, h - 14);
+
+      // Eucaryote à droite
+      ctx.fillStyle = "rgba(56,189,248,0.18)"; ctx.strokeStyle = hl === "membrane" ? "#facc15" : "#38bdf8"; ctx.lineWidth = hl === "membrane" ? 3 : 2;
+      ctx.beginPath(); ctx.arc(w * 0.75, h / 2 + 4, 52, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Véritable noyau à double enveloppe
+      ctx.fillStyle = "rgba(168,85,247,0.42)"; ctx.strokeStyle = hl === "noyau" || hl === "adn" ? "#facc15" : "#a855f7"; ctx.lineWidth = hl === "noyau" ? 3.5 : 2;
+      ctx.beginPath(); ctx.arc(w * 0.75 - 6, h / 2 + 2, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Mitochondries
+      ctx.fillStyle = hl === "organites" ? "#facc15" : "#f97316";
+      ctx.beginPath(); ctx.ellipse(w * 0.75 + 26, h / 2 - 14, 11, 6, 0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(w * 0.75 + 20, h / 2 + 24, 10, 5.5, -0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#cbd5e1"; ctx.fillText("Noyau (enveloppe) + organites", w * 0.75 - 62, h - 14);
+    } else if (s === 3) {
+      // Schéma comparatif Virus à ADN (Bactériophage) vs Virus à ARN (Enveloppé)
+      ctx.fillStyle = "#e9d5ff"; ctx.font = "bold 10px sans-serif";
+      ctx.fillText("Diversité virale : Virus à ADN (gauche) vs Virus à ARN (droite)", 10, 16);
+      const isPhage = (state.virusModel === "phage");
+      // Gauche : Phage à ADN
+      ctx.fillStyle = isPhage ? "rgba(168,85,247,0.22)" : "rgba(30,41,59,0.5)";
+      ctx.strokeStyle = isPhage ? "#facc15" : "#475569"; ctx.lineWidth = isPhage ? 2 : 1;
+      ctx.fillRect(10, 26, w / 2 - 16, h - 36); ctx.strokeRect(10, 26, w / 2 - 16, h - 36);
+      const lx = w * 0.25;
+      ctx.fillStyle = "#9333ea"; ctx.beginPath(); ctx.moveTo(lx, 42); ctx.lineTo(lx + 22, 56); ctx.lineTo(lx + 16, 82); ctx.lineTo(lx - 16, 82); ctx.lineTo(lx - 22, 56); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(lx, 64, 9, 0, Math.PI * 1.6); ctx.stroke();
+      ctx.fillStyle = "#38bdf8"; ctx.fillRect(lx - 6, 82, 12, 34);
+      ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.6;
+      [-1, 1].forEach(function(sg) {
+        ctx.beginPath(); ctx.moveTo(lx + sg * 6, 116); ctx.lineTo(lx + sg * 24, 108); ctx.lineTo(lx + sg * 32, 134); ctx.stroke();
+      });
+      ctx.fillStyle = "#f8fafc"; ctx.font = "bold 9px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("Bactériophage (ADN seul)", lx, h - 18);
+
+      // Droite : Virus enveloppé à ARN
+      ctx.fillStyle = !isPhage ? "rgba(236,72,153,0.22)" : "rgba(30,41,59,0.5)";
+      ctx.strokeStyle = !isPhage ? "#facc15" : "#475569"; ctx.lineWidth = !isPhage ? 2 : 1;
+      ctx.fillRect(w / 2 + 6, 26, w / 2 - 16, h - 36); ctx.strokeRect(w / 2 + 6, 26, w / 2 - 16, h - 36);
+      const rx = w * 0.75;
+      ctx.strokeStyle = "#f43f5e"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(rx, 88, 30, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = "#a855f7"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(rx, 88, 20, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(rx - 12, 88); ctx.bezierCurveTo(rx - 4, 74, rx + 4, 102, rx + 12, 88); ctx.stroke();
+      ctx.fillStyle = "#f8fafc"; ctx.fillText("Virus enveloppé (ARN seul)", rx, h - 18);
+      ctx.textAlign = "left";
+    } else if (s === 4) {
+      // Comparaison de la multiplication : Scissiparité bactérienne (autonome) vs Cycle viral (cellule hôte obligatoire)
+      ctx.fillStyle = "#4ade80"; ctx.font = "bold 10px sans-serif"; ctx.fillText("BACTÉRIE : division autonome", 14, 16);
+      ctx.fillStyle = "#e9d5ff"; ctx.fillText("VIRUS : cellule hôte obligatoire", w * 0.53, 16);
+      ctx.strokeStyle = "#475569"; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(w / 2, 10); ctx.lineTo(w / 2, h - 10); ctx.stroke(); ctx.setLineDash([]);
+
+      // Scissiparité à gauche
+      ctx.fillStyle = "rgba(34,197,94,0.38)"; ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(w * 0.14, 88, 22, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#facc15"; ctx.font = "bold 13px sans-serif"; ctx.fillText("➔", w * 0.24, 92);
+      ctx.fillStyle = "rgba(34,197,94,0.38)";
+      ctx.beginPath(); ctx.ellipse(w * 0.37, 68, 18, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(w * 0.37, 108, 18, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#cbd5e1"; ctx.font = "9px sans-serif"; ctx.fillText("1 cellule ➔ 2 cellules filles", 14, h - 14);
+
+      // Parasitisme hôte à droite
+      ctx.fillStyle = "rgba(56,189,248,0.18)"; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(w * 0.75, 96, 48, 34, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Phage posé injectant l'ADN
+      ctx.fillStyle = "#a855f7"; ctx.beginPath(); ctx.arc(w * 0.75, 48, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(w * 0.75, 58); ctx.lineTo(w * 0.75, 86); ctx.stroke();
+      ctx.fillStyle = "#cbd5e1"; ctx.fillText("Injection génome ➔ détournement", w * 0.53, h - 14);
+    } else {
+      // Laboratoire d'identification : fiche radar des 3 grands critères
+      const sp = LAB_SPECIMENS[state.labIdx];
+      ctx.fillStyle = "#facc15"; ctx.font = "bold 11px sans-serif";
+      ctx.fillText("Protocole d'identification : " + sp.name, 12, 20);
+      ctx.fillStyle = "#e2e8f0"; ctx.font = "10px sans-serif";
+      ctx.fillText("Observe le spécimen 3D (fais tourner & coupe) :", 12, 40);
+      sp.clues.forEach(function(cl, i) {
+        ctx.fillStyle = "rgba(56,189,248,0.14)"; ctx.fillRect(12, 52 + i * 38, w - 24, 30);
+        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1; ctx.strokeRect(12, 52 + i * 38, w - 24, 30);
+        ctx.fillStyle = "#f8fafc"; ctx.font = "bold 9.5px sans-serif";
+        ctx.fillText("🔎 Indice " + (i + 1) + " : " + cl, 18, 70 + i * 38);
+      });
+    }
+  }
+
+  // =========================================================================
+  // 5. MOTEUR 3D THREE.JS (MODÈLES RÉALISTES : BACTÉRIE, EUCARYOTE, VIRUS)
+  // =========================================================================
+  let scene3D, camera3D, renderer3D, raycaster, pointerNDC;
+  let sceneGroups = [];
+  let refs = {};
+  let interactiveMeshes = [];
+  let fxRing = null, fxLight = null;
+
+  function phong(colorHex, opts) {
+    const cfg = Object.assign({ color: colorHex, shininess: 68, specular: 0x334155 }, opts || {});
+    if (cfg.transparent) cfg.depthWrite = false;
+    return new THREE.MeshPhongMaterial(cfg);
+  }
+
+  function addEdges(mesh, colHex, opacity) {
+    const ed = new THREE.LineSegments(
+      new THREE.EdgesGeometry(mesh.geometry, 24),
+      new THREE.LineBasicMaterial({ color: colHex || 0xbae6fd, transparent: true, opacity: opacity || 0.45 })
+    );
+    mesh.add(ed);
+    return ed;
+  }
+
+  function registerClick(mesh, tag, sceneIdx) {
+    mesh.userData.clickTag = tag;
+    mesh.userData.sceneIdx = sceneIdx;
+    interactiveMeshes.push(mesh);
+  }
+
+  // Helper géométrique compatible Three.js r128 : coque bacillaire lisse par LatheGeometry (pour coupes concentriques nettes !)
+  function makeRodLatheGeom(radius, halfCylLen, phiStart, phiLength) {
+    const pts = [];
+    const steps = 10;
+    for (let i = 0; i <= steps; i++) {
+      const a = -Math.PI / 2 + (i / steps) * (Math.PI / 2);
+      pts.push(new THREE.Vector2(Math.max(0.002, Math.cos(a) * radius), -halfCylLen + Math.sin(a) * radius));
+    }
+    for (let i = 0; i <= steps; i++) {
+      const a = (i / steps) * (Math.PI / 2);
+      pts.push(new THREE.Vector2(Math.max(0.002, Math.cos(a) * radius), halfCylLen + Math.sin(a) * radius));
+    }
+    const g = new THREE.LatheGeometry(pts, 28, phiStart, phiLength);
+    g.rotateZ(Math.PI / 2);
+    return g;
+  }
+
+  // Modèle 3D réaliste d'une BACTÉRIE BACILLAIRE PROCARYOTE (avec coupe & vue éclatée)
+  function buildRealisticBacterium3D(scale, clickSceneIdx) {
+    const grp = new THREE.Group();
+    const clickOk = (typeof clickSceneIdx === "number");
+
+    // 1. Capsule externe translucide (partie arrière fixe + calotte avant amovible)
+    const capBack = new THREE.Mesh(makeRodLatheGeom(0.92, 0.92, Math.PI * 0.5, Math.PI), phong(0x86efac, { transparent: true, opacity: 0.28, side: THREE.DoubleSide }));
+    const capFront = new THREE.Mesh(makeRodLatheGeom(0.92, 0.92, -Math.PI * 0.5, Math.PI), phong(0x86efac, { transparent: true, opacity: 0.30, side: THREE.DoubleSide }));
+    const capsuleGrp = new THREE.Group();
+    capsuleGrp.add(capBack, capFront);
+
+    // 2. Paroi bactérienne rigide (peptidoglycane)
+    const wallBack = new THREE.Mesh(makeRodLatheGeom(0.80, 0.88, Math.PI * 0.5, Math.PI), phong(0x16a34a, { side: THREE.DoubleSide, shininess: 72 }));
+    const wallFront = new THREE.Mesh(makeRodLatheGeom(0.80, 0.88, -Math.PI * 0.5, Math.PI), phong(0x22c55e, { transparent: true, opacity: 0.72, side: THREE.DoubleSide }));
+    const wallGrp = new THREE.Group();
+    wallGrp.add(wallBack, wallFront);
+
+    // 3. Membrane plasmique souple sous la paroi
+    const membBack = new THREE.Mesh(makeRodLatheGeom(0.71, 0.84, Math.PI * 0.5, Math.PI), phong(0x0ea5e9, { side: THREE.DoubleSide, shininess: 85 }));
+    const membFront = new THREE.Mesh(makeRodLatheGeom(0.71, 0.84, -Math.PI * 0.5, Math.PI), phong(0x38bdf8, { transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
+    const membGrp = new THREE.Group();
+    membGrp.add(membBack, membFront);
+
+    // 4. Cytoplasme (lit interne translucide)
+    const cyto = new THREE.Mesh(makeRodLatheGeom(0.64, 0.80, 0, Math.PI * 2), phong(0xbaf2ef, { transparent: true, opacity: 0.16 }));
+
+    // 5. Nucléoïde : pelote d'ADN circulaire LIBRE (sans AUCUNE enveloppe nucléaire !)
+    const nucGrp = new THREE.Group();
+    const dna1 = new THREE.Mesh(new THREE.TorusKnotGeometry(0.36, 0.042, 76, 8, 3, 5), phong(0xf43f5e, { emissive: 0x9f1239, emissiveIntensity: 0.32 }));
+    dna1.scale.set(1.45, 0.85, 0.82);
+    dna1.position.set(-0.12, 0.02, 0);
+    nucGrp.add(dna1);
+
+    // 6. Plasmides (2 petits anneaux d'ADN extrachromosomiques)
+    const plasGrp = new THREE.Group();
+    const pl1 = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.026, 8, 22), phong(0xa855f7, { emissive: 0x6d28d9, emissiveIntensity: 0.4 }));
+    pl1.position.set(0.86, 0.16, 0.16); pl1.rotation.set(0.5, 0.4, 0);
+    const pl2 = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.024, 8, 20), phong(0xc084fc, { emissive: 0x6d28d9, emissiveIntensity: 0.35 }));
+    pl2.position.set(-0.88, -0.18, 0.18); pl2.rotation.set(-0.4, 0.7, 0);
+    plasGrp.add(pl1, pl2);
+
+    // 7. Ribosomes bactériens libres (nombreux grains orange-dorés dans le cytoplasme)
+    const riboGrp = new THREE.Group();
+    const ribMat = phong(0xf97316, { emissive: 0xc2410c, emissiveIntensity: 0.22 });
+    for (let r = 0; r < 24; r++) {
+      const a = r * 2.399;
+      const x = -0.95 + (r / 23) * 1.9;
+      const rad = 0.34 + (r % 3) * 0.09;
+      const rb = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 6), ribMat);
+      rb.position.set(x, Math.sin(a) * rad, Math.cos(a) * rad * 0.7);
+      riboGrp.add(rb);
+    }
+
+    // 8. Flagelle hélicoïdal polaire + Pili/fimbriae périphériques
+    const appGrp = new THREE.Group();
+    const flagPts = [];
+    for (let f = 0; f <= 26; f++) {
+      const u = f / 26;
+      flagPts.push(new THREE.Vector3(1.68 + u * 1.95, Math.sin(u * Math.PI * 4.5) * 0.24, Math.cos(u * Math.PI * 4.5) * 0.24));
+    }
+    const flagCurve = new THREE.CatmullRomCurve3(flagPts);
+    const flagelle = new THREE.Mesh(new THREE.TubeGeometry(flagCurve, 34, 0.036, 8, false), phong(0xfacc15, { emissive: 0xca8a04, emissiveIntensity: 0.28 }));
+    appGrp.add(flagelle);
+
+    const piliGrp = new THREE.Group();
+    const pilMat = phong(0xe2e8f0);
+    for (let p = 0; p < 22; p++) {
+      const a = (p / 22) * Math.PI * 2;
+      const px = -0.82 + ((p * 7) % 22) / 22 * 1.64;
+      const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 0.34, 6), pilMat);
+      pil.position.set(px, Math.sin(a) * 0.96, Math.cos(a) * 0.96);
+      pil.lookAt(px, 0, 0);
+      pil.rotateX(Math.PI / 2);
+      piliGrp.add(pil);
+    }
+    appGrp.add(piliGrp);
+
+    if (clickOk) {
+      [capBack, capFront].forEach(function(m) { registerClick(m, "capsule", clickSceneIdx); });
+      [wallBack, wallFront].forEach(function(m) { registerClick(m, "paroi", clickSceneIdx); });
+      [membBack, membFront].forEach(function(m) { registerClick(m, "membrane", clickSceneIdx); });
+      registerClick(cyto, "cytoplasme", clickSceneIdx);
+      registerClick(dna1, "nucleoide", clickSceneIdx);
+      [pl1, pl2].forEach(function(m) { registerClick(m, "plasmide", clickSceneIdx); });
+      riboGrp.children.forEach(function(m) { registerClick(m, "ribosomes", clickSceneIdx); });
+      registerClick(flagelle, "flagelle", clickSceneIdx);
+      piliGrp.children.forEach(function(m) { registerClick(m, "pili", clickSceneIdx); });
+    }
+
+    grp.add(capsuleGrp, wallGrp, membGrp, cyto, nucGrp, plasGrp, riboGrp, appGrp);
+    grp.scale.set(scale, scale, scale);
+    return {
+      group: grp, capsuleGrp: capsuleGrp, capBack: capBack, capFront: capFront, wallGrp: wallGrp, wallBack: wallBack, wallFront: wallFront,
+      membBack: membBack, membFront: membFront, cyto: cyto, dna1: dna1, nucGrp: nucGrp, plasGrp: plasGrp, riboGrp: riboGrp, appGrp: appGrp, flagelle: flagelle, piliGrp: piliGrp
+    };
+  }
+
+  // Modèle 3D réaliste d'une BACTÉRIE COQUE (pour le Laboratoire d'identification — Spécimen E)
+  function buildCoccusBacterium3D(scale) {
+    const grp = new THREE.Group();
+    const wall = new THREE.Mesh(new THREE.SphereGeometry(1.12, 26, 20, 0, Math.PI * 1.5), phong(0x22c55e, { side: THREE.DoubleSide }));
+    const memb = new THREE.Mesh(new THREE.SphereGeometry(1.00, 24, 18, 0, Math.PI * 1.5), phong(0x38bdf8, { side: THREE.DoubleSide }));
+    const dna = new THREE.Mesh(new THREE.TorusKnotGeometry(0.42, 0.045, 56, 8, 3, 4), phong(0xf43f5e, { emissive: 0x9f1239, emissiveIntensity: 0.35 }));
+    const ribMat = phong(0xf97316);
+    for (let i = 0; i < 14; i++) {
+      const a = i * 2.1;
+      const rb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), ribMat);
+      rb.position.set(Math.cos(a) * 0.68, Math.sin(a * 1.5) * 0.5, Math.sin(a) * 0.55);
+      grp.add(rb);
+    }
+    grp.add(wall, memb, dna);
+    grp.scale.set(scale, scale, scale);
+    return grp;
+  }
+
+  // Modèle 3D réaliste d'une CELLULE EUCARYOTE ANIMALE (véritable noyau à double enveloppe + organites membranaires)
+  function buildEukaryoticCell3D(scale, clickSceneIdx) {
+    const grp = new THREE.Group();
+    const clickOk = (typeof clickSceneIdx === "number");
+
+    const memb = new THREE.Mesh(new THREE.SphereGeometry(1.58, 30, 22, 0, Math.PI * 1.55), phong(0x38bdf8, { transparent: true, opacity: 0.34, side: THREE.DoubleSide }));
+    memb.rotation.y = -0.55;
+
+    // Véritable NOYAU avec enveloppe nucléaire, pores, chromatine et nucléole
+    const nucGrp = new THREE.Group();
+    nucGrp.position.set(-0.22, 0.12, -0.05);
+    const envExt = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 18, 0, Math.PI * 1.5), phong(0x6d28d9, { side: THREE.DoubleSide }));
+    const envInt = new THREE.Mesh(new THREE.SphereGeometry(0.55, 22, 16, 0, Math.PI * 1.5), phong(0xa855f7, { side: THREE.DoubleSide }));
+    const nucl = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 12), phong(0xe11d48, { emissive: 0x881337, emissiveIntensity: 0.4 }));
+    const chrom = new THREE.Mesh(new THREE.TorusKnotGeometry(0.32, 0.024, 48, 6, 2, 5), phong(0x38bdf8));
+    // Pores nucléaires
+    const pMat = phong(0xfacc15);
+    for (let p = 0; p < 10; p++) {
+      const a = (p / 10) * Math.PI * 1.4;
+      const pore = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.018, 6, 10), pMat);
+      pore.position.set(Math.cos(a) * 0.62, Math.sin(p * 1.5) * 0.26, Math.sin(a) * 0.62);
+      pore.lookAt(0, 0, 0);
+      nucGrp.add(pore);
+    }
+    nucGrp.add(envExt, envInt, nucl, chrom);
+
+    // Organites membranaires eucaryotes (Mitochondries, RER, Golgi)
+    const orgGrp = new THREE.Group();
+    const mitoMat = phong(0xf97316, { emissive: 0x9a3412, emissiveIntensity: 0.25 });
+    [[0.75, 0.55, 0.15, 0.4], [-0.45, -0.82, 0.35, -0.3], [0.68, -0.62, -0.25, 0.7]].forEach(function(mp) {
+      const m = new THREE.Mesh(makeRodLatheGeom(0.16, 0.22, 0, Math.PI * 2), mitoMat);
+      m.position.set(mp[0], mp[1], mp[2]);
+      m.rotation.z = mp[3];
+      orgGrp.add(m);
+    });
+    // Citernes RER autour du noyau + Golgi
+    const rerMat = phong(0x0284c7);
+    for (let c = 0; c < 3; c++) {
+      const arc = new THREE.Mesh(new THREE.TorusGeometry(0.75 + c * 0.14, 0.036, 8, 22, Math.PI * 0.72), rerMat);
+      arc.position.set(-0.22, 0.12, -0.05);
+      arc.rotation.z = 1.9;
+      orgGrp.add(arc);
+    }
+    const golMat = phong(0xeab308);
+    for (let g = 0; g < 4; g++) {
+      const sac = new THREE.Mesh(new THREE.TorusGeometry(0.28 + g * 0.06, 0.028, 8, 16, Math.PI * 0.65), golMat);
+      sac.position.set(0.65, -0.05 + g * 0.08, 0.25);
+      sac.rotation.z = -0.6;
+      orgGrp.add(sac);
+    }
+
+    if (clickOk) {
+      registerClick(memb, "membrane", clickSceneIdx);
+      registerClick(envExt, "noyau", clickSceneIdx);
+      orgGrp.children.forEach(function(m) { registerClick(m, "organites", clickSceneIdx); });
+    }
+
+    grp.add(memb, nucGrp, orgGrp);
+    grp.scale.set(scale, scale, scale);
+    return { group: grp, memb: memb, envExt: envExt, nucGrp: nucGrp, orgGrp: orgGrp };
+  }
+
+  // Modèle 3D réaliste d'un BACTÉRIOPHAGE T4 (Virus à ADN, démontable / vue éclatée)
+  function buildBacteriophage3D(scale, clickSceneIdx) {
+    const grp = new THREE.Group();
+    const clickOk = (typeof clickSceneIdx === "number");
+
+    // 1. Capside icosaédrique (tête protéique facettée, 2 moitiés pour voir l'ADN à l'intérieur)
+    const headGrp = new THREE.Group();
+    headGrp.position.y = 0.85;
+    const capOuter = new THREE.Mesh(new THREE.IcosahedronGeometry(0.68, 0), phong(0x9333ea, { transparent: true, opacity: 0.76, shininess: 95 }));
+    capOuter.scale.set(0.95, 1.18, 0.95);
+    addEdges(capOuter, 0xf3e8ff, 0.85);
+    headGrp.add(capOuter);
+
+    // 2. Génome viral à ADN compacté à l'intérieur de la capside
+    const genomeMesh = new THREE.Mesh(new THREE.TorusKnotGeometry(0.28, 0.036, 56, 8, 2, 5), phong(0xfacc15, { emissive: 0xca8a04, emissiveIntensity: 0.45 }));
+    genomeMesh.position.y = 0.85;
+
+    // 3. Tube caudal interne (queue) + collet
+    const tailCore = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 1.25, 14), phong(0x38bdf8, { emissive: 0x0369a1, emissiveIntensity: 0.25 }));
+    tailCore.position.y = -0.35;
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.048, 10, 18), phong(0xc084fc));
+    collar.rotation.x = Math.PI / 2;
+    collar.position.y = 0.14;
+
+    // 4. Gaine caudale contractile (anneaux hélicoïdaux empilés)
+    const sheathGrp = new THREE.Group();
+    sheathGrp.position.y = -0.38;
+    const shMat = phong(0x0284c7, { shininess: 85 });
+    for (let r = 0; r < 9; r++) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.048, 10, 18), shMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.42 - r * 0.105;
+      sheathGrp.add(ring);
+    }
+
+    // 5. Plaque basale hexagonale + épines
+    const baseplateGrp = new THREE.Group();
+    baseplateGrp.position.y = -1.00;
+    const hexPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.40, 0.14, 6), phong(0xec4899, { emissive: 0x9d174d, emissiveIntensity: 0.28 }));
+    addEdges(hexPlate, 0xfbcfe8, 0.65);
+    baseplateGrp.add(hexPlate);
+    for (let s = 0; s < 6; s++) {
+      const a = (s / 6) * Math.PI * 2;
+      const pin = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.18, 8), phong(0xf472b6));
+      pin.rotation.x = Math.PI;
+      pin.position.set(Math.cos(a) * 0.30, -0.14, Math.sin(a) * 0.30);
+      baseplateGrp.add(pin);
+    }
+
+    // 6. Six fibres caudales articulées en deux segments
+    const fibersGrp = new THREE.Group();
+    fibersGrp.position.y = -1.00;
+    const fibMat = phong(0xe2e8f0, { shininess: 110 });
+    for (let f = 0; f < 6; f++) {
+      const a = (f / 6) * Math.PI * 2;
+      const leg = new THREE.Group();
+      leg.rotation.y = a;
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.72, 8), fibMat);
+      upper.position.set(0.56, 0.24, 0);
+      upper.rotation.z = -1.05;
+      const knee = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), phong(0x38bdf8));
+      knee.position.set(0.86, 0.42, 0);
+      const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.018, 1.05, 8), fibMat);
+      lower.position.set(1.06, -0.05, 0);
+      lower.rotation.z = 0.36;
+      leg.add(upper, knee, lower);
+      fibersGrp.add(leg);
+    }
+
+    if (clickOk) {
+      registerClick(capOuter, "capside", clickSceneIdx);
+      registerClick(genomeMesh, "genome", clickSceneIdx);
+      registerClick(tailCore, "queue", clickSceneIdx);
+      sheathGrp.children.forEach(function(m) { registerClick(m, "gaine", clickSceneIdx); });
+      registerClick(hexPlate, "plaque", clickSceneIdx);
+      fibersGrp.traverse(function(c) { if (c.isMesh) registerClick(c, "fibres", clickSceneIdx); });
+    }
+
+    grp.add(headGrp, genomeMesh, tailCore, collar, sheathGrp, baseplateGrp, fibersGrp);
+    grp.scale.set(scale, scale, scale);
+    return {
+      group: grp, headGrp: headGrp, capOuter: capOuter, genomeMesh: genomeMesh,
+      tailCore: tailCore, sheathGrp: sheathGrp, baseplateGrp: baseplateGrp, hexPlate: hexPlate, fibersGrp: fibersGrp
+    };
+  }
+
+  // Second modèle viral : VIRUS SPHÉRIQUE ENVELOPPÉ À ARN (diversité virale)
+  function buildEnvelopedRNAVirus3D(scale, clickSceneIdx) {
+    const grp = new THREE.Group();
+    const clickOk = (typeof clickSceneIdx === "number");
+
+    const envBack = new THREE.Mesh(new THREE.SphereGeometry(1.08, 28, 20, Math.PI * 0.5, Math.PI), phong(0xe11d48, { transparent: true, opacity: 0.72, side: THREE.DoubleSide }));
+    const envFront = new THREE.Mesh(new THREE.SphereGeometry(1.08, 28, 20, -Math.PI * 0.5, Math.PI), phong(0xf43f5e, { transparent: true, opacity: 0.65, side: THREE.DoubleSide }));
+
+    // Glycoprotéines (spicules) en couronne
+    const spMat = phong(0xfacc15, { emissive: 0xca8a04, emissiveIntensity: 0.25 });
+    for (let i = 0; i < 20; i++) {
+      const phi = Math.acos(1 - 2 * (i + 0.5) / 20);
+      const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+      const sp = new THREE.Group();
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.025, 0.24, 8), spMat);
+      stem.position.y = 0.12;
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.082, 10, 8), spMat);
+      tip.scale.set(1.2, 0.72, 1.2);
+      tip.position.y = 0.26;
+      sp.add(stem, tip);
+      const x = Math.sin(phi) * Math.cos(theta) * 1.07;
+      const y = Math.cos(phi) * 1.07;
+      const z = Math.sin(phi) * Math.sin(theta) * 1.07;
+      sp.position.set(x, y, z);
+      sp.lookAt(0, 0, 0);
+      sp.rotateX(-Math.PI / 2);
+      if (z > 0) envFront.add(sp);
+      else envBack.add(sp);
+      if (clickOk) registerClick(tip, "enveloppe", clickSceneIdx);
+    }
+
+    // Capside protéique interne
+    const cap = new THREE.Mesh(new THREE.IcosahedronGeometry(0.72, 1), phong(0x9333ea, { transparent: true, opacity: 0.52 }));
+    addEdges(cap, 0xe9d5ff, 0.75);
+
+    // Génome à ARN simple brin hélicoïdal
+    const rnaPts = [];
+    for (let k = 0; k <= 34; k++) {
+      const u = k / 34;
+      const a = u * Math.PI * 6;
+      rnaPts.push(new THREE.Vector3(Math.cos(a) * 0.34, -0.42 + u * 0.84, Math.sin(a) * 0.34));
+    }
+    const rna = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rnaPts), 40, 0.042, 8, false), phong(0x4ade80, { emissive: 0x15803d, emissiveIntensity: 0.35 }));
+
+    if (clickOk) {
+      [envBack, envFront].forEach(function(m) { registerClick(m, "enveloppe", clickSceneIdx); });
+      registerClick(cap, "capside", clickSceneIdx);
+      registerClick(rna, "genome", clickSceneIdx);
+    }
+
+    grp.add(envBack, envFront, cap, rna);
+    grp.scale.set(scale, scale, scale);
+    return { group: grp, envBack: envBack, envFront: envFront, cap: cap, rna: rna };
+  }
+
+  function init3DScene() {
+    const host = document.getElementById("webgl-canvas-host");
+    if (!host) return;
+    const w = host.clientWidth || 360;
+    const h = host.clientHeight || 365;
+
+    if (typeof THREE === "undefined") {
+      renderFallback2D(host);
+      return;
+    }
+
+    try {
+      scene3D = new THREE.Scene();
+      camera3D = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
+      camera3D.position.set(1.8, 1.9, 6.2);
+      camera3D.lookAt(0, -0.05, 0);
+      renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer3D.setSize(w, h);
+      renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer3D.domElement.addEventListener("webglcontextlost", function(ev) {
+        ev.preventDefault();
+        state.webglReady = false;
+        renderFallback2D(host);
+      }, false);
+      host.innerHTML = "";
+      host.appendChild(renderer3D.domElement);
+
+      raycaster = new THREE.Raycaster();
+      pointerNDC = new THREE.Vector2();
+
+      scene3D.add(new THREE.AmbientLight(0xffffff, 0.48));
+      scene3D.add(new THREE.HemisphereLight(0xf8fafc, 0x334155, 0.90));
+      const keyL = new THREE.DirectionalLight(0xffffff, 1.05);
+      keyL.position.set(5, 8, 6);
+      scene3D.add(keyL);
+      const rimL = new THREE.DirectionalLight(0x7dd3fc, 0.58);
+      rimL.position.set(-5, 3, -5);
+      scene3D.add(rimL);
+
+      fxLight = new THREE.PointLight(0x38bdf8, 0, 12);
+      fxLight.position.set(0, 1.8, 1.5);
+      scene3D.add(fxLight);
+
+      fxRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.35, 0.52, 36),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false })
+      );
+      fxRing.rotation.x = -Math.PI / 2;
+      fxRing.position.set(0, -1.55, 0);
+      scene3D.add(fxRing);
+
+      buildAllScenes3D();
+      setupPointerControls(host);
+      window.addEventListener("resize", handleResize);
+      if (typeof ResizeObserver !== "undefined") {
+        new ResizeObserver(handleResize).observe(host);
+      }
+      state.webglReady = true;
+    } catch (e) {
+      state.webglReady = false;
+      renderFallback2D(host);
+    }
+  }
+
+  function renderFallback2D(host) {
+    host.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;padding:20px;text-align:center;color:#e0f2fe;font-weight:800;font-size:0.86rem;">🔬 Mode 2D sécurisé actif (WebGL indisponible sur cet appareil).<br>Les schémas comparatifs, le laboratoire d\'identification et les 7 exercices restent pleinement fonctionnels.</div>';
+  }
+
+  function buildAllScenes3D() {
+    sceneGroups = [];
+    interactiveMeshes = [];
+    for (let i = 0; i < 6; i++) {
+      const g = new THREE.Group();
+      g.visible = (i === 0);
+      scene3D.add(g);
+      sceneGroups.push(g);
+    }
+
+    // SCÈNE 1 : Situation de départ — 3 modèles côte à côte (Eucaryote | Bactérie | Virus)
+    const g0 = sceneGroups[0];
+    refs.s1Euc = buildEukaryoticCell3D(0.68);
+    refs.s1Euc.group.position.set(-2.35, 0, 0);
+    refs.s1Bact = buildRealisticBacterium3D(0.56);
+    refs.s1Bact.group.position.set(0, 0, 0);
+    refs.s1Virus = buildBacteriophage3D(0.66);
+    refs.s1Virus.group.position.set(2.35, 0.1, 0);
+    g0.add(refs.s1Euc.group, refs.s1Bact.group, refs.s1Virus.group);
+
+    // SCÈNE 2 : Exploration 3D de la BACTÉRIE (cliquable, coupe & vue éclatée)
+    const g1 = sceneGroups[1];
+    refs.bactMain = buildRealisticBacterium3D(1.12, 1);
+    g1.add(refs.bactMain.group);
+
+    // SCÈNE 3 : Comparaison PROCARYOTE (gauche) / EUCARYOTE (droite)
+    const g2 = sceneGroups[2];
+    refs.cmpPro = buildRealisticBacterium3D(0.76, 2);
+    refs.cmpPro.group.position.set(-1.85, 0, 0);
+    refs.cmpPro.capFront.visible = false;
+    refs.cmpPro.wallFront.visible = false;
+    refs.cmpPro.membFront.visible = false;
+    refs.cmpEuc = buildEukaryoticCell3D(0.84, 2);
+    refs.cmpEuc.group.position.set(1.85, 0, 0);
+    g2.add(refs.cmpPro.group, refs.cmpEuc.group);
+
+    // SCÈNE 4 : Exploration 3D d'un VIRUS (Bactériophage à ADN + Virus enveloppé à ARN)
+    const g3 = sceneGroups[3];
+    refs.virusPhage = buildBacteriophage3D(1.12, 3);
+    refs.virusRNA = buildEnvelopedRNAVirus3D(1.15, 3);
+    refs.virusRNA.group.visible = false;
+    g3.add(refs.virusPhage.group, refs.virusRNA.group);
+
+    // SCÈNE 5 : Comparaison BACTÉRIE (gauche) / VIRUS (droite)
+    const g4 = sceneGroups[4];
+    refs.bvBact = buildRealisticBacterium3D(0.78);
+    refs.bvBact.group.position.set(-1.80, 0, 0);
+    refs.bvBact.capFront.visible = false;
+    refs.bvBact.wallFront.visible = false;
+    refs.bvBact.membFront.visible = false;
+    refs.bvBactDaughter = buildRealisticBacterium3D(0.72);
+    refs.bvBactDaughter.group.position.set(-1.80, 0, 0);
+    refs.bvBactDaughter.group.visible = false;
+    refs.bvVirus = buildBacteriophage3D(0.92);
+    refs.bvVirus.group.position.set(1.85, 0.12, 0);
+    // Cellule hôte bactérienne + brin d'ADN injecté visibles en mode "Comparaison de la multiplication"
+    refs.bvHostCell = buildRealisticBacterium3D(0.68);
+    refs.bvHostCell.group.position.set(1.85, -1.05, 0);
+    refs.bvHostCell.capFront.visible = false;
+    refs.bvHostCell.wallFront.visible = false;
+    refs.bvHostCell.membFront.visible = false;
+    refs.bvHostCell.group.visible = false;
+    refs.bvInjectedDNA = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.035, 0.035, 0.72, 10),
+      phong(0xfacc15, { emissive: 0xca8a04, emissiveIntensity: 0.75 })
+    );
+    refs.bvInjectedDNA.position.set(1.85, -0.58, 0.12);
+    refs.bvInjectedDNA.visible = false;
+    g4.add(refs.bvBact.group, refs.bvBactDaughter.group, refs.bvVirus.group, refs.bvHostCell.group, refs.bvInjectedDNA);
+
+    // SCÈNE 6 : Laboratoire d'identification (5 spécimens 3D mystères)
+    const g5 = sceneGroups[5];
+    refs.labModels = {
+      bact_bacille: buildRealisticBacterium3D(1.02),
+      virus_phage: buildBacteriophage3D(1.06),
+      euc_animale: buildEukaryoticCell3D(1.02),
+      virus_rna: buildEnvelopedRNAVirus3D(1.06),
+      bact_coque: { group: buildCoccusBacterium3D(1.02) }
+    };
+    Object.keys(refs.labModels).forEach(function(k) {
+      const rig = refs.labModels[k];
+      rig.group.visible = (k === "bact_bacille");
+      g5.add(rig.group);
+    });
+  }
+
+  function isObjectVisibleInHierarchy(obj) {
+    let cur = obj;
+    while (cur) {
+      if (!cur.visible) return false;
+      cur = cur.parent;
+    }
+    return true;
+  }
+
+  function setupPointerControls(host) {
+    let pinchDist = 0;
+    host.addEventListener("contextmenu", function(e) { e.preventDefault(); });
+    host.addEventListener("pointerdown", function(e) {
+      state.dragging = true;
+      state.rightDrag = (e.button === 2);
+      state.prevX = e.clientX; state.prevY = e.clientY;
+      state.downX = e.clientX; state.downY = e.clientY;
+    });
+    window.addEventListener("pointermove", function(e) {
+      if (!state.dragging || pinchDist > 0) return;
+      const dx = e.clientX - state.prevX;
+      const dy = e.clientY - state.prevY;
+      state.prevX = e.clientX; state.prevY = e.clientY;
+      if (state.panMode || state.rightDrag) {
+        state.tPanX = Math.max(-2.6, Math.min(2.6, state.tPanX - dx * 0.008));
+        state.tPanY = Math.max(-1.8, Math.min(1.8, state.tPanY + dy * 0.008));
+      } else {
+        state.tYaw -= dx * 0.009;
+        state.tPitch = Math.max(-1.15, Math.min(1.25, state.tPitch + dy * 0.008));
+      }
+    });
+    window.addEventListener("pointercancel", function() { state.dragging = false; state.rightDrag = false; });
+    window.addEventListener("pointerup", function(e) {
+      if (!state.dragging) return;
+      const moved = Math.hypot(e.clientX - state.downX, e.clientY - state.downY);
+      state.dragging = false; state.rightDrag = false;
+      if (moved < 6 && state.webglReady && raycaster && camera3D) {
+        const rect = host.getBoundingClientRect();
+        pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera3D);
+        const cands = interactiveMeshes.filter(function(m) {
+          return m.userData.sceneIdx === state.currentScene && isObjectVisibleInHierarchy(m);
+        });
+        const hits = raycaster.intersectObjects(cands, false);
+        if (hits.length > 0 && hits[0].object.userData.clickTag) {
+          handle3DClick(hits[0].object.userData.clickTag);
+        }
+      }
+    });
+    host.addEventListener("wheel", function(e) {
+      e.preventDefault();
+      state.tDist = Math.max(3.0, Math.min(11.5, state.tDist + e.deltaY * 0.004));
+    }, { passive: false });
+    host.addEventListener("touchstart", function(e) {
+      if (e.touches.length === 2) {
+        pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        state.dragging = false;
+      }
+    }, { passive: true });
+    host.addEventListener("touchmove", function(e) {
+      if (e.touches.length === 2 && pinchDist > 0) {
+        e.preventDefault();
+        const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        state.tDist = Math.max(3.0, Math.min(11.5, state.tDist + (pinchDist - nd) * 0.015));
+        pinchDist = nd;
+      }
+    }, { passive: false });
+    host.addEventListener("touchend", function() { pinchDist = 0; }, { passive: true });
+  }
+
+  function handle3DClick(tag) {
+    playClick();
+    if (state.currentScene === 1 && BACT_PARTS[tag]) {
+      selectBactPart(tag);
+    } else if (state.currentScene === 2) {
+      const map = { nucleoide: "noyau", noyau: "noyau", paroi: "paroi", membrane: "membrane", cytoplasme: "cytoplasme", ribosomes: "cytoplasme", organites: "organites" };
+      if (map[tag]) {
+        state.cmpPECrit = map[tag];
+        renderLearnCard(); updateHUD();
+        setLiveOp("Critère comparé : " + PRO_EUC_CRITERIA.filter(function(x){return x.id===map[tag];})[0].label);
+      }
+    } else if (state.currentScene === 3 && VIRUS_PARTS[state.virusModel][tag]) {
+      selectVirusPart(tag);
+    }
+  }
+
+  function selectBactPart(key) {
+    state.bactPart = key;
+    state.bactSeenParts[key] = true;
+    saveProgress();
+    renderLearnCard();
+    updateHUD();
+    setLiveOp("Bactérie — " + BACT_PARTS[key].name + " : " + BACT_PARTS[key].role);
+  }
+
+  function selectVirusPart(key) {
+    if (!VIRUS_PARTS[state.virusModel][key]) return;
+    state.virusPart = key;
+    state.virusSeenParts[key] = true;
+    saveProgress();
+    renderLearnCard();
+    updateHUD();
+    setLiveOp("Virus — " + VIRUS_PARTS[state.virusModel][key].name + " : " + VIRUS_PARTS[state.virusModel][key].role);
+  }
+
+  function setCameraPreset(preset) {
+    playClick();
+    document.querySelectorAll(".view-chip[data-view]").forEach(function(b) {
+      b.classList.toggle("active", b.dataset.view === preset);
+    });
+    state.tPanX = 0; state.tPanY = -0.05;
+    if (preset === "front") { state.tYaw = 0.30; state.tPitch = 0.28; state.tDist = 6.4; }
+    else if (preset === "top") { state.tYaw = 0.0; state.tPitch = 1.18; state.tDist = 6.8; }
+    else if (preset === "side") { state.tYaw = 1.38; state.tPitch = 0.22; state.tDist = 6.2; }
+    else if (preset === "close") { state.tYaw = 0.24; state.tPitch = 0.20; state.tDist = 4.2; }
+  }
+
+  function togglePanMode() {
+    playClick();
+    state.panMode = !state.panMode;
+    const b = document.getElementById("btn-pan-mode");
+    if (b) b.classList.toggle("pan-active", state.panMode);
+  }
+
+  function zoomCamera(d) {
+    playClick();
+    state.tDist = Math.max(3.0, Math.min(11.5, state.tDist + d));
+  }
+
+  function resetCamera() { setCameraPreset("front"); }
+
+  function handleResize() {
+    const host = document.getElementById("webgl-canvas-host");
+    if (host && renderer3D && camera3D) {
+      const w = host.clientWidth, h = host.clientHeight;
+      if (w > 0 && h > 0) {
+        camera3D.aspect = w / h;
+        camera3D.updateProjectionMatrix();
+        renderer3D.setSize(w, h);
+      }
+    }
+    drawOpResultCanvas();
+  }
+
+  function projectToScreen(x, y, z) {
+    const host = document.getElementById("webgl-canvas-host");
+    if (!host || !camera3D || typeof THREE === "undefined") return { x: 0, y: 0, visible: false };
+    const v = new THREE.Vector3(x, y, z).project(camera3D);
+    return { x: (v.x * 0.5 + 0.5) * host.clientWidth, y: (-v.y * 0.5 + 0.5) * host.clientHeight, visible: v.z < 1 };
+  }
+
+  // Étiquettes 3D mises en cache (aucun scintillement)
+  let lblCacheKey = "", lblNodes = [];
+  function update3DLabels() {
+    const overlay = document.getElementById("overlay-layer");
+    const host = document.getElementById("webgl-canvas-host");
+    if (!overlay || !host || !state.webglReady) return;
+    const w = host.clientWidth || 360, h = host.clientHeight || 365;
+
+    let labels = [];
+    if (state.currentScene === 0) {
+      labels = [
+        { p: [-2.35, 1.05, 0], dx: 0, dy: -22, cls: "blue", txt: "Cellule animale (Eucaryote)" },
+        { p: [0, 0.95, 0], dx: 0, dy: -24, cls: "green", txt: "Bactérie (Procaryote)" },
+        { p: [2.35, 1.05, 0], dx: 0, dy: -22, cls: "purple", txt: "Virus (Acellulaire)" }
+      ];
+    } else if (state.currentScene === 1) {
+      labels = [
+        { p: [-0.2, 0.05, 0.25], dx: -54, dy: -36, cls: "pink", txt: "Nucléoïde (ADN libre)", tag: "nucleoide" },
+        { p: [-0.9, 0.85, 0], dx: -38, dy: -20, cls: "green", txt: "Paroi / Capsule", tag: "paroi" },
+        { p: [0.85, 0.16, 0.16], dx: 52, dy: -26, cls: "purple", txt: "Plasmide", tag: "plasmide" },
+        { p: [2.4, 0, 0], dx: 20, dy: 26, cls: "amber", txt: "Flagelle", tag: "flagelle" }
+      ];
+    } else if (state.currentScene === 2) {
+      labels = [
+        { p: [-1.85, 0.95, 0], dx: 0, dy: -22, cls: "green", txt: "Procaryote (Nucléoïde)" },
+        { p: [1.85, 1.15, 0], dx: 0, dy: -22, cls: "blue", txt: "Eucaryote (Noyau + organites)" }
+      ];
+    } else if (state.currentScene === 3) {
+      if (state.virusModel === "phage") {
+        labels = [
+          { p: [0, 1.25, 0], dx: -68, dy: -16, cls: "purple", txt: "Tête / Capside", tag: "capside" },
+          { p: [0.15, 0.9, 0.3], dx: 70, dy: -14, cls: "amber", txt: "Génome (ADN)", tag: "genome" },
+          { p: [0, -0.35, 0.25], dx: 74, dy: 0, cls: "blue", txt: "Queue & Gaine", tag: "gaine" },
+          { p: [0.85, -1.1, 0], dx: 55, dy: 20, cls: "pink", txt: "Plaque & Fibres", tag: "fibres" }
+        ];
+      } else {
+        labels = [
+          { p: [-0.9, 0.8, 0.3], dx: -52, dy: -20, cls: "pink", txt: "Enveloppe & Spicules", tag: "enveloppe" },
+          { p: [0.65, 0.4, 0.3], dx: 62, dy: -18, cls: "purple", txt: "Capside protéique", tag: "capside" },
+          { p: [0, 0, 0.25], dx: 58, dy: 30, cls: "green", txt: "Génome (ARN)", tag: "genome" }
+        ];
+      }
+    } else if (state.currentScene === 4) {
+      labels = [
+        { p: [-1.80, 0.95, 0], dx: 0, dy: -22, cls: "green", txt: "Bactérie = Cellule vivante" },
+        { p: [1.85, 1.15, 0], dx: 0, dy: -22, cls: "purple", txt: "Virus = Structure acellulaire" }
+      ];
+    } else {
+      labels = [{ p: [0, 1.15, 0], dx: 0, dy: -20, cls: "amber", txt: LAB_SPECIMENS[state.labIdx].name + " — À identifier !" }];
+    }
+
+    const key = state.currentScene + ":" + state.virusModel + ":" + state.labIdx + ":" + labels.length;
+    if (key !== lblCacheKey) {
+      lblCacheKey = key;
+      let svg = "", html = "";
+      labels.forEach(function(it, i) {
+        svg += '<line id="bv-line-' + i + '" x1="0" y1="0" x2="0" y2="0" stroke="#e0f2fe" stroke-width="1.3" stroke-dasharray="3 2"/>';
+        const clickAttr = it.tag ? ' onclick="handle3DClick(\'' + it.tag + '\')"' : '';
+        html += '<div id="bv-tag-' + i + '" class="tag-3d ' + it.cls + '"' + clickAttr + '>' + it.txt + '</div>';
+      });
+      overlay.innerHTML = '<svg class="tag-leader-svg">' + svg + '</svg>' + html;
+      lblNodes = labels.map(function(_, i) {
+        return { line: document.getElementById("bv-line-" + i), tag: document.getElementById("bv-tag-" + i) };
+      });
+    }
+
+    labels.forEach(function(it, i) {
+      const nd = lblNodes[i];
+      if (!nd || !nd.line || !nd.tag) return;
+      const pt = projectToScreen(it.p[0], it.p[1], it.p[2]);
+      if (!pt.visible) { nd.line.style.display = "none"; nd.tag.style.display = "none"; return; }
+      const lx = Math.max(72, Math.min(w - 72, pt.x + it.dx));
+      const ly = Math.max(46, Math.min(h - 38, pt.y + it.dy));
+      nd.line.style.display = ""; nd.tag.style.display = "";
+      nd.line.setAttribute("x1", pt.x.toFixed(1)); nd.line.setAttribute("y1", pt.y.toFixed(1));
+      nd.line.setAttribute("x2", lx.toFixed(1)); nd.line.setAttribute("y2", ly.toFixed(1));
+      nd.tag.style.left = lx.toFixed(1) + "px"; nd.tag.style.top = ly.toFixed(1) + "px";
+      if (nd.tag.textContent !== it.txt) nd.tag.textContent = it.txt;
+      const isAct = Boolean(it.tag && ((state.currentScene === 1 && state.bactPart === it.tag) || (state.currentScene === 3 && state.virusPart === it.tag)));
+      nd.tag.classList.toggle("active-tag", isAct);
+    });
+  }
+
+  function updateHUD() {
+    const s = state.currentScene;
+    const hm = document.getElementById("hud-main");
+    const hs = document.getElementById("hud-sub");
+    const he = document.getElementById("hud-extra");
+    if (!hm) return;
+
+    if (s === 0) {
+      hm.textContent = "🧪 Situation de départ";
+      hs.textContent = state.hypSaved ? "Hypothèses enregistrées ✓" : "Formule tes 3 hypothèses";
+      he.textContent = "3 objets microscopiques à comparer";
+    } else if (s === 1) {
+      hm.textContent = "🦠 Bactérie (Procaryote)";
+      hs.textContent = "Focus : " + (BACT_PARTS[state.bactPart] || BACT_PARTS.nucleoide).name;
+      he.textContent = "Coupe : " + Math.round(state.bactCutaway * 100) + "% • Éclatée : " + Math.round(state.bactExplode * 100) + "%";
+    } else if (s === 2) {
+      const c = PRO_EUC_CRITERIA.filter(function(x) { return x.id === state.cmpPECrit; })[0] || PRO_EUC_CRITERIA[0];
+      hm.textContent = "⚖️ Procaryote vs Eucaryote";
+      hs.textContent = "Critère : " + c.label;
+      he.textContent = "Nucléoïde libre vs Noyau à enveloppe";
+    } else if (s === 3) {
+      const dict = VIRUS_PARTS[state.virusModel];
+      hm.textContent = state.virusModel === "phage" ? "🧬 Bactériophage (Virus à ADN)" : "🌐 Virus enveloppé (Virus à ARN)";
+      hs.textContent = "Focus : " + (dict[state.virusPart] || dict.capside).name;
+      he.textContent = "Démontage : " + Math.round(state.virusExplode * 100) + "% • Acellulaire";
+    } else if (s === 4) {
+      const c = BACT_VIRUS_CRITERIA.filter(function(x) { return x.id === state.cmpBVCrit; })[0] || BACT_VIRUS_CRITERIA[0];
+      hm.textContent = "🔬 Bactérie vs Virus";
+      hs.textContent = state.cmpBVAnimMode === "mult" ? "Mode : Simulation multiplication" : ("Critère : " + c.label);
+      he.textContent = "Cellule autonome vs Structure acellulaire";
+    } else {
+      const okN = LAB_SPECIMENS.filter(function(x, i) { return state.labAns[i] === x.ans; }).length;
+      hm.textContent = "🧪 Labo — " + LAB_SPECIMENS[state.labIdx].name;
+      hs.textContent = "Coupe 3D : " + Math.round(state.labCutaway * 100) + "%";
+      he.textContent = "Identifiés : " + okN + " / 5";
+    }
+  }
+
+  // =========================================================================
+  // 6. BOUCLE D'ANIMATION 3D
+  // =========================================================================
+  let lastTs = 0;
+  function animateLoop(ts) {
+    try {
+      if (!lastTs) lastTs = ts;
+      const rawDt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      const tSec = ts / 1000;
+      const dt = state.simPaused ? 0 : rawDt;
+
+      if (state.autoPlay && !state.simPaused) {
+        state.autoTimer += dt;
+        if (state.autoTimer >= 2.8) {
+          state.autoTimer = 0;
+          advanceCurrentStep();
+        }
+      }
+
+      if (state.fxPulse > 0) {
+        state.fxPulse = Math.max(0, state.fxPulse - rawDt * 2.0);
+        if (fxRing) {
+          const sc = 1 + (1 - state.fxPulse) * 3.8;
+          fxRing.scale.set(sc, sc, 1);
+          fxRing.material.color.setHex(state.fxColor);
+          fxRing.material.opacity = state.fxPulse * 0.72;
+        }
+        if (fxLight) {
+          fxLight.color.setHex(state.fxColor);
+          fxLight.intensity = state.fxPulse * 1.8;
+        }
+      } else if (fxLight) {
+        fxLight.intensity = 0;
+      }
+
+      if (state.webglReady && renderer3D && camera3D) {
+        // Scène 1 : Situation de départ (3 modèles en rotation douce)
+        if (state.currentScene === 0 && refs.s1Euc && refs.s1Bact && refs.s1Virus) {
+          refs.s1Euc.group.rotation.y += dt * 0.24;
+          refs.s1Bact.group.rotation.y += dt * 0.28;
+          refs.s1Virus.group.rotation.y -= dt * 0.30;
+        }
+
+        // Scène 2 : Bactérie 3D (coupe, vue éclatée, masquage couches, battement flagelle + surbrillance)
+        if (state.currentScene === 1 && refs.bactMain) {
+          const bm = refs.bactMain;
+          bm.capsuleGrp.visible = state.bactShowCapsule;
+          bm.wallGrp.visible = state.bactShowWall;
+          bm.appGrp.visible = state.bactShowAppendages;
+          const cut = state.bactCutaway;
+          const exp = state.bactExplode;
+          bm.capFront.position.z = cut * 1.4 + exp * 0.85;
+          bm.capFront.visible = (cut < 0.72);
+          bm.wallFront.position.z = cut * 1.15 + exp * 0.55;
+          bm.wallFront.visible = (cut < 0.55);
+          bm.membFront.position.z = cut * 0.90 + exp * 0.35;
+          bm.membFront.visible = (cut < 0.38);
+          bm.capsuleGrp.position.y = exp * 0.42;
+          bm.plasGrp.position.y = exp * 0.35;
+          bm.riboGrp.position.z = exp * 0.22;
+          bm.flagelle.rotation.x = tSec * 3.2;
+
+          // Surbrillance 3D de la structure sélectionnée
+          const pulse = 0.45 + 0.30 * Math.sin(tSec * 6);
+          const bp = state.bactPart;
+          bm.capBack.material.emissive.setHex(bp === "capsule" ? 0x22c55e : 0x000000);
+          bm.capBack.material.emissiveIntensity = bp === "capsule" ? pulse : 0;
+          bm.wallBack.material.emissive.setHex(bp === "paroi" ? 0x16a34a : 0x000000);
+          bm.wallBack.material.emissiveIntensity = bp === "paroi" ? pulse : 0;
+          bm.membBack.material.emissive.setHex(bp === "membrane" ? 0x0284c7 : 0x000000);
+          bm.membBack.material.emissiveIntensity = bp === "membrane" ? pulse : 0;
+          bm.dna1.material.emissiveIntensity = bp === "nucleoide" ? (0.55 + 0.35 * Math.sin(tSec * 6)) : 0.28;
+          bm.flagelle.material.emissiveIntensity = bp === "flagelle" ? (0.65 + 0.3 * Math.sin(tSec * 6)) : 0.24;
+          bm.plasGrp.children.forEach(function(pl) { pl.material.emissiveIntensity = bp === "plasmide" ? (0.7 + 0.3 * Math.sin(tSec * 6)) : 0.35; });
+          if (bm.riboGrp.children[0]) {
+            bm.riboGrp.children[0].material.emissiveIntensity = bp === "ribosomes" ? (0.7 + 0.3 * Math.sin(tSec * 6)) : 0.22;
+          }
+
+          if (!state.dragging) bm.group.rotation.y += dt * 0.14;
+        }
+
+        // Scène 3 : Comparaison Procaryote / Eucaryote avec surbrillance du critère actif
+        if (state.currentScene === 2 && refs.cmpPro && refs.cmpEuc) {
+          refs.cmpPro.group.rotation.y += dt * 0.22;
+          refs.cmpEuc.group.rotation.y -= dt * 0.22;
+          const p3 = 0.55 + 0.35 * Math.sin(tSec * 6);
+          const cr = state.cmpPECrit;
+          refs.cmpPro.dna1.material.emissiveIntensity = (cr === "noyau" || cr === "adn") ? p3 : 0.28;
+          refs.cmpPro.wallBack.material.emissive.setHex(cr === "paroi" ? 0x22c55e : 0x000000);
+          refs.cmpPro.wallBack.material.emissiveIntensity = cr === "paroi" ? p3 * 0.7 : 0;
+          refs.cmpEuc.envExt.material.emissive.setHex((cr === "noyau" || cr === "adn") ? 0x9333ea : 0x000000);
+          refs.cmpEuc.envExt.material.emissiveIntensity = (cr === "noyau" || cr === "adn") ? p3 : 0;
+          refs.cmpEuc.memb.material.emissive.setHex(cr === "membrane" ? 0x0284c7 : 0x000000);
+          refs.cmpEuc.memb.material.emissiveIntensity = cr === "membrane" ? p3 * 0.65 : 0;
+        }
+
+        // Scène 4 : Virus 3D (démontage progressif / vue éclatée + surbrillance)
+        if (state.currentScene === 3 && refs.virusPhage && refs.virusRNA) {
+          const isPhage = (state.virusModel === "phage");
+          refs.virusPhage.group.visible = isPhage;
+          refs.virusRNA.group.visible = !isPhage;
+          const ex = state.virusExplode;
+          const vp = state.virusPart;
+          const p4 = 0.55 + 0.35 * Math.sin(tSec * 6);
+          if (isPhage) {
+            refs.virusPhage.headGrp.position.y = 0.85 + ex * 0.85;
+            refs.virusPhage.capOuter.material.opacity = Math.max(0.32, 0.82 - ex * 0.45);
+            refs.virusPhage.capOuter.material.emissive.setHex(vp === "capside" ? 0x9333ea : 0x000000);
+            refs.virusPhage.capOuter.material.emissiveIntensity = vp === "capside" ? p4 * 0.75 : 0;
+            refs.virusPhage.genomeMesh.material.emissiveIntensity = vp === "genome" ? p4 : 0.40;
+            refs.virusPhage.tailCore.material.emissiveIntensity = vp === "queue" ? p4 : 0.22;
+            refs.virusPhage.hexPlate.material.emissiveIntensity = vp === "plaque" ? p4 : 0.25;
+            refs.virusPhage.sheathGrp.position.x = ex * 0.88;
+            refs.virusPhage.baseplateGrp.position.y = -1.00 - ex * 0.38;
+            refs.virusPhage.fibersGrp.position.y = -1.00 - ex * 0.62;
+            if (!state.dragging) refs.virusPhage.group.rotation.y += dt * 0.25;
+          } else {
+            refs.virusRNA.envFront.position.z = ex * 1.35;
+            refs.virusRNA.envFront.visible = (ex < 0.82);
+            refs.virusRNA.cap.position.y = ex * 0.52;
+            refs.virusRNA.envBack.material.emissive.setHex(vp === "enveloppe" ? 0xe11d48 : 0x000000);
+            refs.virusRNA.envBack.material.emissiveIntensity = vp === "enveloppe" ? p4 * 0.65 : 0;
+            refs.virusRNA.cap.material.emissive.setHex(vp === "capside" ? 0x9333ea : 0x000000);
+            refs.virusRNA.cap.material.emissiveIntensity = vp === "capside" ? p4 * 0.75 : 0;
+            refs.virusRNA.rna.material.emissiveIntensity = vp === "genome" ? p4 : 0.35;
+            if (!state.dragging) refs.virusRNA.group.rotation.y += dt * 0.25;
+          }
+        }
+
+        // Scène 5 : Bactérie vs Virus (comparaison structurale OU simulation de multiplication)
+        if (state.currentScene === 4 && refs.bvBact && refs.bvVirus) {
+          if (state.cmpBVAnimMode === "mult") {
+            const cyc = (tSec * 0.42) % 1.0;
+            // À gauche : division autonome par scissiparité (1 bactérie -> 2 cellules filles)
+            const split = Math.max(0, (cyc - 0.25) / 0.75);
+            refs.bvBact.group.position.set(-1.85, split * 0.68, 0);
+            refs.bvBact.group.scale.set(0.68 + 0.14 * Math.sin(cyc * Math.PI), 0.68, 0.68);
+            refs.bvBactDaughter.group.visible = (cyc > 0.22);
+            refs.bvBactDaughter.group.position.set(-1.85, -split * 0.68, 0);
+            refs.bvBactDaughter.group.scale.set(0.66, 0.66, 0.66);
+            refs.bvBact.group.rotation.y += dt * 0.2;
+            refs.bvBactDaughter.group.rotation.y += dt * 0.2;
+            // À droite : bactériophage s'amarrant sur la cellule hôte et injectant son ADN
+            refs.bvHostCell.group.visible = true;
+            const land = Math.min(1, cyc * 2.2);
+            refs.bvVirus.group.position.set(1.85, 0.95 - land * 0.45, 0);
+            refs.bvVirus.group.scale.set(0.72, 0.72, 0.72);
+            refs.bvVirus.sheathGrp.scale.y = cyc > 0.45 ? 0.68 : 1.0;
+            refs.bvInjectedDNA.visible = (cyc > 0.48);
+            refs.bvInjectedDNA.position.y = -0.35 - Math.min(1, (cyc - 0.48) * 2.2) * 0.52;
+          } else {
+            refs.bvBact.group.position.set(-1.80, 0, 0);
+            refs.bvBact.group.scale.set(0.78, 0.78, 0.78);
+            refs.bvBactDaughter.group.visible = false;
+            refs.bvHostCell.group.visible = false;
+            refs.bvInjectedDNA.visible = false;
+            refs.bvVirus.group.position.set(1.85, 0.12, 0);
+            refs.bvVirus.group.scale.set(0.92, 0.92, 0.92);
+            refs.bvVirus.sheathGrp.scale.y = 1.0;
+            refs.bvBact.group.rotation.y += dt * 0.22;
+            refs.bvVirus.group.rotation.y -= dt * 0.30;
+          }
+        }
+
+        // Scène 6 : Laboratoire d'identification
+        if (state.currentScene === 5 && refs.labModels) {
+          const activeKey = LAB_SPECIMENS[state.labIdx].model;
+          Object.keys(refs.labModels).forEach(function(k) {
+            const rig = refs.labModels[k];
+            rig.group.visible = (k === activeKey);
+            if (k === activeKey) {
+              if (!state.dragging) rig.group.rotation.y += dt * 0.26;
+              if (k === "bact_bacille") {
+                rig.capFront.visible = (state.labCutaway < 0.5);
+                rig.wallFront.visible = (state.labCutaway < 0.4);
+                rig.membFront.visible = (state.labCutaway < 0.3);
+              } else if (k === "virus_phage") {
+                rig.headGrp.position.y = 0.85 + state.labCutaway * 0.65;
+                rig.capOuter.material.opacity = 0.8 - state.labCutaway * 0.4;
+              } else if (k === "virus_rna") {
+                rig.envFront.position.z = state.labCutaway * 1.15;
+                rig.envFront.visible = (state.labCutaway < 0.72);
+              }
+            }
+          });
+        }
+
+        // Caméra lissée
+        state.camYaw += (state.tYaw - state.camYaw) * 0.12;
+        state.camPitch += (state.tPitch - state.camPitch) * 0.12;
+        state.camDist += (state.tDist - state.camDist) * 0.12;
+        state.panX += (state.tPanX - state.panX) * 0.12;
+        state.panY += (state.tPanY - state.panY) * 0.12;
+
+        camera3D.position.x = state.panX + Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+        camera3D.position.y = state.panY + Math.sin(state.camPitch) * state.camDist;
+        camera3D.position.z = Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+        camera3D.lookAt(state.panX, state.panY, 0);
+
+        update3DLabels();
+        renderer3D.render(scene3D, camera3D);
+      }
+    } catch (e) {}
+
+    requestAnimationFrame(animateLoop);
+  }
+
+  // =========================================================================
+  // 7. ACTIONS DES COMMANDES, BARRE RAPIDE & PANNEAU APPRENDRE
+  // =========================================================================
+  function startCurrentOp() {
+    state.simPaused = false;
+    const pb = document.getElementById("btn-pause");
+    if (pb) pb.textContent = "⏸ Pause";
+    advanceCurrentStep();
+  }
+
+  function toggleSimPause() {
+    playClick();
+    state.simPaused = !state.simPaused;
+    const pb = document.getElementById("btn-pause");
+    if (pb) pb.textContent = state.simPaused ? "▶ Reprendre" : "⏸ Pause";
+    setLiveOp(state.simPaused ? "Animation mise en pause." : "Animation reprise.");
+  }
+
+  function resetCurrentScene() {
+    playClick();
+    const s = state.currentScene;
+    if (s === 1) { state.bactCutaway = 0.45; state.bactExplode = 0; state.bactShowCapsule = true; state.bactShowWall = true; state.bactShowAppendages = true; state.bactPart = "nucleoide"; }
+    else if (s === 2) { state.cmpPECrit = "noyau"; state.cmpPEClassAns = {}; state.cmpPEClassChecked = null; }
+    else if (s === 3) { state.virusExplode = 0.25; state.virusPart = "capside"; }
+    else if (s === 4) { state.cmpBVCrit = "org"; }
+    else if (s === 5) { state.labCutaway = 0.65; }
+    resetCamera();
+    renderLearnCard();
+    updateHUD();
+    setLiveOp("Scène réinitialisée.");
+  }
+
+  function advanceCurrentStep() {
+    const s = state.currentScene;
+    if (s === 1) {
+      const ks = Object.keys(BACT_PARTS);
+      selectBactPart(ks[(ks.indexOf(state.bactPart) + 1) % ks.length]);
+    } else if (s === 2) {
+      const idx = PRO_EUC_CRITERIA.findIndex(function(x){return x.id === state.cmpPECrit;});
+      state.cmpPECrit = PRO_EUC_CRITERIA[(idx + 1) % PRO_EUC_CRITERIA.length].id;
+      renderLearnCard(); updateHUD(); setLiveOp("Critère suivant : " + PRO_EUC_CRITERIA[(idx + 1) % PRO_EUC_CRITERIA.length].label);
+    } else if (s === 3) {
+      const ks = Object.keys(VIRUS_PARTS[state.virusModel]);
+      selectVirusPart(ks[(ks.indexOf(state.virusPart) + 1) % ks.length]);
+    } else if (s === 4) {
+      const idx = BACT_VIRUS_CRITERIA.findIndex(function(x){return x.id === state.cmpBVCrit;});
+      state.cmpBVCrit = BACT_VIRUS_CRITERIA[(idx + 1) % BACT_VIRUS_CRITERIA.length].id;
+      renderLearnCard(); updateHUD(); setLiveOp("Critère suivant : " + BACT_VIRUS_CRITERIA[(idx + 1) % BACT_VIRUS_CRITERIA.length].label);
+    } else if (s === 5) {
+      state.labIdx = (state.labIdx + 1) % LAB_SPECIMENS.length;
+      renderLearnCard(); updateHUD(); setLiveOp("Spécimen suivant : " + LAB_SPECIMENS[state.labIdx].name);
+    } else {
+      nextScene();
+    }
+  }
+
+  function toggleAutoDemo() {
+    playClick();
+    state.autoPlay = !state.autoPlay;
+    state.autoTimer = 0;
+    const b = document.getElementById("btn-auto");
+    if (b) { b.textContent = state.autoPlay ? "⏸ Auto" : "▶ Auto"; b.classList.toggle("active", state.autoPlay); }
+  }
+
+  function renderStageQuickBar() {
+    const bar = document.getElementById("stage-quick-bar");
+    if (!bar) return;
+    const s = state.currentScene;
+    let html = "";
+
+    if (s === 0) {
+      html = '<div class="stage-quick-row">' +
+        '<button class="toggle-chip active" onclick="goToScene(1)">🦠 Explorer la Bactérie 3D</button>' +
+        '<button class="toggle-chip blue-act" onclick="goToScene(2)">⚖️ Procaryote vs Eucaryote</button>' +
+        '<button class="toggle-chip purple-act" onclick="goToScene(3)">🧬 Explorer le Virus 3D</button>' +
+        '<button class="toggle-chip" onclick="goToScene(5)">🧪 Labo d\'identification</button></div>';
+    } else if (s === 1) {
+      html = '<div class="stage-quick-row">' +
+        '<button class="toggle-chip ' + (state.bactShowCapsule ? 'active' : '') + '" onclick="state.bactShowCapsule=!state.bactShowCapsule; playClick(); renderLearnCard(); setLiveOp(state.bactShowCapsule?\'Capsule affichée.\':\'Capsule masquée.\');">' + (state.bactShowCapsule ? '👁️ Capsule ON' : 'Capsule OFF') + '</button>' +
+        '<button class="toggle-chip ' + (state.bactShowWall ? 'active' : '') + '" onclick="state.bactShowWall=!state.bactShowWall; playClick(); renderLearnCard(); setLiveOp(state.bactShowWall?\'Paroi bactérienne affichée.\':\'Paroi masquée (membrane visible).\');">' + (state.bactShowWall ? '🧱 Paroi ON' : 'Paroi OFF') + '</button>' +
+        '<button class="toggle-chip ' + (state.bactShowAppendages ? 'active' : '') + '" onclick="state.bactShowAppendages=!state.bactShowAppendages; playClick(); renderLearnCard();">' + (state.bactShowAppendages ? '〰️ Flagelle/Pili' : 'Appendices OFF') + '</button>' +
+        '<button class="toggle-chip blue-act" onclick="state.bactCutaway=state.bactCutaway>0.5?0:0.85; playClick(); renderLearnCard(); updateHUD(); setLiveOp(state.bactCutaway>0.5?\'Coupe longitudinale ouverte : nucléoïde visible.\':\'Bactérie entière refermée.\');">' + (state.bactCutaway > 0.5 ? '✂️ Fermer coupe' : '✂️ Ouvrir coupe') + '</button>' +
+        '<button class="toggle-chip purple-act" onclick="state.bactExplode=state.bactExplode>0.4?0:0.85; playClick(); renderLearnCard(); updateHUD(); setLiveOp(state.bactExplode>0.4?\'Vue éclatée activée !\':\'Vue assemblée.\');">' + (state.bactExplode > 0.4 ? '💥 Réassembler' : '💥 Vue éclatée') + '</button></div>' +
+        '<div class="sim-panel"><div class="sim-header"><span>✂️ Dissection / Coupe progressive de la bactérie</span><span id="bact-cut-lbl">' + Math.round(state.bactCutaway * 100) + '%</span></div>' +
+        '<input class="sim-slider" type="range" min="0" max="100" value="' + Math.round(state.bactCutaway * 100) + '" oninput="state.bactCutaway=this.value/100; var l=document.getElementById(\'bact-cut-lbl\'); if(l) l.textContent=this.value+\'%\'; updateHUD();"></div>';
+    } else if (s === 2) {
+      html = '<div class="stage-quick-row">' + PRO_EUC_CRITERIA.map(function(c) {
+        return '<button class="toggle-chip ' + (state.cmpPECrit === c.id ? 'blue-act' : '') + '" onclick="state.cmpPECrit=\'' + c.id + '\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Comparaison : ' + c.label + '\');">' + c.label + '</button>';
+      }).join("") + '</div>';
+    } else if (s === 3) {
+      html = '<div class="stage-quick-row">' +
+        '<button class="toggle-chip ' + (state.virusModel === 'phage' ? 'purple-act' : '') + '" onclick="state.virusModel=\'phage\'; state.virusPart=\'capside\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Modèle : Bactériophage T4 (Virus à ADN).\');">🦠 Bactériophage (ADN)</button>' +
+        '<button class="toggle-chip ' + (state.virusModel === 'rna_env' ? 'danger' : '') + '" onclick="state.virusModel=\'rna_env\'; state.virusPart=\'enveloppe\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Modèle : Virus sphérique enveloppé (Virus à ARN).\');">🌐 Virus enveloppé (ARN)</button>' +
+        '<button class="toggle-chip blue-act" onclick="state.virusExplode=state.virusExplode>0.5?0:0.85; playClick(); renderLearnCard(); updateHUD(); setLiveOp(state.virusExplode>0.5?\'Démontage virtuel activé : génome interne exposé !\':\'Virus réassemblé.\');">' + (state.virusExplode > 0.5 ? '🔧 Réassembler' : '💥 Démontage virtuel') + '</button></div>' +
+        '<div class="sim-panel"><div class="sim-header"><span>💥 Démontage progressif / Exploration interne du virus</span><span id="vir-exp-lbl">' + Math.round(state.virusExplode * 100) + '%</span></div>' +
+        '<input class="sim-slider" type="range" min="0" max="100" value="' + Math.round(state.virusExplode * 100) + '" oninput="state.virusExplode=this.value/100; var l=document.getElementById(\'vir-exp-lbl\'); if(l) l.textContent=this.value+\'%\'; updateHUD();"></div>';
+    } else if (s === 4) {
+      html = '<div class="stage-quick-row">' +
+        '<button class="toggle-chip ' + (state.cmpBVAnimMode === 'struct' ? 'blue-act' : '') + '" onclick="state.cmpBVAnimMode=\'struct\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Comparaison structurale côte à côte : Bactérie vs Virus.\');">🔬 Comparer structures</button>' +
+        '<button class="toggle-chip ' + (state.cmpBVAnimMode === 'mult' ? 'active' : '') + '" onclick="state.cmpBVAnimMode=\'mult\'; state.cmpBVCrit=\'mult\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Animation 3D : division autonome bactérienne (gauche) vs infection d\\\'une cellule hôte par le virus (droite) !\');">🔁 Simuler multiplication</button></div>' +
+        '<div class="stage-quick-row">' + BACT_VIRUS_CRITERIA.map(function(c) {
+        return '<button class="toggle-chip ' + (state.cmpBVCrit === c.id ? 'purple-act' : '') + '" onclick="state.cmpBVCrit=\'' + c.id + '\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Bactérie vs Virus : ' + c.label + '\');">' + c.label + '</button>';
+      }).join("") + '</div>';
+    } else {
+      html = '<div class="stage-quick-row">' + LAB_SPECIMENS.map(function(sp, i) {
+        const done = state.labAns[i] === sp.ans;
+        return '<button class="toggle-chip ' + (state.labIdx === i ? 'blue-act' : (done ? 'active' : '')) + '" onclick="state.labIdx=' + i + '; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Observation de : ' + sp.name + '\');">' + sp.name + (done ? ' ✓' : '') + '</button>';
+      }).join("") + '</div>' +
+      '<div class="sim-panel"><div class="sim-header"><span>✂️ Coupe d\'observation du spécimen 3D</span><span id="lab-cut-lbl">' + Math.round(state.labCutaway * 100) + '%</span></div>' +
+      '<input class="sim-slider" type="range" min="0" max="100" value="' + Math.round(state.labCutaway * 100) + '" oninput="state.labCutaway=this.value/100; var l=document.getElementById(\'lab-cut-lbl\'); if(l) l.textContent=this.value+\'%\'; updateHUD();"></div>';
+    }
+    bar.innerHTML = html;
+  }
+
+  // Classement Procaryote vs Eucaryote intégré à la Scène 3
+  const PE_CLASS_ITEMS = [
+    { txt: "Matériel génétique libre dans le nucléoïde (sans enveloppe nucléaire)", right: "procaryote" },
+    { txt: "Noyau délimité par une double enveloppe nucléaire", right: "eucaryote" },
+    { txt: "Présence de mitochondries et d'un appareil de Golgi", right: "eucaryote" },
+    { txt: "Absence d'organites membranaires eucaryotes", right: "procaryote" },
+    { txt: "Présence d'une membrane plasmique et de ribosomes", right: "les_deux" }
+  ];
+
+  function verifyPEClass() {
+    state.cmpPEClassChecked = PE_CLASS_ITEMS.every(function(it, i) { return state.cmpPEClassAns[i] === it.right; });
+    if (state.cmpPEClassChecked) { playSuccess(); showToast("Classement Procaryote / Eucaryote réussi !"); }
+    else playError();
+    renderLearnCard();
+  }
+
+  function saveHypotheses() {
+    if (!state.hypAllCells || !state.hypVirusCell || !state.hypBactNucleus) {
+      playError();
+      showToast("Choisis une réponse pour chacune des 3 hypothèses !");
+      return;
+    }
+    state.hypSaved = true;
+    playSuccess();
+    saveProgress();
+    showToast("Hypothèses enregistrées ! Explore maintenant les modèles 3D pour les tester.");
+    renderLearnCard();
+    updateHUD();
+  }
+
+  function answerLabSpecimen(choice) {
+    const sp = LAB_SPECIMENS[state.labIdx];
+    state.labAns[state.labIdx] = choice;
+    if (choice === sp.ans) playSuccess(); else playError();
+    saveProgress();
+    renderLearnCard();
+    updateHUD();
+    setLiveOp(choice === sp.ans ? ("Bravo ! " + sp.name + " bien identifié.") : ("Pas encore : observe bien les indices internes de " + sp.name + "."));
+  }
+
+  function renderLearnCard() {
+    renderStageQuickBar();
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    const card = document.getElementById("learn-card");
+    if (!card) return;
+
+    if (s === 0) {
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + '</span>' +
+        '<h2 class="card-h2">Situation-problème : Toutes les structures microscopiques sont-elles des cellules ?</h2>' +
+        '<div class="key-box">« Toutes les structures microscopiques observées sont-elles des cellules ? Quelles particularités permettent de distinguer les <strong>bactéries</strong>, les <strong>cellules eucaryotes</strong> et les <strong>virus</strong> ? »</div>' +
+        '<div style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:11px;padding:10px 12px;">' +
+        '<div style="font-size:0.78rem;font-weight:900;color:#92400e;margin-bottom:8px;">📝 ÉTAPE 1 DE LA DÉMARCHE — Formule tes hypothèses avant d\'explorer :</div>' +
+        '<div style="font-size:0.80rem;font-weight:800;margin-bottom:4px;">1. Selon toi, les 3 objets 3D ci-dessus sont-ils tous des cellules ?</div>' +
+        '<div class="stage-quick-row" style="margin-bottom:8px;">' +
+        '<button class="toggle-chip ' + (state.hypAllCells === 'oui' ? 'blue-act' : '') + '" onclick="state.hypAllCells=\'oui\'; playClick(); renderLearnCard();">Oui, tous sont des cellules</button>' +
+        '<button class="toggle-chip ' + (state.hypAllCells === 'non' ? 'blue-act' : '') + '" onclick="state.hypAllCells=\'non\'; playClick(); renderLearnCard();">Non, au moins un n\'est pas une cellule</button></div>' +
+        '<div style="font-size:0.80rem;font-weight:800;margin-bottom:4px;">2. Une bactérie possède-t-elle un véritable noyau entouré d\'une enveloppe nucléaire ?</div>' +
+        '<div class="stage-quick-row" style="margin-bottom:8px;">' +
+        '<button class="toggle-chip ' + (state.hypBactNucleus === 'oui' ? 'blue-act' : '') + '" onclick="state.hypBactNucleus=\'oui\'; playClick(); renderLearnCard();">Oui, comme une cellule animale</button>' +
+        '<button class="toggle-chip ' + (state.hypBactNucleus === 'non' ? 'blue-act' : '') + '" onclick="state.hypBactNucleus=\'non\'; playClick(); renderLearnCard();">Non, son ADN est libre</button></div>' +
+        '<div style="font-size:0.80rem;font-weight:800;margin-bottom:4px;">3. Un virus peut-il se multiplier tout seul comme une bactérie ?</div>' +
+        '<div class="stage-quick-row" style="margin-bottom:10px;">' +
+        '<button class="toggle-chip ' + (state.hypVirusCell === 'oui' ? 'blue-act' : '') + '" onclick="state.hypVirusCell=\'oui\'; playClick(); renderLearnCard();">Oui, de manière autonome</button>' +
+        '<button class="toggle-chip ' + (state.hypVirusCell === 'non' ? 'blue-act' : '') + '" onclick="state.hypVirusCell=\'non\'; playClick(); renderLearnCard();">Non, il dépend d\'une cellule hôte</button></div>' +
+        '<button class="btn-export" style="background:#0f293a;color:#fff;width:100%;" onclick="saveHypotheses()">💾 Enregistrer mes hypothèses et lancer l\'enquête</button>' +
+        (state.hypSaved ? '<div class="result-box" style="margin-top:8px;"><div class="result-box-title">🚀 Hypothèses enregistrées !</div>Ne cherche pas encore la réponse ici : passe à la <strong>Scène 2 (Bactérie 3D)</strong> puis aux scènes suivantes pour vérifier chaque hypothèse par l\'observation ! <button class="toggle-chip active" style="width:100%;margin-top:6px;" onclick="goToScene(1)">Démarrer l\'Activité 1 : Explorer la bactérie ➔</button></div>' : '') +
+        '</div>';
+    } else if (s === 1) {
+      const p = BACT_PARTS[state.bactPart];
+      const seenN = Object.keys(state.bactSeenParts).length;
+      const rPick = state.bactReflectAns;
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + ' • ' + seenN + '/9 structures explorées</span>' +
+        '<h2 class="card-h2">Activité 1 — Particularités structurales d\'une bactérie (Bacille)</h2>' +
+        '<div class="key-box">Ouvre la coupe 3D ou active la vue éclatée, puis sélectionne chaque structure de la bactérie (en 3D ou ci-dessous) pour construire la notion de <strong>procaryote</strong>.</div>' +
+        '<div class="mat-grid">' + Object.keys(BACT_PARTS).map(function(k) {
+          const cls = k === state.bactPart ? "active" : (state.bactSeenParts[k] ? "seen" : "");
+          return '<button class="mat-btn ' + cls + '" onclick="selectBactPart(\'' + k + '\')">' + BACT_PARTS[k].name.split(" (")[0] + '</button>';
+        }).join("") + '</div>' +
+        '<div class="result-box"><div class="result-box-title">🔬 ' + p.name + '</div><strong>Organisation :</strong> ' + p.org + '<br><strong>Rôle :</strong> ' + p.role + '<br><strong>À retenir :</strong> ' + p.key + '</div>' +
+        '<div class="reflect-box"><div class="reflect-title">💭 Question de réflexion après manipulation</div>' +
+        '<div style="font-size:0.81rem;font-weight:800;margin-bottom:6px;">Dans la coupe 3D de la bactérie, pourquoi dit-on que c\'est une cellule <em>procaryote</em> ?</div>' +
+        [
+          "Parce qu'elle ne possède pas de véritable noyau délimité par une enveloppe nucléaire (son ADN est dans un nucléoïde)",
+          "Parce qu'elle n'a pas de membrane plasmique ni de cytoplasme",
+          "Parce qu'elle possède des mitochondries et un noyau géant"
+        ].map(function(opt, idx) {
+          let cls = "opt-btn";
+          if (rPick !== null) { if (idx === 0) cls += " ok"; else if (rPick === idx) cls += " ko"; }
+          return '<button class="' + cls + '" onclick="state.bactReflectAns=' + idx + '; if(' + idx + '===0){playSuccess();}else{playError();} renderLearnCard();">' + opt + '</button>';
+        }).join("") +
+        (rPick !== null ? '<div class="fb-box ' + (rPick === 0 ? 'fb-ok' : 'fb-ko') + '">' + (rPick === 0 ? '✅ Exact ! Une bactérie est bien une cellule vivante (membrane, cytoplasme, ribosomes), mais sans enveloppe nucléaire ni organites membranaires eucaryotes.' : '⚠️ Observe la coupe 3D : la bactérie a une membrane et un cytoplasme, mais son ADN forme un nucléoïde libre sans enveloppe nucléaire.') + '</div>' : '') +
+        '</div>';
+    } else if (s === 2) {
+      const cur = PRO_EUC_CRITERIA.filter(function(x){return x.id === state.cmpPECrit;})[0];
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + '</span>' +
+        '<h2 class="card-h2">Comparaison interactive : Cellule procaryote vs Cellule eucaryote</h2>' +
+        '<div class="key-box">Clique sur les 6 critères ci-dessus (ou sur les structures 3D) pour comparer point par point la bactérie (à gauche) et la cellule animale (à droite).</div>' +
+        '<div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Critère</th><th>Cellule Procaryote (Bactérie)</th><th>Cellule Eucaryote (Animale)</th></tr></thead><tbody>' +
+        PRO_EUC_CRITERIA.map(function(c) {
+          const cls = c.id === state.cmpPECrit ? "hl-row" : (c.same ? "same-row" : "diff-row");
+          return '<tr class="' + cls + '" style="cursor:pointer;" onclick="state.cmpPECrit=\'' + c.id + '\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Critère : ' + c.label + '\');"><td><strong>' + c.label + '</strong></td><td>' + c.pro + '</td><td>' + c.euc + '</td></tr>';
+        }).join("") +
+        '</tbody></table></div>' +
+        '<div class="warn-box">⚠️ Vigilance scientifique : ne confonds pas taille, complexité et organisation nucléaire. La distinction fondamentale repose sur la <strong>présence ou l\'absence d\'un noyau délimité par une enveloppe nucléaire</strong>. Rappel : la paroi existe aussi chez les eucaryotes végétaux et fongiques !</div>' +
+        '<div class="reflect-box"><div class="reflect-title">🧩 Activité de classement : Procaryote, Eucaryote ou Les deux ?</div>' +
+        '<table class="data-table" style="margin-bottom:8px;"><thead><tr><th>Caractéristique</th><th>Type cellulaire</th></tr></thead><tbody>' +
+        PE_CLASS_ITEMS.map(function(it, i) {
+          return '<tr><td>' + it.txt + '</td><td><select onchange="state.cmpPEClassAns[' + i + ']=this.value;">' +
+            '<option value="">-- Classer --</option>' +
+            '<option value="procaryote" ' + (state.cmpPEClassAns[i] === "procaryote" ? "selected" : "") + '>Procaryote</option>' +
+            '<option value="eucaryote" ' + (state.cmpPEClassAns[i] === "eucaryote" ? "selected" : "") + '>Eucaryote</option>' +
+            '<option value="les_deux" ' + (state.cmpPEClassAns[i] === "les_deux" ? "selected" : "") + '>Les deux</option>' +
+            '</select></td></tr>';
+        }).join("") + '</tbody></table>' +
+        '<button class="btn-export" style="background:#0284c7;color:#fff;width:100%;" onclick="verifyPEClass()">✔️ Vérifier mon classement</button>' +
+        (state.cmpPEClassChecked !== null ? '<div class="fb-box ' + (state.cmpPEClassChecked ? 'fb-ok' : 'fb-ko') + '">' + (state.cmpPEClassChecked ? '✅ Bravo ! Tu maîtrises la distinction procaryote / eucaryote.' : '⚠️ Relis le tableau ci-dessus : noyau à enveloppe et mitochondries = eucaryote ; nucléoïde libre = procaryote ; membrane + ribosomes = les deux.') + '</div>' : '') +
+        '</div>';
+    } else if (s === 3) {
+      const dict = VIRUS_PARTS[state.virusModel];
+      const p = dict[state.virusPart] || dict.capside;
+      const rPick = state.virusReflectAns;
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + '</span>' +
+        '<h2 class="card-h2">Activité 2 — Exploration 3D d\'un virus (Structure acellulaire)</h2>' +
+        '<div class="key-box">Démonte virtuellement le <strong>bactériophage</strong> (virus à ADN) puis bascule sur le <strong>virus enveloppé</strong> (virus à ARN) pour comprendre la diversité virale et le caractère <strong>acellulaire</strong>.</div>' +
+        '<div class="mat-grid">' + Object.keys(dict).map(function(k) {
+          const cls = k === state.virusPart ? "active" : (state.virusSeenParts[k] ? "seen" : "");
+          return '<button class="mat-btn ' + cls + '" onclick="selectVirusPart(\'' + k + '\')">' + dict[k].name.split(" (")[0] + '</button>';
+        }).join("") + '</div>' +
+        '<div class="result-box"><div class="result-box-title">🧬 ' + p.name + '</div><strong>Organisation :</strong> ' + p.org + '<br><strong>Fonction :</strong> ' + p.role + '<br><strong>Point clé :</strong> ' + p.key + '</div>' +
+        '<div class="warn-box">⚠️ Point scientifique absolu : un virus possède soit de l\'<strong>ADN</strong>, soit de l\'<strong>ARN</strong> (jamais les deux ensemble). Il n\'a <strong>ni cytoplasme, ni ribosomes, ni métabolisme autonome</strong> : ce n\'est PAS une cellule !</div>' +
+        '<div class="reflect-box"><div class="reflect-title">💭 Question de réflexion après démontage 3D</div>' +
+        '<div style="font-size:0.81rem;font-weight:800;margin-bottom:6px;">Que montre l\'ouverture de la capside du bactériophage ?</div>' +
+        [
+          "Qu'elle ne contient qu'un génome viral (ici ADN), sans cytoplasme ni ribosomes : c'est une structure acellulaire",
+          "Qu'elle contient un cytoplasme complet et des mitochondries miniatures",
+          "Que le virus possède simultanément de l'ADN et de l'ARN comme une bactérie"
+        ].map(function(opt, idx) {
+          let cls = "opt-btn";
+          if (rPick !== null) { if (idx === 0) cls += " ok"; else if (rPick === idx) cls += " ko"; }
+          return '<button class="' + cls + '" onclick="state.virusReflectAns=' + idx + '; if(' + idx + '===0){playSuccess();}else{playError();} renderLearnCard();">' + opt + '</button>';
+        }).join("") +
+        (rPick !== null ? '<div class="fb-box ' + (rPick === 0 ? 'fb-ok' : 'fb-ko') + '">' + (rPick === 0 ? '✅ Parfait ! La capside protéique protège uniquement le génome viral ; sans cytoplasme ni ribosomes, le virus doit détourner une cellule hôte.' : '⚠️ Regarde bien à l\'intérieur de la capside ouverte : on n\'y trouve aucun cytoplasme, aucun ribosome, mais uniquement le génome viral.') + '</div>' : '') +
+        '</div>';
+    } else if (s === 4) {
+      const rPick = state.cmpBVReflectAns;
+      let hypReviewHtml = "";
+      if (state.hypSaved) {
+        const h1Ok = (state.hypAllCells === "non");
+        const h2Ok = (state.hypBactNucleus === "non");
+        const h3Ok = (state.hypVirusCell === "non");
+        hypReviewHtml =
+          '<div class="result-box"><div class="result-box-title">🔎 Confrontation avec tes hypothèses de départ (Scène 1)</div>' +
+          '1. Tous des cellules ? Tu avais pensé « <strong>' + (state.hypAllCells === "oui" ? "Oui" : "Non") + '</strong> » → ' + (h1Ok ? '✅ Validé ! Le virus est acellulaire.' : '🔄 Réfuté par l\'observation : le virus n\'est pas une cellule.') + '<br>' +
+          '2. Noyau chez la bactérie ? Tu avais pensé « <strong>' + (state.hypBactNucleus === "oui" ? "Oui" : "Non") + '</strong> » → ' + (h2Ok ? '✅ Validé ! ADN libre dans un nucléoïde.' : '🔄 Réfuté : la bactérie est procaryote (pas d\'enveloppe nucléaire).') + '<br>' +
+          '3. Virus autonome ? Tu avais pensé « <strong>' + (state.hypVirusCell === "oui" ? "Oui" : "Non") + '</strong> » → ' + (h3Ok ? '✅ Validé ! Il dépend d\'une cellule hôte.' : '🔄 Réfuté : sans ribosomes ni cytoplasme, il détourne une cellule hôte.') + '</div>';
+      }
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + '</span>' +
+        '<h2 class="card-h2">Comparaison interactive : Bactérie (Cellule) vs Virus (Acellulaire)</h2>' +
+        '<div class="key-box">Confronte la <strong>bactérie procaryote</strong> (à gauche) et le <strong>virus</strong> (à droite), puis clique sur <strong>« 🔁 Simuler multiplication »</strong> ci-dessus pour observer la scissiparité autonome face au détournement d\'une cellule hôte.</div>' +
+        '<div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Critère</th><th>Bactérie (Cellule procaryote)</th><th>Virus (Structure acellulaire)</th></tr></thead><tbody>' +
+        BACT_VIRUS_CRITERIA.map(function(c) {
+          return '<tr class="' + (c.id === state.cmpBVCrit ? 'hl-row' : '') + '" style="cursor:pointer;" onclick="state.cmpBVCrit=\'' + c.id + '\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Comparaison : ' + c.label + '\');"><td><strong>' + c.label + '</strong></td><td>' + c.b + '</td><td>' + c.v + '</td></tr>';
+        }).join("") +
+        '</tbody></table></div>' +
+        hypReviewHtml +
+        '<div class="reflect-box"><div class="reflect-title">💭 Synthèse : Bactérie vs Virus</div>' +
+        '<div style="font-size:0.81rem;font-weight:800;margin-bottom:6px;">Quelle phrase résume le mieux la différence entre bactérie et virus ?</div>' +
+        [
+          "La bactérie est une cellule vivante procaryote autonome ; le virus est acellulaire et dépend d'une cellule hôte pour se multiplier",
+          "Le virus est simplement une bactérie dix fois plus petite",
+          "Ni la bactérie ni le virus ne possèdent de matériel génétique"
+        ].map(function(opt, idx) {
+          let cls = "opt-btn";
+          if (rPick !== null) { if (idx === 0) cls += " ok"; else if (rPick === idx) cls += " ko"; }
+          return '<button class="' + cls + '" onclick="state.cmpBVReflectAns=' + idx + '; if(' + idx + '===0){playSuccess();}else{playError();} renderLearnCard();">' + opt + '</button>';
+        }).join("") +
+        (rPick !== null ? '<div class="fb-box ' + (rPick === 0 ? 'fb-ok' : 'fb-ko') + '">' + (rPick === 0 ? '✅ Exact ! Passe maintenant au Laboratoire d\'identification (Scène 6) pour tester ton sens de l\'observation.' : '⚠️ Attention : les deux possèdent un matériel génétique, mais seule la bactérie possède une organisation cellulaire complète et autonome.') + '</div>' : '') +
+        '</div>';
+    } else {
+      const sp = LAB_SPECIMENS[state.labIdx];
+      const pick = state.labAns[state.labIdx];
+      const okN = LAB_SPECIMENS.filter(function(x, i) { return state.labAns[i] === x.ans; }).length;
+      const clueKey = "s_" + state.labIdx;
+      const checked = state.labCluesChecked[clueKey] || {};
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + ' • ' + okN + '/5 identifiés</span>' +
+        '<h2 class="card-h2">Laboratoire d\'identification : ' + sp.name + '</h2>' +
+        '<div class="key-box"><strong>Démarche scientifique :</strong> 1) Tourne et coupe <strong>' + sp.name + '</strong> en 3D • 2) Coche les caractéristiques que tu observes • 3) Conclus s\'il s\'agit d\'un procaryote, d\'un eucaryote ou d\'un virus.</div>' +
+        '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;padding:8px 10px;margin-bottom:9px;">' +
+        '<div style="font-size:0.73rem;font-weight:900;color:#0f293a;margin-bottom:5px;">🔍 Caractéristiques relevées sur ' + sp.name + ' (clique pour cocher) :</div>' +
+        sp.clues.map(function(cl, ci) {
+          const isC = Boolean(checked[ci]);
+          return '<button class="opt-btn ' + (isC ? 'picked' : '') + '" style="margin-bottom:5px;padding:7px 10px;font-size:0.78rem;" onclick="if(!state.labCluesChecked[\'' + clueKey + '\']) state.labCluesChecked[\'' + clueKey + '\']={}; state.labCluesChecked[\'' + clueKey + '\'][' + ci + ']=!state.labCluesChecked[\'' + clueKey + '\'][' + ci + ']; playClick(); renderLearnCard();">' + (isC ? '☑️ ' : '⬜ ') + cl + '</button>';
+        }).join("") + '</div>' +
+        '<div class="stage-quick-row">' +
+        '<button class="toggle-chip ' + (pick === 'procaryote' ? (sp.ans === 'procaryote' ? 'active' : 'danger') : '') + '" onclick="answerLabSpecimen(\'procaryote\')">🦠 Cellule procaryote (Bactérie)</button>' +
+        '<button class="toggle-chip ' + (pick === 'eucaryote' ? (sp.ans === 'eucaryote' ? 'active' : 'danger') : '') + '" onclick="answerLabSpecimen(\'eucaryote\')">🧬 Cellule eucaryote</button>' +
+        '<button class="toggle-chip ' + (pick === 'virus' ? (sp.ans === 'virus' ? 'active' : 'danger') : '') + '" onclick="answerLabSpecimen(\'virus\')">📡 Virus (Acellulaire)</button></div>' +
+        (pick ? '<div class="fb-box ' + (pick === sp.ans ? 'fb-ok' : 'fb-ko') + '">' + (pick === sp.ans ? '✅ Exact ! ' : '⚠️ Pas tout à fait. ') + sp.exp + '</div>' : '') +
+        '<div class="stage-quick-row" style="margin-top:10px;">' +
+        '<button class="toggle-chip" onclick="state.labIdx=Math.max(0,state.labIdx-1); playClick(); renderLearnCard(); updateHUD();" ' + (state.labIdx === 0 ? 'disabled' : '') + '>⬅ Spécimen préc.</button>' +
+        '<button class="toggle-chip blue-act" onclick="if(state.labIdx<4){state.labIdx++; playClick(); renderLearnCard(); updateHUD();}else{goToScene(6);}">' + (state.labIdx < 4 ? 'Spécimen suivant ➔' : 'Passer à l\'Évaluation (7 exos) ➔') + '</button></div>';
+    }
+  }
+
+  // =========================================================================
+  // 8. SCÈNE 7 / ONGLET QUESTIONS — 7 EXERCICES VARIÉS (AUCUN CLAVIER REQUIS)
+  // =========================================================================
+  const EXO_LABELS = [
+    "Ex. 1 : QCM",
+    "Ex. 2 : Vrai / Faux",
+    "Ex. 3 : Classement",
+    "Ex. 4 : Schéma Bact.",
+    "Ex. 5 : Assoc. Fonctions",
+    "Ex. 6 : Documents",
+    "Ex. 7 : Défi Final"
+  ];
+
+  const EXO1_QS = [
+    { q: "Qu'est-ce qui définit fondamentalement une cellule procaryote ?", opts: ["L'absence de noyau délimité par une enveloppe nucléaire (ADN dans un nucléoïde)", "L'absence totale d'ADN", "L'absence de membrane plasmique"], ans: 0, exp: "Pro = avant, karyon = noyau : l'ADN bactérien n'est pas entouré d'une enveloppe nucléaire." },
+    { q: "Pourquoi un virus n'est-il pas considéré comme une cellule ?", opts: ["C'est une structure acellulaire dépourvue de cytoplasme et de ribosomes", "Il possède deux noyaux", "Il est trop grand pour être observé"], ans: 0, exp: "Un virus se résume à un génome et une capside (± enveloppe) et dépend d'une cellule hôte." },
+    { q: "À propos du matériel génétique des virus, quelle affirmation est exacte ?", opts: ["Un virus possède soit de l'ADN, soit de l'ARN (selon le type de virus)", "Tous les virus possèdent simultanément ADN et ARN", "Les virus ne possèdent aucun matériel génétique"], ans: 0, exp: "On distingue les virus à ADN (ex. bactériophage T4) et les virus à ARN (ex. grippe, coronavirus)." }
+  ];
+
+  const EXO2_QS = [
+    { q: "Vrai ou Faux : Une bactérie possède un véritable noyau entouré d'une enveloppe nucléaire.", opts: ["Vrai", "Faux"], ans: 1, exp: "Faux ! La bactérie est procaryote : son ADN est regroupé dans un nucléoïde libre dans le cytoplasme." },
+    { q: "Vrai ou Faux : Certaines cellules eucaryotes (végétales et fongiques) possèdent aussi une paroi cellulaire.", opts: ["Vrai", "Faux"], ans: 0, exp: "Vrai ! La paroi n'est absente que chez les cellules animales (mais sa composition diffère de la paroi bactérienne)." },
+    { q: "Vrai ou Faux : Un virus peut fabriquer seul ses propres protéines grâce à ses ribosomes.", opts: ["Vrai", "Faux"], ans: 1, exp: "Faux ! Un virus ne possède pas de ribosomes ; il détourne ceux de la cellule hôte." }
+  ];
+
+  const EXO3_CLASS = [
+    { item: "Nucléoïde (ADN libre sans enveloppe)", right: "Procaryote" },
+    { item: "Noyau délimité par une enveloppe nucléaire", right: "Eucaryote" },
+    { item: "Capside protéique sans cytoplasme ni ribosomes", right: "Virus" },
+    { item: "Mitochondries et appareil de Golgi", right: "Eucaryote" },
+    { item: "Plaque basale et fibres caudales", right: "Virus" },
+    { item: "Paroi de peptidoglycane + plasmides", right: "Procaryote" }
+  ];
+
+  const EXO5_PAIRS = [
+    { left: "Nucléoïde", right: "Région contenant l'ADN libre de la bactérie (sans enveloppe)", choices: ["Région contenant l'ADN libre de la bactérie (sans enveloppe)", "Coque protéique protégeant le génome viral", "Assure le déplacement de la bactérie en milieu liquide", "Permettent au bactériophage de se fixer sur sa bactérie hôte"] },
+    { left: "Capside virale", right: "Coque protéique protégeant le génome viral", choices: ["Région contenant l'ADN libre de la bactérie (sans enveloppe)", "Coque protéique protégeant le génome viral", "Assure le déplacement de la bactérie en milieu liquide", "Permettent au bactériophage de se fixer sur sa bactérie hôte"] },
+    { left: "Flagelle bactérien", right: "Assure le déplacement de la bactérie en milieu liquide", choices: ["Région contenant l'ADN libre de la bactérie (sans enveloppe)", "Coque protéique protégeant le génome viral", "Assure le déplacement de la bactérie en milieu liquide", "Permettent au bactériophage de se fixer sur sa bactérie hôte"] },
+    { left: "Fibres caudales", right: "Permettent au bactériophage de se fixer sur sa bactérie hôte", choices: ["Région contenant l'ADN libre de la bactérie (sans enveloppe)", "Coque protéique protégeant le génome viral", "Assure le déplacement de la bactérie en milieu liquide", "Permettent au bactériophage de se fixer sur sa bactérie hôte"] }
+  ];
+
+  function awardExo(idx, pts) {
+    state.exoDone[idx] = true;
+    state.exoPoints[idx] = Math.max(state.exoPoints[idx] || 0, pts);
+    saveProgress();
+  }
+
+  function resetAllExos() {
+    playClick();
+    state.exoDone = {}; state.exoPoints = {}; state.exoAns = {};
+    state.exoClassAns = {}; state.exoClassCheck = null;
+    state.exoAssocAns = {}; state.exoAssocCheck = null;
+    saveProgress();
+    showToast("Exercices réinitialisés !");
+    renderQuizCard();
+  }
+
+  function answerMultiExo(exoIdx, prefix, qNum, optIdx, list) {
+    state.exoAns[prefix + "_" + qNum] = optIdx;
+    if (optIdx === list[qNum].ans) playSuccess(); else playError();
+    if (list.every(function(q, k) { return state.exoAns[prefix + "_" + k] === q.ans; })) {
+      awardExo(exoIdx, 100);
+    }
+    renderQuizCard();
+  }
+
+  function verifyExo3() {
+    state.exoClassCheck = EXO3_CLASS.every(function(it, i) { return state.exoClassAns[i] === it.right; });
+    if (state.exoClassCheck) { awardExo(2, 100); playSuccess(); } else playError();
+    renderQuizCard();
+  }
+
+  function verifyExo5() {
+    state.exoAssocCheck = EXO5_PAIRS.every(function(p, i) { return state.exoAssocAns[i] === p.right; });
+    if (state.exoAssocCheck) { awardExo(4, 100); playSuccess(); } else playError();
+    renderQuizCard();
+  }
+
+  function answerSingleExo(exoIdx, key, optIdx, rightIdx) {
+    state.exoAns[key] = optIdx;
+    if (optIdx === rightIdx) { awardExo(exoIdx, 100); playSuccess(); } else playError();
+    renderQuizCard();
+  }
+
+  // Zones cliquables pour Exercice 4 (Identification sur bactérie en coupe) & Exercice 6 (Comparaison de documents)
+  const EXO4_SPOTS = [
+    { x: 0.48, y: 0.52, lbl: "Repère 1" }, // Nucléoïde
+    { x: 0.25, y: 0.28, lbl: "Repère 2" }, // Paroi bactérienne
+    { x: 0.84, y: 0.52, lbl: "Repère 3" }  // Flagelle
+  ];
+
+  function drawQuizCanvas(ex) {
+    const c = document.getElementById("exo-canvas");
+    if (!c) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = 360, h = 190;
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    const ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    if (ex === 3) {
+      // Coupe bactérienne cliquable
+      ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, w, h);
+      const cx = w * 0.45, cy = h * 0.54;
+      ctx.fillStyle = "rgba(34,197,94,0.22)"; ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.ellipse(cx, cy, 105, 52, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(cx, cy, 95, 43, 0, 0, Math.PI * 2); ctx.stroke();
+      // Nucléoïde libre
+      ctx.strokeStyle = "#f43f5e"; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      for (let t = 0; t <= 34; t++) {
+        const a = t * 0.5;
+        const px = cx + Math.cos(a) * 32 + Math.sin(a * 2) * 12;
+        const py = cy + Math.sin(a * 1.4) * 18;
+        if (t === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      // Flagelle
+      ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(cx + 105, cy); ctx.bezierCurveTo(cx + 135, cy - 26, cx + 150, cy + 26, cx + 178, cy - 6); ctx.stroke();
+
+      const picked = state.exoAns["e4_spot"];
+      EXO4_SPOTS.forEach(function(sp, i) {
+        const px = sp.x * w, py = sp.y * h;
+        ctx.fillStyle = (picked === i) ? "#facc15" : "#0284c7";
+        ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = (picked === i) ? "#0f172a" : "#fff";
+        ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(String(i + 1), px, py + 0.5);
+      });
+      ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = "#38bdf8"; ctx.font = "bold 10px sans-serif";
+      ctx.fillText("Clique sur la pastille (1, 2 ou 3) désignant le NUCLÉOÏDE :", 10, 16);
+    } else if (ex === 5) {
+      // Comparaison de 2 documents : Doc A (Cellule eucaryote) vs Doc B (Virus bactériophage)
+      ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#475569"; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(w / 2, 16); ctx.lineTo(w / 2, h - 10); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "#38bdf8"; ctx.font = "bold 10px sans-serif"; ctx.fillText("Document A (coupe 20 µm)", 14, 18);
+      ctx.fillStyle = "#e9d5ff"; ctx.fillText("Document B (0,15 µm)", w / 2 + 14, 18);
+      // Doc A : noyau + mitochondries
+      ctx.fillStyle = "rgba(56,189,248,0.2)"; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(w * 0.25, 105, 54, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "rgba(168,85,247,0.5)"; ctx.strokeStyle = "#c084fc";
+      ctx.beginPath(); ctx.arc(w * 0.25 - 6, 102, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.ellipse(w * 0.25 + 26, 86, 11, 6, 0.3, 0, Math.PI * 2); ctx.fill();
+      // Doc B : bactériophage
+      const rx = w * 0.75;
+      ctx.fillStyle = "#9333ea"; ctx.beginPath(); ctx.moveTo(rx, 46); ctx.lineTo(rx + 24, 62); ctx.lineTo(rx + 18, 92); ctx.lineTo(rx - 18, 92); ctx.lineTo(rx - 24, 62); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#38bdf8"; ctx.fillRect(rx - 7, 92, 14, 36);
+      ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 2;
+      [-1, 1].forEach(function(sg) { ctx.beginPath(); ctx.moveTo(rx + sg * 7, 128); ctx.lineTo(rx + sg * 28, 120); ctx.lineTo(rx + sg * 36, 152); ctx.stroke(); });
+    }
+  }
+
+  function handleExo4Click(ev) {
+    const c = ev.currentTarget;
+    const rect = c.getBoundingClientRect();
+    const nx = (ev.clientX - rect.left) / rect.width;
+    const ny = (ev.clientY - rect.top) / rect.height;
+    let best = -1, bestD = 0.16;
+    EXO4_SPOTS.forEach(function(sp, i) {
+      const d = Math.hypot(nx - sp.x, ny - sp.y);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    if (best !== -1) answerSingleExo(3, "e4_spot", best, 0);
+  }
+
+  function renderQuizCard() {
+    const qc = document.getElementById("quiz-card");
+    if (!qc) return;
+    const doneCount = Object.keys(state.exoDone).filter(function(k) { return state.exoDone[k]; }).length;
+    const totalPts = Object.keys(state.exoPoints).reduce(function(a, k) { return a + (state.exoPoints[k] || 0); }, 0);
+
+    const pills = '<div class="exo-strip">' + EXO_LABELS.map(function(lb, i) {
+      const cls = state.activeExo === i ? "active" : (state.exoDone[i] ? "done" : "");
+      return '<button class="exo-pill ' + cls + '" onclick="state.activeExo=' + i + '; playClick(); renderQuizCard();">' + lb + (state.exoDone[i] ? ' ✓' : '') + '</button>';
+    }).join("") + '</div>';
+
+    const hdr = '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">' +
+      '<span class="badge-phase" style="margin:0;">' + EXO_LABELS[state.activeExo] + ' (' + (state.activeExo + 1) + '/7)</span>' +
+      '<div style="display:flex;align-items:center;gap:6px;">' +
+      '<span style="font-size:0.78rem;font-weight:900;color:#16a34a;">🏆 ' + totalPts + ' / 700 pts (' + doneCount + '/7)</span>' +
+      '<button class="toggle-chip" style="padding:3px 8px;font-size:0.7rem;" onclick="resetAllExos()">↺ Recommencer</button></div></div>' +
+      '<div class="progress-bar" style="border-radius:4px;margin-bottom:10px;"><div class="progress-fill" style="width:' + Math.round((doneCount / 7) * 100) + '%;"></div></div>';
+
+    let body = "";
+    const ex = state.activeExo;
+
+    if (ex === 0) {
+      body = '<div class="question-prompt">Exercice 1 (QCM) — Notions fondamentales : Procaryote, Eucaryote et Virus :</div>' +
+        EXO1_QS.map(function(q, qi) {
+          const pick = state.exoAns["e1_" + qi];
+          return '<div style="margin-bottom:10px;padding:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;">' +
+            '<div style="font-size:0.82rem;font-weight:800;margin-bottom:6px;">Q' + (qi + 1) + '. ' + q.q + '</div>' +
+            q.opts.map(function(o, oi) {
+              let cls = "opt-btn";
+              if (pick !== undefined) { if (oi === q.ans) cls += " ok"; else if (pick === oi) cls += " ko"; }
+              return '<button class="' + cls + '" onclick="answerMultiExo(0,\'e1\',' + qi + ',' + oi + ',EXO1_QS)">' + o + '</button>';
+            }).join("") +
+            (pick !== undefined ? '<div class="fb-box ' + (pick === q.ans ? 'fb-ok' : 'fb-ko') + '">' + (pick === q.ans ? '✅ ' : '⚠️ ') + q.exp + '</div>' : '') +
+            '</div>';
+        }).join("");
+    } else if (ex === 1) {
+      body = '<div class="question-prompt">Exercice 2 (Vrai ou Faux) — Déconstruis les idées reçues en microbiologie :</div>' +
+        EXO2_QS.map(function(q, qi) {
+          const pick = state.exoAns["e2_" + qi];
+          return '<div style="margin-bottom:10px;padding:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;">' +
+            '<div style="font-size:0.82rem;font-weight:800;margin-bottom:6px;">' + q.q + '</div>' +
+            '<div class="stage-quick-row">' + q.opts.map(function(o, oi) {
+              let cls = "toggle-chip";
+              if (pick !== undefined) { if (oi === q.ans) cls += " active"; else if (pick === oi) cls += " danger"; }
+              return '<button class="' + cls + '" onclick="answerMultiExo(1,\'e2\',' + qi + ',' + oi + ',EXO2_QS)">' + o + '</button>';
+            }).join("") + '</div>' +
+            (pick !== undefined ? '<div class="fb-box ' + (pick === q.ans ? 'fb-ok' : 'fb-ko') + '">' + (pick === q.ans ? '✅ ' : '⚠️ ') + q.exp + '</div>' : '') +
+            '</div>';
+        }).join("");
+    } else if (ex === 2) {
+      body = '<div class="question-prompt">Exercice 3 — Classe chaque structure dans la bonne catégorie (Procaryote, Eucaryote ou Virus) :</div>' +
+        '<table class="data-table" style="margin-bottom:8px;"><thead><tr><th>Structure observée</th><th>Catégorie</th></tr></thead><tbody>' +
+        EXO3_CLASS.map(function(it, i) {
+          return '<tr><td><strong>' + it.item + '</strong></td><td><select onchange="state.exoClassAns[' + i + ']=this.value;">' +
+            '<option value="">-- Choisir --</option>' +
+            ['Procaryote', 'Eucaryote', 'Virus'].map(function(o) {
+              return '<option value="' + o + '" ' + (state.exoClassAns[i] === o ? 'selected' : '') + '>' + o + '</option>';
+            }).join("") + '</select></td></tr>';
+        }).join("") + '</tbody></table>' +
+        '<button class="btn-export" style="background:#0284c7;color:#fff;width:100%;" onclick="verifyExo3()">✔️ Vérifier mon classement (+100 pts)</button>' +
+        (state.exoClassCheck !== null ? '<div class="fb-box ' + (state.exoClassCheck ? 'fb-ok' : 'fb-ko') + '">' + (state.exoClassCheck ? '✅ +100 pts ! Parfaite maîtrise des 3 catégories.' : '⚠️ Vérifie : nucléoïde/peptidoglycane = Procaryote ; noyau à enveloppe/mitochondries = Eucaryote ; capside sans cytoplasme/fibres caudales = Virus.') + '</div>' : '');
+    } else if (ex === 3) {
+      const pick = state.exoAns["e4_spot"];
+      body = '<div class="quiz-canvas-box"><canvas id="exo-canvas" onclick="handleExo4Click(event)"></canvas></div>' +
+        '<div class="question-prompt">Exercice 4 — Identification sur modèle en coupe : quel repère indique le NUCLÉOÏDE (matériel génétique libre de la bactérie) ?</div>' +
+        '<div class="stage-quick-row">' + EXO4_SPOTS.map(function(sp, i) {
+          let cls = "toggle-chip";
+          if (pick !== undefined) { if (i === 0) cls += " active"; else if (pick === i) cls += " danger"; }
+          return '<button class="' + cls + '" onclick="answerSingleExo(3,\'e4_spot\',' + i + ',0)">Repère ' + (i + 1) + '</button>';
+        }).join("") + '</div>' +
+        (pick !== undefined ? '<div class="fb-box ' + (pick === 0 ? 'fb-ok' : 'fb-ko') + '">' + (pick === 0 ? '✅ +100 pts ! Le repère 1 désigne bien le nucléoïde (pelote d\'ADN libre dans le cytoplasme, sans enveloppe nucléaire).' : '⚠️ Indice : le repère 2 indique la paroi bactérienne et le repère 3 le flagelle. Regarde la pelote d\'ADN centrale (repère 1) !') + '</div>' : '');
+    } else if (ex === 4) {
+      body = '<div class="question-prompt">Exercice 5 — Associe chaque structure à sa fonction biologique exacte :</div>' +
+        '<table class="data-table" style="margin-bottom:8px;"><thead><tr><th>Structure</th><th>Fonction</th></tr></thead><tbody>' +
+        EXO5_PAIRS.map(function(p, i) {
+          return '<tr><td><strong>' + p.left + '</strong></td><td><select onchange="state.exoAssocAns[' + i + ']=this.value;">' +
+            '<option value="">-- Sélectionner --</option>' +
+            p.choices.map(function(c) { return '<option value="' + c + '" ' + (state.exoAssocAns[i] === c ? 'selected' : '') + '>' + c + '</option>'; }).join("") +
+            '</select></td></tr>';
+        }).join("") + '</tbody></table>' +
+        '<button class="btn-export" style="background:#0284c7;color:#fff;width:100%;" onclick="verifyExo5()">✔️ Vérifier les associations (+100 pts)</button>' +
+        (state.exoAssocCheck !== null ? '<div class="fb-box ' + (state.exoAssocCheck ? 'fb-ok' : 'fb-ko') + '">' + (state.exoAssocCheck ? '✅ +100 pts ! Toutes les structures sont correctement associées.' : '⚠️ Vérifie : nucléoïde = ADN bactérien libre ; capside = protection du génome viral ; flagelle = déplacement ; fibres caudales = fixation sur la bactérie hôte.') + '</div>' : '');
+    } else if (ex === 5) {
+      const pick = state.exoAns["e6"];
+      const opts = [
+        "Doc A = Cellule eucaryote (noyau à enveloppe + mitochondries) • Doc B = Virus acellulaire (capside + fibres, sans cytoplasme)",
+        "Doc A = Bactérie procaryote • Doc B = Cellule végétale",
+        "Les deux documents représentent deux bactéries de formes différentes"
+      ];
+      body = '<div class="quiz-canvas-box"><canvas id="exo-canvas"></canvas></div>' +
+        '<div class="question-prompt">Exercice 6 — Comparaison de documents microscopiques : identifie les documents A et B :</div>' +
+        opts.map(function(o, i) {
+          let cls = "opt-btn";
+          if (pick !== undefined) { if (i === 0) cls += " ok"; else if (pick === i) cls += " ko"; }
+          return '<button class="' + cls + '" onclick="answerSingleExo(5,\'e6\',' + i + ',0)">' + o + '</button>';
+        }).join("") +
+        (pick !== undefined ? '<div class="fb-box ' + (pick === 0 ? 'fb-ok' : 'fb-ko') + '">' + (pick === 0 ? '✅ +100 pts ! Le Doc A montre une vraie organisation eucaryote (noyau + organites), alors que le Doc B est un bactériophage acellulaire.' : '⚠️ Observe la présence d\'un noyau entouré d\'une enveloppe dans A et l\'absence de cytoplasme dans le phage B.') + '</div>' : '');
+    } else {
+      const pick = state.exoAns["e7"];
+      const opts = [
+        "Une bactérie (cellule procaryote) : elle possède cytoplasme, ribosomes et division autonome, mais pas d'enveloppe nucléaire",
+        "Un virus : car elle n'a pas de noyau entouré d'une enveloppe",
+        "Une cellule eucaryote animale : car elle peut se multiplier toute seule"
+      ];
+      body = '<div class="question-prompt">Exercice 7 (Défi final d\'identification) — Un microbiologiste isole un micro-organisme capable de se diviser seul dans un bouillon nutritif. Au MET, il observe une membrane plasmique, une paroi, des ribosomes et de l\'ADN libre sans enveloppe nucléaire. De quoi s\'agit-il ?</div>' +
+        opts.map(function(o, i) {
+          let cls = "opt-btn";
+          if (pick !== undefined) { if (i === 0) cls += " ok"; else if (pick === i) cls += " ko"; }
+          return '<button class="' + cls + '" onclick="answerSingleExo(6,\'e7\',' + i + ',0)">' + o + '</button>';
+        }).join("") +
+        (pick !== undefined ? '<div class="fb-box ' + (pick === 0 ? 'fb-ok' : 'fb-ko') + '">' + (pick === 0 ? '✅ +100 pts ! Défi réussi : division autonome + cytoplasme/ribosomes = cellule vivante ; absence d\'enveloppe nucléaire = procaryote (bactérie).' : '⚠️ Un virus ne peut jamais se diviser seul dans un bouillon nutritif sans cellule hôte, et une cellule eucaryote possède toujours un noyau à enveloppe nucléaire.') + '</div>' : '');
+    }
+
+    qc.innerHTML = pills + hdr + body +
+      '<div class="stage-quick-row" style="margin-top:10px;">' +
+      '<button class="toggle-chip" onclick="state.activeExo=Math.max(0,state.activeExo-1); playClick(); renderQuizCard();" ' + (state.activeExo === 0 ? 'disabled' : '') + '>⬅ Exercice préc.</button>' +
+      '<button class="toggle-chip blue-act" onclick="state.activeExo=Math.min(6,state.activeExo+1); playClick(); renderQuizCard();" ' + (state.activeExo === 6 ? 'disabled' : '') + '>Exercice suivant ➔</button></div>';
+
+    if (ex === 3 || ex === 5) drawQuizCanvas(ex);
+  }
+
+  // =========================================================================
+  // 9. ONGLET JEUX — 4 MINI-JEUX CHRONOMÉTRÉS
+  // =========================================================================
+  const GAMES = [
+    {
+      title: "Jeu 1 — Sprint Procaryote / Eucaryote",
+      rounds: [
+        { q: "Où se situe l'ADN chez une bactérie procaryote ?", opts: ["Dans le nucléoïde (libre, sans enveloppe nucléaire)", "Dans un noyau à double enveloppe", "Dans les mitochondries"], ans: 0, exp: "Une cellule procaryote n'a jamais de véritable noyau délimité par une enveloppe." },
+        { q: "La présence d'une paroi cellulaire prouve-t-elle automatiquement qu'il s'agit d'une bactérie ?", opts: ["Non : les cellules végétales et fongiques (eucaryotes) ont aussi une paroi", "Oui, seules les bactéries ont une paroi", "Non, les virus ont une paroi de cellulose"], ans: 0, exp: "C'est l'absence d'enveloppe nucléaire, et non la paroi, qui définit le procaryote." },
+        { q: "Quel élément est commun aux cellules procaryotes ET eucaryotes ?", opts: ["Membrane plasmique, cytoplasme, ADN et ribosomes", "Appareil de Golgi et mitochondries", "Capside icosaédrique"], ans: 0, exp: "Toutes deux sont de véritables cellules vivantes." }
+      ]
+    },
+    {
+      title: "Jeu 2 — Anatomie du Virus",
+      rounds: [
+        { q: "Quel est le rôle de la capside protéique d'un virus ?", opts: ["Protéger le génome viral (ADN ou ARN)", "Produire de l'ATP", "Fabriquer des ribosomes"], ans: 0, exp: "La capside est une coque protéique protectrice." },
+        { q: "Chez le bactériophage, quelles structures permettent l'amarrage spécifique sur la bactérie hôte ?", opts: ["Les fibres caudales et la plaque basale", "Les chloroplastes", "Les plasmides"], ans: 0, exp: "Les fibres caudales reconnaissent la surface de la bactérie cible." },
+        { q: "Qu'est-ce qui caractérise le génome d'un virus ?", opts: ["Soit de l'ADN, soit de l'ARN (jamais les deux simultanément)", "Toujours de l'ADN et de l'ARN en même temps", "Aucun acide nucléique"], ans: 0, exp: "Il existe des virus à ADN (ex. bactériophage T4) et des virus à ARN (ex. virus grippal)." }
+      ]
+    },
+    {
+      title: "Jeu 3 — Bactérie ou Virus ?",
+      rounds: [
+        { q: "Structure acellulaire incapable de se multiplier hors d'une cellule hôte :", opts: ["Virus", "Bactérie", "Cellule eucaryote"], ans: 0, exp: "Le virus dépend totalement de la machinerie de sa cellule hôte." },
+        { q: "Organisme unicellulaire possédant des ribosomes et parfois des plasmides :", opts: ["Bactérie (procaryote)", "Virus", "Capside"], ans: 0, exp: "La bactérie est une cellule vivante autonome." },
+        { q: "Peut posséder un flagelle pour se déplacer et une paroi de peptidoglycane :", opts: ["Bactérie", "Virus enveloppé à ARN", "Cellule animale"], ans: 0, exp: "Le flagelle bactérien et le peptidoglycane sont caractéristiques de nombreuses bactéries." }
+      ]
+    },
+    {
+      title: "Jeu 4 — Défi Anti-Pièges SVT",
+      rounds: [
+        { q: "Un élève affirme : « Un virus est une minuscule bactérie sans flagelle ». Que répondre ?", opts: ["Faux : un virus n'est PAS une cellule (pas de cytoplasme ni de ribosomes)", "Vrai : virus et bactérie sont synonymes", "Vrai : il suffit qu'il grandisse pour devenir une bactérie"], ans: 0, exp: "Bactérie = cellule procaryote ; Virus = structure acellulaire." },
+        { q: "Un micro-organisme sphérique possède une membrane, un cytoplasme et des ribosomes, mais aucun noyau. C'est :", opts: ["Une bactérie procaryote (coque)", "Une cellule animale", "Un virus"], ans: 0, exp: "La forme sphérique existe aussi chez les bactéries (coques)." },
+        { q: "Quelle est la principale différence de multiplication entre bactérie et virus ?", opts: ["La bactérie se divise de manière autonome ; le virus détourne une cellule hôte", "Le virus se divise seul dans l'eau pure", "La bactérie infecte obligatoirement un virus"], ans: 0, exp: "Le virus est un parasite intracellulaire obligatoire." }
+      ]
+    }
+  ];
+
+  const gState = { r: 0, score: 0, streak: 0, ans: false, pick: null, done: false, sec: 0, timer: null };
+
+  function selectGame(i) { playClick(); state.activeGame = i; restartGame(); }
+  function restartGame() {
+    gState.r = 0; gState.score = 0; gState.streak = 0; gState.ans = false; gState.pick = null; gState.done = false; gState.sec = 0;
+    clearInterval(gState.timer);
+    gState.timer = setInterval(function() {
+      if (!gState.done && state.activeTab === "game") {
+        gState.sec++;
+        const el = document.getElementById("mg-t");
+        if (el) el.textContent = "⏱️ " + gState.sec + "s";
+      }
+    }, 1000);
+    renderGameCard();
+  }
+
+  function pickGameOpt(i) {
+    if (gState.ans || gState.done) return;
+    const round = GAMES[state.activeGame].rounds[gState.r];
+    gState.ans = true; gState.pick = i;
+    if (i === round.ans) { gState.streak++; gState.score += 100; playSuccess(); }
+    else { gState.streak = 0; playError(); }
+    renderGameCard();
+  }
+
+  function nextGameRound() {
+    playClick();
+    if (gState.r < GAMES[state.activeGame].rounds.length - 1) { gState.r++; gState.ans = false; gState.pick = null; }
+    else { gState.done = true; clearInterval(gState.timer); }
+    renderGameCard();
+  }
+
+  function renderGameCard() {
+    const gc = document.getElementById("game-card");
+    if (!gc) return;
+    const g = GAMES[state.activeGame];
+    const tabs = '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:10px;">' +
+      GAMES.map(function(_, i) { return '<button class="toggle-chip ' + (i === state.activeGame ? 'active' : '') + '" onclick="selectGame(' + i + ')">Jeu ' + (i + 1) + '</button>'; }).join("") + '</div>';
+    const hud = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">' +
+      '<span style="font-size:0.8rem;font-weight:900;color:#0f293a;">' + g.title + '</span>' +
+      '<div style="display:flex;gap:5px;">' +
+      '<span id="mg-t" style="background:#e0f2fe;color:#0369a1;padding:3px 7px;border-radius:6px;font-size:0.72rem;font-weight:900;">⏱️ ' + gState.sec + 's</span>' +
+      '<span style="background:#fef3c7;color:#92400e;padding:3px 7px;border-radius:6px;font-size:0.72rem;font-weight:900;">⭐ ' + gState.score + '</span></div></div>';
+
+    if (gState.done) {
+      gc.innerHTML = tabs + hud +
+        '<div style="text-align:center;padding:14px;"><h3>🏆 Défi terminé !</h3><p style="margin:8px 0;font-weight:700;">Score : ' + gState.score + ' pts en ' + gState.sec + ' s</p>' +
+        '<button class="btn-export" style="background:#0f293a;color:#fff;width:100%;" onclick="restartGame()">🔁 Rejouer</button></div>';
+      return;
+    }
+
+    const rd = g.rounds[gState.r];
+    const ok = gState.ans && gState.pick === rd.ans;
+    gc.innerHTML = tabs + hud +
+      '<span class="badge-phase">Manche ' + (gState.r + 1) + ' / ' + g.rounds.length + '</span>' +
+      '<h3 style="font-size:0.92rem;font-weight:900;margin-bottom:10px;">' + rd.q + '</h3>' +
+      rd.opts.map(function(o, i) {
+        let cls = "opt-btn";
+        if (gState.ans) { if (i === rd.ans) cls += " ok"; else if (i === gState.pick) cls += " ko"; }
+        return '<button class="' + cls + '" ' + (gState.ans ? 'disabled' : '') + ' onclick="pickGameOpt(' + i + ')">' + o + '</button>';
+      }).join("") +
+      (gState.ans ? '<div class="fb-box ' + (ok ? 'fb-ok' : 'fb-ko') + '">' + (ok ? '✅ Bravo ! ' : '❌ À retenir : ') + rd.exp + '</div>' +
+        '<button class="btn-export" style="background:#0f293a;color:#fff;width:100%;margin-top:10px;" onclick="nextGameRound()">' + (gState.r < g.rounds.length - 1 ? 'Manche suivante ➔' : 'Score final 🏆') + '</button>' : '');
+  }
+
+  // =========================================================================
+  // 10. NAVIGATION GÉNÉRALE & DÉMARRAGE SÉCURISÉ
+  // =========================================================================
+  function renderSceneStrip() {
+    const strip = document.getElementById("scene-strip");
+    if (!strip) return;
+    strip.innerHTML = SCENES.map(function(sc, i) {
+      const isAct = (state.activeTab === "quiz" && i === 6) || (state.activeTab !== "quiz" && i === state.currentScene);
+      const vis = state.visitedScenes[i] ? " visited" : "";
+      return '<button class="scene-pill ' + (isAct ? 'active' : vis) + '" onclick="goToScene(' + i + ')">' + sc.tabLabel + '</button>';
+    }).join("");
+    const activeIdx = state.activeTab === "quiz" ? 6 : state.currentScene;
+    const active = strip.children[activeIdx];
+    if (active && active.scrollIntoView) active.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }
+
+  function goToScene(idx, silent) {
+    if (!silent) playClick();
+    const clamped = Math.max(0, Math.min(SCENES.length - 1, idx));
+    state.visitedScenes[clamped] = true;
+    saveProgress();
+
+    if (clamped === 6) {
+      const fill = document.getElementById("progress-fill");
+      if (fill) fill.style.width = "100%";
+      switchTab("quiz", true);
+      renderSceneStrip();
+      return;
+    }
+
+    state.currentScene = clamped;
+    state.simPaused = false;
+    const pb = document.getElementById("btn-pause");
+    if (pb) pb.textContent = "⏸ Pause";
+    if (state.activeTab !== "learn") switchTab("learn", true);
+
+    const stEl = document.getElementById("stage-title");
+    if (stEl) stEl.textContent = SCENES[state.currentScene].title;
+    const prevBtn = document.getElementById("btn-prev");
+    const nextBtn = document.getElementById("btn-next");
+    if (prevBtn) prevBtn.disabled = (state.currentScene === 0);
+    if (nextBtn) nextBtn.disabled = (state.currentScene === SCENES.length - 1);
+    const fill = document.getElementById("progress-fill");
+    if (fill) fill.style.width = Math.round(((state.currentScene + 1) / SCENES.length) * 100) + "%";
+
+    sceneGroups.forEach(function(g, i) { g.visible = (i === state.currentScene); });
+    renderSceneStrip();
+    renderLearnCard();
+    updateHUD();
+    setLiveOp("Scène ouverte : " + SCENES[state.currentScene].title + ".");
+  }
+
+  function prevScene() { goToScene(state.currentScene - 1); }
+  function nextScene() { goToScene(state.currentScene + 1); }
+
+  function switchTab(tabName, silent) {
+    if (!silent) playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(function(b) { b.classList.toggle("active", b.dataset.tab === tabName); });
+    document.querySelectorAll(".view-panel").forEach(function(p) { p.classList.remove("active"); });
+    const panel = document.getElementById("view-" + tabName);
+    if (panel) panel.classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    document.querySelector(".app-header").style.display = isNotes ? "none" : "flex";
+    document.getElementById("scene-strip").style.display = isNotes ? "none" : "flex";
+    document.querySelector(".progress-bar").style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    const scard = document.getElementById("stage-card");
+    const lbar = document.getElementById("legend-bar");
+    if (scard) scard.style.display = showStage ? "block" : "none";
+    if (lbar) lbar.style.display = showStage ? "flex" : "none";
+
+    renderSceneStrip();
+    window.scrollTo(0, 0);
+    if (showStage) setTimeout(handleResize, 50);
+    if (tabName === "quiz") {
+      renderQuizCard();
+      setTimeout(function() { if (state.activeExo === 3 || state.activeExo === 5) drawQuizCanvas(state.activeExo); }, 30);
+    }
+    if (tabName === "game" && !gState.timer) restartGame();
+  }
+
+  function copyNotesText() {
+    const notesEl = document.getElementById("view-notes");
+    if (!notesEl) return;
+    const text = notesEl.innerText.replace("📋 Copier la trace écrite", "").replace("🖨️ Enregistrer PDF", "").trim();
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); playSuccess(); showToast("Trace écrite copiée !"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  let appStarted = false;
+  function startApp() {
+    if (appStarted) return;
+    appStarted = true;
+    try { loadProgress(); } catch (e) {}
+    try { init3DScene(); } catch (e) {}
+    try { renderQuizCard(); } catch (e) {}
+    try { renderGameCard(); } catch (e) {}
+    try { goToScene(0, true); } catch (e) {}
+    try { updateGlobalProgressBadge(); } catch (e) {}
+    setTimeout(handleResize, 80);
+    setTimeout(handleResize, 250);
+    requestAnimationFrame(animateLoop);
+  }
+
+  window.addEventListener("load", startApp);
+  document.addEventListener("DOMContentLoaded", startApp);
+  if (document.readyState === "complete" || document.readyState === "interactive") {
+    setTimeout(startApp, 10);
+  }
+</script>
+</body>
+</html>
