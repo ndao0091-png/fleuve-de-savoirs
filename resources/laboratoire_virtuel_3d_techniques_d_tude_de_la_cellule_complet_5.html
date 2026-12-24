@@ -1,0 +1,3723 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Laboratoire Virtuel 3D — Les Techniques d'Étude de la Cellule</title>
+<!-- Dépendance externe unique : Three.js r128 (nécessite une connexion Internet pour la 3D ; mode 2D de secours intégré) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #0f293a;
+    --primary-mid: #16425b;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --accent: #0284c7;
+    --pink: #be185d;
+    --amber: #d97706;
+    --green: #16a34a;
+    --purple: #6d28d9;
+    --red: #dc2626;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 84px;
+  }
+
+  /* En-tête sticky */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+    color: #ffffff;
+    padding: 11px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.24);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.92rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.72rem;
+    color: #bae6fd;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  /* Bandeau horizontal des 8 modules */
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scene-strip::-webkit-scrollbar { display: none; }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 11px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 41, 58, 0.25);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: #e2e8f0;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 12.5%;
+    background: linear-gradient(90deg, #be185d, #0284c7, #a855f7, #16a34a, #f59e0b);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Légende dynamique */
+  .legend-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 12px;
+    font-size: 0.71rem;
+    font-weight: 800;
+    color: #1e293b;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 1px solid rgba(15, 23, 42, 0.22);
+  }
+
+  /* Carte principale 3D */
+  .stage-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .stage-top-bar {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .stage-title {
+    font-size: 0.78rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-transform: uppercase;
+  }
+
+  .transport-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .nav-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 0.73rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: opacity 0.15s ease, transform 0.1s ease;
+  }
+
+  .nav-btn:active { transform: scale(0.96); }
+  .nav-btn.go { background: #16a34a; }
+  .nav-btn.warn { background: #d97706; }
+  .nav-btn.rst { background: #475569; }
+  .nav-btn:disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; }
+
+  /* Fenêtre 3D sombre à fort contraste studio pour une visibilité maximale */
+  .stage-viewport {
+    position: relative;
+    width: 100%;
+    height: 360px;
+    background: radial-gradient(circle at 50% 42%, #334155 0%, #1e293b 58%, #0f172a 100%);
+    overflow: hidden;
+  }
+
+  @media (min-width: 640px) {
+    .stage-viewport { height: 425px; }
+  }
+
+  #webgl-canvas-host {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  #webgl-canvas-host:active { cursor: grabbing; }
+
+  #webgl-canvas-host canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  #overlay-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .mode-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 16;
+    background: rgba(15, 23, 42, 0.88);
+    color: #e0f2fe;
+    border: 1px solid #38bdf8;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 0.67rem;
+    font-weight: 800;
+    pointer-events: none;
+  }
+
+  .physio-hud {
+    position: absolute;
+    top: 38px;
+    left: 8px;
+    z-index: 16;
+    background: rgba(15, 23, 42, 0.88);
+    color: #f8fafc;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-width: 248px;
+  }
+
+  .hud-main { color: #4ade80; font-size: 0.74rem; font-weight: 900; }
+  .hud-sub { color: #38bdf8; font-size: 0.65rem; }
+  .hud-extra { color: #facc15; font-size: 0.65rem; }
+
+  .views-bar {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 16;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+    max-width: 52%;
+  }
+
+  .view-chip {
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #94a3b8;
+    color: #0f172a;
+    border-radius: 6px;
+    padding: 4px 7px;
+    font-size: 0.67rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+  }
+
+  .view-chip:hover, .view-chip.active {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent);
+  }
+
+  /* Étiquettes 3D projetées */
+  .tag-3d {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: rgba(255, 255, 255, 0.95);
+    border: 2px solid #0f293a;
+    color: #0f172a;
+    border-radius: 8px;
+    padding: 2px 7px;
+    font-size: 0.66rem;
+    font-weight: 900;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+    pointer-events: none;
+  }
+
+  .tag-3d.green { border-color: #16a34a; color: #14532d; background: #f0fdf4; }
+  .tag-3d.blue { border-color: #0284c7; color: #075985; background: #f0f9ff; }
+  .tag-3d.pink { border-color: #be185d; color: #831843; background: #fdf2f8; }
+  .tag-3d.amber { border-color: #d97706; color: #78350f; background: #fffbeb; }
+  .tag-3d.purple { border-color: #6d28d9; color: #4c1d95; background: #f5f3ff; }
+
+  .tag-leader-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .camera-controls {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 16;
+    display: flex;
+    gap: 5px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid #64748b;
+    border-radius: 9px;
+    padding: 4px 6px;
+    align-items: center;
+  }
+
+  .zoom-btn {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #64748b;
+    border-radius: 6px;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 6px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .zoom-btn:hover { background: #334155; }
+  .zoom-btn.pan-active { background: #d97706; border-color: #fbbf24; }
+  .zoom-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Commandes rapides sous la vue 3D */
+  .stage-quick-bar {
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .stage-quick-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+  }
+
+  .stage-quick-row .toggle-chip {
+    flex: 1 1 0;
+    min-width: 92px;
+    padding: 7px 8px;
+  }
+
+  .live-op-banner {
+    background: #eff6ff;
+    border-top: 1px solid #bfdbfe;
+    color: #1e3a8a;
+    padding: 7px 12px;
+    font-size: 0.77rem;
+    font-weight: 800;
+    line-height: 1.38;
+  }
+
+  /* Panneau visuel obligatoire : Résultat obtenu après cette opération */
+  .op-result-panel {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    color: #f8fafc;
+    border-top: 2px solid #38bdf8;
+    padding: 10px 12px;
+  }
+
+  .op-result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+    font-size: 0.76rem;
+    font-weight: 900;
+    color: #38bdf8;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .op-result-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  @media (min-width: 680px) {
+    .op-result-grid {
+      grid-template-columns: 1.15fr 1fr;
+    }
+  }
+
+  .op-canvas-wrap {
+    background: #020617;
+    border: 1.5px solid #334155;
+    border-radius: 10px;
+    padding: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #op-result-canvas {
+    width: 100%;
+    height: 138px;
+    display: block;
+    border-radius: 6px;
+  }
+
+  .op-details {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 0.76rem;
+    line-height: 1.42;
+  }
+
+  .op-line {
+    background: rgba(255, 255, 255, 0.06);
+    border-left: 3px solid #38bdf8;
+    border-radius: 6px;
+    padding: 5px 8px;
+  }
+
+  .op-line.res { border-left-color: #4ade80; background: rgba(22, 163, 74, 0.14); }
+  .op-line.cmp { border-left-color: #facc15; background: rgba(234, 179, 8, 0.12); }
+
+  .op-line strong { color: #e0f2fe; }
+  .op-line.res strong { color: #86efac; }
+  .op-line.cmp strong { color: #fde047; }
+
+  /* Cartes pédagogiques */
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-phase {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .card-h2 {
+    font-size: 1.01rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .key-box {
+    background: #f0f9ff;
+    border-left: 4px solid #0284c7;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #0c4a6e;
+    line-height: 1.48;
+    margin-bottom: 10px;
+  }
+
+  .warn-box {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #78350f;
+    line-height: 1.42;
+    margin-top: 8px;
+  }
+
+  .result-box {
+    background: #f0fdf4;
+    border: 1.5px solid #16a34a;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 9px;
+    font-size: 0.81rem;
+    color: #14532d;
+    line-height: 1.46;
+  }
+
+  .result-box-title {
+    font-size: 0.77rem;
+    font-weight: 900;
+    color: #15803d;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  /* Listes d'étapes interactives avec résultat inline */
+  .step-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 8px 0;
+  }
+
+  .step-item {
+    border: 1.5px solid #cbd5e1;
+    border-radius: 9px;
+    overflow: hidden;
+    background: #f8fafc;
+    transition: all 0.12s ease;
+  }
+
+  .step-item.active { border-color: #0284c7; background: #e0f2fe; }
+  .step-item.done { border-color: #86efac; background: #f0fdf4; }
+
+  .step-btn {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    padding: 8px 10px;
+    font-size: 0.79rem;
+    font-weight: 700;
+    color: #1e293b;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .step-item.active .step-btn { color: #0c4a6e; font-weight: 800; }
+  .step-item.done .step-btn { color: #14532d; }
+
+  .step-num {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #0f293a;
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .step-item.active .step-num { background: #0284c7; }
+  .step-item.done .step-num { background: #16a34a; }
+
+  .step-inline-res {
+    background: rgba(255, 255, 255, 0.85);
+    border-top: 1px dashed #38bdf8;
+    padding: 6px 10px 7px 40px;
+    font-size: 0.75rem;
+    color: #0f293a;
+    line-height: 1.4;
+  }
+
+  .toggle-chip {
+    background: #f8fafc;
+    border: 1.5px solid #94a3b8;
+    border-radius: 9px;
+    padding: 8px 6px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+
+  .toggle-chip.active { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+  .toggle-chip.danger { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+  .toggle-chip.blue-act { background: #e0f2fe; border-color: #0284c7; color: #0369a1; }
+  .toggle-chip.purple-act { background: #f3e8ff; border-color: #9333ea; color: #581c87; }
+  .toggle-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .sim-panel {
+    background: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 11px;
+    padding: 9px 10px;
+  }
+
+  .sim-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+    font-size: 0.76rem;
+    font-weight: 900;
+    color: var(--primary);
+  }
+
+  .sim-slider {
+    width: 100%;
+    accent-color: #0284c7;
+    margin: 4px 0 6px 0;
+    cursor: pointer;
+  }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.75rem;
+    margin-top: 8px;
+    background: #ffffff;
+  }
+
+  .data-table th, .data-table td {
+    border: 1px solid #cbd5e1;
+    padding: 6px 6px;
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  .data-table th {
+    background: #0f293a;
+    color: #ffffff;
+    font-weight: 900;
+  }
+
+  .data-table select {
+    width: 100%;
+    padding: 5px;
+    border-radius: 6px;
+    border: 1.5px solid #94a3b8;
+    font-size: 0.73rem;
+    font-weight: 700;
+    background: #f8fafc;
+    color: #0f172a;
+  }
+
+  .view-panel { display: none; }
+  .view-panel.active { display: block; }
+
+  /* Questions & Jeux */
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #78350f;
+    margin-bottom: 10px;
+    line-height: 1.45;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #94a3b8;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 7px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+
+  .opt-btn.ok { background: #dcfce7; border-color: #16a34a; color: #14532d; font-weight: 800; }
+  .opt-btn.ko { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 9px 11px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+
+  .fb-ok { background: #f0fdf4; border: 1.5px solid #22c55e; color: #14532d; }
+  .fb-ko { background: #fef2f2; border: 1.5px solid #ef4444; color: #991b1b; }
+
+  /* Synthèse cartes cliquables */
+  .synth-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+    margin-top: 8px;
+  }
+
+  @media (min-width: 640px) {
+    .synth-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  .synth-btn {
+    background: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 8px;
+    text-align: center;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: #0f293a;
+    cursor: pointer;
+  }
+
+  .synth-btn.active {
+    background: #0f293a;
+    color: #ffffff;
+    border-color: #38bdf8;
+  }
+
+  /* Trace écrite */
+  .notes-hero {
+    background: linear-gradient(135deg, #0f293a 0%, #16425b 100%);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+
+  .notes-hero h2 { font-size: 1.02rem; font-weight: 900; margin-bottom: 3px; }
+  .notes-hero p { font-size: 0.77rem; color: #bae6fd; font-weight: 600; }
+
+  .fiche-card {
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    border: 1.5px solid;
+    background: #ffffff;
+  }
+
+  .fiche-blue { border-color: #0284c7; background: #f0f9ff; }
+  .fiche-pink { border-color: #be185d; background: #fdf2f8; }
+  .fiche-amber { border-color: #d97706; background: #fffbeb; }
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+  .fiche-purple { border-color: #6d28d9; background: #f5f3ff; }
+
+  .fiche-title { font-size: 0.9rem; font-weight: 900; margin-bottom: 6px; }
+  .fiche-blue .fiche-title { color: #0369a1; }
+  .fiche-pink .fiche-title { color: #9d174d; }
+  .fiche-amber .fiche-title { color: #92400e; }
+  .fiche-green .fiche-title { color: #14532d; }
+  .fiche-purple .fiche-title { color: #4c1d95; }
+
+  .fiche-body { font-size: 0.83rem; line-height: 1.52; color: #1e293b; }
+  .fiche-body ul { padding-left: 18px; margin-top: 4px; }
+  .fiche-body li { margin-bottom: 4px; }
+
+  .export-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-export {
+    border: none;
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 0.83rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  /* Navigation inférieure fixe */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .tab-btn .ico { font-size: 1.15rem; line-height: 1; }
+  .tab-btn.active { background: #f1f5f9; color: var(--primary); font-weight: 900; }
+  .tab-btn[data-tab="learn"].active { background: #dcfce7; color: #14532d; }
+  .tab-btn[data-tab="quiz"].active { background: #e0f2fe; color: #0369a1; }
+  .tab-btn[data-tab="game"].active { background: #ffedd5; color: #9a3412; }
+  .tab-btn[data-tab="notes"].active { background: #fee2e2; color: #991b1b; }
+
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: #0f293a;
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.35);
+    display: none;
+  }
+
+  html.is-fullscreen, body.is-fullscreen { width: 100%; height: 100%; overflow-y: auto; }
+  body.is-fullscreen .stage-viewport { height: 48vh; min-height: 280px; }
+  body.is-fullscreen .container { max-width: 1120px; }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .legend-bar, .stage-card, .bottom-nav, .export-row, #op-log-card { display: none !important; }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- En-tête sticky -->
+  <header class="app-header">
+    <div>
+      <div class="app-title">🔬 LABORATOIRE VIRTUEL 3D — TECHNIQUES D'ÉTUDE DE LA CELLULE</div>
+      <div class="app-sub">SVT — Biologie Cellulaire, Histologie & Fractionnement • M. NDAO</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-auto" class="btn-mini" onclick="toggleAutoDemo()">▶ Auto</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <!-- Bandeau horizontal des 8 modules -->
+  <nav id="scene-strip" class="scene-strip"></nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <!-- Légende dynamique -->
+    <div id="legend-bar" class="legend-bar">
+      <span class="legend-item"><i class="dot" style="background:#be185d"></i>Prélèvements & Colorations</span>
+      <span class="legend-item"><i class="dot" style="background:#0284c7"></i>Histologie & Microtome 3D</span>
+      <span class="legend-item"><i class="dot" style="background:#16a34a"></i>Microscopies (MO / MET / MEB)</span>
+      <span class="legend-item"><i class="dot" style="background:#d97706"></i>Centrifugation & Chromatographie</span>
+      <span class="legend-item"><i class="dot" style="background:#6d28d9"></i>Traçage virtuel & Synthèse</span>
+    </div>
+
+    <!-- Zone centrale 3D -->
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar">
+        <span id="stage-title" class="stage-title">1. TECHNIQUES DE PRÉLÈVEMENT DES ÉCHANTILLONS</span>
+        <div class="transport-bar">
+          <button id="btn-prev" class="nav-btn" onclick="prevScene()">⏮ Préc.</button>
+          <button class="nav-btn go" onclick="startCurrentOp()">▶ Démarrer</button>
+          <button id="btn-pause" class="nav-btn warn" onclick="toggleSimPause()">⏸ Pause</button>
+          <button class="nav-btn rst" onclick="resetCurrentModule()">↺ Réinit.</button>
+          <button id="btn-next" class="nav-btn" onclick="nextScene()">Suiv. ⏭</button>
+        </div>
+      </div>
+
+      <div id="stage-viewport" class="stage-viewport">
+        <div id="mode-badge" class="mode-badge">🧪 Studio 3D de biologie cellulaire</div>
+
+        <div id="physio-hud" class="physio-hud">
+          <div id="hud-main" class="hud-main">🧫 Module 1 : Prélèvements</div>
+          <div id="hud-sub" class="hud-sub">Étape 1 / 5</div>
+          <div id="hud-extra" class="hud-extra">Rotation 360° & Zoom actifs</div>
+        </div>
+
+        <div id="views-bar" class="views-bar">
+          <button class="view-chip active" data-view="front" onclick="setCameraPreset('front')">Face</button>
+          <button class="view-chip" data-view="top" onclick="setCameraPreset('top')">Dessus</button>
+          <button class="view-chip" data-view="side" onclick="setCameraPreset('side')">Côté</button>
+          <button class="view-chip" data-view="close" onclick="setCameraPreset('close')">Zoom</button>
+        </div>
+
+        <div id="webgl-canvas-host"></div>
+        <div id="overlay-layer"></div>
+
+        <div id="camera-controls" class="camera-controls">
+          <button id="btn-pan-mode" class="zoom-btn" onclick="togglePanMode()" title="Déplacer">✥</button>
+          <button class="zoom-btn" onclick="zoomCamera(-0.75)" aria-label="Zoomer">+</button>
+          <button class="zoom-btn" onclick="zoomCamera(0.75)" aria-label="Dézoomer">−</button>
+          <button class="zoom-btn" style="font-size:0.75rem;" onclick="resetCamera()" title="Réinitialiser">↺</button>
+        </div>
+      </div>
+
+      <!-- Commandes rapides sous la vue 3D -->
+      <div id="stage-quick-bar" class="stage-quick-bar"></div>
+
+      <!-- Retour opératoire immédiat -->
+      <div id="live-op-banner" class="live-op-banner">⚡ Action en direct : sélectionne un instrument, une étape ou un pigment pour observer l'effet spectaculaire sur la scène 3D.</div>
+
+      <!-- Panneau visuel obligatoire : Résultat obtenu après cette opération -->
+      <div id="op-result-panel" class="op-result-panel">
+        <div class="op-result-header">
+          <span>📊 RÉSULTAT OBTENU APRÈS CETTE OPÉRATION</span>
+          <button class="view-chip" style="padding:2px 8px; font-size:0.65rem;" onclick="logCurrentOperationManual()">💾 Consigner</button>
+        </div>
+        <div class="op-result-grid">
+          <div class="op-canvas-wrap">
+            <canvas id="op-result-canvas"></canvas>
+          </div>
+          <div class="op-details">
+            <div class="op-line"><strong>Opération :</strong> <span id="op-det-name">—</span></div>
+            <div class="op-line"><strong>Effet / Mécanisme :</strong> <span id="op-det-eff">—</span></div>
+            <div class="op-line res"><strong>Résultat obtenu :</strong> <span id="op-det-res">—</span></div>
+            <div class="op-line cmp"><strong>Comparaison :</strong> <span id="op-det-cmp">—</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Onglet 1 : APPRENDRE -->
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+      <div id="op-log-card" class="card" style="margin-top:10px;"></div>
+    </section>
+
+    <!-- Onglet 2 : QUESTIONS -->
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 3 : JEUX -->
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <!-- Onglet 4 : TRACE ÉCRITE -->
+    <section id="view-notes" class="view-panel">
+      <div class="notes-hero">
+        <h2>📘 TRACE ÉCRITE — LES TECHNIQUES D'ÉTUDE DE LA CELLULE</h2>
+        <p>Prélèvements, préparation histologique, colorations (simple, Gram, spécifiques), microscopies (MO, MET, MEB), fractionnement cellulaire, chromatographie et traçage moléculaire</p>
+      </div>
+
+      <div class="fiche-card fiche-pink">
+        <div class="fiche-title">🧫 1. Prélèvement des échantillons biologiques</div>
+        <div class="fiche-body">
+          La technique de prélèvement s'adapte à la nature du tissu (végétal, animal, cellules buccales, sang sécurisé, biopsie histologique). Instruments courants : <strong>pince fine</strong>, <strong>scalpel</strong>, <strong>écouvillon</strong>, <strong>pipette</strong>, <strong>boîte de Pétri</strong> et <strong>tube de prélèvement</strong>.
+          <ul>
+            <li>Respect des règles d'<strong>hygiène</strong>, de <strong>sécurité</strong> (gants, blouse, élimination des déchets) et de <strong>conservation</strong> adaptée.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-blue">
+        <div class="fiche-title">🧪 2. Préparation histologique complète & Montage simple</div>
+        <div class="fiche-body">
+          Pour des coupes fines durables d'un tissu, on réalise successivement :
+          <ul>
+            <li><strong>Fixation</strong> (ex. formol tamponné ou éthanol selon l'usage) : préserve les structures et bloque la dégradation.</li>
+            <li><strong>Déshydratation</strong> : bains d'alcool de concentration croissante (70 % → 80 % → 95 % → alcool absolu 100 %).</li>
+            <li><strong>Éclaircissement</strong> : remplacement de l'alcool par un agent intermédiaire miscible à la paraffine (ex. xylène en simulation).</li>
+            <li><strong>Inclusion</strong> : imprégnation et refroidissement dans un bloc de paraffine solide.</li>
+            <li><strong>Coupe au microtome</strong> : rubans très fins (quelques µm) déposés sur lame.</li>
+            <li><strong>Coloration H&E</strong> (déparaffinisation → réhydratation → hématoxyline : noyaux bleu-violet → éosine : cytoplasme rose) puis <strong>montage</strong> sous lamelle sans bulles d'air.</li>
+          </ul>
+          <em>Remarque :</em> pour des cellules vivantes ou fines (ex. épiderme d'oignon), un montage simple <strong>entre lame et lamelle à l'état frais</strong> suffit.
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-pink">
+        <div class="fiche-title">🎨 3. Colorations cellulaires</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Coloration simple :</strong> un seul colorant (ex. bleu de méthylène) augmente le contraste global.</li>
+            <li><strong>Coloration différentielle de Gram :</strong> frottis → fixation → violet de cristal → lugol → décoloration alcool/acétone → safranine. Résultat : <strong>Gram+ violettes</strong>, <strong>Gram− roses</strong>.</li>
+            <li><strong>Colorations spécifiques :</strong> <strong>lugol</strong> (amidon en bleu-noir), <strong>fluorophores</strong> (observation en microscopie à fluorescence).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">🔬 4. Microscopies : MO, MET et MEB</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Microscope optique (MO) :</strong> lumière visible, cellule vivante ou fixée, grossissement total = oculaire × objectif (résolution ~0,2 µm) → <strong>structure</strong>.</li>
+            <li><strong>MET (Transmission) :</strong> faisceau d'électrons traversant une coupe ultrafine contrastée aux sels de métaux lourds (résolution ~0,2 nm) → <strong>ultrastructure interne 2D</strong>.</li>
+            <li><strong>MEB (Balayage) :</strong> échantillon séché et métallisé balayé par un faisceau électronique → <strong>relief externe 3D</strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-amber">
+        <div class="fiche-title">🌀 5. Fractionnement cellulaire par centrifugation différentielle</div>
+        <div class="fiche-body">
+          Après <strong>broyage/homogénéisation</strong> dans un tampon isotonique froid puis <strong>filtration</strong>, des centrifugations successives séparent des <strong>fractions enrichies</strong> (et non systématiquement pures à 100 %) :
+          <ul>
+            <li><strong>1 000 g (10 min) :</strong> culot enrichi en <strong>noyaux</strong> et gros débris.</li>
+            <li><strong>10 000 g (20 min) :</strong> culot enrichi en <strong>mitochondries</strong> (et chloroplastes chez les végétaux).</li>
+            <li><strong>100 000 g (60 min) :</strong> culot enrichi en <strong>microsomes / vésicules membranaires</strong> ; surnageant final = <strong>cytosol soluble</strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">🌿 6. Chromatographie des pigments chlorophylliens & Rf</div>
+        <div class="fiche-body">
+          Après extraction (broyage de feuille verte + solvant) et filtration, le dépôt est placé sur la ligne de départ <strong>au-dessus du niveau du solvant</strong>. La séparation dépend des affinités respectives des pigments pour la phase stationnaire (papier) et la phase mobile (solvant) :
+          <ul>
+            <li><strong>Rapport frontal : Rf = d / D</strong> (0 &lt; Rf &lt; 1, sans unité).</li>
+            <li>Du bas vers le haut (D = 10,0 cm) : <strong>Chlorophylle b</strong> (vert-jaune olive, d = 3,2 cm, Rf = 0,32) &lt; <strong>Chlorophylle a</strong> (vert-bleu émeraude, d = 4,8 cm, Rf = 0,48) &lt; <strong>Xanthophylles</strong> (jaune vif, d = 7,2 cm, Rf = 0,72) &lt; <strong>Carotènes</strong> (orangé vif, d = 9,4 cm, Rf = 0,94).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-purple">
+        <div class="fiche-title">☢️ 7. Traçage cellulaire et moléculaire (Simulation virtuelle)</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Autoradiographie (virtuelle) :</strong> incorporation d'un précurseur radioactif, dépôt d'émulsion photographique, exposition puis développement révélant des <strong>grains d'argent</strong>.</li>
+            <li><strong>Traçage fluorescent :</strong> marquage d'une cible par un fluorophore excité par une lumière adaptée puis observé au microscope à fluorescence.</li>
+            <li><strong>Expérience Pulse-Chase :</strong> suit une protéine nouvellement synthétisée : <strong>RER → Appareil de Golgi → Vésicules de transport → Membrane plasmique / Exocytose</strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier le cours</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Enregistrer PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Navigation inférieure fixe -->
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span><span>Apprendre</span>
+    </button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span><span>Questions</span>
+    </button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span><span>Jeux</span>
+    </button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span><span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. DONNÉES SCIENTIFIQUES DES 8 MODULES
+  // =========================================================================
+  const SCENES = [
+    { id: 0, tabLabel: "1. Prélèvements", phase: "MODULE 1 • PRÉLÈVEMENT DES ÉCHANTILLONS", title: "1. Techniques de prélèvement des échantillons" },
+    { id: 1, tabLabel: "2. Histologie", phase: "MODULE 2 • PRÉPARATION MICROSCOPIQUE", title: "2. Fixation, Déshydratation, Inclusion, Microtome & H&E" },
+    { id: 2, tabLabel: "3. Colorations", phase: "MODULE 3 • COLORATIONS CELLULAIRES", title: "3. Coloration simple, Gram & Colorations spécifiques" },
+    { id: 3, tabLabel: "4. Microscopies", phase: "MODULE 4 • MO, MET & MEB", title: "4. Techniques de microscopie & Comparatif" },
+    { id: 4, tabLabel: "5. Fractionnement", phase: "MODULE 5 • CENTRIFUGATION DIFFÉRENTIELLE", title: "5. Fractionnement cellulaire & Centrifugation" },
+    { id: 5, tabLabel: "6. Chromatographie", phase: "MODULE 6 • PIGMENTS CHLOROPHYLLIENS", title: "6. Chromatographie sur papier & Calcul du Rf" },
+    { id: 6, tabLabel: "7. Traçage", phase: "MODULE 7 • AUTORADIOGRAPHIE & PULSE-CHASE", title: "7. Traçage cellulaire & moléculaire (Virtuel)" },
+    { id: 7, tabLabel: "8. Synthèse", phase: "SCÈNE FINALE • CARTE INTERACTIVE", title: "8. Synthèse globale des techniques d'étude" }
+  ];
+
+  // Module 1 : Prélèvements
+  const M1_TECHS = {
+    vegetal: {
+      label: "Tissu végétal", tool: "Pince fine + scalpel", recipient: "Boîte de Pétri / lame + eau", colHex: 0x22c55e,
+      steps: [
+        { t: "Choisir le fragment de feuille ou d'écaille d'oignon.", r: "Tissu végétal sain isolé et posé dans la boîte de Pétri." },
+        { t: "Maintenir le fragment avec la pince fine et repérer l'épiderme.", r: "Pellicule translucide monocellulaire repérée en surface." },
+        { t: "Détacher délicatement une fine pellicule à la pince.", r: "Lambeau fin d'épiderme détaché sans déchirure ni pli." },
+        { t: "Transférer dans une goutte d'eau sur la lame porte-objet.", r: "Échantillon hydraté, bien étalé à plat." },
+        { t: "Vérifier la finesse et l'étiquetage avant observation.", r: "Préparation prête pour montage ou coloration." }
+      ],
+      hygiene: "Manipuler les lames par les bords ; porter des gants lors de l'usage éventuel de réactifs."
+    },
+    animal: {
+      label: "Tissu animal", tool: "Scalpel + pince fine", recipient: "Tube de prélèvement + tampon froid", colHex: 0xf43f5e,
+      steps: [
+        { t: "Préparer un fragment tissulaire modèle sur support propre.", r: "Bloc de tissu animal stabilisé dans la boîte de Pétri." },
+        { t: "Sélectionner la pince fine et le scalpel pédagogique.", r: "Instruments stériles disposés sur champ propre." },
+        { t: "Prélever une petite fraction (1 à 5 mm) sans écrasement.", r: "Fragment net prélevé, architecture cellulaire préservée." },
+        { t: "Placer rapidement dans le tube avec milieu de conservation.", r: "Tissu immergé à l'abri de la dessiccation et de l'autolyse." },
+        { t: "Étiqueter le tube (origine, date, milieu) pour analyse.", r: "Échantillon traçable prêt pour fixation ou fractionnement." }
+      ],
+      hygiene: "Éviter toute contamination croisée ; placer immédiatement au frais ou dans le fixateur adapté."
+    },
+    buccal: {
+      label: "Cellules buccales", tool: "Écouvillon stérile", recipient: "Lame + sérum physiologique", colHex: 0x38bdf8,
+      steps: [
+        { t: "Préparer une lame propre avec une goutte de liquide physiologique.", r: "Poste propre, lame identifiée." },
+        { t: "Saisir l'écouvillon stérile par le manche (sans toucher l'embout).", r: "Embout stérile prêt au prélèvement." },
+        { t: "Frotter doucement l'intérieur de la joue par rotation.", r: "Cellules épithéliales superficielles recueillies sans lésion." },
+        { t: "Rouler l'écouvillon dans la goutte sur la lame.", r: "Transfert homogène en fine couche cellulaire." },
+        { t: "Jeter l'écouvillon dans le conteneur dédié et observer.", r: "Cellules pavimenteuses isolées prêtes pour bleu de méthylène." }
+      ],
+      hygiene: "Écouvillon à usage unique ; élimination immédiate en poubelle adaptée."
+    },
+    sang: {
+      label: "Frottis sanguin", tool: "Pipette + lame rodée", recipient: "2 lames propres sèches", colHex: 0xdc2626,
+      steps: [
+        { t: "Utiliser un échantillon pédagogique sécurisé (gants obligatoires).", r: "Sécurité biologique respectée sur la paillasse." },
+        { t: "Déposer une petite goutte à la pipette à une extrémité.", r: "Goutte calibrée déposée sans bulles." },
+        { t: "Placer la seconde lame devant la goutte à un angle de 45°.", r: "La goutte s'étale par capillarité le long du bord." },
+        { t: "Pousser d'un geste fluide pour obtenir un film dégradé.", r: "Frottis fin en monocouche sans stries." },
+        { t: "Sécher à l'air libre avant fixation et coloration.", r: "Zone de lecture lisible : hématies bien séparées." }
+      ],
+      hygiene: "Contexte de laboratoire uniquement ; port des gants et élimination contrôlée des lames usagées."
+    },
+    histologie: {
+      label: "Bloc histologique", tool: "Pince + cassette", recipient: "Flacon de formol tamponné", colHex: 0xa855f7,
+      steps: [
+        { t: "Démonstration virtuelle : prélèvement tissulaire orienté.", r: "Biopsie orientée de faible épaisseur (< 5 mm)." },
+        { t: "Vérifier l'identification de la cassette histologique.", r: "Traçabilité complète du prélèvement." },
+        { t: "Placer le tissu dans le flacon de fixateur adapté.", r: "Pénétration progressive du fixateur (formol tamponné)." },
+        { t: "Maintenir un volume de fixateur suffisant (~10× le tissu).", r: "Arrêt de l'autolyse et conservation morphologique." },
+        { t: "Transférer vers l'atelier d'histologie (Module 2).", r: "Échantillon fixé prêt pour déshydratation et inclusion." }
+      ],
+      hygiene: "Manipulation virtuelle des prélèvements invasifs et des fixateurs chimiques."
+    }
+  };
+
+  // Module 2 : Histologie (7 étapes) vs Montage à l'état frais
+  const M2_HISTO_STEPS = [
+    { t: "Fixation (Formol tamponné ou Éthanol)", r: "Structures cellulaires stabilisées ; dégradation et autolyse stoppées.", eff: "Immersion dans le fixateur choisi (non interchangeables selon les tissus)." },
+    { t: "Déshydratation (Alcool 70 % → 80 % → 95 % → 100 %)", r: "L'eau intracellulaire est remplacée progressivement par l'éthanol.", eff: "4 bains croissants évitant le rétrécissement brutal des cellules." },
+    { t: "Éclaircissement (Agent intermédiaire / Xylène simulé)", r: "Le tissu devient translucide et compatible avec la paraffine liquide.", eff: "Remplacement de l'alcool non miscible à la paraffine." },
+    { t: "Inclusion en paraffine (Bain chaud puis moule froid)", r: "Bloc de paraffine solide emprisonnant rigidement l'échantillon.", eff: "Imprégnation à chaud puis solidification au refroidissement." },
+    { t: "Coupe au microtome (Réglage en µm)", r: "Ruban de coupes très fines et régulières transféré sur lame.", eff: "La lame métallique tranche le bloc solide selon l'épaisseur choisie." },
+    { t: "Coloration H&E (Hématoxyline-Éosine)", r: "Noyaux colorés en bleu-violet ; cytoplasme et matrice en rose.", eff: "Déparaffinisation → réhydratation → hématoxyline → rinçage → éosine → rinçage." },
+    { t: "Montage microscopique (Milieu + lamelle)", r: "Lame histologique permanente et nette, dépourvue de bulles d'air.", eff: "Pose oblique progressive de la lamelle chassant l'air." }
+  ];
+
+  const M2_FRAIS_STEPS = [
+    { t: "Nettoyer et dégraisser la lame porte-objet.", r: "Surface optique claire sans empreintes ni poussières.", eff: "Préparation propre indispensable à une lecture nette." },
+    { t: "Déposer une goutte de liquide physiologique ou d'eau.", r: "Goutte centrée maintenant les cellules vivantes hydratées.", eff: "Continuité optique entre lame et lamelle." },
+    { t: "Déposer l'échantillon fin sans le plier.", r: "Couche monocellulaire transparente étalée dans la goutte.", eff: "Évite la superposition de plusieurs couches." },
+    { t: "Incliner la lamelle à 45° et l'abaisser doucement.", r: "Air chassé latéralement : absence de bulles d'air.", eff: "Pose progressive évitant l'écrasement cellulaire." },
+    { t: "Éponger l'excès de liquide et observer au MO.", r: "Préparation fraîche immédiatement observable (vivante).", eff: "Aucune fixation ni inclusion préalable." }
+  ];
+
+  // Module 3 : Colorations cellulaires
+  const M3_TECHS = {
+    simple: {
+      label: "Coloration simple", colHex: 0x3b82f6,
+      steps: [
+        { t: "Préparer un frottis ou étalement cellulaire sur lame.", r: "Cellules quasiment invisibles (faible contraste initial)." },
+        { t: "Appliquer un seul colorant (ex. bleu de méthylène dilué).", r: "Fixation du colorant sur les acides nucléiques et membranes." },
+        { t: "Laisser agir puis rincer délicatement l'excès.", r: "Fond clair propre ; noyaux bien contrastés en bleu." },
+        { t: "Observer au microscope optique.", r: "Cellules nettement visibles et faciles à compter." }
+      ]
+    },
+    gram: {
+      label: "Gram (Différentielle)", colHex: 0x7c3aed,
+      steps: [
+        { t: "Préparation du frottis bactérien.", r: "Bactéries (coques en grappes & bacilles) incolores étalées." },
+        { t: "Fixation thermique/chimique douce.", r: "Bactéries fixées et adhérentes à la lame." },
+        { t: "Application du violet de cristal (colorant primaire).", r: "Toutes les bactéries (Gram+ et Gram−) deviennent violettes." },
+        { t: "Application du lugol (mordançage).", r: "Complexe violet-iode formé à l'intérieur des cellules." },
+        { t: "Décoloration rapide à l'alcool / alcool-acétone.", r: "Gram+ restent violettes (paroi épaisse) ; Gram− se décolorent !" },
+        { t: "Contre-coloration à la safranine (rose).", r: "Gram+ (coques) = VIOLETTES • Gram− (bacilles) = ROSES !" }
+      ]
+    },
+    bleu: {
+      label: "Bleu de méthylène", colHex: 0x0284c7,
+      steps: [
+        { t: "Déposer les cellules buccales dans une goutte.", r: "Cellules peu contrastées au contour discret." },
+        { t: "Ajouter une goutte de bleu de méthylène dilué.", r: "Coloration progressive des noyaux riches en acides nucléiques." },
+        { t: "Poser la lamelle et éponger l'excès.", r: "Noyau bleu intense, cytoplasme bleu clair homogène." }
+      ]
+    },
+    lugol: {
+      label: "Lugol (Amidon)", colHex: 0x1e1b4b,
+      steps: [
+        { t: "Préparer des cellules végétales (ex. pomme de terre).", r: "Amyloplastes translucides peu visibles." },
+        { t: "Appliquer quelques gouttes d'eau iodée (lugol).", r: "Réaction spécifique avec l'hélice d'amidon." },
+        { t: "Observer immédiatement au microscope optique.", r: "Grains d'amidon colorés en BLEU-NOIR / violet très sombre." }
+      ]
+    },
+    fluo: {
+      label: "Fluorescence", colHex: 0x22c55e,
+      steps: [
+        { t: "Incuber la préparation avec un marqueur fluorescent.", r: "Le fluorophore se lie spécifiquement à la structure cible." },
+        { t: "Rincer les molécules fluorescentes non liées.", r: "Fond sombre sans bruit de fond parasite." },
+        { t: "Exciter par une lumière spécifique (UV / bleue).", r: "Émission fluorescente intense vert émeraude sur fond noir !" }
+      ]
+    }
+  };
+
+  // Module 5 : Fractionnement cellulaire
+  const M5_STEPS = [
+    { t: "1. Obtention du tissu biologique (foie/feuille modèle).", r: "Tissu intact riche en cellules prêtes au fractionnement." },
+    { t: "2. Homogénéisation mécanique en tampon isotonique froid.", r: "Rupture des membranes plasmiques : organites libérés dans l'homogénat." },
+    { t: "3. Filtration sur gaze/filtre (Erlenmeyer).", r: "Gros débris retenus sur le filtre ; filtrat homogène récupéré." },
+    { t: "4. 1re centrifugation (1 000 g • 10 min).", r: "Culot 1 enrichi en NOYAUX et gros débris ; surnageant 1 récupéré." },
+    { t: "5. 2e centrifugation du surnageant 1 (10 000 g • 20 min).", r: "Culot 2 enrichi en MITOCHONDRIES (et chloroplastes végétaux)." },
+    { t: "6. 3e centrifugation du surnageant 2 (100 000 g • 60 min).", r: "Culot 3 enrichi en MICROSOMES / petites vésicules membranaires." },
+    { t: "7. Fraction finale : surnageant ultime.", r: "CYTOSOL contenant les molécules solubles (enzymes, ions, protéines)." }
+  ];
+
+  const M5_FRACTIONS = {
+    culot1: { name: "Culot 1 (1 000 g)", col: "#14532d", desc: "Fraction enrichie en NOYAUX et gros débris cellulaires (les plus lourds et volumineux)." },
+    culot2: { name: "Culot 2 (10 000 g)", col: "#d97706", desc: "Fraction enrichie en MITOCHONDRIES (et chloroplastes si tissu végétal), lysosomes et peroxysomes." },
+    culot3: { name: "Culot 3 (100 000 g)", col: "#6d28d9", desc: "Fraction enrichie en MICROSOMES (fragments de réticulum, Golgi, vésicules membranaires)." },
+    cytosol: { name: "Surnageant final", col: "#38bdf8", desc: "CYTOSOL soluble : eau, ions, ARN solubles, sucres et protéines enzymatiques." }
+  };
+
+  // Module 6 : Chromatographie sur papier — résultats nettement différenciés par pigment
+  const M6_STEPS = [
+    { t: "1. Prélèvement d'une feuille verte fraîche.", r: "Feuille riche en pigments photosynthétiques." },
+    { t: "2. Broyage au mortier avec solvant d'extraction.", r: "Pigments libérés dans une solution vert foncé." },
+    { t: "3. Filtration de l'extrait brut.", r: "Extrait liquide limpide débarrassé des débris cellulosiques." },
+    { t: "4. Dépôt ponctuel concentré sur la ligne de départ.", r: "Tache verte concentrée au-dessus du futur niveau du solvant." },
+    { t: "5. Migration capillaire en cuve fermée.", r: "La phase mobile monte et sépare progressivement les pigments." },
+    { t: "6. Lecture des 4 bandes et calcul de Rf = d / D.", r: "4 pigments distincts : Chl b (0,32), Chl a (0,48), Xanthophylles (0,72), Carotènes (0,94)." }
+  ];
+
+  const M6_PIGMENTS = [
+    {
+      id: "chlb", name: "Chlorophylle b", col: "#65a30d", canvasCol: "#a3e635", colHex: 0x65a30d,
+      d: 3.2, rf: 0.32, bandW: 0.64, bandH: 0.12, stripW: 10,
+      colorName: "vert-jaune olive", positionLbl: "très basse",
+      solubility: "faible solubilité dans le solvant (pigment le plus polaire)",
+      retention: "forte rétention par le papier Whatman",
+      shortBar: "Affinité solvant : Faible (polaire) • Retenue : Max",
+      compareTxt: "Dépôt initial vert foncé → bande vert-jaune olive la plus basse (3,2 cm), nettement distincte de la chlorophylle a, des xanthophylles et des carotènes.",
+      note: "Très retenue par le papier (faible solubilité dans ce solvant)."
+    },
+    {
+      id: "chla", name: "Chlorophylle a", col: "#047857", canvasCol: "#10b981", colHex: 0x047857,
+      d: 4.8, rf: 0.48, bandW: 0.82, bandH: 0.19, stripW: 13,
+      colorName: "vert-bleu émeraude", positionLbl: "intermédiaire basse",
+      solubility: "solubilité modérée dans la phase mobile",
+      retention: "rétention notable par le papier Whatman",
+      shortBar: "Affinité solvant : Modérée • Bande large majoritaire",
+      compareTxt: "Dépôt initial vert foncé → bande vert-bleu émeraude la plus épaisse (4,8 cm), située au-dessus de la chlorophylle b mais nettement sous les caroténoïdes.",
+      note: "Pigment photosynthétique principal vert bleuâtre."
+    },
+    {
+      id: "xanth", name: "Xanthophylles", col: "#ca8a04", canvasCol: "#facc15", colHex: 0xeab308,
+      d: 7.2, rf: 0.72, bandW: 0.58, bandH: 0.11, stripW: 8,
+      colorName: "jaune vif", positionLbl: "élevée",
+      solubility: "assez forte solubilité (pigment oxygéné)",
+      retention: "faible rétention par le papier",
+      shortBar: "Affinité solvant : Élevée (oxygéné) • Retenue : Faible",
+      compareTxt: "Dépôt initial vert foncé → bande jaune vif haute (7,2 cm), bien séparée au-dessus des chlorophylles et en dessous des carotènes.",
+      note: "Pigments jaunes oxygénés assez solubles dans la phase mobile."
+    },
+    {
+      id: "carot", name: "Carotènes", col: "#ea580c", canvasCol: "#fb923c", colHex: 0xea580c,
+      d: 9.4, rf: 0.94, bandW: 0.48, bandH: 0.09, stripW: 6,
+      colorName: "orangé vif", positionLbl: "maximale (près du front D)",
+      solubility: "solubilité maximale dans le solvant (pigment le plus apolaire)",
+      retention: "rétention quasi nulle par le papier",
+      shortBar: "Affinité solvant : Max (apolaire) • Près du front D",
+      compareTxt: "Dépôt initial vert foncé → bande orangée fine tout en haut (9,4 cm), juste derrière le front du solvant, très éloignée des chlorophylles.",
+      note: "Très solubles dans le solvant, migrent près du front."
+    }
+  ];
+
+  // Module 7 : Traçage cellulaire et moléculaire
+  const M7_MODES = {
+    auto: {
+      label: "Autoradiographie (Virtuelle)",
+      steps: [
+        { t: "1. Introduction d'un précurseur radioactif virtuel.", r: "Incorporation dans les protéines néoformées." },
+        { t: "2. Fixation et préparation de l'échantillon.", r: "Molécules immobilisées sur la coupe." },
+        { t: "3. Dépôt de l'émulsion photographique.", r: "Film sensible placé au contact de la coupe." },
+        { t: "4. Exposition prolongée à l'obscurité.", r: "Les rayonnements impressionnent l'émulsion." },
+        { t: "5. Développement photographique.", r: "Apparition de GRAINS D'ARGENT noirs révélant la zone radioactive !" }
+      ]
+    },
+    fluo: {
+      label: "Traçage fluorescent",
+      steps: [
+        { t: "1. Marquage de la cible par anticorps-fluorophore.", r: "Liaison spécifique à la structure étudiée." },
+        { t: "2. Excitation par une lumière adaptée (UV / bleue).", r: "Les fluorophores absorbent l'énergie lumineuse." },
+        { t: "3. Émission fluorescente observée au microscope.", r: "Signal lumineux très précis sur fond noir !" }
+      ]
+    },
+    pulse: {
+      label: "Pulse-Chase (Sécrétion)",
+      steps: [
+        { t: "1. Phase de PULSE (0–5 min) : précurseur marqué.", r: "Signal concentré dans le Réticulum Endoplasmique Rugueux (RER)." },
+        { t: "2. Lavage & début CHASE (t = 22 min).", r: "Le signal quitte le RER et s'accumule dans l'Appareil de Golgi." },
+        { t: "3. Poursuite CHASE (t = 42 min).", r: "Signal transporté par les vésicules vers la périphérie." },
+        { t: "4. Fin CHASE (t = 58 min).", r: "Fusion des vésicules à la membrane et exocytose vers l'extérieur !" }
+      ]
+    }
+  };
+
+  // Module 8 : Synthèse interactive
+  const M8_SYNTH = [
+    { key: "prel", label: "Prélèvements", sceneIdx: 0, colHex: 0xf43f5e, mat: "Pince, scalpel, écouvillon, pipette, lame, boîte de Pétri.", pri: "Obtenir un échantillon représentatif et intact adapté au tissu.", steps: "Choix instrument → Geste doux → Transfert → Étiquetage.", res: "Échantillon prêt pour montage, coloration ou broyage.", lim: "Écrasement ou contamination si protocole non respecté.", app: "Cytologie buccale, frottis sanguin, épiderme végétal." },
+    { key: "histo", label: "Histologie", sceneIdx: 1, colHex: 0x0284c7, mat: "Formol/éthanol, alcools croissants, paraffine, microtome, H&E.", pri: "Durcir le tissu afin d'obtenir des coupes très fines durables.", steps: "Fixation → Déshydratation → Éclaircissement → Inclusion → Microtome → H&E.", res: "Rubans colorés : noyaux bleu-violet, cytoplasme rose.", lim: "Procédure longue ; cellules tuées et fixées (non vivantes).", app: "Biopsies médicales, anatomie tissulaire." },
+    { key: "col", label: "Colorations", sceneIdx: 2, colHex: 0xa855f7, mat: "Violet de cristal, lugol, alcool, safranine, bleu de méthylène, fluorophores.", pri: "Créer un contraste sélectif selon l'affinité chimique des structures.", steps: "Frottis → Fixation → Colorant(s) → Rinçage → Lecture MO.", res: "Gram+ violet / Gram− rose ; amidon bleu-noir ; fluorescence brillante.", lim: "La coloration peut tuer les cellules (sauf colorants vitaux adaptés).", app: "Diagnostic bactérien, détection d'amidon, marquage ciblé." },
+    { key: "mic", label: "Microscopies", sceneIdx: 3, colHex: 0x16a34a, mat: "Microscope optique (MO), colonne MET, colonne MEB.", pri: "Agrandir et résoudre la structure (lumière) ou l'ultrastructure (électrons).", steps: "Éclairage/faisceau → Lame ou coupe ultrafine → Mise au point → Lecture.", res: "MO (2D vivant), MET (interne 0,2 nm), MEB (relief surface 3D).", lim: "MO limité à ~0,2 µm ; MET/MEB exigent le vide et échantillons morts.", app: "Morphologie cellulaire, organites internes, surfaces 3D." },
+    { key: "cent", label: "Centrifugation", sceneIdx: 4, colHex: 0xd97706, mat: "Homogénéisateur froid, filtre, Erlenmeyer, tubes Falcon, centrifugeuse.", pri: "Sédimentation différentielle selon la taille et la densité des organites.", steps: "Broyage → Filtration → 1 000 g → 10 000 g → 100 000 g.", res: "Fractions enrichies : noyaux, mitochondries, microsomes, cytosol.", lim: "Fractions enrichies (jamais 100 % pures) ; nécessite équilibrage strict.", app: "Biochimie des organites, isolement d'ADN/enzymes." },
+    { key: "chro", label: "Chromatographie", sceneIdx: 5, colHex: 0x22c55e, mat: "Mortier, pilon, solvant, filtre, papier Whatman, cuve à couvercle.", pri: "Migration différentielle selon l'affinité phase mobile / phase stationnaire.", steps: "Broyage → Filtration → Dépôt hors solvant → Migration → Rf = d / D.", res: "Chl b (0,32), Chl a (0,48), Xanthophylles (0,72), Carotènes (0,94).", lim: "Sensible au niveau de solvant (dépôt immergé = échec).", app: "Analyse des pigments chlorophylliens et mélanges moléculaires." },
+    { key: "trac", label: "Traçage", sceneIdx: 6, colHex: 0x6d28d9, mat: "Simulation virtuelle : précurseur ³H, émulsion, fluorophores, microscope fluo.", pri: "Localiser et suivre dynamiquement une molécule au cours du temps.", steps: "Marquage (pulse) → Suivi (chase) → Révélation → Chronologie.", res: "Grains d'argent / fluorescence : trajet RER → Golgi → Vésicules → Exocytose.", lim: "Simulation strictement virtuelle pour la radioactivité.", app: "Étude des voies de synthèse et de sécrétion cellulaire." }
+  ];
+
+  // =========================================================================
+  // 2. ÉTAT CENTRALISÉ
+  // =========================================================================
+  const state = {
+    currentScene: 0,
+    activeTab: "learn",
+    autoPlay: false,
+    autoTimer: 0,
+    simPaused: false,
+    soundEnabled: true,
+    webglReady: false,
+    lastOpMessage: "Sélectionne une étape ou une commande pour observer son effet en direct.",
+    opLog: [],
+
+    // Module 1
+    m1Sub: "vegetal",
+    m1Step: 0,
+
+    // Module 2
+    m2Mode: "histo", // histo | frais
+    m2Step: 0,
+    m2Fix: "formol", // formol | ethanol
+    m2Thick: 5,      // 2 à 15 µm
+    m2Bubbles: false,
+
+    // Module 3
+    m3Sub: "gram",
+    m3Step: 0,
+
+    // Module 4
+    m4Mode: "mo", // mo | met | meb | comparatif
+    m4Lamp: true,
+    m4Light: 80,
+    m4Obj: 10,    // 4, 10, 40
+    m4Focus: 50,
+    m4Slide: "oignon",
+
+    // Module 5
+    m5Step: 0,
+    m5Balanced: true,
+    m5Speed: 1000,
+    m5Dur: 10,
+    m5Temp: 4,
+    m5Running: false,
+    m5Sed: 0,
+    m5RotorAng: 0,
+    m5Wobble: 0,
+    m5Inspect: "culot1",
+
+    // Module 6
+    m6Step: 0,
+    m6Submerged: false,
+    m6Running: false,
+    m6Progress: 0,
+    m6Pigment: "chla",
+
+    // Module 7
+    m7Mode: "pulse", // auto | fluo | pulse
+    m7Step: 0,
+    m7TimeMin: 5,
+    m7Playing: false,
+
+    // Module 8
+    m8Selected: "prel",
+
+    // FX visuels 3D déclenchés à chaque clic
+    fxPulse: 0,
+    fxColor: 0x38bdf8,
+    m2DipAnim: 0,
+    m3DropAnim: 0,
+    m5FilterAnim: 0,
+    m6GrindAnim: 0,
+
+    // Caméra 3D
+    camYaw: 0.25, camPitch: 0.34, camDist: 6.2,
+    tYaw: 0.25, tPitch: 0.34, tDist: 6.2,
+    panX: 0, panY: -0.15, tPanX: 0, tPanY: -0.15,
+    panMode: false, dragging: false, rightDrag: false, prevX: 0, prevY: 0,
+
+    // Quiz & Jeux
+    quizIdx: 0, quizUserAns: {}, quizValidated: {}, quizOrder: {}, quizAssoc: {},
+    activeGame: 0
+  };
+
+  // =========================================================================
+  // 3. AUDIO WEBAUDIO & UTILITAIRES
+  // =========================================================================
+  let audioCtx = null;
+  function playTone(freq, dur, type, vol) {
+    if (!state.soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = type || "triangle";
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(vol || 0.032, now + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, now + (dur || 0.08));
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + (dur || 0.08) + 0.01);
+    } catch (e) {}
+  }
+
+  function playClick() { playTone(460, 0.05, "triangle", 0.028); }
+  function playSuccess() {
+    playTone(523.25, 0.09, "triangle", 0.045);
+    setTimeout(function() { playTone(659.25, 0.12, "triangle", 0.045); }, 85);
+  }
+  function playError() { playTone(195, 0.14, "sawtooth", 0.04); }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    const b = document.getElementById("btn-sound");
+    if (b) b.textContent = state.soundEnabled ? "🔊" : "🔇";
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function() { t.style.display = "none"; }, 2400);
+  }
+
+  function triggerVisualFX(colorHex) {
+    state.fxPulse = 1.0;
+    state.fxColor = colorHex || 0x38bdf8;
+  }
+
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement || root.classList.contains("is-fullscreen"));
+    if (!active) {
+      root.classList.add("is-fullscreen");
+      document.body.classList.add("is-fullscreen");
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(root);
+          if (p && typeof p.catch === "function") p.catch(function() {});
+        } catch (e) {}
+      }
+    } else {
+      root.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          const p = exit.call(document);
+          if (p && typeof p.catch === "function") p.catch(function() {});
+        } catch (e) {}
+      }
+    }
+    setTimeout(handleResize, 80);
+  }
+
+  // =========================================================================
+  // 4. RÉSULTAT OBTENU APRÈS CHAQUE OPÉRATION (TEXTE + JOURNAL + CANEVAS 2D)
+  // =========================================================================
+  function getCurrentOpResult() {
+    const s = state.currentScene;
+
+    if (s === 0) {
+      const tech = M1_TECHS[state.m1Sub];
+      const st = tech.steps[state.m1Step];
+      return {
+        op: tech.label + " — Étape " + (state.m1Step + 1) + "/" + tech.steps.length,
+        effect: "Instrument utilisé : " + tech.tool + " • Récipient : " + tech.recipient + ".",
+        result: st.r,
+        compare: state.m1Step === 0 ? "État initial : échantillon biologique intact non prélevé." : "Avant : matériel brut → Après étape " + (state.m1Step + 1) + " : prélèvement transféré et sécurisé."
+      };
+    }
+
+    if (s === 1) {
+      if (state.m2Mode === "histo") {
+        const st = M2_HISTO_STEPS[state.m2Step];
+        return {
+          op: "Histologie (" + (state.m2Fix === "formol" ? "Formol tamponné" : "Éthanol") + ") — " + st.t,
+          effect: st.eff,
+          result: st.r + (state.m2Step === 4 ? " (Épaisseur : " + state.m2Thick + " µm)" : ""),
+          compare: state.m2Step < 5 ? "Avant : tissu frais opaque → En cours de préparation structurale." : "Avant : coupe incolore transparente → Après H&E : noyaux bleu-violet, cytoplasme rose."
+        };
+      }
+      const stf = M2_FRAIS_STEPS[state.m2Step];
+      return {
+        op: "Montage état frais — Étape " + (state.m2Step + 1) + "/" + M2_FRAIS_STEPS.length,
+        effect: state.m2Bubbles ? "DÉFAUT : lamelle lâchée à plat emprisonnant des bulles d'air !" : stf.eff,
+        result: state.m2Bubbles ? "Présence d'anneaux noirs épais gênant l'observation cellulaire." : stf.r,
+        compare: state.m2Bubbles ? "Sans bulles : netteté totale → Avec bulles : champ obstrué à corriger (pose à 45°)." : "Avant : lame sèche → Après : préparation hydratée et plane."
+      };
+    }
+
+    if (s === 2) {
+      const tech = M3_TECHS[state.m3Sub];
+      const st = tech.steps[state.m3Step];
+      return {
+        op: tech.label + " — Étape " + (state.m3Step + 1) + "/" + tech.steps.length,
+        effect: st.t,
+        result: st.r,
+        compare: state.m3Step === 0 ? "Avant coloration : cellules/bactéries transparentes peu contrastées." : "Avant : incolore → Après étape " + (state.m3Step + 1) + " : contraste caractéristique visible."
+      };
+    }
+
+    if (s === 3) {
+      if (state.m4Mode === "mo") {
+        const net = Math.abs(state.m4Focus - 50) < 9;
+        return {
+          op: "Microscope optique (MO) — Objectif ×" + state.m4Obj + " (Total ×" + (state.m4Obj * 10) + ")",
+          effect: state.m4Lamp ? ("Éclairage " + state.m4Light + "% • Lame : " + state.m4Slide + " • Mise au point : " + state.m4Focus + "/100.") : "Lampe éteinte : aucun faisceau lumineux ne traverse la lame.",
+          result: !state.m4Lamp ? "Champ oculaire complètement noir." : (net ? "Image NETTE de la structure cellulaire (résolution ~0,2 µm)." : "Image FLOUE : ajuster la vis micrométrique vers 50."),
+          compare: "MO : structure cellulaire 2D couleur (vivante ou fixée) — ne montre pas l'ultrastructure interne fine."
+        };
+      }
+      if (state.m4Mode === "met") {
+        return {
+          op: "Microscope électronique à transmission (MET)",
+          effect: "Faisceau d'électrons traversant une coupe ultrafine contrastée aux métaux lourds.",
+          result: "Ultrastructure interne 2D en niveaux de gris : enveloppe nucléaire, crêtes mitochondriales, RER et Golgi.",
+          compare: "Résolution ~0,2 nm (1 000× plus fine que le MO) mais échantillon obligatoirement fixé et mort."
+        };
+      }
+      if (state.m4Mode === "meb") {
+        return {
+          op: "Microscope électronique à balayage (MEB)",
+          effect: "Balayage de la surface métallisée par un faisceau électronique.",
+          result: "Image en relief 3D très détaillée de la surface externe de la cellule.",
+          compare: "MO = coupe lumineuse / MET = intérieur 2D / MEB = surface externe 3D."
+        };
+      }
+      return {
+        op: "Comparatif MO / MET / MEB côte à côte",
+        effect: "Confrontation des trois faisceaux et des trois types d'images.",
+        result: "MO (structure ~0,2 µm), MET (ultrastructure interne ~0,2 nm), MEB (relief de surface ~2 nm).",
+        compare: "Le choix du microscope dépend de l'échelle et du niveau (interne vs surface) recherché."
+      };
+    }
+
+    if (s === 4) {
+      const fr = M5_FRACTIONS[state.m5Inspect];
+      return {
+        op: "Centrifugation — " + M5_STEPS[state.m5Step].t,
+        effect: !state.m5Balanced ? "SÉCURITÉ : tubes déséquilibrés dans le rotor !" : ("Vitesse : " + state.m5Speed.toLocaleString("fr-FR") + " g • Durée : " + state.m5Dur + " min • Temp. : " + state.m5Temp + " °C."),
+        result: state.m5Running ? "Sédimentation en cours dans les tubes coniques…" : (state.m5Sed > 0.25 ? (fr.name + " : " + fr.desc) : M5_STEPS[state.m5Step].r),
+        compare: "Homogénat trouble uniforme → Culot dense enrichi + Surnageant plus clair (jamais pur à 100 %)."
+      };
+    }
+
+    if (s === 5) {
+      const pig = M6_PIGMENTS.filter(function(p) { return p.id === state.m6Pigment; })[0] || M6_PIGMENTS[1];
+      return {
+        op: "Chromatographie — " + M6_STEPS[state.m6Step].t + (state.m6Submerged ? "" : " (" + pig.name + ")"),
+        effect: state.m6Submerged ? "ERREUR : ligne de dépôt immergée dans le solvant !" : ("Pigment " + pig.colorName + " — " + pig.solubility + " ; " + pig.retention + "."),
+        result: state.m6Submerged ? "Les pigments se dissolvent dans le solvant au fond : échec de séparation." : (pig.name + " : bande " + pig.colorName + " à d = " + pig.d.toFixed(1).replace(".", ",") + " cm / D = 10,0 cm → Rf = " + pig.rf.toFixed(2).replace(".", ",") + " (position " + pig.positionLbl + ")."),
+        compare: state.m6Submerged ? "Avant : dépôt sur papier → Après : diffusion verte dans le solvant, aucune séparation." : pig.compareTxt
+      };
+    }
+
+    if (s === 6) {
+      if (state.m7Mode === "pulse") {
+        const t = Math.round(state.m7TimeMin);
+        const loc = t <= 14 ? "Réticulum endoplasmique rugueux (RER)" : (t <= 34 ? "Appareil de Golgi" : (t <= 50 ? "Vésicules de transport" : "Membrane plasmique / Exocytose"));
+        return {
+          op: "Pulse-Chase (Simulation virtuelle) — t = " + t + " min",
+          effect: "Suivi temporel d'une protéine nouvellement synthétisée dans le système endomembranaire.",
+          result: "Localisation majoritaire du signal radioactif simulé : " + loc + ".",
+          compare: "t = 5 min (RER) → t = 22 min (Golgi) → t = 42 min (Vésicules) → t = 58 min (Exocytose)."
+        };
+      }
+      const m7 = M7_MODES[state.m7Mode];
+      const st7 = m7.steps[state.m7Step];
+      return {
+        op: m7.label + " — Étape " + (state.m7Step + 1) + "/" + m7.steps.length,
+        effect: st7.t,
+        result: st7.r,
+        compare: state.m7Mode === "auto" ? "Sans émulsion : invisible → Après développement : grains d'argent localisant le signal." : "Sans excitation : obscurité → Sous lumière UV/bleue : fluorescence ciblée sur fond noir."
+      };
+    }
+
+    const sy = M8_SYNTH.filter(function(item) { return item.key === state.m8Selected; })[0] || M8_SYNTH[0];
+    return {
+      op: "Synthèse — " + sy.label,
+      effect: "Principe : " + sy.pri,
+      result: sy.res,
+      compare: "Applications : " + sy.app
+    };
+  }
+
+  function pushOpLog(res) {
+    if (!res) return;
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    const ss = String(now.getSeconds()).padStart(2, "0");
+    const entry = { time: hh + ":" + mm + ":" + ss, mod: SCENES[state.currentScene].tabLabel, op: res.op, res: res.result };
+    if (state.opLog.length > 0 && state.opLog[0].op === entry.op && state.opLog[0].res === entry.res) return;
+    state.opLog.unshift(entry);
+    if (state.opLog.length > 10) state.opLog.pop();
+    renderOpLog();
+  }
+
+  function logCurrentOperationManual() {
+    playSuccess();
+    const res = getCurrentOpResult();
+    pushOpLog(res);
+    showToast("Opération et résultat consignés dans le journal !");
+  }
+
+  function renderOpLog() {
+    const card = document.getElementById("op-log-card");
+    if (!card) return;
+    if (state.opLog.length === 0) {
+      card.innerHTML = '<div style="font-size:0.82rem;font-weight:900;color:#0f293a;">📋 JOURNAL CUMULATIF DES OPÉRATIONS & RÉSULTATS</div><div style="font-size:0.77rem;color:#64748b;margin-top:4px;">Effectue une manipulation pour enregistrer automatiquement les 10 dernières opérations et leurs résultats.</div>';
+      return;
+    }
+    card.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">' +
+      '<span style="font-size:0.82rem;font-weight:900;color:#0f293a;">📋 JOURNAL CUMULATIF DES OPÉRATIONS & RÉSULTATS (' + state.opLog.length + '/10)</span>' +
+      '<button class="toggle-chip" style="padding:3px 8px;font-size:0.7rem;" onclick="state.opLog=[]; playClick(); renderOpLog();">↺ Vider</button></div>' +
+      '<div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Heure</th><th>Module</th><th>Opération</th><th>Résultat obtenu</th></tr></thead><tbody>' +
+      state.opLog.map(function(l) {
+        return '<tr><td>' + l.time + '</td><td><strong>' + l.mod + '</strong></td><td>' + l.op + '</td><td>' + l.res + '</td></tr>';
+      }).join("") + '</tbody></table></div>';
+  }
+
+  function setLiveOp(msg, skipLog) {
+    state.lastOpMessage = msg;
+    const el = document.getElementById("live-op-banner");
+    if (el) el.textContent = "⚡ " + msg;
+
+    const modColors = [0xec4899, 0x38bdf8, 0xa855f7, 0x4ade80, 0xf59e0b, 0x22c55e, 0x8b5cf6, 0x0ea5e9];
+    let fxCol = modColors[state.currentScene] || 0x38bdf8;
+    if (state.currentScene === 5 && !state.m6Submerged) {
+      const pig = M6_PIGMENTS.filter(function(p) { return p.id === state.m6Pigment; })[0];
+      if (pig) fxCol = pig.colHex;
+    }
+    triggerVisualFX(fxCol);
+
+    const res = getCurrentOpResult();
+    const nEl = document.getElementById("op-det-name");
+    const eEl = document.getElementById("op-det-eff");
+    const rEl = document.getElementById("op-det-res");
+    const cEl = document.getElementById("op-det-cmp");
+    if (nEl) nEl.textContent = res.op;
+    if (eEl) eEl.textContent = res.effect;
+    if (rEl) rEl.textContent = res.result;
+    if (cEl) cEl.textContent = res.compare;
+
+    if (!skipLog) pushOpLog(res);
+    drawOpResultCanvas();
+  }
+
+  function drawOpResultCanvas() {
+    const c = document.getElementById("op-result-canvas");
+    if (!c) return;
+    const w = c.clientWidth || 320;
+    const h = 138;
+    if (c.width !== w) c.width = w;
+    if (c.height !== h) c.height = h;
+    const ctx = c.getContext("2d");
+    ctx.clearRect(0, 0, w, h);
+
+    const s = state.currentScene;
+
+    if (s === 0) {
+      // Macro (gauche) + Micro (droite) du prélèvement
+      const tech = M1_TECHS[state.m1Sub];
+      const st = state.m1Step;
+      ctx.fillStyle = "#1e293b"; ctx.fillRect(8, 10, w * 0.44, h - 20);
+      ctx.strokeStyle = "#94a3b8"; ctx.strokeRect(18, 46, w * 0.36, 46);
+      if (st >= 2) {
+        ctx.fillStyle = "#" + tech.colHex.toString(16).padStart(6, "0");
+        ctx.globalAlpha = 0.72;
+        ctx.beginPath(); ctx.ellipse(18 + w * 0.18, 69, st >= 3 ? 30 : 12, 12, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 10px sans-serif";
+      ctx.fillText("Macro : " + tech.label, 14, 26);
+      ctx.fillStyle = "#94a3b8"; ctx.fillText(tech.tool, 14, 114);
+
+      const cx = w * 0.75, cy = h / 2 + 4, r = 50;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = "#f8fafc"; ctx.fill(); ctx.clip();
+      if (st < 3) {
+        ctx.fillStyle = "#64748b"; ctx.font = "bold 10px sans-serif";
+        ctx.fillText("En attente dépôt…", cx - 42, cy + 4);
+      } else if (state.m1Sub === "vegetal") {
+        ctx.strokeStyle = "#15803d"; ctx.lineWidth = 1.6;
+        for (let x = -48; x <= 48; x += 24) {
+          for (let y = -42; y <= 42; y += 18) {
+            ctx.strokeRect(cx + x, cy + y, 24, 18);
+            ctx.fillStyle = "#16a34a"; ctx.beginPath(); ctx.arc(cx + x + 12, cy + y + 9, 2.5, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      } else if (state.m1Sub === "sang") {
+        for (let i = 0; i < 16; i++) {
+          ctx.fillStyle = (i % 6 === 0) ? "#7c3aed" : "#f87171";
+          ctx.beginPath(); ctx.arc(cx - 32 + (i % 4) * 21, cy - 26 + Math.floor(i / 4) * 18, (i % 6 === 0) ? 7 : 5, 0, Math.PI * 2); ctx.fill();
+        }
+      } else {
+        for (let i = 0; i < 6; i++) {
+          const px = cx - 26 + (i % 3) * 26, py = cy - 14 + Math.floor(i / 3) * 28;
+          ctx.fillStyle = "#e0f2fe"; ctx.strokeStyle = "#0284c7";
+          ctx.beginPath(); ctx.ellipse(px, py, 12, 9, 0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#1e3a8a"; ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#38bdf8"; ctx.font = "bold 9px sans-serif"; ctx.fillText("Vue micro", cx - 24, 13);
+    } else if (s === 1) {
+      if (state.m2Mode === "histo") {
+        // Barre des 7 étapes + coupe H&E
+        const baths = ["Fix.", "70°", "80°", "95°", "100°", "Xyl.", "Paraf."];
+        baths.forEach(function(lbl, idx) {
+          const bx = 12 + idx * Math.min(26, (w * 0.56) / 7);
+          const active = (state.m2Step === 0 && idx === 0) || (state.m2Step === 1 && idx >= 1 && idx <= 4) || (state.m2Step === 2 && idx === 5) || (state.m2Step >= 3 && idx === 6);
+          ctx.fillStyle = active ? "#38bdf8" : "#334155";
+          ctx.fillRect(bx, 34, 19, 44);
+          ctx.strokeStyle = "#94a3b8"; ctx.strokeRect(bx, 34, 19, 44);
+          ctx.fillStyle = "#f8fafc"; ctx.font = "bold 8px sans-serif";
+          ctx.fillText(lbl, bx + 1, 90);
+        });
+        ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 10px sans-serif";
+        ctx.fillText("Bains histologiques • Coupe : " + state.m2Thick + " µm", 12, 22);
+        // Résultat coupe H&E à droite
+        const cx = w * 0.78, cy = h / 2 + 6, r = 44;
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = state.m2Step >= 5 ? "#fbcfe8" : "#e2e8f0"; ctx.fill(); ctx.clip();
+        for (let i = 0; i < 9; i++) {
+          const px = cx - 24 + (i % 3) * 24, py = cy - 22 + Math.floor(i / 3) * 22;
+          ctx.fillStyle = state.m2Step >= 5 ? "#6d28d9" : "#94a3b8";
+          ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+        ctx.strokeStyle = state.m2Step >= 5 ? "#ec4899" : "#94a3b8"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "#f472b6"; ctx.font = "bold 9px sans-serif";
+        ctx.fillText(state.m2Step >= 5 ? "Coupe H&E" : "Coupe brute", cx - 26, 16);
+      } else {
+        // État frais avec/sans bulles d'air
+        const cx = w / 2, cy = h / 2 + 4, r = 52;
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = "#f8fafc"; ctx.fill(); ctx.clip();
+        for (let i = 0; i < 8; i++) {
+          ctx.strokeStyle = "#15803d"; ctx.lineWidth = 1.5;
+          ctx.strokeRect(cx - 48 + (i % 4) * 24, cy - 20 + Math.floor(i / 4) * 22, 24, 22);
+        }
+        if (state.m2Bubbles) {
+          for (let b = 0; b < 5; b++) {
+            ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.arc(cx - 32 + b * 16, cy + (b % 2 === 0 ? -16 : 16), 10, 0, Math.PI * 2); ctx.stroke();
+          }
+        }
+        ctx.restore();
+        ctx.strokeStyle = state.m2Bubbles ? "#ef4444" : "#4ade80"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = state.m2Bubbles ? "#fca5a5" : "#86efac"; ctx.font = "bold 10px sans-serif";
+        ctx.fillText(state.m2Bubbles ? "⚠ Bulles d'air piégées !" : "✅ Montage conforme sans bulles", 12, 18);
+      }
+    } else if (s === 2) {
+      // Avant / Après coloration
+      const sub = state.m3Sub, st = state.m3Step;
+      const drawSample = function(cx, cy, isAfter) {
+        ctx.fillStyle = (sub === "fluo" && isAfter) ? "#020617" : "#f8fafc";
+        ctx.beginPath(); ctx.arc(cx, cy, 44, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = isAfter ? "#4ade80" : "#64748b"; ctx.lineWidth = 2; ctx.stroke();
+        if (sub === "gram") {
+          const gPlusCol = !isAfter ? "#cbd5e1" : (st >= 2 ? "#7c3aed" : "#cbd5e1");
+          const gMinCol = !isAfter ? "#cbd5e1" : (st === 2 || st === 3 ? "#7c3aed" : (st === 4 ? "#e2e8f0" : (st >= 5 ? "#ec4899" : "#cbd5e1")));
+          for (let i = 0; i < 4; i++) {
+            ctx.fillStyle = gPlusCol;
+            ctx.beginPath(); ctx.arc(cx - 18 + (i % 2) * 11, cy - 10 + Math.floor(i / 2) * 11, 5.5, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = gMinCol;
+          for (let j = 0; j < 3; j++) ctx.fillRect(cx + 6, cy - 16 + j * 14, 18, 7);
+        } else if (sub === "lugol") {
+          ctx.fillStyle = isAfter && st >= 1 ? "#1e1b4b" : "#fef3c7";
+          for (let i = 0; i < 5; i++) {
+            ctx.beginPath(); ctx.arc(cx - 16 + (i % 3) * 16, cy - 10 + Math.floor(i / 3) * 20, 8, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (sub === "fluo") {
+          ctx.strokeStyle = isAfter && st >= 2 ? "#4ade80" : "#94a3b8";
+          ctx.lineWidth = isAfter && st >= 2 ? 4 : 2;
+          ctx.beginPath(); ctx.arc(cx, cy, 22, 0, Math.PI * 2); ctx.stroke();
+        } else {
+          ctx.fillStyle = isAfter && st >= 1 ? "#0284c7" : "#cbd5e1";
+          ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI * 2); ctx.fill();
+        }
+      };
+      drawSample(w * 0.27, h / 2 + 8, false);
+      drawSample(w * 0.73, h / 2 + 8, true);
+      ctx.fillStyle = "#cbd5e1"; ctx.font = "bold 10px sans-serif";
+      ctx.fillText("AVANT (non coloré)", w * 0.27 - 48, 16);
+      ctx.fillStyle = "#4ade80";
+      ctx.fillText("APRÈS : " + M3_TECHS[sub].label, w * 0.73 - 56, 16);
+    } else if (s === 3) {
+      // Rendu optique / MET / MEB / Comparatif
+      if (state.m4Mode === "comparatif") {
+        const cols = [
+          { t: "MO", sub: "0,2 µm", bg: "#e0f2fe", fg: "#0369a1" },
+          { t: "MET", sub: "0,2 nm", bg: "#0f172a", fg: "#f8fafc" },
+          { t: "MEB", sub: "3D surface", bg: "#334155", fg: "#facc15" }
+        ];
+        const cw = (w - 32) / 3;
+        cols.forEach(function(cl, i) {
+          const x = 10 + i * (cw + 6);
+          ctx.fillStyle = cl.bg; ctx.fillRect(x, 16, cw, 108);
+          ctx.strokeStyle = "#64748b"; ctx.strokeRect(x, 16, cw, 108);
+          ctx.fillStyle = cl.fg; ctx.font = "bold 11px sans-serif"; ctx.fillText(cl.t, x + 8, 34);
+          ctx.font = "10px sans-serif"; ctx.fillText(cl.sub, x + 8, 114);
+          ctx.beginPath(); ctx.arc(x + cw / 2, 70, 20, 0, Math.PI * 2);
+          ctx.strokeStyle = cl.fg; ctx.lineWidth = 2; ctx.stroke();
+          if (i === 1) { ctx.beginPath(); ctx.arc(x + cw / 2, 70, 8, 0, Math.PI * 2); ctx.stroke(); }
+        });
+      } else if (state.m4Mode === "mo") {
+        const cx = w / 2, cy = h / 2 + 4, r = 52;
+        const blur = Math.abs(state.m4Focus - 50) / 8;
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        const lum = state.m4Lamp ? Math.round(130 + state.m4Light * 1.15) : 16;
+        ctx.fillStyle = "rgb(" + lum + "," + lum + "," + Math.min(255, lum + 12) + ")"; ctx.fill(); ctx.clip();
+        if (state.m4Lamp) {
+          const sc = state.m4Obj / 10;
+          ctx.globalAlpha = Math.max(0.22, 1 - blur * 0.14);
+          if (state.m4Slide === "oignon") {
+            const cw = 30 * sc, ch = 18 * sc;
+            ctx.strokeStyle = "#15803d"; ctx.lineWidth = 2;
+            for (let x = cx - 72; x < cx + 72; x += cw) {
+              for (let y = cy - 64; y < cy + 64; y += ch) {
+                ctx.strokeRect(x, y, cw - 2, ch - 2);
+              }
+            }
+          } else {
+            for (let i = 0; i < 8; i++) {
+              ctx.fillStyle = state.m4Slide === "bacteries" ? "#7c3aed" : "#0284c7";
+              ctx.beginPath(); ctx.arc(cx - 32 + (i % 3) * 28 * sc * 0.7, cy - 22 + Math.floor(i / 3) * 24 * sc * 0.7, 7 * sc, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+        }
+        ctx.restore();
+        ctx.strokeStyle = blur < 1.2 && state.m4Lamp ? "#4ade80" : "#facc15"; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 10px sans-serif";
+        ctx.fillText("MO ×" + (state.m4Obj * 10) + " • " + (blur < 1.2 ? "Net ✓" : "Flou"), 12, 18);
+      } else if (state.m4Mode === "met") {
+        ctx.fillStyle = "#0f172a"; ctx.fillRect(10, 12, w - 20, h - 24);
+        ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(w / 2, h / 2, 48, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "#94a3b8"; ctx.beginPath(); ctx.arc(w / 2 - 12, h / 2, 18, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeRect(w / 2 + 10, h / 2 - 14, 24, 28);
+        ctx.fillStyle = "#38bdf8"; ctx.font = "bold 10px sans-serif";
+        ctx.fillText("MET — Ultrastructure interne 2D (0,2 nm)", 18, 28);
+      } else {
+        const grad = ctx.createRadialGradient(w / 2 - 14, h / 2 - 14, 8, w / 2, h / 2, 52);
+        grad.addColorStop(0, "#fef08a"); grad.addColorStop(0.55, "#64748b"); grad.addColorStop(1, "#0f172a");
+        ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(w / 2, h / 2 + 4, 48, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#facc15"; ctx.font = "bold 10px sans-serif";
+        ctx.fillText("MEB — Relief externe 3D (balayage)", 18, 22);
+      }
+    } else if (s === 4) {
+      // Tube Avant / Après centrifugation
+      ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2;
+      ctx.strokeRect(w * 0.22 - 20, 26, 40, 92);
+      ctx.fillStyle = "#16a34a"; ctx.fillRect(w * 0.22 - 18, 38, 36, 78);
+      ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 10px sans-serif";
+      ctx.fillText("Homogénat", w * 0.22 - 30, 18);
+
+      ctx.fillStyle = "#facc15"; ctx.font = "bold 16px sans-serif"; ctx.fillText("➔", w * 0.47, 78);
+
+      const prog = state.m5Sed;
+      ctx.strokeStyle = state.m5Balanced ? "#38bdf8" : "#ef4444";
+      ctx.strokeRect(w * 0.72 - 20, 26, 40, 92);
+      ctx.fillStyle = prog > 0.2 ? "#bae6fd" : "#16a34a";
+      ctx.fillRect(w * 0.72 - 18, 38, 36, 78);
+      if (prog > 0.08) {
+        const ph = Math.round(24 * prog);
+        ctx.fillStyle = state.m5Speed === 1000 ? "#14532d" : (state.m5Speed === 10000 ? "#b45309" : "#6d28d9");
+        ctx.fillRect(w * 0.72 - 18, 116 - ph, 36, ph);
+      }
+      ctx.fillStyle = "#4ade80"; ctx.font = "bold 10px sans-serif";
+      ctx.fillText(prog > 0.25 ? (state.m5Speed === 1000 ? "Noyaux" : (state.m5Speed === 10000 ? "Mitoch." : "Micros.")) : "En attente", w * 0.72 - 22, 18);
+      ctx.fillStyle = "#bae6fd"; ctx.fillText("Surnag.", w * 0.72 + 26, 62);
+      ctx.fillStyle = "#facc15"; ctx.fillText("Culot", w * 0.72 + 26, 112);
+    } else if (s === 5) {
+      // Résultat différencié par pigment : bande d'extrait brut + piste isolée mesurée (d et Rf)
+      const selPig = M6_PIGMENTS.filter(function(p) { return p.id === state.m6Pigment; })[0] || M6_PIGMENTS[1];
+      const xDep = 26, len = Math.max(120, w - 52);
+      const prog = state.m6Progress;
+
+      if (state.m6Submerged) {
+        ctx.fillStyle = "#fca5a5"; ctx.font = "bold 10px sans-serif";
+        ctx.fillText("⚠ Dépôt immergé : pigments dissous !", 14, 14);
+      } else {
+        ctx.fillStyle = selPig.canvasCol; ctx.font = "bold 10px sans-serif";
+        ctx.fillText(selPig.name + " (" + selPig.colorName + ") • d = " + selPig.d.toFixed(1).replace(".", ",") + " cm • Rf = " + selPig.rf.toFixed(2).replace(".", ","), 14, 14);
+      }
+
+      // Bande supérieure : chromatogramme complet de l'extrait brut (les 4 pigments comparés)
+      ctx.fillStyle = "#fefce8"; ctx.fillRect(14, 22, w - 28, 44);
+      if (prog > 0.01 && !state.m6Submerged) {
+        ctx.fillStyle = "rgba(56,189,248,0.16)";
+        ctx.fillRect(xDep, 22, len * prog, 44);
+        ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(xDep + len * prog, 22); ctx.lineTo(xDep + len * prog, 66); ctx.stroke();
+      }
+      ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.4; ctx.strokeRect(14, 22, w - 28, 44);
+      ctx.strokeStyle = "#0f172a"; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(xDep, 22); ctx.lineTo(xDep, 66); ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (state.m6Submerged) {
+        const sp = ctx.createRadialGradient(xDep, 44, 4, xDep, 44, 48);
+        sp.addColorStop(0, "rgba(22,163,74,0.85)");
+        sp.addColorStop(1, "rgba(22,163,74,0)");
+        ctx.fillStyle = sp; ctx.fillRect(14, 22, 82, 44);
+        ctx.fillStyle = "#991b1b"; ctx.font = "bold 10px sans-serif";
+        ctx.fillText("Échec : séparation impossible", xDep + 28, 47);
+      } else if (prog <= 0.02) {
+        ctx.fillStyle = "#15803d";
+        ctx.beginPath(); ctx.ellipse(xDep, 44, 6, 13, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#475569"; ctx.font = "bold 9px sans-serif";
+        ctx.fillText("Dépôt initial • Clique un pigment ou « Lancer migration »", xDep + 14, 47);
+      } else {
+        M6_PIGMENTS.forEach(function(p) {
+          const isSel = (state.m6Pigment === p.id);
+          const px = xDep + len * prog * p.rf;
+          const bw = p.stripW || 8;
+          ctx.save();
+          ctx.globalAlpha = isSel ? 1.0 : 0.34;
+          if (isSel) {
+            ctx.fillStyle = p.canvasCol;
+            ctx.globalAlpha = 0.28;
+            ctx.fillRect(px - bw / 2 - 4, 24, bw + 8, 40);
+            ctx.globalAlpha = 1.0;
+          }
+          ctx.fillStyle = p.col;
+          ctx.fillRect(px - bw / 2, 27, bw, 34);
+          if (isSel) {
+            ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 1.6;
+            ctx.strokeRect(px - bw / 2, 27, bw, 34);
+            ctx.fillStyle = p.canvasCol;
+            ctx.beginPath(); ctx.moveTo(px, 23); ctx.lineTo(px - 5, 17); ctx.lineTo(px + 5, 17); ctx.closePath(); ctx.fill();
+          }
+          ctx.restore();
+        });
+      }
+
+      // Bande inférieure : piste isolée du pigment sélectionné + flèche de distance d
+      ctx.fillStyle = "#1e293b"; ctx.fillRect(14, 72, w - 28, 26);
+      ctx.strokeStyle = state.m6Submerged ? "#ef4444" : selPig.canvasCol;
+      ctx.lineWidth = 1.5; ctx.strokeRect(14, 72, w - 28, 26);
+      ctx.strokeStyle = "#64748b"; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(xDep, 72); ctx.lineTo(xDep, 98); ctx.stroke();
+      ctx.setLineDash([]);
+
+      let curPx = xDep;
+      if (!state.m6Submerged && prog > 0.02) {
+        curPx = xDep + len * prog * selPig.rf;
+        ctx.strokeStyle = selPig.canvasCol; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(xDep, 89); ctx.lineTo(curPx, 89); ctx.stroke();
+        ctx.fillStyle = selPig.canvasCol;
+        ctx.beginPath(); ctx.moveTo(curPx, 89); ctx.lineTo(curPx - 6, 85); ctx.lineTo(curPx - 6, 93); ctx.closePath(); ctx.fill();
+        const ibw = selPig.stripW || 8;
+        ctx.fillStyle = selPig.col;
+        ctx.fillRect(curPx - ibw / 2, 76, ibw, 17);
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.2;
+        ctx.strokeRect(curPx - ibw / 2, 76, ibw, 17);
+        const dTxt = "d = " + (selPig.d * prog).toFixed(1).replace(".", ",") + " cm";
+        ctx.fillStyle = "#f8fafc"; ctx.font = "bold 9px sans-serif";
+        const tx = (curPx - xDep > 66) ? (xDep + (curPx - xDep) / 2 - 22) : Math.min(w - 64, curPx + ibw / 2 + 6);
+        ctx.fillText(dTxt, tx, 82);
+      } else if (!state.m6Submerged) {
+        ctx.fillStyle = selPig.canvasCol;
+        ctx.beginPath(); ctx.arc(xDep, 85, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#94a3b8"; ctx.font = "bold 9px sans-serif";
+        ctx.fillText("Piste isolée : " + selPig.name + " (en attente)", xDep + 10, 88);
+      }
+
+      // Graduations cm (0 à 10 cm = front D) + repère du pigment
+      ctx.fillStyle = "#94a3b8"; ctx.font = "8px sans-serif";
+      for (let cm = 0; cm <= 10; cm += 2) {
+        const cxm = xDep + (len * cm) / 10;
+        ctx.fillText(cm + (cm === 10 ? " cm" : ""), cxm - (cm === 10 ? 12 : 3), 109);
+      }
+      if (!state.m6Submerged && prog > 0.02) {
+        ctx.fillStyle = selPig.canvasCol;
+        ctx.beginPath(); ctx.arc(curPx, 102, 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Barre d'affinité pour le solvant propre au pigment sélectionné
+      ctx.fillStyle = selPig.canvasCol; ctx.font = "bold 9px sans-serif";
+      ctx.fillText(selPig.shortBar, 14, 123);
+      ctx.fillStyle = "#0f172a"; ctx.fillRect(14, 127, w - 28, 6);
+      ctx.fillStyle = selPig.canvasCol;
+      ctx.fillRect(14, 127, (w - 28) * selPig.rf, 6);
+      ctx.strokeStyle = "#475569"; ctx.lineWidth = 0.8;
+      ctx.strokeRect(14, 127, w - 28, 6);
+    } else if (s === 6) {
+      // Traçage : barres Pulse-Chase ou grain d'argent / fluo
+      if (state.m7Mode === "pulse") {
+        const t = state.m7TimeMin;
+        const bars = [
+          { l: "RER", v: Math.max(5, Math.round(95 * Math.exp(-Math.pow((t - 5) / 14, 2)))), c: "#38bdf8" },
+          { l: "Golgi", v: Math.max(5, Math.round(90 * Math.exp(-Math.pow((t - 22) / 14, 2)))), c: "#f59e0b" },
+          { l: "Vésic.", v: Math.max(5, Math.round(85 * Math.exp(-Math.pow((t - 42) / 14, 2)))), c: "#4ade80" },
+          { l: "Exoc.", v: Math.max(2, Math.round(90 * Math.exp(-Math.pow((t - 58) / 14, 2)))), c: "#f43f5e" }
+        ];
+        const bw = (w - 32) / 4;
+        bars.forEach(function(b, i) {
+          const bx = 16 + i * bw;
+          const bh = Math.round((b.v / 100) * 86);
+          ctx.fillStyle = b.c; ctx.fillRect(bx + 8, 114 - bh, bw - 18, bh);
+          ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 9px sans-serif";
+          ctx.fillText(b.l, bx + 10, 129);
+          ctx.fillText(b.v + "%", bx + 10, 108 - bh);
+        });
+      } else {
+        ctx.fillStyle = state.m7Mode === "fluo" ? "#020617" : "#1e293b";
+        ctx.fillRect(14, 14, w - 28, h - 28);
+        ctx.strokeStyle = state.m7Mode === "fluo" ? "#4ade80" : "#cbd5e1";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(w / 2, h / 2, 42, 0, Math.PI * 2); ctx.stroke();
+        for (let i = 0; i < 16; i++) {
+          ctx.fillStyle = state.m7Mode === "fluo" ? "#4ade80" : "#f8fafc";
+          ctx.beginPath(); ctx.arc(w / 2 + Math.cos(i * 1.9) * (10 + (i % 4) * 7), h / 2 + Math.sin(i * 1.9) * (10 + (i % 4) * 7), state.m7Mode === "fluo" ? 2.8 : 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = "#e0f2fe"; ctx.font = "bold 10px sans-serif";
+        ctx.fillText(state.m7Mode === "auto" ? "Grains d'argent (autoradiographie)" : "Émission fluorescente sur fond noir", 22, 30);
+      }
+    } else {
+      // Synthèse : carte infographique des 7 techniques
+      const cw = (w - 28) / M8_SYNTH.length;
+      M8_SYNTH.forEach(function(item, i) {
+        const isSel = (item.key === state.m8Selected);
+        const x = 14 + i * cw;
+        const bh = isSel ? 84 : 52;
+        ctx.fillStyle = "#" + item.colHex.toString(16).padStart(6, "0");
+        ctx.globalAlpha = isSel ? 1.0 : 0.45;
+        ctx.fillRect(x + 2, 112 - bh, cw - 4, bh);
+        ctx.globalAlpha = 1;
+        if (isSel) { ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2; ctx.strokeRect(x + 2, 112 - bh, cw - 4, bh); }
+        ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 8px sans-serif";
+        ctx.fillText(item.label.slice(0, 5), x + 4, 126);
+      });
+      const sel = M8_SYNTH.filter(function(item) { return item.key === state.m8Selected; })[0] || M8_SYNTH[0];
+      ctx.fillStyle = "#facc15"; ctx.font = "bold 10px sans-serif";
+      ctx.fillText("Technique sélectionnée : " + sel.label, 14, 20);
+    }
+  }
+
+  // =========================================================================
+  // 5. MOTEUR 3D THREE.JS (OBJETS RÉALISTES, CONTRASTE STUDIO & FX)
+  // =========================================================================
+  let scene3D, camera3D, renderer3D;
+  let sceneGroups = [];
+  let refs = {};
+  let fxRing = null, fxLight = null;
+
+  function phong(colorHex, opts) {
+    const cfg = Object.assign({ color: colorHex, shininess: 65, specular: 0x334155 }, opts || {});
+    if (cfg.transparent) cfg.depthWrite = false;
+    return new THREE.MeshPhongMaterial(cfg);
+  }
+
+  function addEdges(mesh, colHex, opacity) {
+    const ed = new THREE.LineSegments(
+      new THREE.EdgesGeometry(mesh.geometry, 26),
+      new THREE.LineBasicMaterial({ color: colHex || 0xbae6fd, transparent: true, opacity: opacity || 0.48 })
+    );
+    mesh.add(ed);
+    return ed;
+  }
+
+  function makeRealisticBottle(bodyCol, liqCol, r, h) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h * 0.65, 18), phong(bodyCol, { transparent: true, opacity: 0.45, shininess: 110, specular: 0xffffff }));
+    body.position.y = h * 0.325;
+    addEdges(body, 0xe0f2fe, 0.35);
+    const liq = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.88, r * 0.88, h * 0.48, 16), phong(liqCol, { emissive: liqCol, emissiveIntensity: 0.16 }));
+    liq.position.y = h * 0.26;
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.36, r, h * 0.18, 16), phong(bodyCol, { transparent: true, opacity: 0.45 }));
+    sh.position.y = h * 0.74;
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.36, r * 0.36, h * 0.16, 14), phong(bodyCol, { transparent: true, opacity: 0.5 }));
+    neck.position.y = h * 0.90;
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.42, r * 0.42, h * 0.12, 16), phong(0x0f172a));
+    cap.position.y = h * 1.01;
+    const lbl = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.008, r + 0.008, h * 0.28, 16, 1, true, -0.9, 1.8), new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide }));
+    lbl.position.y = h * 0.35;
+    g.add(body, liq, sh, neck, cap, lbl);
+    return g;
+  }
+
+  function makeErlenmeyer(liqCol) {
+    const g = new THREE.Group();
+    const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.55, 0.95, 20), phong(0xe0f2fe, { transparent: true, opacity: 0.35, shininess: 120 }));
+    cone.position.y = 0.48;
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.35, 18), phong(0xe0f2fe, { transparent: true, opacity: 0.38 }));
+    neck.position.y = 1.12;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.025, 8, 18), phong(0xbae6fd));
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 1.3;
+    const liq = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.50, 0.44, 18), phong(liqCol, { emissive: liqCol, emissiveIntensity: 0.18 }));
+    liq.position.y = 0.24;
+    g.add(cone, neck, rim, liq);
+    g.userData.liq = liq;
+    return g;
+  }
+
+  function addBench(grp) {
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.22, 4.2), phong(0x64748b, { shininess: 22 }));
+    bench.position.set(0, -1.52, 0);
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(8.24, 0.06, 4.24), phong(0x0ea5e9, { emissive: 0x0369a1, emissiveIntensity: 0.35 }));
+    edge.position.set(0, -1.40, 0);
+    grp.add(bench, edge);
+  }
+
+  function init3DScene() {
+    const host = document.getElementById("webgl-canvas-host");
+    if (!host) return;
+    const w = host.clientWidth || 360;
+    const h = host.clientHeight || 360;
+
+    if (typeof THREE === "undefined") {
+      renderFallback2D(host);
+      return;
+    }
+
+    try {
+      scene3D = new THREE.Scene();
+      camera3D = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
+      renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer3D.setSize(w, h);
+      renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      host.innerHTML = "";
+      host.appendChild(renderer3D.domElement);
+
+      // Éclairage studio équilibré 4 sources + flash FX dynamique
+      scene3D.add(new THREE.AmbientLight(0xffffff, 0.42));
+      scene3D.add(new THREE.HemisphereLight(0xf8fafc, 0x334155, 0.85));
+      const keyL = new THREE.DirectionalLight(0xffffff, 1.05);
+      keyL.position.set(5, 8, 6);
+      scene3D.add(keyL);
+      const rimL = new THREE.DirectionalLight(0x7dd3fc, 0.55);
+      rimL.position.set(-5, 3, -5);
+      scene3D.add(rimL);
+
+      fxLight = new THREE.PointLight(0x38bdf8, 0, 12);
+      fxLight.position.set(0, 1.8, 1.5);
+      scene3D.add(fxLight);
+
+      fxRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.35, 0.52, 36),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false })
+      );
+      fxRing.rotation.x = -Math.PI / 2;
+      fxRing.position.set(0, -1.33, 0);
+      scene3D.add(fxRing);
+
+      buildAllModules3D();
+      setupPointerControls(host);
+      window.addEventListener("resize", handleResize);
+      if (typeof ResizeObserver !== "undefined") {
+        new ResizeObserver(handleResize).observe(host);
+      }
+      state.webglReady = true;
+    } catch (e) {
+      state.webglReady = false;
+      renderFallback2D(host);
+    }
+  }
+
+  function renderFallback2D(host) {
+    host.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;padding:20px;text-align:center;color:#e0f2fe;font-weight:800;font-size:0.86rem;">🔬 Mode 2D sécurisé actif (WebGL indisponible sur cet appareil).<br>Toutes les manipulations et le panneau de résultats restent pleinement opérationnels.</div>';
+  }
+
+  function buildAllModules3D() {
+    sceneGroups = [];
+    for (let i = 0; i < 8; i++) {
+      const g = new THREE.Group();
+      g.visible = (i === 0);
+      addBench(g);
+      scene3D.add(g);
+      sceneGroups.push(g);
+    }
+
+    // =======================================================================
+    // MODULE 1 : PRÉLÈVEMENTS (Boîte de Pétri, Feuille/Tissu, Lame, Outil, Flacon)
+    // =======================================================================
+    const g0 = sceneGroups[0];
+    const petri = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.16, 28), phong(0xe0f2fe, { transparent: true, opacity: 0.36 }));
+    petri.position.set(-1.55, -1.30, 0);
+    const petriRim = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.025, 8, 28), phong(0xbae6fd));
+    petriRim.rotation.x = Math.PI / 2;
+    petriRim.position.set(-1.55, -1.22, 0);
+    const specimen = new THREE.Mesh(new THREE.SphereGeometry(0.50, 22, 16), phong(0x22c55e, { emissive: 0x14532d, emissiveIntensity: 0.22 }));
+    specimen.scale.set(1.25, 0.35, 0.88);
+    specimen.position.set(-1.55, -1.16, 0);
+    refs.m1Specimen = specimen;
+
+    const ringerBot = makeRealisticBottle(0xe0f2fe, 0x38bdf8, 0.32, 1.05);
+    ringerBot.position.set(-0.2, -1.38, -0.85);
+
+    const slide0 = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.07, 0.78), phong(0xe0f2fe, { transparent: true, opacity: 0.45 }));
+    slide0.position.set(1.15, -1.34, 0.1);
+    addEdges(slide0, 0xbae6fd, 0.65);
+    const frost0 = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.075, 0.78), phong(0xf8fafc));
+    frost0.position.set(0.32, -1.34, 0.1);
+    const smear0 = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 20), phong(0x22c55e, { transparent: true, opacity: 0.78 }));
+    smear0.position.set(1.30, -1.28, 0.1);
+    smear0.visible = false;
+    refs.m1Smear = smear0;
+
+    const cover0 = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.025, 0.62), phong(0xbae6fd, { transparent: true, opacity: 0.55 }));
+    cover0.position.set(1.30, -1.24, 0.1);
+    cover0.visible = false;
+    refs.m1Cover = cover0;
+
+    const toolGrp = new THREE.Group();
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.035, 1.65, 12), phong(0xf59e0b));
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.32, 12), phong(0xf8fafc));
+    tip.rotation.x = Math.PI;
+    tip.position.y = -0.96;
+    const toolDrop = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 10), phong(0x22c55e, { emissive: 0x22c55e, emissiveIntensity: 0.5 }));
+    toolDrop.position.y = -1.1;
+    toolDrop.visible = false;
+    toolGrp.add(handle, tip, toolDrop);
+    toolGrp.rotation.z = -0.38;
+    toolGrp.position.set(-1.3, 0.05, 0.1);
+    refs.m1Tool = toolGrp;
+    refs.m1ToolDrop = toolDrop;
+    g0.add(petri, petriRim, specimen, ringerBot, slide0, frost0, smear0, cover0, toolGrp);
+
+    // =======================================================================
+    // MODULE 2 : HISTOLOGIE (Bains, Paraffine, Microtome 3D, Lame & Lamelle)
+    // =======================================================================
+    const g1 = sceneGroups[1];
+    refs.m2Baths = [];
+    const bathCols = [0x93c5fd, 0x38bdf8, 0x0284c7, 0x0369a1];
+    for (let b = 0; b < 4; b++) {
+      const bot = makeRealisticBottle(0xe0f2fe, bathCols[b], 0.30, 0.96);
+      bot.position.set(-2.35 + b * 0.72, -1.38, -0.82);
+      g1.add(bot);
+      refs.m2Baths.push(bot);
+    }
+
+    const histSample = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.24), phong(0xf43f5e, { emissive: 0x9f1239, emissiveIntensity: 0.3 }));
+    histSample.position.set(-2.35, -0.82, -0.82);
+    g1.add(histSample);
+    refs.m2HistSample = histSample;
+
+    // Microtome 3D réaliste
+    const micGrp = new THREE.Group();
+    micGrp.position.set(1.25, -1.38, -0.2);
+    const micBase = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.32, 1.35), phong(0x334155));
+    micBase.position.y = 0.16;
+    addEdges(micBase, 0x94a3b8, 0.45);
+    const micBody = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.25, 0.95), phong(0x94a3b8));
+    micBody.position.set(0.15, 0.92, -0.05);
+    addEdges(micBody, 0xe2e8f0, 0.35);
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.06, 12, 24), phong(0x0284c7, { emissive: 0x0369a1, emissiveIntensity: 0.2 }));
+    wheel.rotation.y = Math.PI / 2;
+    wheel.position.set(0.82, 0.92, -0.05);
+    const block = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.38, 0.34), phong(0xfef08a, { emissive: 0xca8a04, emissiveIntensity: 0.2 }));
+    block.position.set(-0.52, 0.95, 0.15);
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, 0.95), phong(0xe2e8f0, { shininess: 140, specular: 0xffffff }));
+    blade.position.set(-0.68, 0.62, 0.15);
+    const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.025, 0.32), phong(0xfbcfe8, { emissive: 0xbe185d, emissiveIntensity: 0.3 }));
+    ribbon.position.set(-1.12, 0.60, 0.15);
+    ribbon.visible = false;
+    micGrp.add(micBase, micBody, wheel, block, blade, ribbon);
+    g1.add(micGrp);
+    refs.m2Wheel = wheel;
+    refs.m2Block = block;
+    refs.m2Ribbon = ribbon;
+
+    // Lame + lamelle (mode frais & montage final)
+    const slide1 = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.07, 0.78), phong(0xe0f2fe, { transparent: true, opacity: 0.45 }));
+    slide1.position.set(-1.1, -1.34, 0.68);
+    addEdges(slide1, 0xbae6fd, 0.65);
+    const coverPivot = new THREE.Group();
+    coverPivot.position.set(-1.45, -1.28, 0.68);
+    const cs = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.025, 0.65), phong(0xbae6fd, { transparent: true, opacity: 0.65 }));
+    cs.position.x = 0.375;
+    coverPivot.add(cs);
+    coverPivot.rotation.z = 0.75;
+    const bubGrp = new THREE.Group();
+    for (let i = 0; i < 6; i++) {
+      const bub = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), phong(0x0f172a, { shininess: 130, specular: 0xffffff }));
+      bub.position.set(-1.35 + i * 0.14, -1.24, 0.62 + (i % 2 === 0 ? 0.12 : -0.1));
+      bubGrp.add(bub);
+    }
+    bubGrp.visible = false;
+    g1.add(slide1, coverPivot, bubGrp);
+    refs.m2CoverPivot = coverPivot;
+    refs.m2Bubbles = bubGrp;
+
+    // =======================================================================
+    // MODULE 3 : COLORATIONS (Flacons compte-gouttes, Pipette volante, Gram/Cellule)
+    // =======================================================================
+    const g2 = sceneGroups[2];
+    const colFlasks = [
+      { key: "gram", col: 0x7c3aed, x: -2.0 },
+      { key: "lugol", col: 0x1e1b4b, x: -1.1 },
+      { key: "bleu", col: 0x0284c7, x: -0.2 },
+      { key: "fluo", col: 0x22c55e, x: 0.7 },
+      { key: "safr", col: 0xec4899, x: 1.6 }
+    ];
+    refs.m3Bottles = {};
+    colFlasks.forEach(function(cf) {
+      const b = makeRealisticBottle(0xe0f2fe, cf.col, 0.28, 0.92);
+      b.position.set(cf.x, -1.38, -0.92);
+      g2.add(b);
+      refs.m3Bottles[cf.key] = b;
+    });
+
+    const tray = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.22, 1.35), phong(0x334155));
+    tray.position.set(0, -1.27, 0.45);
+    addEdges(tray, 0x38bdf8, 0.4);
+    const slide2 = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 0.92), phong(0xe0f2fe, { transparent: true, opacity: 0.48 }));
+    slide2.position.set(0, -1.08, 0.45);
+    addEdges(slide2, 0xbae6fd, 0.6);
+    g2.add(tray, slide2);
+
+    // Bactéries Gram+ (grappe de coques) & Gram- (bacilles)
+    refs.m3Cocci = [];
+    for (let i = 0; i < 6; i++) {
+      const sp = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 14), phong(0xcbd5e1));
+      sp.position.set(-0.75 + (i % 3) * 0.28, -0.82 + Math.floor(i / 3) * 0.26, 0.45);
+      g2.add(sp);
+      refs.m3Cocci.push(sp);
+    }
+    refs.m3Bacilli = [];
+    for (let i = 0; i < 4; i++) {
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.48, 14), phong(0xcbd5e1));
+      rod.rotation.z = Math.PI / 2;
+      rod.position.set(0.55 + (i % 2) * 0.35, -0.86 + Math.floor(i / 2) * 0.32, 0.45);
+      g2.add(rod);
+      refs.m3Bacilli.push(rod);
+    }
+
+    // Pipette volante + goutte
+    const pip = new THREE.Group();
+    const pStem = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.022, 1.05, 12), phong(0xe0f2fe, { transparent: true, opacity: 0.65 }));
+    const pBulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), phong(0xef4444));
+    pBulb.position.y = 0.6;
+    pip.add(pStem, pBulb);
+    pip.position.set(0, 0.6, 0.45);
+    pip.rotation.z = 0.28;
+    const drop3 = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), phong(0x7c3aed, { emissive: 0x7c3aed, emissiveIntensity: 0.65 }));
+    drop3.visible = false;
+    g2.add(pip, drop3);
+    refs.m3Pip = pip;
+    refs.m3Drop = drop3;
+
+    // =======================================================================
+    // MODULE 4 : MICROSCOPIES (MO binoculaire, MET colonne, MEB + Comparatif)
+    // =======================================================================
+    const g3 = sceneGroups[3];
+
+    // Microscope Optique (MO)
+    const moGrp = new THREE.Group();
+    const moFoot = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.22, 1.85), phong(0x1e293b));
+    moFoot.position.y = -1.28;
+    addEdges(moFoot, 0x64748b, 0.5);
+    const moArm = new THREE.Mesh(new THREE.BoxGeometry(0.32, 2.15, 0.36), phong(0xf1f5f9));
+    moArm.position.set(0, -0.18, -0.68);
+    const moStage = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.09, 1.18), phong(0x0f172a));
+    moStage.position.set(0, -0.45, 0.08);
+    const moSlide = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.035, 0.34), phong(0x86efac, { emissive: 0x15803d, emissiveIntensity: 0.25 }));
+    moSlide.position.set(0, 0.07, 0);
+    moStage.add(moSlide);
+    const moLamp = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 14), phong(0xfef08a, { emissive: 0xfacc15, emissiveIntensity: 0.9 }));
+    moLamp.position.set(0, -1.08, 0.08);
+    const moBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.34, 0.68, 18), phong(0xfef08a, { transparent: true, opacity: 0.32 }));
+    moBeam.position.set(0, -0.78, 0.08);
+    const moRev = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.12, 18), phong(0x334155));
+    moRev.position.set(0, 0.16, 0.08);
+    const objCols = [0xef4444, 0xeab308, 0x0284c7];
+    for (let o = 0; o < 3; o++) {
+      const a = (o / 3) * Math.PI * 2;
+      const om = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.05, 0.28 + o * 0.07, 12), phong(objCols[o]));
+      om.position.set(Math.sin(a) * 0.18, -0.18, Math.cos(a) * 0.18);
+      moRev.add(om);
+    }
+    const moTube = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.20, 1.05, 18), phong(0xe2e8f0));
+    moTube.position.set(0, 0.72, -0.02);
+    moTube.rotation.x = 0.25;
+    moGrp.add(moFoot, moArm, moStage, moLamp, moBeam, moRev, moTube);
+    g3.add(moGrp);
+    refs.moGrp = moGrp;
+    refs.moStage = moStage;
+    refs.moSlide = moSlide;
+    refs.moLamp = moLamp;
+    refs.moBeam = moBeam;
+    refs.moRev = moRev;
+
+    // MET (Colonne verticale)
+    const metGrp = new THREE.Group();
+    const metCol = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 2.75, 22), phong(0x94a3b8));
+    metCol.position.y = -0.02;
+    for (let r = 0; r < 5; r++) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.045, 10, 24), phong(0x0284c7, { emissive: 0x0284c7, emissiveIntensity: 0.28 }));
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = -0.85 + r * 0.48;
+      metCol.add(ring);
+    }
+    const metScreen = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.62, 0.18, 22), phong(0x4ade80, { emissive: 0x16a34a, emissiveIntensity: 0.55 }));
+    metScreen.position.y = -1.25;
+    const metBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.25, 2.2, 16), phong(0x38bdf8, { transparent: true, opacity: 0.35 }));
+    metBeam.position.y = -0.15;
+    metGrp.add(metCol, metScreen, metBeam);
+    metGrp.visible = false;
+    g3.add(metGrp);
+    refs.metGrp = metGrp;
+    refs.metBeam = metBeam;
+
+    // MEB (Chambre à vide + laser balayage)
+    const mebGrp = new THREE.Group();
+    const mebBox = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.35, 1.35), phong(0x475569));
+    mebBox.position.y = -0.72;
+    addEdges(mebBox, 0xfacc15, 0.4);
+    const mebGun = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 1.15, 18), phong(0xcbd5e1));
+    mebGun.position.y = 0.52;
+    const mebLaser = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.08, 0.85, 12), phong(0xfacc15, { emissive: 0xfacc15, emissiveIntensity: 0.9 }));
+    mebLaser.position.set(0, 0.05, 0.3);
+    mebGrp.add(mebBox, mebGun, mebLaser);
+    mebGrp.visible = false;
+    g3.add(mebGrp);
+    refs.mebGrp = mebGrp;
+    refs.mebLaser = mebLaser;
+
+    // =======================================================================
+    // MODULE 5 : FRACTIONNEMENT (Homogénéisateur, Erlenmeyer, Centrifugeuse)
+    // =======================================================================
+    const g4 = sceneGroups[4];
+    const mort = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.38, 0.58, 22), phong(0xf8fafc));
+    mort.position.set(-2.35, -1.10, 0);
+    const pestle = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 0.82, 12), phong(0xe2e8f0));
+    pestle.position.set(-2.35, -0.58, 0);
+    pestle.rotation.z = 0.25;
+    const erl = makeErlenmeyer(0x16a34a);
+    erl.position.set(-1.1, -1.38, -0.45);
+    g4.add(mort, pestle, erl);
+    refs.m5Pestle = pestle;
+
+    const centBase = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.54, 0.72, 28), phong(0x334155));
+    centBase.position.set(0.95, -1.04, 0.15);
+    addEdges(centBase, 0x38bdf8, 0.35);
+    const speedRing = new THREE.Mesh(new THREE.TorusGeometry(1.46, 0.04, 10, 32), phong(0xf59e0b, { emissive: 0xd97706, emissiveIntensity: 0.4 }));
+    speedRing.rotation.x = Math.PI / 2;
+    speedRing.position.set(0.95, -0.68, 0.15);
+    const rotor = new THREE.Group();
+    rotor.position.set(0.95, -0.42, 0.15);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.42, 18), phong(0x94a3b8));
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.10, 0.26), phong(0xcbd5e1));
+    rotor.add(hub, arm);
+    refs.m5Pellets = [];
+    refs.m5Liqs = [];
+    for (let t = 0; t < 2; t++) {
+      const sg = t === 0 ? -1 : 1;
+      const tGrp = new THREE.Group();
+      tGrp.position.set(sg * 0.94, 0, 0);
+      tGrp.rotation.z = sg * 0.25;
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.11, 0.92, 14), phong(0xe0f2fe, { transparent: true, opacity: 0.46 }));
+      const liq = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.09, 0.62, 12), phong(0x16a34a, { transparent: true, opacity: 0.8 }));
+      liq.position.y = -0.08;
+      const pel = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.07, 0.16, 12), phong(0x14532d, { emissive: 0x14532d, emissiveIntensity: 0.35 }));
+      pel.position.y = -0.34;
+      pel.scale.y = 0.1;
+      tGrp.add(tube, liq, pel);
+      rotor.add(tGrp);
+      refs.m5Pellets.push(pel);
+      refs.m5Liqs.push(liq);
+      if (t === 1) refs.m5BalTube = tGrp;
+    }
+    g4.add(centBase, speedRing, rotor);
+    refs.m5Rotor = rotor;
+    refs.m5Ring = speedRing;
+
+    // =======================================================================
+    // MODULE 6 : CHROMATOGRAPHIE (Mortier, Erlenmeyer, Cuve, Bande & Halos)
+    // =======================================================================
+    const g5 = sceneGroups[5];
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 12), phong(0x16a34a, { emissive: 0x14532d, emissiveIntensity: 0.25 }));
+    leaf.scale.set(1.5, 0.12, 0.75);
+    leaf.position.set(-2.35, -1.28, 0.25);
+    const cMort = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.34, 0.52, 20), phong(0xf8fafc));
+    cMort.position.set(-1.35, -1.14, -0.35);
+    const cPulp = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.10, 16), phong(0x15803d));
+    cPulp.position.set(-1.35, -0.92, -0.35);
+    const cPestle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.72, 12), phong(0xe2e8f0));
+    cPestle.position.set(-1.35, -0.62, -0.35);
+    cPestle.rotation.z = 0.3;
+    g5.add(leaf, cMort, cPulp, cPestle);
+    refs.m6Pestle = cPestle;
+
+    // Cuve chromatographique en verre
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.18, 2.48, 28, 1, true), phong(0xe0f2fe, { transparent: true, opacity: 0.24, side: THREE.DoubleSide }));
+    tank.position.set(0.55, -0.15, 0);
+    const tankTopRim = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.03, 10, 32), phong(0xbae6fd));
+    tankTopRim.rotation.x = Math.PI / 2;
+    tankTopRim.position.set(0.55, 1.09, 0);
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(1.24, 1.24, 0.12, 28), phong(0x1e293b));
+    lid.position.set(0.55, 1.15, 0);
+    const solv = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.12, 0.36, 26), phong(0xbae6fd, { transparent: true, opacity: 0.55 }));
+    solv.position.set(0.55, -1.20, 0);
+    const paper = new THREE.Mesh(new THREE.BoxGeometry(1.06, 2.08, 0.035), phong(0xfefce8, { shininess: 10 }));
+    paper.position.set(0.55, -0.05, 0);
+    addEdges(paper, 0x94a3b8, 0.45);
+    const frontLine = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.035, 0.05), phong(0x0284c7, { emissive: 0x0284c7, emissiveIntensity: 0.5 }));
+    frontLine.position.set(0.55, -0.82, 0.02);
+    const depDot = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.10, 0.06), phong(0x15803d, { emissive: 0x15803d, emissiveIntensity: 0.35 }));
+    depDot.position.set(0.55, -0.82, 0.02);
+    g5.add(tank, tankTopRim, lid, solv, paper, frontLine, depDot);
+    refs.m6Lid = lid;
+    refs.m6Solv = solv;
+    refs.m6Paper = paper;
+    refs.m6FrontLine = frontLine;
+    refs.m6DepDot = depDot;
+
+    // 4 bandes chromatographiques différenciées + halo lumineux
+    refs.m6Spots = [];
+    M6_PIGMENTS.forEach(function(p) {
+      const sp = new THREE.Mesh(
+        new THREE.BoxGeometry(p.bandW || 0.72, p.bandH || 0.13, 0.07),
+        phong(p.colHex, { emissive: p.colHex, emissiveIntensity: 0.35, transparent: true, opacity: 1.0, depthWrite: false })
+      );
+      sp.position.set(0.55, -0.82, 0);
+      sp.visible = false;
+      sp.userData = { id: p.id, rf: p.rf, colHex: p.colHex, bandW: p.bandW || 0.72, bandH: p.bandH || 0.13 };
+      g5.add(sp);
+      refs.m6Spots.push(sp);
+    });
+
+    const spotHalo = new THREE.Mesh(
+      new THREE.RingGeometry(0.44, 0.54, 24),
+      new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0.8, depthWrite: false })
+    );
+    spotHalo.scale.set(1.0, 0.34, 1);
+    spotHalo.visible = false;
+    g5.add(spotHalo);
+    refs.m6SpotHalo = spotHalo;
+
+    // =======================================================================
+    // MODULE 7 : TRAÇAGE (Cellule 3D, RER, Golgi, Particules & Cône UV)
+    // =======================================================================
+    const g6 = sceneGroups[6];
+    const pcCell = new THREE.Mesh(new THREE.SphereGeometry(1.52, 28, 22), phong(0x38bdf8, { transparent: true, opacity: 0.22 }));
+    const pcNuc = new THREE.Mesh(new THREE.SphereGeometry(0.46, 20, 16), phong(0x6d28d9, { emissive: 0x4c1d95, emissiveIntensity: 0.22 }));
+    pcNuc.position.set(-0.62, 0.05, 0);
+    const pcRER = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.08, 12, 24, Math.PI * 1.1), phong(0x0284c7, { emissive: 0x0369a1, emissiveIntensity: 0.25 }));
+    pcRER.position.set(-0.52, 0.05, 0);
+    pcRER.rotation.z = -0.8;
+    const pcGolgi = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.72, 0.38), phong(0xf59e0b, { emissive: 0xb45309, emissiveIntensity: 0.2 }));
+    pcGolgi.position.set(0.38, 0.08, 0);
+    const uvCone = new THREE.Mesh(new THREE.ConeGeometry(0.95, 2.2, 22, 1, true), phong(0x4ade80, { transparent: true, opacity: 0.22, side: THREE.DoubleSide }));
+    uvCone.position.set(0, 1.15, 0);
+    uvCone.visible = false;
+    g6.add(pcCell, pcNuc, pcRER, pcGolgi, uvCone);
+    refs.m7RER = pcRER;
+    refs.m7Golgi = pcGolgi;
+    refs.m7UV = uvCone;
+
+    refs.m7Dots = [];
+    for (let i = 0; i < 16; i++) {
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 10), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
+      dot.userData.off = ((i % 4) - 1.5) * 0.10;
+      g6.add(dot);
+      refs.m7Dots.push(dot);
+    }
+
+    // =======================================================================
+    // MODULE 8 : SYNTHÈSE (Carrousel 3D des 7 techniques)
+    // =======================================================================
+    const g7 = sceneGroups[7];
+    const carousel = new THREE.Group();
+    refs.m8Items = [];
+    const radius = 2.15;
+    M8_SYNTH.forEach(function(item, i) {
+      const ang = (i / M8_SYNTH.length) * Math.PI * 2;
+      const node = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.75, 16), phong(item.colHex, { emissive: item.colHex, emissiveIntensity: 0.25 }));
+      node.position.set(Math.sin(ang) * radius, -0.78, Math.cos(ang) * radius);
+      addEdges(node, 0xffffff, 0.35);
+      node.userData = { key: item.key, baseAng: ang };
+      carousel.add(node);
+      refs.m8Items.push(node);
+    });
+    g7.add(carousel);
+    refs.m8Carousel = carousel;
+  }
+
+  function setupPointerControls(host) {
+    host.addEventListener("contextmenu", function(e) { e.preventDefault(); });
+    host.addEventListener("pointerdown", function(e) {
+      state.dragging = true;
+      state.rightDrag = (e.button === 2);
+      state.prevX = e.clientX;
+      state.prevY = e.clientY;
+    });
+    window.addEventListener("pointermove", function(e) {
+      if (!state.dragging) return;
+      const dx = e.clientX - state.prevX;
+      const dy = e.clientY - state.prevY;
+      state.prevX = e.clientX;
+      state.prevY = e.clientY;
+      if (state.panMode || state.rightDrag) {
+        state.tPanX = Math.max(-2.6, Math.min(2.6, state.tPanX - dx * 0.008));
+        state.tPanY = Math.max(-1.8, Math.min(1.8, state.tPanY + dy * 0.008));
+      } else {
+        state.tYaw -= dx * 0.009;
+        state.tPitch = Math.max(-1.15, Math.min(1.25, state.tPitch + dy * 0.008));
+      }
+    });
+    window.addEventListener("pointerup", function() { state.dragging = false; state.rightDrag = false; });
+    host.addEventListener("wheel", function(e) {
+      e.preventDefault();
+      state.tDist = Math.max(3.2, Math.min(11.5, state.tDist + e.deltaY * 0.004));
+    }, { passive: false });
+  }
+
+  function setCameraPreset(preset) {
+    playClick();
+    document.querySelectorAll(".view-chip[data-view]").forEach(function(b) {
+      b.classList.toggle("active", b.dataset.view === preset);
+    });
+    state.tPanX = 0; state.tPanY = -0.15;
+    if (preset === "front") { state.tYaw = 0.25; state.tPitch = 0.34; state.tDist = 6.2; }
+    else if (preset === "top") { state.tYaw = 0.0; state.tPitch = 1.15; state.tDist = 6.8; }
+    else if (preset === "side") { state.tYaw = 1.35; state.tPitch = 0.26; state.tDist = 6.2; }
+    else if (preset === "close") { state.tYaw = 0.25; state.tPitch = 0.24; state.tDist = 4.3; }
+  }
+
+  function togglePanMode() {
+    playClick();
+    state.panMode = !state.panMode;
+    const b = document.getElementById("btn-pan-mode");
+    if (b) b.classList.toggle("pan-active", state.panMode);
+  }
+
+  function zoomCamera(d) {
+    playClick();
+    state.tDist = Math.max(3.2, Math.min(11.5, state.tDist + d));
+  }
+
+  function resetCamera() { setCameraPreset("front"); }
+
+  function handleResize() {
+    const host = document.getElementById("webgl-canvas-host");
+    if (!host || !renderer3D || !camera3D) return;
+    const w = host.clientWidth, h = host.clientHeight;
+    if (w > 0 && h > 0) {
+      camera3D.aspect = w / h;
+      camera3D.updateProjectionMatrix();
+      renderer3D.setSize(w, h);
+    }
+    drawOpResultCanvas();
+  }
+
+  function projectToScreen(x, y, z) {
+    const host = document.getElementById("webgl-canvas-host");
+    if (!host || !camera3D || typeof THREE === "undefined") return { x: 0, y: 0, visible: false };
+    const v = new THREE.Vector3(x, y, z).project(camera3D);
+    return { x: (v.x * 0.5 + 0.5) * host.clientWidth, y: (-v.y * 0.5 + 0.5) * host.clientHeight, visible: v.z < 1 };
+  }
+
+  function update3DLabels() {
+    const overlay = document.getElementById("overlay-layer");
+    const host = document.getElementById("webgl-canvas-host");
+    if (!overlay || !host || !state.webglReady) return;
+    const w = host.clientWidth || 360, h = host.clientHeight || 360;
+
+    const labels = {
+      0: [{ p: [-1.55, -1.0, 0], dx: -10, dy: -34, cls: "pink", txt: M1_TECHS[state.m1Sub].label }, { p: [1.15, -1.25, 0.1], dx: 15, dy: -30, cls: "blue", txt: "Lame porte-objet" }],
+      1: [{ p: [-1.25, -0.78, -0.82], dx: -15, dy: -26, cls: "blue", txt: "Bains alcool 70–100%" }, { p: [1.25, -0.45, -0.2], dx: 25, dy: -28, cls: "amber", txt: "Microtome 3D" }],
+      2: [{ p: [-0.6, -0.75, 0.45], dx: -40, dy: -26, cls: "purple", txt: "Gram+ / Coques" }, { p: [0.7, -0.75, 0.45], dx: 40, dy: -26, cls: "pink", txt: "Gram− / Bacilles" }],
+      3: state.m4Mode === "met"
+        ? [{ p: [0, 0.7, 0], dx: 55, dy: -20, cls: "blue", txt: "Colonne MET" }]
+        : (state.m4Mode === "meb"
+          ? [{ p: [0, 0.5, 0], dx: 55, dy: -20, cls: "amber", txt: "Canon à électrons MEB" }]
+          : [{ p: [0, 0.72, 0], dx: 55, dy: -16, cls: "green", txt: "Microscope Optique" }]),
+      4: [{ p: [-2.35, -0.8, 0], dx: 0, dy: -28, cls: "amber", txt: "Homogénéisateur" }, { p: [0.95, -0.35, 0.15], dx: 45, dy: -34, cls: "blue", txt: "Rotor & Tubes Falcon" }],
+      5: [{ p: [-1.35, -0.85, -0.35], dx: -20, dy: -28, cls: "green", txt: "Mortier & Extrait" }, { p: [0.55, 0.65, 0], dx: 48, dy: -16, cls: "blue", txt: "Cuve & Papier Whatman" }],
+      6: [{ p: [-0.52, 0.05, 0], dx: -52, dy: -28, cls: "blue", txt: "Noyau / RER" }, { p: [0.38, 0.08, 0], dx: 55, dy: -24, cls: "amber", txt: "Appareil de Golgi" }],
+      7: [{ p: [0, -0.5, 2.15], dx: 0, dy: -30, cls: "purple", txt: (M8_SYNTH.filter(function(i) { return i.key === state.m8Selected; })[0] || M8_SYNTH[0]).label }]
+    }[state.currentScene] || [];
+
+    let svg = "", html = "";
+    labels.forEach(function(it) {
+      const pt = projectToScreen(it.p[0], it.p[1], it.p[2]);
+      if (!pt.visible) return;
+      const lx = Math.max(70, Math.min(w - 70, pt.x + it.dx));
+      const ly = Math.max(46, Math.min(h - 38, pt.y + it.dy));
+      svg += '<line x1="' + pt.x.toFixed(1) + '" y1="' + pt.y.toFixed(1) + '" x2="' + lx.toFixed(1) + '" y2="' + ly.toFixed(1) + '" stroke="#e0f2fe" stroke-width="1.3" stroke-dasharray="3 2"/>';
+      html += '<div class="tag-3d ' + it.cls + '" style="left:' + lx.toFixed(1) + 'px;top:' + ly.toFixed(1) + 'px;">' + it.txt + '</div>';
+    });
+    overlay.innerHTML = '<svg class="tag-leader-svg">' + svg + '</svg>' + html;
+  }
+
+  function updateHUD() {
+    const s = state.currentScene;
+    const hm = document.getElementById("hud-main");
+    const hs = document.getElementById("hud-sub");
+    const he = document.getElementById("hud-extra");
+    if (!hm) return;
+
+    if (s === 0) {
+      const tech = M1_TECHS[state.m1Sub];
+      hm.textContent = "🧫 " + tech.label;
+      hs.textContent = "Étape " + (state.m1Step + 1) + " / " + tech.steps.length;
+      he.textContent = tech.tool;
+    } else if (s === 1) {
+      const list = state.m2Mode === "histo" ? M2_HISTO_STEPS : M2_FRAIS_STEPS;
+      hm.textContent = state.m2Mode === "histo" ? "🧪 Histologie (" + state.m2Thick + " µm)" : "💧 Montage État frais";
+      hs.textContent = "Étape " + (state.m2Step + 1) + " / " + list.length;
+      he.textContent = state.m2Bubbles ? "⚠️ Bulles d'air détectées" : ("Fixateur : " + state.m2Fix);
+    } else if (s === 2) {
+      const tech = M3_TECHS[state.m3Sub];
+      hm.textContent = "🎨 " + tech.label;
+      hs.textContent = "Étape " + (state.m3Step + 1) + " / " + tech.steps.length;
+      he.textContent = state.m3Sub === "gram" ? "Gram+ (violet) • Gram− (rose)" : "Comparaison Avant / Après";
+    } else if (s === 3) {
+      hm.textContent = "🔬 Mode : " + state.m4Mode.toUpperCase();
+      hs.textContent = state.m4Mode === "mo" ? ("Grossissement : ×" + (state.m4Obj * 10) + " • " + state.m4Slide) : "Résolution nanométrique";
+      he.textContent = state.m4Mode === "mo" ? (Math.abs(state.m4Focus - 50) < 9 ? "Image nette ✓" : "Mise au point à régler") : "Électrons sous vide";
+    } else if (s === 4) {
+      hm.textContent = "🌀 " + state.m5Speed.toLocaleString("fr-FR") + " g • " + state.m5Dur + " min";
+      hs.textContent = "Sédimentation : " + Math.round(state.m5Sed * 100) + "%";
+      he.textContent = state.m5Balanced ? ("Temp. : " + state.m5Temp + " °C • Équilibré ✓") : "⚠️ Déséquilibré !";
+    } else if (s === 5) {
+      const pig = M6_PIGMENTS.filter(function(p) { return p.id === state.m6Pigment; })[0] || M6_PIGMENTS[1];
+      hm.textContent = "🧪 " + pig.name + " (" + pig.colorName + ")";
+      hs.textContent = "Migration : " + Math.round(state.m6Progress * 100) + "% • d = " + pig.d.toFixed(1).replace(".", ",") + " cm";
+      he.textContent = state.m6Submerged ? "⚠️ Dépôt immergé" : ("Rf = " + pig.rf.toFixed(2).replace(".", ",") + " (" + pig.positionLbl + ")");
+    } else if (s === 6) {
+      hm.textContent = "☢️ " + M7_MODES[state.m7Mode].label;
+      hs.textContent = state.m7Mode === "pulse" ? ("t = " + Math.round(state.m7TimeMin) + " min") : ("Étape " + (state.m7Step + 1));
+      he.textContent = "Simulation strictement virtuelle";
+    } else {
+      hm.textContent = "🗺️ Synthèse interactive";
+      hs.textContent = "7 techniques comparées";
+      he.textContent = "Sélection : " + (M8_SYNTH.filter(function(i) { return i.key === state.m8Selected; })[0] || M8_SYNTH[0]).label;
+    }
+  }
+
+  // =========================================================================
+  // 6. BOUCLE D'ANIMATION 3D
+  // =========================================================================
+  let lastTs = 0;
+
+  function animateLoop(ts) {
+    if (!lastTs) lastTs = ts;
+    const rawDt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    const tSec = ts / 1000;
+    const dt = state.simPaused ? 0 : rawDt;
+
+    // Mode démo auto
+    if (state.autoPlay && !state.simPaused) {
+      state.autoTimer += dt;
+      if (state.autoTimer >= 2.2) {
+        state.autoTimer = 0;
+        advanceCurrentStep();
+      }
+    }
+
+    // Animations d'état
+    if (state.m5Running && state.m5Balanced && !state.simPaused) {
+      const spd = state.m5Speed === 1000 ? 7 : (state.m5Speed === 10000 ? 13 : 21);
+      state.m5RotorAng += dt * spd;
+      state.m5Sed = Math.min(1, state.m5Sed + dt * 0.34);
+      if (state.m5Sed >= 1) {
+        state.m5Running = false;
+        playSuccess();
+        showToast("Centrifugation terminée : culot et surnageant séparés !");
+        setLiveOp("Sédimentation achevée à " + state.m5Speed.toLocaleString("fr-FR") + " g.");
+        renderLearnCard();
+      }
+      drawOpResultCanvas();
+    }
+
+    if (state.m6Running && !state.m6Submerged && !state.simPaused) {
+      state.m6Progress = Math.min(1, state.m6Progress + dt * 0.25);
+      if (state.m6Progress >= 1) {
+        state.m6Running = false;
+        state.m6Step = 5;
+        playSuccess();
+        showToast("Migration terminée ! Compare les 4 pigments et leurs Rf.");
+        setLiveOp("Séparation achevée : Chl b (0,32), Chl a (0,48), Xanthophylles (0,72), Carotènes (0,94).");
+        renderLearnCard();
+      }
+      updateHUD();
+      drawOpResultCanvas();
+    }
+
+    if (state.m7Playing && state.m7Mode === "pulse" && !state.simPaused) {
+      state.m7TimeMin = Math.min(60, state.m7TimeMin + dt * 11);
+      if (state.m7TimeMin >= 60) state.m7Playing = false;
+      updateHUD();
+      setLiveOp("Pulse-Chase à t = " + Math.round(state.m7TimeMin) + " min.", true);
+    }
+
+    // FX lumineux global
+    if (state.fxPulse > 0) {
+      state.fxPulse = Math.max(0, state.fxPulse - rawDt * 2.1);
+      if (fxRing) {
+        const sc = 1 + (1 - state.fxPulse) * 3.8;
+        fxRing.scale.set(sc, sc, 1);
+        fxRing.material.color.setHex(state.fxColor);
+        fxRing.material.opacity = state.fxPulse * 0.72;
+      }
+      if (fxLight) {
+        fxLight.color.setHex(state.fxColor);
+        fxLight.intensity = state.fxPulse * 2.0;
+      }
+    } else if (fxLight) {
+      fxLight.intensity = 0;
+    }
+
+    // Mise à jour 3D
+    if (state.webglReady && renderer3D && camera3D) {
+      // M1
+      if (refs.m1Specimen && refs.m1Tool) {
+        const col = M1_TECHS[state.m1Sub].colHex;
+        refs.m1Specimen.material.color.setHex(col);
+        refs.m1Smear.material.color.setHex(col);
+        refs.m1Smear.visible = (state.m1Step >= 3);
+        refs.m1Cover.visible = (state.m1Step >= 4);
+        refs.m1ToolDrop.visible = (state.m1Step === 2 || state.m1Step === 3);
+        refs.m1ToolDrop.material.color.setHex(col);
+        const tx = state.m1Step >= 3 ? 1.25 : (state.m1Step === 2 ? -1.55 : -0.65);
+        const ty = state.m1Step === 2 ? -0.35 + Math.sin(tSec * 8) * 0.08 : (state.m1Step === 3 ? -0.32 : 0.12);
+        refs.m1Tool.position.x += (tx - refs.m1Tool.position.x) * 0.14;
+        refs.m1Tool.position.y += (ty - refs.m1Tool.position.y) * 0.14;
+      }
+
+      // M2
+      if (refs.m2Wheel && refs.m2CoverPivot) {
+        if (state.m2Mode === "histo" && state.m2Step === 4) {
+          refs.m2Wheel.rotation.x += dt * 4.5;
+          refs.m2Block.position.y = 0.85 + Math.sin(tSec * 6) * 0.18;
+          refs.m2Ribbon.visible = true;
+          refs.m2Ribbon.scale.y = Math.max(0.5, state.m2Thick / 5);
+        } else {
+          refs.m2Ribbon.visible = (state.m2Mode === "histo" && state.m2Step >= 4);
+        }
+        const bx = state.m2Step === 0 ? -2.35 : (state.m2Step === 1 ? -1.63 + ((Math.floor(tSec) % 3) * 0.72) : (state.m2Step === 2 ? -0.19 : 0.65));
+        refs.m2HistSample.position.x += (bx - refs.m2HistSample.position.x) * 0.12;
+        refs.m2HistSample.position.y = -0.82 + (state.m2DipAnim > 0 ? Math.sin(state.m2DipAnim * Math.PI) * 0.6 : 0);
+        if (state.m2DipAnim > 0) state.m2DipAnim = Math.max(0, state.m2DipAnim - rawDt * 1.4);
+
+        const targetCov = (state.m2Mode === "frais" && state.m2Step >= 3) || (state.m2Mode === "histo" && state.m2Step >= 6) || state.m2Bubbles ? 0.03 : 0.75;
+        refs.m2CoverPivot.rotation.z += (targetCov - refs.m2CoverPivot.rotation.z) * 0.14;
+        refs.m2Bubbles.visible = (state.m2Mode === "frais" && state.m2Bubbles);
+      }
+
+      // M3
+      if (refs.m3Cocci && refs.m3Bacilli) {
+        const sub = state.m3Sub, st = state.m3Step;
+        let cCol = 0xcbd5e1, bCol = 0xcbd5e1, emis = 0x000000, eInt = 0;
+        if (sub === "gram") {
+          cCol = st >= 2 ? 0x7c3aed : 0xcbd5e1;
+          bCol = (st === 2 || st === 3) ? 0x7c3aed : (st === 4 ? 0xe2e8f0 : (st >= 5 ? 0xec4899 : 0xcbd5e1));
+        } else if (sub === "lugol") {
+          cCol = bCol = st >= 1 ? 0x1e1b4b : 0xfef3c7;
+        } else if (sub === "fluo") {
+          cCol = bCol = st >= 2 ? 0x4ade80 : 0xcbd5e1;
+          if (st >= 2) { emis = 0x22c55e; eInt = 0.75 + 0.25 * Math.sin(tSec * 6); }
+        } else if (sub === "bleu" || sub === "simple") {
+          cCol = bCol = st >= 1 ? 0x0284c7 : 0xcbd5e1;
+        }
+        refs.m3Cocci.forEach(function(m) { m.material.color.setHex(cCol); m.material.emissive.setHex(emis); m.material.emissiveIntensity = eInt; });
+        refs.m3Bacilli.forEach(function(m) { m.material.color.setHex(bCol); m.material.emissive.setHex(emis); m.material.emissiveIntensity = eInt; });
+
+        if (state.m3DropAnim > 0) {
+          state.m3DropAnim = Math.max(0, state.m3DropAnim - rawDt * 1.5);
+          refs.m3Drop.visible = true;
+          refs.m3Drop.material.color.setHex(M3_TECHS[sub].colHex);
+          refs.m3Drop.position.set(0, 0.35 - (1 - state.m3DropAnim) * 1.2, 0.45);
+          refs.m3Pip.position.set(0.25, 0.78, 0.45);
+        } else {
+          refs.m3Drop.visible = false;
+          refs.m3Pip.position.set(0.9, 0.85, 0.2);
+        }
+      }
+
+      // M4 : Microscopes MO / MET / MEB / Comparatif (alignement côte à côte)
+      if (refs.moGrp && refs.metGrp && refs.mebGrp) {
+        const cmp = (state.m4Mode === "comparatif");
+        refs.moGrp.visible = cmp || state.m4Mode === "mo";
+        refs.metGrp.visible = cmp || state.m4Mode === "met";
+        refs.mebGrp.visible = cmp || state.m4Mode === "meb";
+        if (cmp) {
+          refs.moGrp.position.x = -2.35; refs.moGrp.scale.set(0.75, 0.75, 0.75);
+          refs.metGrp.position.x = 0;    refs.metGrp.scale.set(0.75, 0.75, 0.75);
+          refs.mebGrp.position.x = 2.35; refs.mebGrp.scale.set(0.75, 0.75, 0.75);
+        } else {
+          refs.moGrp.position.x = 0;  refs.moGrp.scale.set(1, 1, 1);
+          refs.metGrp.position.x = 0; refs.metGrp.scale.set(1, 1, 1);
+          refs.mebGrp.position.x = 0; refs.mebGrp.scale.set(1, 1, 1);
+        }
+        refs.moStage.position.y = -0.45 + (state.m4Focus - 50) * 0.005;
+        refs.moLamp.material.emissiveIntensity = state.m4Lamp ? (0.3 + state.m4Light / 100) : 0;
+        refs.moBeam.visible = state.m4Lamp;
+        refs.moBeam.material.opacity = 0.08 + (state.m4Light / 100) * 0.32;
+        const rAng = state.m4Obj === 4 ? 0 : (state.m4Obj === 10 ? 2.1 : 4.2);
+        refs.moRev.rotation.y += (rAng - refs.moRev.rotation.y) * 0.14;
+        refs.moSlide.material.color.setHex(state.m4Slide === "oignon" ? 0x86efac : (state.m4Slide === "bacteries" ? 0xa855f7 : 0x38bdf8));
+        refs.mebLaser.position.x = Math.sin(tSec * 5) * 0.42;
+      }
+
+      // M5 : Centrifugeuse
+      if (refs.m5Rotor) {
+        refs.m5Rotor.rotation.y = state.m5RotorAng;
+        if (state.m5Wobble > 0) {
+          state.m5Wobble = Math.max(0, state.m5Wobble - rawDt * 2.0);
+          refs.m5Rotor.rotation.z = Math.sin(tSec * 40) * 0.18 * state.m5Wobble;
+        } else {
+          refs.m5Rotor.rotation.z = 0;
+        }
+        refs.m5BalTube.visible = state.m5Balanced;
+        refs.m5Ring.material.color.setHex(!state.m5Balanced ? 0xef4444 : (state.m5Running ? 0x4ade80 : 0xf59e0b));
+        const pCol = state.m5Speed === 1000 ? 0x14532d : (state.m5Speed === 10000 ? 0xd97706 : 0x6d28d9);
+        refs.m5Pellets.forEach(function(pm) {
+          pm.scale.y = Math.max(0.1, state.m5Sed * 1.45);
+          pm.material.color.setHex(pCol);
+        });
+        refs.m5Liqs.forEach(function(lm) {
+          lm.material.color.setHex(state.m5Sed > 0.35 ? 0xbae6fd : 0x16a34a);
+        });
+        refs.m5Pestle.position.y = state.m5Step === 1 ? -0.58 + Math.sin(tSec * 9) * 0.16 : -0.58;
+      }
+
+      // M6 : Chromatographie différenciée + halo lumineux
+      if (refs.m6Spots) {
+        refs.m6Pestle.position.y = state.m6Step === 1 ? -0.62 + Math.sin(tSec * 9) * 0.15 : -0.62;
+        refs.m6Lid.position.y = (state.m6Step >= 4 || state.m6Running) ? 1.15 : 1.62;
+        refs.m6Paper.position.y = state.m6Submerged ? -0.45 : -0.05;
+        refs.m6Solv.material.color.setHex(state.m6Submerged ? 0x16a34a : 0xbae6fd);
+        refs.m6DepDot.visible = (state.m6Step >= 3 || state.m6Progress > 0) && !state.m6Submerged;
+        refs.m6FrontLine.visible = (!state.m6Submerged && state.m6Progress > 0.02);
+        refs.m6FrontLine.position.y = -0.82 + state.m6Progress * 1.55;
+
+        let haloY = -0.82, haloVisible = false, selColHex = 0xfacc15, selBW = 0.72, selBH = 0.13;
+        refs.m6Spots.forEach(function(sp) {
+          sp.visible = (!state.m6Submerged && state.m6Progress > 0.02);
+          sp.position.y = -0.82 + state.m6Progress * sp.userData.rf * 1.55;
+          const isSel = (sp.userData.id === state.m6Pigment);
+          sp.position.z = isSel ? 0.04 : 0;
+          sp.material.opacity = isSel ? 1.0 : 0.36;
+          sp.material.emissiveIntensity = isSel ? 0.85 + 0.3 * Math.sin(tSec * 7) : 0.08;
+          sp.scale.set(isSel ? 1.15 : 0.85, isSel ? 1.25 : 0.9, isSel ? 1.6 : 0.9);
+          if (isSel && sp.visible) {
+            haloY = sp.position.y;
+            haloVisible = true;
+            selColHex = sp.userData.colHex;
+            selBW = sp.userData.bandW;
+            selBH = sp.userData.bandH;
+          }
+        });
+        if (refs.m6SpotHalo) {
+          refs.m6SpotHalo.visible = haloVisible;
+          refs.m6SpotHalo.position.set(0.55, haloY, 0.04);
+          refs.m6SpotHalo.material.color.setHex(selColHex);
+          const sh = 1.0 + 0.08 * Math.sin(tSec * 8);
+          refs.m6SpotHalo.scale.set(sh * (selBW / 0.72), sh * (selBH / 0.13), 1);
+        }
+      }
+
+      // M7 : Traçage cellulaire & moléculaire
+      if (refs.m7Dots) {
+        refs.m7UV.visible = (state.m7Mode === "fluo");
+        const f = state.m7TimeMin / 60;
+        refs.m7RER.material.emissiveIntensity = (state.m7Mode === "pulse" && state.m7TimeMin <= 14) ? 0.8 : 0.2;
+        refs.m7Golgi.material.emissiveIntensity = (state.m7Mode === "pulse" && state.m7TimeMin > 14 && state.m7TimeMin <= 34) ? 0.85 : 0.15;
+        refs.m7Dots.forEach(function(d, idx) {
+          if (state.m7Mode === "pulse") {
+            const x = -0.52 + f * 1.95;
+            const y = 0.06 + Math.sin(f * Math.PI * 1.2 + idx) * 0.28;
+            d.position.set(x, y, d.userData.off);
+            d.material.color.setHex(f > 0.78 ? 0xf43f5e : (f > 0.35 ? 0xfacc15 : 0x38bdf8));
+          } else if (state.m7Mode === "fluo") {
+            d.position.set(Math.cos(idx * 0.9 + tSec) * 0.85, Math.sin(idx * 0.9 + tSec) * 0.55, d.userData.off);
+            d.material.color.setHex(0x4ade80);
+          } else {
+            d.position.set(-0.55 + Math.cos(idx * 1.7) * 0.45, 0.05 + Math.sin(idx * 1.7) * 0.45, d.userData.off);
+            d.material.color.setHex(0xf8fafc);
+          }
+        });
+      }
+
+      // M8 : Carrousel 3D
+      if (refs.m8Carousel) {
+        let selIdx = 0;
+        M8_SYNTH.forEach(function(it, i) { if (it.key === state.m8Selected) selIdx = i; });
+        const targetAng = -(selIdx / M8_SYNTH.length) * Math.PI * 2;
+        let diff = targetAng - refs.m8Carousel.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        refs.m8Carousel.rotation.y += diff * 0.1;
+        refs.m8Items.forEach(function(node, i) {
+          const isSel = (i === selIdx);
+          node.scale.set(isSel ? 1.25 : 0.9, isSel ? 1.35 : 0.85, isSel ? 1.25 : 0.9);
+          node.material.emissiveIntensity = isSel ? 0.65 + 0.25 * Math.sin(tSec * 6) : 0.15;
+        });
+      }
+
+      // Caméra
+      state.camYaw += (state.tYaw - state.camYaw) * 0.12;
+      state.camPitch += (state.tPitch - state.camPitch) * 0.12;
+      state.camDist += (state.tDist - state.camDist) * 0.12;
+      state.panX += (state.tPanX - state.panX) * 0.12;
+      state.panY += (state.tPanY - state.panY) * 0.12;
+
+      camera3D.position.x = state.panX + Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+      camera3D.position.y = state.panY + Math.sin(state.camPitch) * state.camDist;
+      camera3D.position.z = Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+      camera3D.lookAt(state.panX, state.panY, 0);
+
+      update3DLabels();
+      renderer3D.render(scene3D, camera3D);
+    }
+
+    requestAnimationFrame(animateLoop);
+  }
+
+  // =========================================================================
+  // 7. ACTIONS DES BOUTONS & PROTOCOLES
+  // =========================================================================
+  function startCurrentOp() {
+    state.simPaused = false;
+    const pb = document.getElementById("btn-pause");
+    if (pb) pb.textContent = "⏸ Pause";
+    if (state.currentScene === 4) startCentrifuge();
+    else if (state.currentScene === 5) startChroma();
+    else if (state.currentScene === 6 && state.m7Mode === "pulse") {
+      if (state.m7TimeMin >= 60) state.m7TimeMin = 0;
+      state.m7Playing = true;
+      setLiveOp("Simulation Pulse-Chase lancée !");
+    } else {
+      advanceCurrentStep();
+    }
+  }
+
+  function toggleSimPause() {
+    playClick();
+    state.simPaused = !state.simPaused;
+    const pb = document.getElementById("btn-pause");
+    if (pb) pb.textContent = state.simPaused ? "▶ Reprendre" : "⏸ Pause";
+    setLiveOp(state.simPaused ? "Animation mise en pause." : "Animation reprise.");
+  }
+
+  function resetCurrentModule() {
+    playClick();
+    const s = state.currentScene;
+    if (s === 0) state.m1Step = 0;
+    else if (s === 1) { state.m2Step = 0; state.m2Bubbles = false; }
+    else if (s === 2) state.m3Step = 0;
+    else if (s === 3) { state.m4Focus = 50; state.m4Obj = 10; state.m4Lamp = true; }
+    else if (s === 4) { state.m5Step = 0; state.m5Sed = 0; state.m5Running = false; state.m5Balanced = true; }
+    else if (s === 5) { state.m6Step = 0; state.m6Progress = 0; state.m6Running = false; state.m6Submerged = false; }
+    else if (s === 6) { state.m7Step = 0; state.m7TimeMin = 5; state.m7Playing = false; }
+    renderLearnCard();
+    updateHUD();
+    setLiveOp("Module réinitialisé à l'état initial.");
+  }
+
+  function advanceCurrentStep() {
+    const s = state.currentScene;
+    if (s === 0) pickM1Step(Math.min(M1_TECHS[state.m1Sub].steps.length - 1, state.m1Step + 1));
+    else if (s === 1) {
+      const list = state.m2Mode === "histo" ? M2_HISTO_STEPS : M2_FRAIS_STEPS;
+      pickM2Step(Math.min(list.length - 1, state.m2Step + 1));
+    } else if (s === 2) pickM3Step(Math.min(M3_TECHS[state.m3Sub].steps.length - 1, state.m3Step + 1));
+    else if (s === 4) pickM5Step(Math.min(M5_STEPS.length - 1, state.m5Step + 1));
+    else if (s === 5) pickM6Step(Math.min(M6_STEPS.length - 1, state.m6Step + 1));
+    else if (s === 6) pickM7Step(Math.min(M7_MODES[state.m7Mode].steps.length - 1, state.m7Step + 1));
+  }
+
+  function toggleAutoDemo() {
+    playClick();
+    state.autoPlay = !state.autoPlay;
+    state.autoTimer = 0;
+    const b = document.getElementById("btn-auto");
+    if (b) { b.textContent = state.autoPlay ? "⏸ Auto" : "▶ Auto"; b.classList.toggle("active", state.autoPlay); }
+  }
+
+  function pickM1Step(i) { state.m1Step = i; playClick(); renderLearnCard(); updateHUD(); setLiveOp("Prélèvement — " + M1_TECHS[state.m1Sub].steps[i].t); }
+  function pickM2Step(i) { state.m2Step = i; state.m2DipAnim = 1.0; playClick(); renderLearnCard(); updateHUD(); const l = state.m2Mode === "histo" ? M2_HISTO_STEPS : M2_FRAIS_STEPS; setLiveOp(l[i].t); }
+  function pickM3Step(i) { state.m3Step = i; state.m3DropAnim = 1.0; playClick(); renderLearnCard(); updateHUD(); setLiveOp(M3_TECHS[state.m3Sub].steps[i].t); }
+  function pickM5Step(i) {
+    state.m5Step = i;
+    if (i === 3) { state.m5Speed = 1000; state.m5Dur = 10; state.m5Sed = 1; state.m5Inspect = "culot1"; }
+    else if (i === 4) { state.m5Speed = 10000; state.m5Dur = 20; state.m5Sed = 1; state.m5Inspect = "culot2"; }
+    else if (i === 5) { state.m5Speed = 100000; state.m5Dur = 60; state.m5Sed = 1; state.m5Inspect = "culot3"; }
+    else if (i === 6) { state.m5Speed = 100000; state.m5Dur = 60; state.m5Sed = 1; state.m5Inspect = "cytosol"; }
+    else { state.m5Sed = 0; }
+    playClick(); renderLearnCard(); updateHUD(); setLiveOp(M5_STEPS[i].t);
+  }
+  function startCentrifuge() {
+    if (!state.m5Balanced) {
+      state.m5Wobble = 1.0; playError();
+      showToast("⚠️ Déséquilibre détecté : équilibre les tubes face à face !");
+      setLiveOp("Sécurité : arrêt pour déséquilibre du rotor !");
+      return;
+    }
+    if (state.m5Sed >= 1) state.m5Sed = 0;
+    state.m5Running = !state.m5Running;
+    playClick(); renderLearnCard(); updateHUD();
+    setLiveOp(state.m5Running ? ("Centrifugation lancée à " + state.m5Speed.toLocaleString("fr-FR") + " g.") : "Centrifugeuse arrêtée.");
+  }
+
+  function pickM6Step(i) {
+    state.m6Step = i;
+    if (i >= 5) state.m6Progress = 1;
+    else if (i === 4) state.m6Progress = 0.55;
+    else state.m6Progress = 0;
+    playClick(); renderLearnCard(); updateHUD(); setLiveOp(M6_STEPS[i].t);
+  }
+
+  function startChroma() {
+    if (state.m6Submerged) {
+      playError();
+      showToast("⚠️ Le dépôt touche le solvant !");
+      setLiveOp("Échec : les pigments se dissolvent dans le solvant.");
+      return;
+    }
+    if (state.m6Progress >= 1) state.m6Progress = 0;
+    state.m6Running = true;
+    state.m6Step = 4;
+    playSuccess();
+    setLiveOp("Migration chromatographique lancée dans la cuve fermée.");
+    renderLearnCard();
+  }
+
+  function selectChromaPigment(id) {
+    const pig = M6_PIGMENTS.filter(function(p) { return p.id === id; })[0];
+    if (!pig) return;
+    state.m6Pigment = id;
+    if (!state.m6Submerged && !state.m6Running && state.m6Progress < 0.05) {
+      state.m6Progress = 1;
+      state.m6Step = 5;
+    }
+    playClick();
+    renderLearnCard();
+    updateHUD();
+    setLiveOp("Résultat " + pig.name + " (" + pig.colorName + ") : d = " + pig.d.toFixed(1).replace(".", ",") + " cm, Rf = " + pig.rf.toFixed(2).replace(".", ",") + " — " + pig.positionLbl + ".");
+  }
+
+  function pickM7Step(i) {
+    state.m7Step = i;
+    if (state.m7Mode === "pulse") {
+      state.m7TimeMin = [5, 22, 42, 58][i] || 5;
+    }
+    playClick(); renderLearnCard(); updateHUD(); setLiveOp(M7_MODES[state.m7Mode].steps[i].t);
+  }
+
+  function renderStepsList(arr, activeIdx, fnName) {
+    return '<div class="step-list">' + arr.map(function(st, i) {
+      const cls = i === activeIdx ? "active" : (i < activeIdx ? "done" : "");
+      return '<div class="step-item ' + cls + '">' +
+        '<button class="step-btn" onclick="' + fnName + '(' + i + ')"><span class="step-num">' + (i + 1) + '</span><span>' + st.t + '</span></button>' +
+        (i === activeIdx ? '<div class="step-inline-res"><strong>Résultat :</strong> ' + st.r + '</div>' : '') +
+        '</div>';
+    }).join("") + '</div>';
+  }
+
+  function renderStageQuickBar() {
+    const bar = document.getElementById("stage-quick-bar");
+    if (!bar) return;
+    const s = state.currentScene;
+    let html = "";
+
+    if (s === 0) {
+      html = '<div class="stage-quick-row">' + Object.keys(M1_TECHS).map(function(k) {
+        return '<button class="toggle-chip ' + (state.m1Sub === k ? 'blue-act' : '') + '" onclick="state.m1Sub=\'' + k + '\'; state.m1Step=0; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Technique : ' + M1_TECHS[k].label + '\');">' + M1_TECHS[k].label + '</button>';
+      }).join("") + '</div>';
+    } else if (s === 1) {
+      html = '<div class="stage-quick-row">' +
+        '<button class="toggle-chip ' + (state.m2Mode === 'histo' ? 'blue-act' : '') + '" onclick="state.m2Mode=\'histo\'; state.m2Step=0; state.m2Bubbles=false; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Protocole histologique complet sélectionné.\');">Histologie (7 étapes)</button>' +
+        '<button class="toggle-chip ' + (state.m2Mode === 'frais' ? 'active' : '') + '" onclick="state.m2Mode=\'frais\'; state.m2Step=0; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Montage simple à l\\\'état frais sélectionné.\');">État frais</button>' +
+        (state.m2Mode === "histo"
+          ? '<button class="toggle-chip" onclick="state.m2Fix=state.m2Fix===\'formol\'?\'ethanol\':\'formol\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Fixateur sélectionné : \' + state.m2Fix);">Fixateur : ' + (state.m2Fix === "formol" ? "Formol" : "Éthanol") + '</button>'
+          : '<button class="toggle-chip ' + (state.m2Bubbles ? 'danger' : 'active') + '" onclick="state.m2Bubbles=!state.m2Bubbles; playClick(); renderLearnCard(); updateHUD(); setLiveOp(state.m2Bubbles ? \'Erreur simulée : bulles d\\\'air !\' : \'Pose à 45° sans bulles.\');">' + (state.m2Bubbles ? '🫧 Bulles d\'air' : '✅ Pose 45°') + '</button>') +
+        '</div>' +
+        (state.m2Mode === "histo"
+          ? '<div class="sim-panel"><div class="sim-header"><span>⚙️ Épaisseur de coupe au microtome</span><span>' + state.m2Thick + ' µm</span></div><input class="sim-slider" type="range" min="2" max="15" value="' + state.m2Thick + '" oninput="state.m2Thick=parseInt(this.value,10); updateHUD(); drawOpResultCanvas();"></div>'
+          : '');
+    } else if (s === 2) {
+      html = '<div class="stage-quick-row">' + Object.keys(M3_TECHS).map(function(k) {
+        return '<button class="toggle-chip ' + (state.m3Sub === k ? 'purple-act' : '') + '" onclick="state.m3Sub=\'' + k + '\'; state.m3Step=0; state.m3DropAnim=1; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Coloration : ' + M3_TECHS[k].label + '\');">' + M3_TECHS[k].label + '</button>';
+      }).join("") + '</div>';
+    } else if (s === 3) {
+      html = '<div class="stage-quick-row">' +
+        '<button class="toggle-chip ' + (state.m4Mode === 'mo' ? 'active' : '') + '" onclick="state.m4Mode=\'mo\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Microscope optique (MO) actif.\');">MO</button>' +
+        '<button class="toggle-chip ' + (state.m4Mode === 'met' ? 'blue-act' : '') + '" onclick="state.m4Mode=\'met\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Microscope électronique à transmission (MET).\');">MET</button>' +
+        '<button class="toggle-chip ' + (state.m4Mode === 'meb' ? 'blue-act' : '') + '" onclick="state.m4Mode=\'meb\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Microscope électronique à balayage (MEB).\');">MEB</button>' +
+        '<button class="toggle-chip ' + (state.m4Mode === 'comparatif' ? 'purple-act' : '') + '" onclick="state.m4Mode=\'comparatif\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Comparatif MO / MET / MEB côte à côte.\');">Comparatif</button></div>' +
+        (state.m4Mode === "mo"
+          ? '<div class="sim-panel"><div class="sim-header"><span>🔍 Mise au point (vis micrométrique)</span><span>' + (Math.abs(state.m4Focus - 50) < 9 ? 'Nette ✓' : 'Floue') + '</span></div>' +
+            '<input class="sim-slider" type="range" min="0" max="100" value="' + state.m4Focus + '" oninput="state.m4Focus=parseInt(this.value,10); updateHUD(); drawOpResultCanvas();">' +
+            '<div class="stage-quick-row">' +
+            '<button class="toggle-chip ' + (state.m4Lamp ? 'active' : 'danger') + '" onclick="state.m4Lamp=!state.m4Lamp; playClick(); renderLearnCard(); setLiveOp(state.m4Lamp ? \'Lampe allumée.\' : \'Lampe éteinte.\');">' + (state.m4Lamp ? '💡 Lampe ON' : '💡 OFF') + '</button>' +
+            '<button class="toggle-chip ' + (state.m4Obj === 4 ? 'blue-act' : '') + '" onclick="state.m4Obj=4; playClick(); renderLearnCard(); updateHUD(); drawOpResultCanvas();">×4 (×40)</button>' +
+            '<button class="toggle-chip ' + (state.m4Obj === 10 ? 'blue-act' : '') + '" onclick="state.m4Obj=10; playClick(); renderLearnCard(); updateHUD(); drawOpResultCanvas();">×10 (×100)</button>' +
+            '<button class="toggle-chip ' + (state.m4Obj === 40 ? 'blue-act' : '') + '" onclick="state.m4Obj=40; playClick(); renderLearnCard(); updateHUD(); drawOpResultCanvas();">×40 (×400)</button>' +
+            '<button class="toggle-chip" onclick="state.m4Slide=state.m4Slide===\'oignon\'?\'bacteries\':(state.m4Slide===\'bacteries\'?\'cellule\':\'oignon\'); playClick(); renderLearnCard(); updateHUD(); drawOpResultCanvas();">Lame : ' + state.m4Slide + '</button></div></div>'
+          : '');
+    } else if (s === 4) {
+      html = '<div class="stage-quick-row">' +
+        '<button class="toggle-chip ' + (state.m5Balanced ? 'active' : 'danger') + '" onclick="state.m5Balanced=!state.m5Balanced; if(!state.m5Balanced){state.m5Running=false; state.m5Wobble=1;} playClick(); renderLearnCard(); updateHUD(); setLiveOp(state.m5Balanced ? \'Tubes équilibrés ✓\' : \'Déséquilibre simulé !\');">' + (state.m5Balanced ? '⚖️ Équilibré' : '⚠️ Déséquilibré') + '</button>' +
+        '<button class="toggle-chip ' + (state.m5Speed === 1000 ? 'blue-act' : '') + '" onclick="state.m5Speed=1000; state.m5Dur=10; state.m5Sed=0; state.m5Inspect=\'culot1\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Réglage 1 000 g (10 min) : noyaux.\');">1 000 g</button>' +
+        '<button class="toggle-chip ' + (state.m5Speed === 10000 ? 'blue-act' : '') + '" onclick="state.m5Speed=10000; state.m5Dur=20; state.m5Sed=0; state.m5Inspect=\'culot2\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Réglage 10 000 g (20 min) : mitochondries.\');">10 000 g</button>' +
+        '<button class="toggle-chip ' + (state.m5Speed === 100000 ? 'blue-act' : '') + '" onclick="state.m5Speed=100000; state.m5Dur=60; state.m5Sed=0; state.m5Inspect=\'culot3\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Réglage 100 000 g (60 min) : microsomes.\');">100 000 g</button>' +
+        '<button class="toggle-chip ' + (state.m5Running ? 'danger' : 'active') + '" onclick="startCentrifuge()">' + (state.m5Running ? '⏹ Stop' : '▶ Centrifuger') + '</button></div>';
+    } else if (s === 5) {
+      html = '<div class="stage-quick-row">' +
+        '<button class="toggle-chip ' + (!state.m6Submerged ? 'active' : 'danger') + '" onclick="state.m6Submerged=!state.m6Submerged; state.m6Progress=0; state.m6Running=false; playClick(); renderLearnCard(); setLiveOp(state.m6Submerged ? \'Erreur : dépôt immergé dans le solvant !\' : \'Position corrigée : dépôt au-dessus du solvant.\');">' + (state.m6Submerged ? '⚠️ Dépôt immergé' : '✅ Hors solvant') + '</button>' +
+        '<button class="toggle-chip blue-act" onclick="startChroma()">▶ Lancer migration</button>' +
+        M6_PIGMENTS.map(function(p) {
+          return '<button class="toggle-chip ' + (state.m6Pigment === p.id ? 'active' : '') + '" onclick="selectChromaPigment(\'' + p.id + '\')">' + p.name.split(" ")[0] + (p.id === "chla" ? " a" : (p.id === "chlb" ? " b" : "")) + '</button>';
+        }).join("") +
+        '</div>';
+    } else if (s === 6) {
+      html = '<div class="stage-quick-row">' + Object.keys(M7_MODES).map(function(k) {
+        return '<button class="toggle-chip ' + (state.m7Mode === k ? 'purple-act' : '') + '" onclick="state.m7Mode=\'' + k + '\'; state.m7Step=0; state.m7Playing=false; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Mode : ' + M7_MODES[k].label + '\');">' + M7_MODES[k].label + '</button>';
+      }).join("") + '</div>' +
+      (state.m7Mode === "pulse"
+        ? '<div class="sim-panel"><div class="sim-header"><span>⏱️ Temps Pulse-Chase</span><span>t = ' + Math.round(state.m7TimeMin) + ' min</span></div>' +
+          '<input class="sim-slider" type="range" min="0" max="60" value="' + Math.round(state.m7TimeMin) + '" oninput="state.m7TimeMin=parseInt(this.value,10); state.m7Playing=false; updateHUD(); setLiveOp(\'Pulse-Chase t = \' + state.m7TimeMin + \' min.\', true);"></div>'
+        : '');
+    } else {
+      html = '<div class="stage-quick-row">' + M8_SYNTH.map(function(it) {
+        return '<button class="toggle-chip ' + (state.m8Selected === it.key ? 'active' : '') + '" onclick="state.m8Selected=\'' + it.key + '\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Synthèse : ' + it.label + '\');">' + it.label + '</button>';
+      }).join("") + '</div>';
+    }
+    bar.innerHTML = html;
+  }
+
+  function renderLearnCard() {
+    renderStageQuickBar();
+    const s = state.currentScene;
+    const sc = SCENES[s];
+    const card = document.getElementById("learn-card");
+    if (!card) return;
+
+    if (s === 0) {
+      const tech = M1_TECHS[state.m1Sub];
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + ' • ' + tech.label + '</span>' +
+        '<h2 class="card-h2">' + sc.title + '</h2>' +
+        '<div class="key-box"><strong>Instruments :</strong> ' + tech.tool + ' • <strong>Récipient :</strong> ' + tech.recipient + '</div>' +
+        renderStepsList(tech.steps, state.m1Step, "pickM1Step") +
+        '<div class="warn-box">🛡️ Hygiène & sécurité : ' + tech.hygiene + '</div>';
+    } else if (s === 1) {
+      const list = state.m2Mode === "histo" ? M2_HISTO_STEPS : M2_FRAIS_STEPS;
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + '</span>' +
+        '<h2 class="card-h2">' + (state.m2Mode === "histo" ? "Protocole histologique complet (7 étapes)" : "Montage simple à l'état frais (entre lame et lamelle)") + '</h2>' +
+        renderStepsList(list, state.m2Step, "pickM2Step") +
+        '<div class="warn-box">ℹ️ Le protocole dépend de la nature de l\'échantillon et du type de microscopie : formol tamponné et éthanol ne sont pas interchangeables.</div>';
+    } else if (s === 2) {
+      const tech = M3_TECHS[state.m3Sub];
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + ' • ' + tech.label + '</span>' +
+        '<h2 class="card-h2">' + tech.label + '</h2>' +
+        renderStepsList(tech.steps, state.m3Step, "pickM3Step") +
+        '<table class="data-table"><thead><tr><th>Coloration</th><th>Cible</th><th>Résultat attendu</th></tr></thead><tbody>' +
+        '<tr><td><strong>Simple</strong></td><td>Cellules globales</td><td>Contraste accru (bleu)</td></tr>' +
+        '<tr><td><strong>Gram</strong></td><td>Paroi bactérienne</td><td>Gram+ violettes • Gram− roses</td></tr>' +
+        '<tr><td><strong>Lugol</strong></td><td>Amidon végétal</td><td>Grains bleu-noir / violet foncé</td></tr>' +
+        '<tr><td><strong>Fluorescence</strong></td><td>Molécules ciblées</td><td>Émission vive sur fond noir</td></tr></tbody></table>';
+    } else if (s === 3) {
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + '</span>' +
+        '<h2 class="card-h2">Comparaison des 3 types de microscopie</h2>' +
+        '<div class="key-box">Le <strong>MO</strong> observe la structure cellulaire (cellules vivantes ou fixées) ; le <strong>MET</strong> révèle l\'ultrastructure interne sur coupe ultrafine ; le <strong>MEB</strong> restitue le relief externe 3D de l\'échantillon métallisé.</div>' +
+        '<table class="data-table"><thead><tr><th>Appareil</th><th>Préparation</th><th>Image</th><th>Résolution</th></tr></thead><tbody>' +
+        '<tr><td><strong>MO</strong></td><td>État frais ou lame colorée</td><td>2D couleur (structure)</td><td>~0,2 µm</td></tr>' +
+        '<tr><td><strong>MET</strong></td><td>Coupe ultrafine + sels métaux lourds</td><td>2D interne (ultrastructure)</td><td>~0,2 nm</td></tr>' +
+        '<tr><td><strong>MEB</strong></td><td>Fixation + séchage + métallisation</td><td>3D surface (relief)</td><td>~2 nm</td></tr></tbody></table>';
+    } else if (s === 4) {
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + '</span>' +
+        '<h2 class="card-h2">Fractionnement cellulaire par centrifugation différentielle</h2>' +
+        renderStepsList(M5_STEPS, state.m5Step, "pickM5Step") +
+        '<div class="stage-quick-row" style="margin-top:8px;">' + Object.keys(M5_FRACTIONS).map(function(k) {
+          return '<button class="toggle-chip ' + (state.m5Inspect === k ? 'active' : '') + '" onclick="state.m5Inspect=\'' + k + '\'; playClick(); renderLearnCard(); setLiveOp(\'Fraction inspectée : ' + M5_FRACTIONS[k].name + '\');">' + M5_FRACTIONS[k].name + '</button>';
+        }).join("") + '</div>' +
+        '<div class="result-box"><div class="result-box-title">🔬 Fraction sélectionnée : ' + M5_FRACTIONS[state.m5Inspect].name + '</div>' + M5_FRACTIONS[state.m5Inspect].desc + '</div>' +
+        '<div class="warn-box">⚠️ La centrifugation différentielle fournit des fractions <strong>enrichies</strong> en certains constituants et non systématiquement des organites parfaitement purs.</div>';
+    } else if (s === 5) {
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + '</span>' +
+        '<h2 class="card-h2">Chromatographie sur papier des pigments chlorophylliens</h2>' +
+        renderStepsList(M6_STEPS, state.m6Step, "pickM6Step") +
+        '<table class="data-table"><thead><tr><th>Pigment</th><th>Distance d</th><th>Front D</th><th>Rf = d / D</th><th>Interprétation</th></tr></thead><tbody>' +
+        M6_PIGMENTS.map(function(p) {
+          const isSel = (state.m6Pigment === p.id);
+          return '<tr onclick="selectChromaPigment(\'' + p.id + '\')" style="cursor:pointer;' + (isSel ? 'background:#f0fdf4;outline:2px solid ' + p.col + ';' : '') + '"><td><strong style="color:' + p.col + ';">' + (isSel ? '▶ ' : '') + p.name + '</strong></td><td>' + p.d.toFixed(1).replace(".", ",") + ' cm</td><td>10,0 cm</td><td><strong>' + p.rf.toFixed(2).replace(".", ",") + '</strong></td><td>' + p.note + '</td></tr>';
+        }).join("") +
+        '</tbody></table>';
+    } else if (s === 6) {
+      const m7 = M7_MODES[state.m7Mode];
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + ' • ' + m7.label + '</span>' +
+        '<h2 class="card-h2">' + m7.label + '</h2>' +
+        renderStepsList(m7.steps, state.m7Step, "pickM7Step") +
+        '<div class="warn-box">🛡️ Sécurité absolue : simulation pédagogique strictement virtuelle. Aucune manipulation réelle de substances radioactives n\'est réalisée.</div>';
+    } else {
+      const sy = M8_SYNTH.filter(function(i) { return i.key === state.m8Selected; })[0] || M8_SYNTH[0];
+      card.innerHTML =
+        '<span class="badge-phase">' + sc.phase + '</span>' +
+        '<h2 class="card-h2">Carte interactive : ' + sy.label + '</h2>' +
+        '<div class="synth-grid">' + M8_SYNTH.map(function(it) {
+          return '<button class="synth-btn ' + (it.key === state.m8Selected ? 'active' : '') + '" onclick="state.m8Selected=\'' + it.key + '\'; playClick(); renderLearnCard(); updateHUD(); setLiveOp(\'Synthèse : ' + it.label + '\');">' + it.label + '</button>';
+        }).join("") + '</div>' +
+        '<div class="result-box" style="margin-top:10px;">' +
+        '<div class="result-box-title">📋 Fiche technique — ' + sy.label + '</div>' +
+        '<strong>Matériel :</strong> ' + sy.mat + '<br>' +
+        '<strong>Principe :</strong> ' + sy.pri + '<br>' +
+        '<strong>Étapes :</strong> ' + sy.steps + '<br>' +
+        '<strong>Résultat :</strong> ' + sy.res + '<br>' +
+        '<strong>Limites :</strong> ' + sy.lim + '<br>' +
+        '<strong>Applications :</strong> ' + sy.app + '</div>' +
+        '<button class="toggle-chip blue-act" style="width:100%;margin-top:8px;" onclick="goToScene(' + sy.sceneIdx + ')">🚀 Ouvrir le module 3D : ' + sy.label + '</button>';
+    }
+  }
+
+  // =========================================================================
+  // 8. ONGLET QUESTIONS (16 QUESTIONS VARIÉES)
+  // =========================================================================
+  const QUESTIONS = [
+    { type: "qcm", prompt: "Quel est l'ordre exact de préparation d'un tissu destiné à une coupe histologique au microtome ?", opts: ["Fixation → Déshydratation → Éclaircissement → Inclusion → Coupe → Coloration → Montage", "Coupe → Coloration → Fixation → Inclusion", "Inclusion → Déshydratation → Fixation"], correct: 0, exp: "La fixation préserve la structure, l'alcool déshydrate, l'éclaircissant précède la paraffine, puis viennent coupe, coloration H&E et montage." },
+    { type: "qcm", prompt: "Pourquoi fait-on passer l'échantillon dans des bains d'alcool de concentrations croissantes (70 %, 80 %, 95 %, 100 %) ?", opts: ["Pour remplacer progressivement l'eau avant l'inclusion en paraffine", "Pour colorer les noyaux en bleu-violet", "Pour broyer les cellules"], correct: 0, exp: "La paraffine n'étant pas miscible à l'eau, une déshydratation douce et progressive est indispensable." },
+    { type: "qcm", prompt: "Dans une coloration histologique H&E (Hématoxyline-Éosine), quelle couleur prennent les noyaux ?", opts: ["Bleu-violet", "Vert pomme", "Orangé vif"], correct: 0, exp: "L'hématoxyline colore les noyaux en bleu-violet tandis que l'éosine colore le cytoplasme en rose." },
+    { type: "qcm", prompt: "Après une coloration de Gram complète, comment apparaissent respectivement les bactéries Gram+ et Gram− ?", opts: ["Gram+ violettes et Gram− roses", "Gram+ roses et Gram− violettes", "Toutes incolores"], correct: 0, exp: "La paroi épaisse des Gram+ retient le violet de cristal lors de la décoloration ; les Gram− sont contre-colorées en rose par la safranine." },
+    { type: "vf", prompt: "Vrai ou Faux : Le lugol (eau iodée) permet de révéler la présence d'amidon en le colorant en bleu-noir.", opts: ["Vrai", "Faux"], correct: 0, exp: "Vrai ! L'iode s'insère dans la structure hélicoïdale de l'amidon." },
+    { type: "assoc", prompt: "Associe chaque microscope à sa caractéristique principale :", pairs: [
+      { left: "MO (Optique)", right: "Lumière visible • cellules vivantes ou fixées", choices: ["Lumière visible • cellules vivantes ou fixées", "Électrons transmis • ultrastructure interne 2D", "Électrons réfléchis • relief de surface 3D"] },
+      { left: "MET (Transmission)", right: "Électrons transmis • ultrastructure interne 2D", choices: ["Lumière visible • cellules vivantes ou fixées", "Électrons transmis • ultrastructure interne 2D", "Électrons réfléchis • relief de surface 3D"] },
+      { left: "MEB (Balayage)", right: "Électrons réfléchis • relief de surface 3D", choices: ["Lumière visible • cellules vivantes ou fixées", "Électrons transmis • ultrastructure interne 2D", "Électrons réfléchis • relief de surface 3D"] }
+    ], exp: "MO = lumière ; MET = interne 2D (coupe ultrafine) ; MEB = relief externe 3D (surface métallisée)." },
+    { type: "qcm", prompt: "À 1 000 g pendant 10 minutes, le premier culot de centrifugation différentielle est principalement enrichi en :", opts: ["Noyaux et gros débris cellulaires", "Cytosol soluble", "Ribosomes seuls"], correct: 0, exp: "Les organites les plus volumineux et denses (noyaux) sédimentent à faible vitesse." },
+    { type: "qcm", prompt: "Quel surnageant utilise-t-on pour isoler une fraction enrichie en mitochondries (10 000 g • 20 min) ?", opts: ["Le surnageant issu de la première centrifugation à 1 000 g", "Le culot 1 directement", "Le filtrat de chromatographie"], correct: 0, exp: "Les mitochondries restent dans le surnageant 1 tant que la vitesse n'atteint pas ~10 000 g." },
+    { type: "vf", prompt: "Vrai ou Faux : La centrifugation différentielle produit systématiquement des fractions d'organites purs à 100 %.", opts: ["Vrai", "Faux"], correct: 1, exp: "Faux ! Elle donne des fractions ENRICHIES en un organite donné." },
+    { type: "qcm", prompt: "En chromatographie, quelle erreur empêche toute séparation des pigments dès le départ ?", opts: ["Immerger la ligne de dépôt dans le solvant", "Fermer la cuve avec son couvercle", "Filtrer l'extrait de feuille"], correct: 0, exp: "Si le dépôt trempe dans le solvant, les pigments diffusent directement dans la cuve." },
+    { type: "qcm", prompt: "La chlorophylle b migre à d = 3,2 cm et les carotènes à d = 9,4 cm (front D = 10,0 cm). Leurs Rf valent :", opts: ["Chl b = 0,32 et Carotènes = 0,94", "Chl b = 3,12 et Carotènes = 1,06", "Tous deux 0,50"], correct: 0, exp: "Rf = d / D : 3,2 / 10 = 0,32 et 9,4 / 10 = 0,94." },
+    { type: "order", prompt: "Remets dans l'ordre le trajet d'une protéine sécrétée observé par pulse-chase :", items: ["Exocytose vers l'extérieur", "Appareil de Golgi", "Réticulum endoplasmique rugueux (RER)", "Vésicules de transport"], correctOrder: ["Réticulum endoplasmique rugueux (RER)", "Appareil de Golgi", "Vésicules de transport", "Exocytose vers l'extérieur"], exp: "Voie de sécrétion classique : RER → Golgi → Vésicules → Membrane / Exocytose." },
+    { type: "qcm", prompt: "En autoradiographie, qu'est-ce qui révèle concrètement l'emplacement des zones radioactives après développement ?", opts: ["L'apparition de grains d'argent noirs dans l'émulsion photographique", "Le changement de couleur en rose éosine", "La rotation du microtome"], correct: 0, exp: "Les rayonnements impressionnent l'émulsion sensible et laissent des grains d'argent au développement." },
+    { type: "qcm", prompt: "Pour observer la cellule en fluorescence, que faut-il fournir aux fluorophores ?", opts: ["Une lumière d'excitation de longueur d'onde adaptée", "Un bain de paraffine chaude", "Une centrifugation à 100 000 g"], correct: 0, exp: "Excitée par une lumière adaptée (UV ou bleue), la molécule fluorescente réémet une lumière visible." },
+    { type: "qcm", prompt: "Quel instrument sert à découper un bloc de paraffine en rubans de quelques micromètres ?", opts: ["Le microtome", "L'Erlenmeyer", "La pipette Pasteur"], correct: 0, exp: "Le microtome réalise des coupes sériées très fines et régulières." },
+    { type: "vf", prompt: "Vrai ou Faux : Le formol tamponné et l'éthanol sont des fixateurs rigoureusement interchangeables dans tous les protocoles.", opts: ["Vrai", "Faux"], correct: 1, exp: "Faux ! Chaque fixateur possède ses propres effets chimiques et s'adapte au type de tissu et d'analyse." }
+  ];
+
+  function moveQOrder(qIdx, idx, dir) {
+    playClick();
+    const q = QUESTIONS[qIdx];
+    if (!state.quizOrder[qIdx]) state.quizOrder[qIdx] = q.items.slice();
+    const a = state.quizOrder[qIdx];
+    const t = idx + dir;
+    if (t < 0 || t >= a.length) return;
+    const tmp = a[idx]; a[idx] = a[t]; a[t] = tmp;
+    renderQuizCard();
+  }
+
+  function validateQ(qIdx) {
+    const q = QUESTIONS[qIdx];
+    let ok = false;
+    if (q.type === "qcm" || q.type === "vf") ok = (state.quizUserAns[qIdx] === q.correct);
+    else if (q.type === "order") ok = (state.quizOrder[qIdx] || q.items).every(function(v, i) { return v === q.correctOrder[i]; });
+    else if (q.type === "assoc") {
+      const ans = state.quizAssoc[qIdx] || {};
+      ok = q.pairs.every(function(p, i) { return ans[i] === p.right; });
+    }
+    state.quizValidated[qIdx] = ok;
+    if (ok) playSuccess(); else playError();
+    renderQuizCard();
+  }
+
+  function renderQuizCard() {
+    const qIdx = state.quizIdx;
+    const q = QUESTIONS[qIdx];
+    const total = QUESTIONS.length;
+    const score = Object.values(state.quizValidated).filter(Boolean).length;
+    const st = state.quizValidated[qIdx];
+
+    let body = "";
+    if (q.type === "qcm" || q.type === "vf") {
+      body = q.opts.map(function(o, i) {
+        let cls = "opt-btn";
+        if (st !== undefined) {
+          if (i === q.correct) cls += " ok";
+          else if (state.quizUserAns[qIdx] === i) cls += " ko";
+        }
+        return '<button class="' + cls + '" onclick="state.quizUserAns[' + qIdx + ']=' + i + '; validateQ(' + qIdx + ');">' + o + '</button>';
+      }).join("");
+    } else if (q.type === "order") {
+      const a = state.quizOrder[qIdx] || q.items.slice();
+      state.quizOrder[qIdx] = a;
+      body = a.map(function(txt, i) {
+        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;background:#f8fafc;border:1.5px solid #94a3b8;border-radius:9px;padding:8px;margin-bottom:6px;font-size:0.8rem;font-weight:800;">' +
+          '<span>' + (i + 1) + '. ' + txt + '</span><div style="display:flex;gap:4px;">' +
+          '<button class="zoom-btn" onclick="moveQOrder(' + qIdx + ',' + i + ',-1)" ' + (i === 0 ? 'disabled' : '') + '>⬆️</button>' +
+          '<button class="zoom-btn" onclick="moveQOrder(' + qIdx + ',' + i + ',1)" ' + (i === a.length - 1 ? 'disabled' : '') + '>⬇️</button></div></div>';
+      }).join("") + '<button class="btn-export" style="background:#0284c7;color:#fff;width:100%;" onclick="validateQ(' + qIdx + ')">✔️ Vérifier l\'ordre</button>';
+    } else {
+      const ans = state.quizAssoc[qIdx] || {};
+      body = '<table class="data-table" style="margin-bottom:8px;"><thead><tr><th>Élément</th><th>Correspondance</th></tr></thead><tbody>' +
+        q.pairs.map(function(p, i) {
+          return '<tr><td><strong>' + p.left + '</strong></td><td><select onchange="if(!state.quizAssoc[' + qIdx + ']) state.quizAssoc[' + qIdx + ']={}; state.quizAssoc[' + qIdx + '][' + i + ']=this.value;">' +
+            '<option value="">-- Sélectionner --</option>' +
+            p.choices.map(function(c) { return '<option value="' + c + '" ' + (ans[i] === c ? 'selected' : '') + '>' + c + '</option>'; }).join("") +
+            '</select></td></tr>';
+        }).join("") + '</tbody></table><button class="btn-export" style="background:#0284c7;color:#fff;width:100%;" onclick="validateQ(' + qIdx + ')">✔️ Vérifier</button>';
+    }
+
+    const qCard = document.getElementById("quiz-card");
+    if (!qCard) return;
+    qCard.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+      '<span class="badge-phase" style="margin:0;">Question ' + (qIdx + 1) + ' / ' + total + '</span>' +
+      '<span style="font-size:0.8rem;font-weight:900;color:#16a34a;">🏆 Score : ' + score + ' / ' + total + '</span></div>' +
+      '<div class="question-prompt">❓ ' + q.prompt + '</div>' + body +
+      (st !== undefined ? '<div class="fb-box ' + (st ? 'fb-ok' : 'fb-ko') + '">' + (st ? '✅ Bravo ! ' : '⚠️ Correction : ') + q.exp + '</div>' : '') +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">' +
+      '<button class="toggle-chip" onclick="state.quizIdx=Math.max(0,state.quizIdx-1); playClick(); renderQuizCard();" ' + (qIdx === 0 ? 'disabled' : '') + '>⬅ Précédente</button>' +
+      '<button class="toggle-chip active" onclick="state.quizIdx=Math.min(' + (total - 1) + ',state.quizIdx+1); playClick(); renderQuizCard();" ' + (qIdx === total - 1 ? 'disabled' : '') + '>Suivante ➔</button></div>';
+  }
+
+  // =========================================================================
+  // 9. ONGLET JEUX (4 MINI-JEUX CHRONOMÉTRÉS)
+  // =========================================================================
+  const GAMES = [
+    {
+      title: "Jeu 1 — Matériel & Histologie",
+      rounds: [
+        { q: "Quel appareil découpe un bloc de paraffine en rubans de 5 µm ?", opts: ["Le microtome", "La centrifugeuse", "La cuve chromatographique"], ans: 0, exp: "Le microtome réalise des coupes fines et régulières." },
+        { q: "Dans la coloration H&E, l'éosine colore principalement :", opts: ["Le cytoplasme en rose", "Les noyaux en bleu-violet", "L'amidon en noir"], ans: 0, exp: "L'hématoxyline colore les noyaux (bleu-violet), l'éosine le cytoplasme (rose)." },
+        { q: "Quelle étape remplace l'eau du tissu avant l'éclaircissement ?", opts: ["La déshydratation aux alcools croissants", "La centrifugation à 1 000 g", "La coloration de Gram"], ans: 0, exp: "Les bains 70 → 80 → 95 → 100 % éliminent progressivement l'eau." }
+      ]
+    },
+    {
+      title: "Jeu 2 — Gram & Colorations",
+      rounds: [
+        { q: "Quelle couleur prennent les bactéries Gram négatives à la fin du Gram ?", opts: ["Roses (safranine)", "Violettes (violet de cristal)", "Vert émeraude"], ans: 0, exp: "Décolorées à l'alcool, elles reprennent la safranine rose." },
+        { q: "Quel réactif met en évidence l'amidon en bleu-noir ?", opts: ["Le lugol (eau iodée)", "L'éosine", "Le formol"], ans: 0, exp: "Le lugol réagit spécifiquement avec l'amidon." },
+        { q: "Quelle technique utilise un fluorophore excité par lumière UV/bleue ?", opts: ["Le marquage fluorescent", "La coupe à l'état frais", "La filtration"], ans: 0, exp: "Les fluorophores émettent une lumière vive sur fond noir." }
+      ]
+    },
+    {
+      title: "Jeu 3 — Centrifugation & Chromatographie",
+      rounds: [
+        { q: "À 10 000 g (20 min), le culot 2 est enrichi en :", opts: ["Mitochondries (et chloroplastes)", "Noyaux", "Cytosol soluble"], ans: 0, exp: "Les mitochondries sédimentent après les noyaux (1 000 g)." },
+        { q: "Quel pigment migre le plus haut sur le papier Whatman (Rf = 0,94) ?", opts: ["Les carotènes (orangé vif)", "La chlorophylle b (vert-jaune olive)", "La chlorophylle a (vert-bleu)"], ans: 0, exp: "Très apolaires et solubles dans le solvant, les carotènes migrent près du front." },
+        { q: "Une tache migre à d = 4,8 cm avec un front D = 10,0 cm. Rf vaut :", opts: ["0,48", "4,8", "2,08"], ans: 0, exp: "Rf = 4,8 / 10,0 = 0,48 (chlorophylle a)." }
+      ]
+    },
+    {
+      title: "Jeu 4 — Microscopies & Traçage",
+      rounds: [
+        { q: "Quel microscope révèle le relief externe 3D d'une cellule métallisée ?", opts: ["Le MEB", "Le MET", "Le microscope optique ×4"], ans: 0, exp: "Le MEB balaie la surface et reconstitue le relief 3D." },
+        { q: "Dans un pulse-chase, quel organite reçoit la protéine juste après le RER ?", opts: ["L'appareil de Golgi", "Le noyau", "Le culot 1"], ans: 0, exp: "RER → Appareil de Golgi → Vésicules → Exocytose." },
+        { q: "En autoradiographie, les zones radioactives forment après développement :", opts: ["Des grains d'argent noirs", "Des bulles d'air", "Des cristaux verts"], ans: 0, exp: "Les rayonnements impressionnent l'émulsion photographique." }
+      ]
+    }
+  ];
+
+  const gState = { r: 0, score: 0, streak: 0, ans: false, pick: null, done: false, sec: 0, timer: null };
+
+  function selectGame(i) { playClick(); state.activeGame = i; restartGame(); }
+  function restartGame() {
+    gState.r = 0; gState.score = 0; gState.streak = 0; gState.ans = false; gState.pick = null; gState.done = false; gState.sec = 0;
+    clearInterval(gState.timer);
+    gState.timer = setInterval(function() {
+      if (!gState.done && state.activeTab === "game") {
+        gState.sec++;
+        const el = document.getElementById("mg-t");
+        if (el) el.textContent = "⏱️ " + gState.sec + "s";
+      }
+    }, 1000);
+    renderGameCard();
+  }
+
+  function pickGameOpt(i) {
+    if (gState.ans || gState.done) return;
+    const round = GAMES[state.activeGame].rounds[gState.r];
+    gState.ans = true; gState.pick = i;
+    if (i === round.ans) { gState.streak++; gState.score += 100; playSuccess(); }
+    else { gState.streak = 0; playError(); }
+    renderGameCard();
+  }
+
+  function nextGameRound() {
+    playClick();
+    if (gState.r < GAMES[state.activeGame].rounds.length - 1) { gState.r++; gState.ans = false; gState.pick = null; }
+    else { gState.done = true; clearInterval(gState.timer); }
+    renderGameCard();
+  }
+
+  function renderGameCard() {
+    const gc = document.getElementById("game-card");
+    if (!gc) return;
+    const g = GAMES[state.activeGame];
+    const tabs = '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:10px;">' +
+      GAMES.map(function(_, i) { return '<button class="toggle-chip ' + (i === state.activeGame ? 'active' : '') + '" onclick="selectGame(' + i + ')">Jeu ' + (i + 1) + '</button>'; }).join("") + '</div>';
+    const hud = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">' +
+      '<span style="font-size:0.8rem;font-weight:900;color:#0f293a;">' + g.title + '</span>' +
+      '<div style="display:flex;gap:5px;">' +
+      '<span id="mg-t" style="background:#e0f2fe;color:#0369a1;padding:3px 7px;border-radius:6px;font-size:0.72rem;font-weight:900;">⏱️ ' + gState.sec + 's</span>' +
+      '<span style="background:#fef3c7;color:#92400e;padding:3px 7px;border-radius:6px;font-size:0.72rem;font-weight:900;">⭐ ' + gState.score + '</span></div></div>';
+
+    if (gState.done) {
+      gc.innerHTML = tabs + hud +
+        '<div style="text-align:center;padding:14px;"><h3>🏆 Défi terminé !</h3><p style="margin:8px 0;font-weight:700;">Score : ' + gState.score + ' pts en ' + gState.sec + ' s</p>' +
+        '<button class="btn-export" style="background:#0f293a;color:#fff;width:100%;" onclick="restartGame()">🔁 Rejouer</button></div>';
+      return;
+    }
+
+    const rd = g.rounds[gState.r];
+    const ok = gState.ans && gState.pick === rd.ans;
+    gc.innerHTML = tabs + hud +
+      '<span class="badge-phase">Manche ' + (gState.r + 1) + ' / ' + g.rounds.length + '</span>' +
+      '<h3 style="font-size:0.92rem;font-weight:900;margin-bottom:10px;">' + rd.q + '</h3>' +
+      rd.opts.map(function(o, i) {
+        let cls = "opt-btn";
+        if (gState.ans) { if (i === rd.ans) cls += " ok"; else if (i === gState.pick) cls += " ko"; }
+        return '<button class="' + cls + '" ' + (gState.ans ? 'disabled' : '') + ' onclick="pickGameOpt(' + i + ')">' + o + '</button>';
+      }).join("") +
+      (gState.ans ? '<div class="fb-box ' + (ok ? 'fb-ok' : 'fb-ko') + '">' + (ok ? '✅ Bravo ! ' : '❌ À retenir : ') + rd.exp + '</div>' +
+        '<button class="btn-export" style="background:#0f293a;color:#fff;width:100%;margin-top:10px;" onclick="nextGameRound()">' + (gState.r < g.rounds.length - 1 ? 'Manche suivante ➔' : 'Score final 🏆') + '</button>' : '');
+  }
+
+  // =========================================================================
+  // 10. NAVIGATION GÉNÉRALE & DÉMARRAGE GARANTI
+  // =========================================================================
+  function renderSceneStrip() {
+    const strip = document.getElementById("scene-strip");
+    if (!strip) return;
+    strip.innerHTML = SCENES.map(function(sc, i) {
+      return '<button class="scene-pill ' + (i === state.currentScene ? 'active' : '') + '" onclick="goToScene(' + i + ')">' + sc.tabLabel + '</button>';
+    }).join("");
+    const active = strip.children[state.currentScene];
+    if (active && active.scrollIntoView) active.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }
+
+  function goToScene(idx, silent) {
+    if (!silent) playClick();
+    state.currentScene = Math.max(0, Math.min(SCENES.length - 1, idx));
+    state.simPaused = false;
+    const pb = document.getElementById("btn-pause");
+    if (pb) pb.textContent = "⏸ Pause";
+
+    const stEl = document.getElementById("stage-title");
+    if (stEl) stEl.textContent = SCENES[state.currentScene].title;
+    const prevBtn = document.getElementById("btn-prev");
+    const nextBtn = document.getElementById("btn-next");
+    if (prevBtn) prevBtn.disabled = (state.currentScene === 0);
+    if (nextBtn) nextBtn.disabled = (state.currentScene === SCENES.length - 1);
+    const fill = document.getElementById("progress-fill");
+    if (fill) fill.style.width = Math.round(((state.currentScene + 1) / SCENES.length) * 100) + "%";
+
+    sceneGroups.forEach(function(g, i) { g.visible = (i === state.currentScene); });
+    renderSceneStrip();
+    renderLearnCard();
+    updateHUD();
+    setLiveOp("Module ouvert : " + SCENES[state.currentScene].title + ".", Boolean(silent));
+  }
+
+  function prevScene() { goToScene(state.currentScene - 1); }
+  function nextScene() { goToScene(state.currentScene + 1); }
+
+  function switchTab(tabName) {
+    playClick();
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(function(b) { b.classList.toggle("active", b.dataset.tab === tabName); });
+    document.querySelectorAll(".view-panel").forEach(function(p) { p.classList.remove("active"); });
+    const panel = document.getElementById("view-" + tabName);
+    if (panel) panel.classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    document.querySelector(".app-header").style.display = isNotes ? "none" : "flex";
+    document.getElementById("scene-strip").style.display = isNotes ? "none" : "flex";
+    document.querySelector(".progress-bar").style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    document.getElementById("legend-bar").style.display = showStage ? "flex" : "none";
+
+    window.scrollTo({ top: 0, behavior: "instant" });
+    if (showStage) setTimeout(handleResize, 50);
+    if (tabName === "game" && !gState.timer) restartGame();
+  }
+
+  function copyNotesText() {
+    const notesEl = document.getElementById("view-notes");
+    if (!notesEl) return;
+    const text = notesEl.innerText.replace("📋 Copier le cours", "").replace("🖨️ Enregistrer PDF", "").trim();
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); playSuccess(); showToast("Trace écrite copiée !"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  let appStarted = false;
+  function startApp() {
+    if (appStarted) return;
+    appStarted = true;
+    try { init3DScene(); } catch (e) {}
+    try { renderQuizCard(); } catch (e) {}
+    try { renderGameCard(); } catch (e) {}
+    try { renderOpLog(); } catch (e) {}
+    goToScene(0, true);
+    setTimeout(handleResize, 80);
+    requestAnimationFrame(animateLoop);
+  }
+
+  window.addEventListener("load", startApp);
+  document.addEventListener("DOMContentLoaded", startApp);
+  if (document.readyState === "complete" || document.readyState === "interactive") {
+    setTimeout(startApp, 10);
+  }
+</script>
+</body>
+</html>
