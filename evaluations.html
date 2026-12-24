@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Retrouve les devoirs et évaluations publiés sur Fleuve de Savoirs.">
+<meta name="theme-color" content="#073f30"><title>Devoirs et évaluations | Fleuve de Savoirs</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+.eval-public{max-width:1050px;margin:42px auto;padding:0 18px 60px}.eval-hero{background:linear-gradient(135deg,#073f30,#176b4d);color:#fff;padding:34px;border-radius:18px;margin-bottom:24px}.eval-hero h1{font-size:clamp(30px,5vw,44px);margin:8px 0}.eval-hero p{color:#e1eee7;max-width:680px;margin:0}.eval-public-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.public-card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:20px;display:flex;flex-direction:column;gap:10px}.public-card h2{font-size:20px;margin:0;color:var(--deep)}.public-meta{font-size:13px;color:var(--muted)}.public-card .btn{align-self:flex-start;margin-top:5px}.public-empty{padding:25px;background:#fff;border:1px solid var(--line);border-radius:14px;color:var(--muted)}.public-loading{color:var(--muted)}@media(max-width:650px){.eval-public-list{grid-template-columns:1fr}.eval-hero{padding:25px 20px}}
+</style></head>
+<body>
+<header class="site-header"><a class="brand" href="index.html"><span class="brand-mark">FS</span><span>FLEUVE <b>DE SAVOIRS</b><small>APPRENDRE · COMPRENDRE · RÉUSSIR</small></span></a><button class="menu-toggle" aria-label="Ouvrir le menu" aria-expanded="false">☰</button><nav class="nav"><a href="index.html">Accueil</a><a href="index.html#niveaux">Les niveaux</a><a href="evaluations.html" aria-current="page">Devoirs</a><a href="divertissement.html">Divertissement</a></nav></header>
+<main class="eval-public">
+<section class="eval-hero"><span class="eyebrow">ESPACE ÉLÈVE</span><h1>Devoirs et évaluations</h1><p>Retrouve ici les évaluations publiées par tes enseignants. Choisis ton devoir, lis les consignes et démarre lorsque tu es prêt.</p></section>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:15px"><h2 style="margin:0">Évaluations disponibles</h2><button id="refresh-evals" class="btn btn-secondary" type="button">Actualiser</button></div>
+<div id="public-evals" class="public-loading" aria-live="polite">Chargement des évaluations…</div>
+</main>
+<footer style="text-align:center;padding:25px;color:var(--muted);font-size:12px">Fleuve de Savoirs · Apprendre, comprendre, réussir.</footer>
+<script>
+(()=>{"use strict";const root=document.getElementById("public-evals");const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));async function load(){root.className="public-loading";root.textContent="Chargement des évaluations…";try{const r=await fetch("/api/evaluations?published=1",{cache:"no-store"});const d=await r.json();if(!r.ok)throw Error(d.error||"Impossible de charger les évaluations.");const items=d.evaluations||[];if(!items.length){root.className="public-empty";root.textContent="Aucune évaluation n’est actuellement publiée. Reviens consulter cette page plus tard.";return;}root.className="eval-public-list";root.innerHTML=items.map(x=>'<article class="public-card"><span class="eyebrow green">ÉVALUATION PUBLIÉE</span><h2>'+esc(x.title)+'</h2><div class="public-meta">'+esc(x.subject)+' · '+esc(x.level)+' · '+esc(x.className)+' · '+Number(x.duration)+' min</div>'+(x.deadline?'<div class="public-meta">Date limite : '+esc(new Date(x.deadline).toLocaleString("fr-FR"))+'</div>':'')+'<a class="btn btn-primary" href="passer-evaluation.html?id='+encodeURIComponent(x.id)+'">Accéder au devoir →</a></article>').join("");}catch(e){root.className="public-empty";root.textContent=e.message;}}document.getElementById("refresh-evals").addEventListener("click",load);load();})();
+</script>
+</body></html>
