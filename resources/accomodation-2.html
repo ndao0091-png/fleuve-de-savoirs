@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>L'Accommodation du cristallin — SVT Mobile (BST de Podor)</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #1a5f63;
+    --primary-dark: #0f293a;
+    --primary-light: #e6f2f3;
+    --accent: #d97706;
+    --success: #15803d;
+    --danger: #dc2626;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --green: #16a34a;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 78px;
+  }
+
+  .app-header {
+    background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+    color: #ffffff;
+    padding: 12px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.22);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title {
+    font-size: 0.96rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+  }
+
+  .app-sub {
+    font-size: 0.72rem;
+    color: #bae6fd;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-mini {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .btn-mini.active {
+    background: #0f766e;
+    border-color: #5eead4;
+  }
+
+  .scene-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scene-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scene-pill {
+    flex-shrink: 0;
+    background: #e2e8f0;
+    color: #1e293b;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .scene-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(26, 95, 99, 0.25);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: #e2e8f0;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 25%;
+    background: linear-gradient(90deg, #1a5f63, #15803d, #dc2626);
+    transition: width 0.25s ease;
+  }
+
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .stage-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  }
+
+  .stage-top-bar {
+    padding: 8px 12px;
+    font-weight: 800;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    border-bottom: 2px solid #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    color: var(--success);
+    background: #f0fdf4;
+  }
+
+  .stage-top-bar.warn {
+    color: var(--danger);
+    background: #fef2f2;
+  }
+
+  .stage-viewport {
+    position: relative;
+    width: 100%;
+    height: 295px;
+    background: #ffffff;
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  @media (min-width: 640px) {
+    .stage-viewport {
+      height: 390px;
+    }
+  }
+
+  #svg-zoom-wrapper {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform-origin: top left;
+    transition: transform 0.15s ease;
+    padding: 4px;
+  }
+
+  svg#eye-svg {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    user-select: none;
+  }
+
+  @keyframes photonFlow {
+    to { stroke-dashoffset: -36; }
+  }
+  .ray-flow-anim {
+    stroke-dasharray: 10 8;
+    animation: photonFlow 1.05s linear infinite;
+  }
+  @keyframes sunSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  .sun-rays-spin {
+    transform-origin: 55px 56px;
+    animation: sunSpin 22s linear infinite;
+  }
+
+  .camera-controls {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 15;
+    display: flex;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid #94a3b8;
+    border-radius: 9px;
+    padding: 4px 7px;
+    align-items: center;
+  }
+
+  .zoom-btn {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    width: 28px;
+    height: 28px;
+    font-size: 1rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .stage-caption-bar {
+    background: #f8fafc;
+    color: var(--muted);
+    padding: 8px 12px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .step-indicators {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .step-pill {
+    padding: 4px 9px;
+    border-radius: 20px;
+    font-size: 0.73rem;
+    background: #e2e8f0;
+    color: #475569;
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  .step-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+  }
+
+  .card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  .badge-norm {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    background: #dcfce7;
+    color: #166534;
+    margin-bottom: 6px;
+  }
+
+  .badge-warn {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+
+  .card-h2 {
+    font-size: 1.02rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .slider-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #f1f5f9;
+    padding: 8px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    margin-bottom: 10px;
+  }
+
+  .slider-box label {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #334155;
+  }
+
+  .slider-box input[type=range] {
+    flex: 1;
+    accent-color: var(--primary);
+    cursor: pointer;
+  }
+
+  .key-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .key-pill {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 0.79rem;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .btn-exp-run {
+    width: 100%;
+    background: var(--primary-light);
+    color: var(--primary);
+    border: 1.5px solid var(--primary);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .view-panel {
+    display: none;
+  }
+
+  .view-panel.active {
+    display: block;
+  }
+
+  .question-prompt {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 10px;
+    line-height: 1.42;
+  }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1.8px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #1e293b;
+    margin-bottom: 8px;
+    cursor: pointer;
+    line-height: 1.35;
+  }
+
+  .opt-btn.ok {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+  }
+
+  .opt-btn.ko {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+  }
+
+  .fb-box {
+    border-radius: 9px;
+    padding: 9px 12px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    line-height: 1.4;
+    margin-top: 6px;
+  }
+
+  .fb-ok {
+    background: #f0fdf4;
+    border: 1.5px solid #22c55e;
+    color: #15803d;
+  }
+
+  .fb-ko {
+    background: #fef2f2;
+    border: 1.5px solid #ef4444;
+    color: #dc2626;
+  }
+
+  .toggle-chip {
+    background: #f8fafc;
+    border: 1.5px solid #94a3b8;
+    border-radius: 9px;
+    padding: 8px 6px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .toggle-chip.active {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+  }
+
+  .fiche-card {
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    border: 1.5px solid;
+    background: #ffffff;
+  }
+
+  .fiche-green { border-color: #16a34a; background: #f0fdf4; }
+  .fiche-red { border-color: #dc2626; background: #fef2f2; }
+
+  .fiche-title {
+    font-size: 0.9rem;
+    font-weight: 900;
+    margin-bottom: 6px;
+    color: var(--primary);
+  }
+
+  .fiche-body {
+    font-size: 0.86rem;
+    line-height: 1.52;
+    color: #1e293b;
+  }
+
+  .fiche-body ul {
+    padding-left: 18px;
+    margin-top: 5px;
+  }
+
+  .fiche-body li {
+    margin-bottom: 5px;
+  }
+
+  .export-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-export {
+    border: none;
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 0.84rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px 4px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .tab-btn .ico {
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+
+  .tab-btn.active {
+    background: var(--primary-light);
+    color: var(--primary);
+    font-weight: 900;
+  }
+
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: var(--primary-dark);
+    color: #ffffff;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    display: none;
+  }
+
+  html.is-fullscreen {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body.is-fullscreen {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 84px;
+  }
+
+  body.is-fullscreen .stage-viewport {
+    height: clamp(190px, 40vh, 360px);
+    min-height: 190px;
+  }
+
+  body.is-fullscreen .container {
+    max-width: 760px;
+    padding: 8px 12px 76px 12px;
+  }
+
+  @media print {
+    .app-header, .scene-strip, .progress-bar, .stage-card, .bottom-nav, .export-row {
+      display: none !important;
+    }
+    body { padding-bottom: 0; background: #ffffff; }
+    .view-panel { display: none !important; }
+    #view-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div>
+      <div class="app-title">L'ACCOMMODATION DU CRISTALLIN SELON LA POSITION DE L'OBJET</div>
+      <div class="app-sub">SVT — BST de Podor (M. NDAO)</div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-fullscreen" class="btn-mini" onclick="toggleFullScreen()" title="Plein écran">⛶</button>
+      <button id="btn-sound" class="btn-mini" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <nav id="scene-strip" class="scene-strip">
+    <button class="scene-pill active" data-pos="loin" onclick="selectPreset('loin')">1. Loin (6 m)</button>
+    <button class="scene-pill" data-pos="moyen" onclick="selectPreset('moyen')">2. Moyen (1 m)</button>
+    <button class="scene-pill" data-pos="proche" onclick="selectPreset('proche')">3. Proche (25 cm)</button>
+    <button class="scene-pill" data-pos="trop_proche" onclick="selectPreset('trop_proche')">4. Trop proche (10 cm)</button>
+  </nav>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+  <main class="container">
+    <section id="stage-card" class="stage-card">
+      <div class="stage-top-bar" id="schema-banner">
+        <span id="banner-title">OBJET ÉLOIGNÉ : CRISTALLIN AU REPOS — IMAGE NETTE SUR LA RÉTINE</span>
+        <span id="banner-tag" style="font-size:0.74rem; font-weight:800;">ACCOMMODATION : 0 %</span>
+      </div>
+
+      <div id="stage-viewport" class="stage-viewport">
+        <div id="svg-zoom-wrapper">
+          <svg id="eye-svg" viewBox="0 0 960 415" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="scleraGrad" cx="45%" cy="50%" r="55%">
+                <stop offset="65%" stop-color="#ffffff"/>
+                <stop offset="88%" stop-color="#f3d8d8"/>
+                <stop offset="100%" stop-color="#dfb5b5"/>
+              </radialGradient>
+              <linearGradient id="cristallinGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#cbd5e1" stop-opacity="0.9"/>
+                <stop offset="50%" stop-color="#f8fafc" stop-opacity="0.98"/>
+                <stop offset="100%" stop-color="#94a3b8" stop-opacity="0.9"/>
+              </linearGradient>
+              <radialGradient id="sunGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#fef08a"/>
+                <stop offset="65%" stop-color="#f59e0b"/>
+                <stop offset="100%" stop-color="#d97706"/>
+              </radialGradient>
+              <filter id="blurHeavy" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="4.2"/>
+              </filter>
+
+              <!-- Silhouette du sujet (droite) -->
+              <g id="person-upright">
+                <circle cx="0" cy="-34" r="6.5"/>
+                <path d="M-8,-25 C-8,-27 8,-27 8,-25 L13,-8 L9,-7 L6,-19 L6,-10 L11,6 L5,6 L5,22 L1,22 L1,6 L-1,6 L-1,22 L-5,22 L-5,6 L-11,6 L-6,-10 L-6,-19 L-9,-7 L-13,-8 Z"/>
+              </g>
+
+              <!-- Silhouette renversée -->
+              <g id="person-inverted" transform="scale(1, -1)">
+                <circle cx="0" cy="-34" r="6.5"/>
+                <path d="M-8,-25 C-8,-27 8,-27 8,-25 L13,-8 L9,-7 L6,-19 L6,-10 L11,6 L5,6 L5,22 L1,22 L1,6 L-1,6 L-1,22 L-5,22 L-5,6 L-11,6 L-6,-10 L-6,-19 L-9,-7 L-13,-8 Z"/>
+              </g>
+            </defs>
+
+            <!-- RÈGLE DE DISTANCE AU SOL -->
+            <g id="distance-axis" stroke="#94a3b8" stroke-width="1.5">
+              <line x1="85" y1="305" x2="495" y2="305" stroke-dasharray="4,4"/>
+              <line x1="85" y1="299" x2="85" y2="311"/>
+              <line x1="215" y1="299" x2="215" y2="311"/>
+              <line x1="345" y1="299" x2="345" y2="311"/>
+              <line x1="435" y1="299" x2="435" y2="311"/>
+              <text x="85" y="324" text-anchor="middle" font-size="11" font-weight="700" fill="#64748b" stroke="none">6 m</text>
+              <text x="215" y="324" text-anchor="middle" font-size="11" font-weight="700" fill="#64748b" stroke="none">1 m</text>
+              <text x="345" y="324" text-anchor="middle" font-size="11" font-weight="700" fill="#15803d" stroke="none">25 cm (PP)</text>
+              <text x="435" y="324" text-anchor="middle" font-size="11" font-weight="700" fill="#dc2626" stroke="none">10 cm</text>
+            </g>
+
+            <!-- 1. SOURCE LUMINEUSE -->
+            <g id="light-source-group">
+              <g class="sun-rays-spin" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round">
+                <line x1="55" y1="28" x2="55" y2="35"/>
+                <line x1="55" y1="77" x2="55" y2="84"/>
+                <line x1="27" y1="56" x2="34" y2="56"/>
+                <line x1="76" y1="56" x2="83" y2="56"/>
+                <line x1="35" y1="36" x2="41" y2="42"/>
+                <line x1="69" y1="70" x2="75" y2="76"/>
+                <line x1="75" y1="36" x2="69" y2="42"/>
+                <line x1="41" y1="70" x2="35" y2="76"/>
+              </g>
+              <circle cx="55" cy="56" r="16" fill="url(#sunGrad)" stroke="#d97706" stroke-width="2"/>
+              <text x="132" y="45" text-anchor="middle" font-size="13" font-weight="800" fill="#b45309">SOURCE</text>
+              <text x="132" y="61" text-anchor="middle" font-size="12" font-weight="600" fill="#92400e">LUMINEUSE</text>
+            </g>
+
+            <!-- 2. RAYONS INCIDENTS : SOURCE -> OBJET MOBILE -->
+            <g id="source-rays-group">
+              <line id="src-ray-1" x1="68" y1="68" x2="85" y2="164" stroke="#f59e0b" stroke-width="2.1" stroke-dasharray="5,4"/>
+              <line id="src-ray-2" x1="65" y1="71" x2="85" y2="232" stroke="#f59e0b" stroke-width="2.1" stroke-dasharray="5,4"/>
+              <line id="src-ray-1-flow" class="ray-flow-anim" x1="68" y1="68" x2="85" y2="164" stroke="#d97706" stroke-width="2.2"/>
+              <line id="src-ray-2-flow" class="ray-flow-anim" x1="65" y1="71" x2="85" y2="232" stroke="#d97706" stroke-width="2.2"/>
+            </g>
+
+            <!-- 3. OBJET MOBILE AUTOUR DE L'ŒIL -->
+            <g id="subject-group" transform="translate(85, 205)">
+              <rect x="-46" y="-82" width="92" height="22" rx="5" fill="#e6f2f3" stroke="#1a5f63" stroke-width="1.2"/>
+              <text id="subject-dist-badge" x="0" y="-67" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1a5f63">OBJET (6,0 m)</text>
+              <use href="#person-upright" fill="#0f172a" transform="scale(1.12)"/>
+              <circle cx="0" cy="-37" r="4.5" fill="#fbbf24" opacity="0.9"/>
+              <circle cx="0" cy="23" r="4.5" fill="#fbbf24" opacity="0.9"/>
+            </g>
+
+            <!-- 4. GLOBE OCULAIRE -->
+            <g id="eyeball-group">
+              <!-- Nerf optique -->
+              <path d="M 795,252 L 885,274 L 875,314 L 782,288 Z" fill="#d98a8c" stroke="#4a151b" stroke-width="3"/>
+              <path d="M 792,268 L 880,292" stroke="#9e474b" stroke-width="2.5"/>
+
+              <!-- Sclérotique & Choroïde -->
+              <path id="eye-outer-wall" d="M 555,132 A 145,142 0 1,1 555,278" fill="url(#scleraGrad)" stroke="#3b0d11" stroke-width="10"/>
+              <!-- Rétine -->
+              <path id="eye-retina-wall" d="M 560,138 A 136,134 0 1,1 560,272" fill="none" stroke="#c86d71" stroke-width="6"/>
+
+              <!-- Cornée -->
+              <path id="cornea-normal" d="M 556,132 C 512,155 512,255 556,278" fill="#fce7e8" fill-opacity="0.65" stroke="#7f2d32" stroke-width="4"/>
+
+              <!-- Corps ciliaires & ligaments suspenseurs -->
+              <path d="M 556,132 L 566,156 M 556,278 L 566,254" stroke="#4a151b" stroke-width="8" stroke-linecap="round"/>
+              <g id="zonule-fibers" stroke="#475569" stroke-width="1.6">
+                <line id="zonule-top-1" x1="564" y1="145" x2="578" y2="161"/>
+                <line id="zonule-top-2" x1="569" y1="150" x2="581" y2="162"/>
+                <line id="zonule-bot-1" x1="564" y1="265" x2="578" y2="249"/>
+                <line id="zonule-bot-2" x1="569" y1="260" x2="581" y2="248"/>
+              </g>
+
+              <!-- CRISTALLIN QUI CHANGE DE FORME SELON LA POSITION DE L'OBJET -->
+              <ellipse id="cristallin" cx="578" cy="205" rx="14" ry="46" fill="url(#cristallinGrad)" stroke="#64748b" stroke-width="2"/>
+
+              <!-- Flèches de bombement du cristallin -->
+              <g id="arrows-bulge" stroke="#15803d" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                <line x1="571" y1="205" x2="546" y2="205"/>
+                <polyline points="554,199 546,205 554,211"/>
+                <line x1="585" y1="205" x2="610" y2="205"/>
+                <polyline points="602,199 610,205 602,211"/>
+              </g>
+            </g>
+
+            <!-- 5. RAYONS RÉFLÉCHIS PAR L'OBJET -> CRISTALLIN -> FOYER -->
+            <g id="reflected-rays-group" stroke="#475569" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <polyline id="ray-top" points="85,168 532,168 578,168 802,205"/>
+              <polyline id="ray-bot" points="85,242 532,242 578,242 802,205"/>
+
+              <polyline id="ray-top-flow" class="ray-flow-anim" points="85,168 532,168 578,168 802,205" stroke="#0284c7" stroke-width="2.1" opacity="0.8"/>
+              <polyline id="ray-bot-flow" class="ray-flow-anim" points="85,242 532,242 578,242 802,205" stroke="#0284c7" stroke-width="2.1" opacity="0.8"/>
+
+              <g id="arrows-reflected">
+                <polyline id="arr-inc-top" points="310,162 321,168 310,174"/>
+                <polyline id="arr-inc-bot" points="310,236 321,242 310,248"/>
+              </g>
+              <g id="arrows-refracted">
+                <polyline id="arr-ref-top" points="685,179 696,186 683,190"/>
+                <polyline id="arr-ref-bot" points="683,220 696,224 685,231"/>
+              </g>
+            </g>
+
+            <!-- 6. IMAGE FORMÉE (NETTE SUR LA RÉTINE OU FLOUE SI TROP PROCHE) -->
+            <g id="formed-image-group">
+              <use id="retina-sharp-img" href="#person-inverted" x="802" y="205" fill="#0f172a" transform="translate(802,205) scale(0.58) translate(-802,-205)"/>
+              <g id="too-close-imgs" style="display:none;">
+                <use href="#person-inverted" x="795" y="205" fill="#0f172a" opacity="0.82" filter="url(#blurHeavy)" transform="translate(795,205) scale(0.95) translate(-795,-205)"/>
+                <use href="#person-inverted" x="862" y="205" fill="#64748b" opacity="0.85" transform="translate(862,205) scale(0.62) translate(-862,-205)"/>
+              </g>
+            </g>
+
+            <!-- ÉTIQUETTE D'ÉTAT DU CRISTALLIN -->
+            <g id="cristallin-callout">
+              <rect id="callout-rect" x="310" y="346" width="365" height="28" rx="6" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+              <text id="callout-line1" x="492" y="365" text-anchor="middle" font-size="13" font-weight="700" fill="#15803d">
+                Cristallin aplati (au repos) : rayons parallèles focalisés
+              </text>
+            </g>
+
+            <!-- LÉGENDES ANATOMIQUES -->
+            <g id="labels-group" font-size="16" font-weight="600" fill="#1e293b">
+              <text x="485" y="58" text-anchor="middle">CORNÉE</text>
+              <line x1="485" y1="64" x2="532" y2="145" stroke="#94a3b8" stroke-width="1.5"/>
+
+              <text x="530" y="398" text-anchor="middle">CRISTALLIN</text>
+              <line x1="555" y1="382" x2="576" y2="245" stroke="#94a3b8" stroke-width="1.5"/>
+
+              <text x="865" y="55" text-anchor="middle">RÉTINE</text>
+              <line x1="855" y1="62" x2="788" y2="138" stroke="#94a3b8" stroke-width="1.5"/>
+
+              <text x="900" y="362" text-anchor="middle">NERF</text>
+              <text x="900" y="381" text-anchor="middle">OPTIQUE</text>
+              <line x1="880" y1="342" x2="845" y2="298" stroke="#94a3b8" stroke-width="1.5"/>
+
+              <g id="label-status-ok">
+                <text x="672" y="128" fill="#15803d" font-size="22" font-weight="800">✓</text>
+                <text x="694" y="126" fill="#1e293b" font-size="15" font-weight="700">IMAGE NETTE</text>
+                <text x="694" y="145" fill="#1e293b" font-size="15" font-weight="700">SUR LA RÉTINE</text>
+                <line x1="752" y1="152" x2="796" y2="192" stroke="#94a3b8" stroke-width="1.5"/>
+              </g>
+
+              <g id="label-status-warn" style="display:none;">
+                <text x="836" y="108" fill="#dc2626" font-size="18" font-weight="800">✖</text>
+                <text x="856" y="108" fill="#1e293b" font-size="15" font-weight="700">IMAGE</text>
+                <text x="836" y="127" fill="#1e293b" font-size="15" font-weight="700">FLOUE (PP</text>
+                <text x="836" y="146" fill="#1e293b" font-size="15" font-weight="700">DÉPASSÉ)</text>
+                <line x1="835" y1="132" x2="798" y2="182" stroke="#94a3b8" stroke-width="1.5"/>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Bouton saisissable et déplaçable pour rapprocher / éloigner l'objet -->
+        <div id="dist-knob-widget" style="position:absolute; bottom:8px; left:8px; z-index:15; display:flex; align-items:center; gap:7px; background:rgba(255,255,255,0.95); border:1.5px solid #1a5f63; border-radius:999px; padding:4px 10px 4px 5px; box-shadow:0 3px 10px rgba(15,23,42,0.18); touch-action:none; user-select:none;">
+          <div id="dist-drag-track" style="position:relative; width:74px; height:24px; border-radius:999px; background:linear-gradient(90deg,#1a5f63 0%,#15803d 74%,#dc2626 100%); display:flex; align-items:center; padding:0 3px; cursor:pointer;">
+            <div id="dist-drag-thumb" style="position:absolute; left:2px; width:20px; height:20px; border-radius:50%; background:#ffffff; border:2px solid #1a5f63; box-shadow:0 2px 5px rgba(15,23,42,0.35); cursor:grab; touch-action:none;"></div>
+          </div>
+          <span id="dist-knob-label" style="font-size:0.72rem; font-weight:900; color:#0f293a; min-width:54px;">👁️ 6,0 m</span>
+        </div>
+
+        <div class="camera-controls">
+          <span style="font-size:0.7rem; font-weight:800; color:#334155;">Zoom</span>
+          <button class="zoom-btn" onclick="adjustSvgZoom(0.25)" aria-label="Zoomer">+</button>
+          <button class="zoom-btn" onclick="adjustSvgZoom(-0.25)" aria-label="Dézoomer">−</button>
+          <button class="zoom-btn" style="width:auto; padding:0 7px; font-size:0.72rem;" onclick="resetSvgZoom()">↺</button>
+        </div>
+      </div>
+
+      <div class="stage-caption-bar">
+        <div class="step-indicators">
+          <span class="step-pill active" data-pos="loin" onclick="selectPreset('loin')">1. Repos (6 m)</span>
+          <span class="step-pill" data-pos="moyen" onclick="selectPreset('moyen')">2. Bombement moyen (1 m)</span>
+          <span class="step-pill" data-pos="proche" onclick="selectPreset('proche')">3. Bombement max (25 cm)</span>
+          <span class="step-pill" data-pos="trop_proche" onclick="selectPreset('trop_proche')">4. Limite dépassée (10 cm)</span>
+        </div>
+        <span style="font-size:0.76rem; color:var(--muted); font-weight:700;" id="step-caption">Cristallin : aplati (repos) (0 %)</span>
+      </div>
+    </section>
+
+    <section id="view-learn" class="view-panel active">
+      <div id="learn-card" class="card"></div>
+    </section>
+
+    <section id="view-quiz" class="view-panel">
+      <div id="quiz-card" class="card"></div>
+    </section>
+
+    <section id="view-game" class="view-panel">
+      <div id="game-card" class="card"></div>
+    </section>
+
+    <section id="view-notes" class="view-panel">
+      <div class="fiche-card fiche-green">
+        <div class="fiche-title">🔍 1. L'accommodation selon la distance de l'objet</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Objet éloigné :</strong> le cristallin est aplati (au repos) et focalise l'image nette sur la rétine.</li>
+            <li><strong>Objet qui se rapproche :</strong> le cristallin se bombe (sa courbure augmente) pour maintenir l'image nette sur la rétine.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fiche-card fiche-red">
+        <div class="fiche-title">⚠️ 2. Le Punctum Proximum (PP) et la limite d'accommodation</div>
+        <div class="fiche-body">
+          <ul>
+            <li><strong>Punctum Proximum (PP) :</strong> distance minimale de vision nette (environ 25 cm chez l'adulte), où le cristallin atteint son bombement maximal.</li>
+            <li><strong>En deçà du PP (ex. 10 cm) :</strong> le cristallin ne peut plus se bomber davantage ; l'image se forme en arrière de la rétine et devient floue.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn-export" style="background:#e0f2fe; color:#0f293a;" onclick="copyNotesText()">📋 Copier le cours</button>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff;" onclick="window.print()">🖨️ Enregistrer PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="learn" onclick="switchTab('learn')">
+      <span class="ico">🟢</span>
+      <span>Apprendre</span>
+    </button>
+    <button class="tab-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span class="ico">🔵</span>
+      <span>Questions</span>
+    </button>
+    <button class="tab-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🟠</span>
+      <span>Jeux</span>
+    </button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">
+      <span class="ico">🔴</span>
+      <span>Trace écrite</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  const PRESETS = {
+    loin: {
+      sliderVal: 0,
+      title: "Objet éloigné (6,0 m)",
+      distText: "6,0 m",
+      objX: 85,
+      rx: 14.0,
+      ry: 46.0,
+      accPct: 0,
+      tooClose: false,
+      banner: "OBJET ÉLOIGNÉ : CRISTALLIN AU REPOS — IMAGE NETTE SUR LA RÉTINE",
+      callout: "Cristallin aplati (au repos) : rayons parallèles focalisés sur la rétine",
+      pills: ["Distance : 6,0 m (loin)", "Cristallin : aplati (repos)", "Rétine : image nette & renversée"],
+      progress: "25%",
+      qIndex: 0
+    },
+    moyen: {
+      sliderVal: 37,
+      title: "Distance moyenne (1,0 m)",
+      distText: "1,0 m",
+      objX: 215,
+      rx: 18.5,
+      ry: 41.5,
+      accPct: 50,
+      tooClose: false,
+      banner: "OBJET À 1 M : LE CRISTALLIN SE BOMBE — IMAGE NETTE SUR LA RÉTINE",
+      callout: "Accommodation modérée : le cristallin s'épaissit pour ramener l'image",
+      pills: ["Distance : 1,0 m", "Cristallin : bombement moyen", "Rétine : image nette & renversée"],
+      progress: "50%",
+      qIndex: 1
+    },
+    proche: {
+      sliderVal: 74,
+      title: "Punctum Proximum (25 cm)",
+      distText: "25 cm",
+      objX: 345,
+      rx: 23.5,
+      ry: 36.5,
+      accPct: 100,
+      tooClose: false,
+      banner: "PUNCTUM PROXIMUM (25 CM) : BOMBEMENT MAXIMAL — IMAGE NETTE",
+      callout: "Accommodation maximale : courbure maximale du cristallin !",
+      pills: ["Distance : 25 cm (limite nette)", "Cristallin : bombement maximal", "Rétine : image nette & renversée"],
+      progress: "75%",
+      qIndex: 2
+    },
+    trop_proche: {
+      sliderVal: 100,
+      title: "Trop proche (10 cm < PP)",
+      distText: "10 cm",
+      objX: 435,
+      rx: 23.5,
+      ry: 36.5,
+      accPct: 100,
+      tooClose: true,
+      banner: "TROP PROCHE (< 25 CM) : ACCOMMODATION DÉPASSÉE — IMAGE FLOUE",
+      callout: "Cristallin déjà au maximum : l'image se forme après la rétine !",
+      pills: ["Distance : 10 cm (< 25 cm)", "Cristallin : bloqué au maximum", "Rétine : image floue (foyer derrière)"],
+      progress: "100%",
+      qIndex: 3
+    }
+  };
+
+  const QUESTIONS = [
+    {
+      q: "1. Comment évolue la forme du cristallin lorsqu'un objet se rapproche de l'œil ?",
+      opts: ["Il s'aplatit de plus en plus", "Il se bombe (sa courbure augmente)", "Il ne change jamais de forme"],
+      ok: 1,
+      exp: "Exact ! Plus l'objet est proche, plus le cristallin se bombe pour augmenter sa convergence."
+    },
+    {
+      q: "2. Quel est le rôle de cette déformation du cristallin (accommodation) ?",
+      opts: ["Maintenir l'image nette exactement sur la rétine", "Changer la couleur de l'objet", "Éloigner la rétine"],
+      ok: 0,
+      exp: "Bravo ! L'accommodation adapte la convergence du cristallin à la distance de l'objet."
+    },
+    {
+      q: "3. Comment appelle-t-on la distance minimale de vision nette (environ 25 cm chez l'adulte) ?",
+      opts: ["Le nerf optique", "Le Punctum Proximum (PP)", "La sclérotique"],
+      ok: 1,
+      exp: "Parfait ! Au Punctum Proximum (PP), le cristallin atteint son bombement maximal."
+    },
+    {
+      q: "4. Que se passe-t-il si l'objet est placé plus près que le Punctum Proximum (ex : 10 cm) ?",
+      opts: ["Le cristallin continue de se bomber à l'infini", "L'image devient floue car le cristallin est déjà à son bombement maximal", "L'image devient droite"],
+      ok: 1,
+      exp: "Exact ! Le cristallin ne peut plus se bomber davantage : l'image se forme en arrière de la rétine et paraît floue."
+    }
+  ];
+
+  let curObjX = 85;
+  let curRx = 14.0;
+  let curRy = 46.0;
+  let animFrameId = null;
+
+  let currentSceneKey = 'loin';
+  let qIndex = 0;
+  let qSolved = [false, false, false, false];
+  let qPicked = [null, null, null, null];
+  let activeTab = 'learn';
+  let soundEnabled = true;
+  let svgZoom = 1.0;
+  let audioCtx = null;
+
+  function playTone(freq, dur = 0.1, type = "sine", vol = 0.04) {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
+
+  function playClick() { playTone(460, 0.05, "triangle", 0.035); }
+  function playSuccess() {
+    playTone(523.25, 0.11, "triangle", 0.06);
+    setTimeout(() => playTone(659.25, 0.14, "triangle", 0.06), 90);
+  }
+  function playError() { playTone(210, 0.16, "sawtooth", 0.045); }
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    document.getElementById("btn-sound").textContent = soundEnabled ? "🔊" : "🔇";
+  }
+
+  function stopAnim() {
+    if (animFrameId) {
+      cancelAnimationFrame(animFrameId);
+      animFrameId = null;
+    }
+  }
+
+  function computeStateFromSlider(val) {
+    const v = Math.max(0, Math.min(100, Number(val)));
+    const objX = 85 + (v / 100) * (435 - 85);
+
+    let rx, ry, accPct, tooClose, distText, presetKey;
+    if (v <= 74) {
+      const ratio = v / 74;
+      rx = 14.0 + ratio * (23.5 - 14.0);
+      ry = 46.0 - ratio * (46.0 - 36.5);
+      accPct = Math.round(ratio * 100);
+      tooClose = false;
+      if (v < 18) {
+        presetKey = 'loin';
+        const m = (6.0 - (v / 18) * 3.5).toFixed(1).replace('.', ',');
+        distText = `${m} m`;
+      } else if (v < 55) {
+        presetKey = 'moyen';
+        const m = (2.5 - ((v - 18) / 37) * 1.9).toFixed(1).replace('.', ',');
+        distText = `${m} m`;
+      } else {
+        presetKey = 'proche';
+        const cm = Math.round(60 - ((v - 55) / 19) * 35);
+        distText = `${cm} cm`;
+      }
+    } else {
+      rx = 23.5;
+      ry = 36.5;
+      accPct = 100;
+      tooClose = true;
+      presetKey = 'trop_proche';
+      const cm = Math.round(24 - ((v - 74) / 26) * 14);
+      distText = `${cm} cm`;
+    }
+    return { v, objX, rx, ry, accPct, tooClose, distText, presetKey };
+  }
+
+  function applyState(state) {
+    curObjX = state.objX;
+    curRx = state.rx;
+    curRy = state.ry;
+    currentSceneKey = state.presetKey;
+
+    const sliderEl = document.getElementById('dist-slider');
+    if (sliderEl) sliderEl.value = state.v;
+    const readoutEl = document.getElementById('dist-readout');
+    if (readoutEl) readoutEl.textContent = state.distText;
+
+    const knobLabel = document.getElementById('dist-knob-label');
+    if (knobLabel) {
+      const ico = state.tooClose ? '⚠️' : (state.accPct >= 75 ? '🔍' : '👁️');
+      knobLabel.textContent = `${ico} ${state.distText}`;
+    }
+    const thumbEl = document.getElementById('dist-drag-thumb');
+    if (thumbEl) {
+      const posPx = 2 + (state.v / 100) * 52;
+      thumbEl.style.left = `${posPx.toFixed(1)}px`;
+    }
+
+    document.querySelectorAll('.scene-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.pos === state.presetKey);
+    });
+    document.querySelectorAll('.step-pill').forEach(p => {
+      p.classList.toggle('active', p.dataset.pos === state.presetKey);
+    });
+
+    document.getElementById('subject-group').setAttribute('transform', `translate(${curObjX.toFixed(1)}, 205)`);
+    document.getElementById('subject-dist-badge').textContent = `OBJET (${state.distText})`;
+
+    const tx = (curObjX - 3).toFixed(1);
+    document.getElementById('src-ray-1').setAttribute('x2', tx);
+    document.getElementById('src-ray-1-flow').setAttribute('x2', tx);
+    document.getElementById('src-ray-2').setAttribute('x2', tx);
+    document.getElementById('src-ray-2-flow').setAttribute('x2', tx);
+
+    const cristallin = document.getElementById('cristallin');
+    cristallin.setAttribute('rx', curRx.toFixed(2));
+    cristallin.setAttribute('ry', curRy.toFixed(2));
+
+    const topPoleY = 205 - curRy;
+    const botPoleY = 205 + curRy;
+    document.getElementById('zonule-top-1').setAttribute('y2', (topPoleY + 1).toFixed(1));
+    document.getElementById('zonule-top-2').setAttribute('y2', (topPoleY + 2).toFixed(1));
+    document.getElementById('zonule-bot-1').setAttribute('y2', (botPoleY - 1).toFixed(1));
+    document.getElementById('zonule-bot-2').setAttribute('y2', (botPoleY - 2).toFixed(1));
+
+    document.getElementById('arrows-bulge').style.display = (state.accPct >= 35) ? 'block' : 'none';
+
+    const spread = (curObjX - 85) / (435 - 85);
+    const yObjTop = (168 + spread * 24).toFixed(1);
+    const yObjBot = (242 - spread * 24).toFixed(1);
+    const yLensTop = (168 - spread * 5).toFixed(1);
+    const yLensBot = (242 + spread * 5).toFixed(1);
+
+    let ptsTop, ptsBot;
+    if (!state.tooClose) {
+      ptsTop = `${curObjX.toFixed(1)},${yObjTop} 532,${yLensTop} 578,${yLensTop} 802,205`;
+      ptsBot = `${curObjX.toFixed(1)},${yObjBot} 532,${yLensBot} 578,${yLensBot} 802,205`;
+      document.getElementById('retina-sharp-img').style.display = 'block';
+      document.getElementById('too-close-imgs').style.display = 'none';
+      document.getElementById('label-status-ok').style.display = 'block';
+      document.getElementById('label-status-warn').style.display = 'none';
+    } else {
+      const excess = (state.v - 74) / 26;
+      const focusX = 805 + excess * 57;
+      const slopeTop = (205 - Number(yLensTop)) / (focusX - 578);
+      const slopeBot = (205 - Number(yLensBot)) / (focusX - 578);
+      const yRetTop = Number(yLensTop) + slopeTop * (795 - 578);
+      const yRetBot = Number(yLensBot) + slopeBot * (795 - 578);
+
+      ptsTop = `${curObjX.toFixed(1)},${yObjTop} 532,${yLensTop} 578,${yLensTop} 795,${yRetTop.toFixed(1)} ${focusX.toFixed(1)},205`;
+      ptsBot = `${curObjX.toFixed(1)},${yObjBot} 532,${yLensBot} 578,${yLensBot} 795,${yRetBot.toFixed(1)} ${focusX.toFixed(1)},205`;
+
+      document.getElementById('retina-sharp-img').style.display = 'none';
+      document.getElementById('too-close-imgs').style.display = 'block';
+      document.getElementById('label-status-ok').style.display = 'none';
+      document.getElementById('label-status-warn').style.display = 'block';
+    }
+
+    document.getElementById('ray-top').setAttribute('points', ptsTop);
+    document.getElementById('ray-bot').setAttribute('points', ptsBot);
+    document.getElementById('ray-top-flow').setAttribute('points', ptsTop);
+    document.getElementById('ray-bot-flow').setAttribute('points', ptsBot);
+
+    const midIncX = Math.round((curObjX + 532) / 2);
+    const midIncTopY = Math.round((Number(yObjTop) + Number(yLensTop)) / 2);
+    const midIncBotY = Math.round((Number(yObjBot) + Number(yLensBot)) / 2);
+    document.getElementById('arr-inc-top').setAttribute('points', `${midIncX-5},${midIncTopY-6} ${midIncX+6},${midIncTopY} ${midIncX-5},${midIncTopY+6}`);
+    document.getElementById('arr-inc-bot').setAttribute('points', `${midIncX-5},${midIncBotY-6} ${midIncX+6},${midIncBotY} ${midIncX-5},${midIncBotY+6}`);
+
+    const p = PRESETS[state.presetKey];
+    document.getElementById('progress-fill').style.width = p.progress;
+    qIndex = p.qIndex;
+
+    const banner = document.getElementById('schema-banner');
+    banner.className = state.tooClose ? "stage-top-bar warn" : "stage-top-bar";
+    document.getElementById('banner-title').textContent = p.banner;
+    document.getElementById('banner-tag').textContent = `ACCOMMODATION : ${state.accPct} %`;
+
+    const cRect = document.getElementById('callout-rect');
+    const cText = document.getElementById('callout-line1');
+    cRect.setAttribute('fill', state.tooClose ? '#fef2f2' : '#f0fdf4');
+    cRect.setAttribute('stroke', state.tooClose ? '#dc2626' : '#16a34a');
+    cText.setAttribute('fill', state.tooClose ? '#b91c1c' : '#15803d');
+    cText.textContent = p.callout;
+
+    const shapeDesc = state.accPct === 0 ? "aplati (repos)" : (state.accPct < 100 ? "bombé" : "bombement maximal");
+    document.getElementById('step-caption').textContent = `Cristallin : ${shapeDesc} (${state.accPct} %)`;
+
+    renderLearnCard(state);
+    renderQuizCard();
+  }
+
+  function onSliderInput(val) {
+    stopAnim();
+    applyState(computeStateFromSlider(val));
+  }
+
+  function selectPreset(key) {
+    playClick();
+    stopAnim();
+    const targetVal = PRESETS[key].sliderVal;
+    const currentValEl = document.getElementById('dist-slider');
+    const startVal = currentValEl ? Number(currentValEl.value) : 0;
+    const startTime = performance.now();
+    const duration = 650;
+
+    function step(now) {
+      const t = Math.min(1, (now - startTime) / duration);
+      const ease = 1 - Math.pow(1 - t, 3);
+      const curVal = startVal + (targetVal - startVal) * ease;
+      applyState(computeStateFromSlider(curVal));
+      if (t < 1) {
+        animFrameId = requestAnimationFrame(step);
+      } else {
+        animFrameId = null;
+      }
+    }
+    animFrameId = requestAnimationFrame(step);
+  }
+
+  function playSweepAccommodation() {
+    playClick();
+    stopAnim();
+    const startTime = performance.now();
+    const duration = 4500;
+
+    function step(now) {
+      const t = Math.min(1, (now - startTime) / duration);
+      const curVal = t * 100;
+      applyState(computeStateFromSlider(curVal));
+      if (t < 1) {
+        animFrameId = requestAnimationFrame(step);
+      } else {
+        animFrameId = null;
+      }
+    }
+    animFrameId = requestAnimationFrame(step);
+  }
+
+  function renderLearnCard(currentState) {
+    const p = PRESETS[currentSceneKey] || PRESETS.loin;
+    const st = currentState || computeStateFromSlider(p.sliderVal);
+    document.getElementById('learn-card').innerHTML = `
+      <span class="badge-norm ${st.tooClose ? 'badge-warn' : ''}">${st.tooClose ? 'LIMITE DÉPASSÉE' : 'ACCOMMODATION'}</span>
+      <h2 class="card-h2" id="info-title">${p.title}</h2>
+      <div class="slider-box">
+        <label for="dist-slider">Rapprocher l'objet :</label>
+        <input type="range" id="dist-slider" min="0" max="100" value="${Math.round(st.v)}" oninput="onSliderInput(this.value)">
+        <span id="dist-readout" style="font-size:0.82rem; font-weight:800; color:var(--primary); min-width:52px;">${st.distText}</span>
+      </div>
+      <div class="key-pills" id="key-pills">
+        ${p.pills.map(item => `<span class="key-pill">${item}</span>`).join('')}
+      </div>
+      <button class="btn-exp-run" onclick="playSweepAccommodation()">▶ Rapprocher en continu</button>
+    `;
+  }
+
+  function selectQuizOption(idx) {
+    const qData = QUESTIONS[qIndex];
+    qPicked[qIndex] = idx;
+    if (idx === qData.ok) {
+      qSolved[qIndex] = true;
+      playSuccess();
+    } else {
+      playError();
+    }
+    renderQuizCard();
+  }
+
+  function nextQuestion() {
+    playClick();
+    qIndex = (qIndex + 1) % QUESTIONS.length;
+    renderQuizCard();
+  }
+
+  function renderQuizCard() {
+    const qData = QUESTIONS[qIndex];
+    const score = qSolved.filter(Boolean).length;
+    const picked = qPicked[qIndex];
+    const solved = Boolean(qSolved[qIndex]);
+
+    document.getElementById('quiz-card').innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
+        <span class="badge-norm" style="margin:0;">Questions interactives • ${PRESETS[currentSceneKey].title}</span>
+        <span style="font-size:0.78rem; font-weight:900; color:#1a5f63;">Score : ${score} / ${QUESTIONS.length}</span>
+      </div>
+      <div class="q-dots">
+        ${QUESTIONS.map((_, idx) => `<div class="q-dot ${idx === qIndex ? 'active' : ''} ${qSolved[idx] ? 'done' : ''}" onclick="qIndex=${idx}; renderQuizCard();"></div>`).join('')}
+      </div>
+      <div class="question-prompt">${qData.q}</div>
+      ${qData.opts.map((optText, idx) => {
+        let cls = "opt-btn";
+        let icon = "○";
+        if (picked === idx) {
+          if (idx === qData.ok) { cls += " ok"; icon = "✅"; }
+          else { cls += " ko"; icon = "❌"; }
+        } else if (solved && idx === qData.ok) {
+          cls += " ok"; icon = "✅";
+        }
+        return `<button class="${cls}" onclick="selectQuizOption(${idx})">${icon} ${optText}</button>`;
+      }).join('')}
+      ${picked !== undefined ? `
+        <div class="fb-box ${picked === qData.ok ? 'fb-ok' : 'fb-ko'}">
+          ${picked === qData.ok ? "✓ " + qData.exp : "✗ Faux ! Observe la forme du cristallin et réessaie."}
+        </div>
+      ` : ''}
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:10px; padding-top:8px; border-top:1px solid #e2e8f0;">
+        <button class="toggle-chip active" onclick="switchTab('learn')" style="padding:6px 10px;">🟢 Retour à Apprendre</button>
+        <span style="font-size:0.78rem; color:var(--muted); font-weight:700;">Question ${qIndex + 1} / ${QUESTIONS.length}</span>
+        <button class="nav-arrow" onclick="nextQuestion()">Question suivante ➔</button>
+      </div>
+    `;
+  }
+
+  const GAME_CHALLENGES = [
+    {
+      badge: "Mission 1 • Forme du cristallin",
+      question: "Comment évolue la forme du cristallin lorsqu'un objet se rapproche de l'œil ?",
+      options: ["Il s'aplatit de plus en plus", "Il se bombe (sa courbure augmente)", "Il ne change jamais de forme", "Il disparaît"],
+      correctIndex: 1,
+      feedback: "Plus l'objet est proche, plus le cristallin se bombe pour augmenter sa convergence."
+    },
+    {
+      badge: "Mission 2 • Rôle de l'accommodation",
+      question: "Quel est le rôle de cette déformation du cristallin (accommodation) ?",
+      options: ["Maintenir l'image nette exactement sur la rétine", "Changer la couleur de l'objet", "Éloigner la rétine", "Fermer la pupille"],
+      correctIndex: 0,
+      feedback: "L'accommodation adapte la convergence du cristallin à la distance de l'objet."
+    },
+    {
+      badge: "Mission 3 • Punctum Proximum",
+      question: "Comment appelle-t-on la distance minimale de vision nette (environ 25 cm chez l'adulte) ?",
+      options: ["Le nerf optique", "Le Punctum Proximum (PP)", "La sclérotique", "La choroïde"],
+      correctIndex: 1,
+      feedback: "Au Punctum Proximum (PP), le cristallin atteint son bombement maximal."
+    },
+    {
+      badge: "Mission 4 • Limite dépassée",
+      question: "Que se passe-t-il si l'objet est placé plus près que le Punctum Proximum (ex : 10 cm) ?",
+      options: ["Le cristallin continue de se bomber à l'infini", "L'image devient floue car le cristallin est déjà à son bombement maximal", "L'image devient droite", "Les rayons s'arrêtent devant la cornée"],
+      correctIndex: 1,
+      feedback: "Le cristallin ne peut plus se bomber davantage : l'image se forme en arrière de la rétine et paraît floue."
+    },
+    {
+      badge: "Mission 5 • Objet éloigné",
+      question: "Quel est l'état du cristallin lorsqu'on observe un objet éloigné (ex : 6,0 m) ?",
+      options: ["Bombement maximal", "Aplati (au repos)", "Inversé", "Détaché de la zonule"],
+      correctIndex: 1,
+      feedback: "Pour un objet éloigné, le cristallin est au repos (aplati) et focalise l'image nette sur la rétine."
+    },
+    {
+      badge: "Mission 6 • Foyers et netteté",
+      question: "Lorsque l'objet est à 10 cm (en deçà du PP), où se forme le foyer des rayons lumineux ?",
+      options: ["Exactement sur la rétine", "En arrière de la rétine (image floue)", "Sur la cornée", "Dans le nerf optique"],
+      correctIndex: 1,
+      feedback: "Lorsque l'objet est trop proche (< PP), l'image se forme après la rétine et apparaît floue."
+    }
+  ];
+
+  const game = { idx: 0, score: 0, streak: 0, answered: false, picked: null, finished: false };
+
+  function answerGame(idx) {
+    if (game.answered || game.finished) return;
+    const q = GAME_CHALLENGES[game.idx];
+    game.answered = true;
+    game.picked = idx;
+    if (idx === q.correctIndex) {
+      game.streak++;
+      game.score += 100 + (game.streak > 1 ? (game.streak - 1) * 25 : 0);
+      playSuccess();
+    } else {
+      game.streak = 0;
+      playError();
+    }
+    renderGameCard();
+  }
+
+  function nextGameStep() {
+    playClick();
+    if (game.idx < GAME_CHALLENGES.length - 1) {
+      game.idx++;
+      game.answered = false;
+      game.picked = null;
+    } else {
+      game.finished = true;
+    }
+    renderGameCard();
+  }
+
+  function restartGame() {
+    playClick();
+    game.idx = 0; game.score = 0; game.streak = 0; game.answered = false; game.picked = null; game.finished = false;
+    renderGameCard();
+  }
+
+  function renderGameCard() {
+    const card = document.getElementById("game-card");
+    const hud = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #e2e8f0;">
+        <span style="font-size:0.8rem; font-weight:900; color:#0f293a;">🎯 Mission ${Math.min(game.idx + 1, 6)} / 6</span>
+        <div style="display:flex; gap:6px;">
+          <span style="background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">⭐ ${game.score} pts</span>
+          <span style="background:#dcfce7; color:#14532d; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:900;">🔥 Série ${game.streak}</span>
+        </div>
+      </div>
+    `;
+
+    if (game.finished) {
+      const rank = game.score >= 550 ? "🏆 Expert de l'accommodation !" : (game.score >= 350 ? "🎖️ Explorateur confirmé SVT !" : "📘 Apprenti biologiste");
+      card.innerHTML = `
+        ${hud}
+        <div style="text-align:center; padding:12px 4px;">
+          <h3 style="font-size:1.1rem; font-weight:900; color:#0f293a; margin-bottom:6px;">${rank}</h3>
+          <p style="font-size:0.88rem; color:#334155; font-weight:700; margin-bottom:14px;">Score final : <strong>${game.score} points</strong></p>
+          <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%;" onclick="restartGame()">🔁 Rejouer le défi</button>
+        </div>
+      `;
+      return;
+    }
+
+    const q = GAME_CHALLENGES[game.idx];
+    const isOk = game.answered && game.picked === q.correctIndex;
+
+    card.innerHTML = `
+      ${hud}
+      <span class="badge-norm">${q.badge}</span>
+      <h3 style="font-size:0.95rem; font-weight:900; color:#0f172a; margin-bottom:10px; line-height:1.4;">${q.question}</h3>
+      ${q.options.map((opt, idx) => {
+        let cls = "opt-btn";
+        if (game.answered) {
+          if (idx === q.correctIndex) cls += " ok";
+          else if (idx === game.picked) cls += " ko";
+        }
+        return `<button class="${cls}" ${game.answered ? "disabled" : ""} onclick="answerGame(${idx})"><strong>${["A","B","C","D"][idx]}.</strong> ${opt}</button>`;
+      }).join("")}
+      ${game.answered ? `
+        <div class="fb-box ${isOk ? 'fb-ok' : 'fb-ko'}">
+          ${isOk ? "✅ Bonne réponse ! " : "❌ À retenir : "} ${q.feedback}
+        </div>
+        <button class="btn-export" style="background:#0f293a; color:#ffffff; width:100%; margin-top:10px;" onclick="nextGameStep()">
+          ${game.idx < GAME_CHALLENGES.length - 1 ? "Mission suivante ➔" : "Voir mon résultat 🏆"}
+        </button>
+      ` : ""}
+    `;
+  }
+
+  function applySvgZoom() {
+    const wrapper = document.getElementById("svg-zoom-wrapper");
+    if (!wrapper) return;
+    wrapper.style.transform = `scale(${svgZoom.toFixed(2)})`;
+    wrapper.style.width = `${(100 * svgZoom).toFixed(0)}%`;
+    wrapper.style.height = `${(100 * svgZoom).toFixed(0)}%`;
+  }
+
+  function adjustSvgZoom(delta) {
+    playClick();
+    svgZoom = Math.max(1.0, Math.min(2.5, svgZoom + delta));
+    applySvgZoom();
+  }
+
+  function resetSvgZoom() {
+    playClick();
+    svgZoom = 1.0;
+    applySvgZoom();
+  }
+
+  function switchTab(tabName) {
+    playClick();
+    activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`view-${tabName}`).classList.add("active");
+
+    const isNotes = (tabName === "notes");
+    const header = document.querySelector(".app-header");
+    const strip = document.getElementById("scene-strip");
+    const prog = document.querySelector(".progress-bar");
+    if (header) header.style.display = isNotes ? "none" : "flex";
+    if (strip) strip.style.display = isNotes ? "none" : "flex";
+    if (prog) prog.style.display = isNotes ? "none" : "block";
+
+    const showStage = (tabName === "learn");
+    document.getElementById("stage-card").style.display = showStage ? "block" : "none";
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 2200);
+  }
+
+  function copyNotesText() {
+    const text = document.getElementById("view-notes").innerText.replace("📋 Copier le cours", "").replace("🖨️ Enregistrer PDF", "").trim();
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      playSuccess();
+      showToast("Trace écrite copiée !");
+    } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  function isFullScreenActive() {
+    return Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.documentElement.classList.contains("is-fullscreen")
+    );
+  }
+
+  function syncFullScreenUI() {
+    const active = isFullScreenActive();
+    document.documentElement.classList.toggle("is-fullscreen", active);
+    document.body.classList.toggle("is-fullscreen", active);
+    const btn = document.getElementById("btn-fullscreen");
+    if (btn) {
+      btn.textContent = active ? "🗗" : "⛶";
+      btn.classList.toggle("active", active);
+    }
+  }
+
+  function toggleFullScreen() {
+    playClick();
+    const root = document.documentElement;
+    if (!isFullScreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(root);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.add("is-fullscreen");
+              document.body.classList.add("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.add("is-fullscreen");
+      document.body.classList.add("is-fullscreen");
+      syncFullScreenUI();
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          const p = exit.call(document);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              root.classList.remove("is-fullscreen");
+              document.body.classList.remove("is-fullscreen");
+              syncFullScreenUI();
+            });
+            return;
+          }
+        } catch (e) {}
+      }
+      root.classList.remove("is-fullscreen");
+      document.body.classList.remove("is-fullscreen");
+      syncFullScreenUI();
+    }
+  }
+
+  document.addEventListener("fullscreenchange", syncFullScreenUI);
+  document.addEventListener("webkitfullscreenchange", syncFullScreenUI);
+
+  (function initDistDragButton() {
+    let dragging = false;
+
+    function setFromClientX(clientX) {
+      const track = document.getElementById('dist-drag-track');
+      if (!track) return;
+      const rect = track.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left - 10) / Math.max(1, rect.width - 20)));
+      stopAnim();
+      applyState(computeStateFromSlider(Math.round(ratio * 100)));
+    }
+
+    document.addEventListener('pointerdown', e => {
+      const thumb = e.target.closest('#dist-drag-thumb');
+      const track = e.target.closest('#dist-drag-track');
+      if (thumb || track) {
+        dragging = true;
+        setFromClientX(e.clientX);
+        if (thumb && thumb.setPointerCapture) {
+          try { thumb.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+      }
+    });
+
+    document.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      setFromClientX(e.clientX);
+    });
+
+    document.addEventListener('pointerup', e => {
+      if (!dragging) return;
+      dragging = false;
+      const thumb = document.getElementById('dist-drag-thumb');
+      if (thumb && thumb.releasePointerCapture) {
+        try { thumb.releasePointerCapture(e.pointerId); } catch (err) {}
+      }
+    });
+
+    document.addEventListener('pointercancel', () => {
+      dragging = false;
+    });
+  })();
+
+  applyState(computeStateFromSlider(0));
+  renderGameCard();
+</script>
+</body>
+</html>
