@@ -17,23 +17,25 @@ async function loadResults(ev){
   const d=await api("/api/evaluations?results="+encodeURIComponent(ev.id));const sessions=d.sessions||[];
   if(!sessions.length){target.textContent="Aucune tentative enregistrée pour cette évaluation.";return;}
   target.innerHTML="";
-  const graded=sessions.filter(s=>Number.isFinite(s.grade));
-  const average=graded.length?graded.reduce((sum,s)=>sum+s.grade,0)/graded.length:0;
-  const pass=graded.filter(s=>s.grade>=10).length;
+  const hasGrade=s=>s.grade!==null&&s.grade!==undefined&&s.grade!==""&&Number.isFinite(Number(s.grade));
+  const gradeOf=s=>Number(Number(s.grade).toFixed(2));
+  const graded=sessions.filter(hasGrade);
+  const average=graded.length?graded.reduce((sum,s)=>sum+gradeOf(s),0)/graded.length:0;
+  const pass=graded.filter(s=>gradeOf(s)>=10).length;
   const summary=document.createElement("div");summary.className="eval-status";
   summary.textContent="Tentatives : "+sessions.length+" · Copies notées : "+graded.length+" · Moyenne : "+(graded.length?average.toFixed(2):"—")+"/20 · Réussite (≥10/20) : "+(graded.length?Math.round(pass/graded.length*100):0)+" %";
   target.append(summary);
   const exportBar=document.createElement("div");exportBar.className="eval-actions";exportBar.style.margin="12px 0";
   const csv=document.createElement("button");csv.type="button";csv.className="btn btn-secondary";csv.textContent="Exporter Excel (CSV)";
-  csv.onclick=()=>{const rows=[["Nom","Prénom","Classe","Établissement","Début","Statut","Sorties","Maîtrise /5","Méthodologie /15","Note /20"],...sessions.map(s=>[s.lastName,s.firstName,s.className,s.establishment,new Date(s.startedAt).toLocaleString("fr-FR"),s.status,(s.incidents||[]).length,s.scores?Number(s.scores.k1||0)+Number(s.scores.k2||0):"",s.scores?Number(s.scores.m1||0)+Number(s.scores.m2||0):"",Number.isFinite(s.grade)?s.grade:""] )];const csvText="\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\r\n");const blob=new Blob([csvText],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="resultats-"+ev.id+".csv";a.click();URL.revokeObjectURL(url);};
-  const pdf=document.createElement("button");pdf.type="button";pdf.className="btn btn-secondary";pdf.textContent="Imprimer / PDF";pdf.onclick=()=>{const w=window.open("","_blank");if(!w)return;const body=sessions.map(s=>"<tr><td>"+esc(s.lastName)+" "+esc(s.firstName)+"</td><td>"+esc(s.className)+"</td><td>"+esc(s.status)+"</td><td>"+(Number.isFinite(s.grade)?s.grade+"/20":"—")+"</td></tr>").join("");w.document.write("<!doctype html><html lang='fr'><meta charset='utf-8'><title>Résultats</title><style>body{font:14px Arial;padding:24px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #bbb;padding:8px;text-align:left}h1{font-size:20px}</style><h1>"+esc(ev.title)+" — Relevé des résultats</h1><p>"+summary.textContent+"</p><table><thead><tr><th>Élève</th><th>Classe</th><th>Statut</th><th>Note</th></tr></thead><tbody>"+body+"</tbody></table><script>window.onload=()=>window.print()<\\/script></html>");w.document.close();};
+  csv.onclick=()=>{const rows=[["Nom","Prénom","Classe","Établissement","Début","Statut","Sorties","Maîtrise /5","Méthodologie /15","Note /20"],...sessions.map(s=>[s.lastName,s.firstName,s.className,s.establishment,new Date(s.startedAt).toLocaleString("fr-FR"),s.status,(s.incidents||[]).length,s.scores?Number(s.scores.k1||0)+Number(s.scores.k2||0):"",s.scores?Number(s.scores.m1||0)+Number(s.scores.m2||0):"",hasGrade(s)?gradeOf(s):""] )];const csvText="\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\r\n");const blob=new Blob([csvText],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="resultats-"+ev.id+".csv";a.click();URL.revokeObjectURL(url);};
+  const pdf=document.createElement("button");pdf.type="button";pdf.className="btn btn-secondary";pdf.textContent="Imprimer / PDF";pdf.onclick=()=>{const w=window.open("","_blank");if(!w)return;const body=sessions.map(s=>"<tr><td>"+esc(s.lastName)+" "+esc(s.firstName)+"</td><td>"+esc(s.className)+"</td><td>"+esc(s.status)+"</td><td>"+(hasGrade(s)?gradeOf(s)+"/20":"Note non disponible")+"</td></tr>").join("");w.document.write("<!doctype html><html lang='fr'><meta charset='utf-8'><title>Résultats</title><style>body{font:14px Arial;padding:24px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #bbb;padding:8px;text-align:left}h1{font-size:20px}</style><h1>"+esc(ev.title)+" — Relevé des résultats</h1><p>"+summary.textContent+"</p><table><thead><tr><th>Élève</th><th>Classe</th><th>Statut</th><th>Note</th></tr></thead><tbody>"+body+"</tbody></table><script>window.onload=()=>window.print()<\\/script></html>");w.document.close();};
   exportBar.append(csv,pdf);target.append(exportBar);
   sessions.forEach(s=>{
    const card=document.createElement("article");card.className="eval-item";
    const info=document.createElement("div");const when=new Date(s.startedAt).toLocaleString("fr-FR");
    info.innerHTML="<strong>"+esc(s.lastName)+" "+esc(s.firstName)+"</strong><small>"+esc(s.className)+" · "+esc(s.establishment)+" · "+when+" · "+esc(s.status)+"</small><small>Sorties : "+(s.incidents||[]).length+" · Note : "+(Number.isFinite(s.grade)?s.grade+"/20":"À corriger")+"</small>";
    const controls=document.createElement("div");controls.className="eval-actions";
-   const grade=document.createElement("button");grade.className="btn btn-primary";if(!ev.examFile){grade.textContent=s.grade===undefined?"Corriger":"Modifier la note";grade.onclick=()=>openGrading(s,ev,target);controls.append(grade);}card.append(info,controls);target.append(card);
+   const grade=document.createElement("button");grade.className="btn btn-primary";if(!ev.examFile&&!hasGrade(s)){grade.textContent="Corriger";grade.onclick=()=>openGrading(s,ev,target);controls.append(grade);}card.append(info,controls);target.append(card);
   });
  }catch(e){target.textContent=e.message;}
 }
