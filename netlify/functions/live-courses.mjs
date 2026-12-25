@@ -2,7 +2,7 @@ import { getStore } from "@netlify/blobs";
 import { randomUUID } from "node:crypto";
 const ADMIN_EMAIL="ndao0091@gmail.com", STORE="fleuve-live-courses", GOOGLE_STORE="fleuve-google-oauth";
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
-async function isAdmin(req){const m=(req.headers.get("authorization")||"").match(/^Bearer\\s+(.+)$/i);if(!m)return false;try{const r=await fetch(new URL(req.url).origin+"/.netlify/identity/user",{headers:{authorization:"Bearer "+m[1]}});if(!r.ok)return false;const u=await r.json();return String(u.email||"").toLowerCase()===ADMIN_EMAIL;}catch{return false;}}
+async function isAdmin(req){const m=(req.headers.get("authorization")||"").match(/^Bearer\s+(.+)$/i);if(!m)return false;try{const r=await fetch(new URL(req.url).origin+"/.netlify/identity/user",{headers:{authorization:"Bearer "+m[1]}});if(!r.ok)return false;const u=await r.json();return String(u.email||"").toLowerCase()===ADMIN_EMAIL;}catch{return false;}}
 const store=()=>getStore({name:STORE,consistency:"strong"});
 const googleStore=()=>getStore({name:GOOGLE_STORE,consistency:"strong"});
 async function googleAccessToken(){
