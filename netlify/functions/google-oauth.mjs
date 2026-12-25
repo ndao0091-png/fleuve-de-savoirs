@@ -20,7 +20,8 @@ async function isAdmin(req) {
 
 export default async req => {
   const url=new URL(req.url);
-  const action=url.searchParams.get("action") || (url.pathname.endsWith("/callback") ? "callback" : "");
+  const pathAction = url.pathname.endsWith("/start") ? "start" : url.pathname.endsWith("/status") ? "status" : url.pathname.endsWith("/callback") ? "callback" : "";
+  const action=url.searchParams.get("action") || pathAction;
   const db=store();
 
   if(action==="start") {
