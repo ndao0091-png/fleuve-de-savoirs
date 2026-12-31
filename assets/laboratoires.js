@@ -1,0 +1,42 @@
+(()=> {
+  const grid=document.getElementById("laboratory-grid");
+  const filter=document.getElementById("laboratory-filter");
+  const count=document.getElementById("laboratory-count");
+  if(!grid)return;
+  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const subjectKind=s=>{
+    const v=String(s||"").toLowerCase();
+    if(v.includes("svt")||v.includes("vie et de la terre"))return "svt";
+    if(v.includes("chimie"))return "chimie";
+    if(v.includes("physique"))return "physique";
+    return "";
+  };
+  const icon=k=>k==="svt"?"🧬":k==="chimie"?"⚗️":"⚛️";
+  let items=[];
+  function render(){
+    const selected=filter.value;
+    const rows=items.filter(x=>selected==="all"||x.kind===selected);
+    count.textContent=rows.length+" laboratoire(s) disponible(s)";
+    grid.innerHTML=rows.length?rows.map(x=>{
+      const url="ressource.html?url="+encodeURIComponent(x.url)+"&titre="+encodeURIComponent(x.part)+"&type="+encodeURIComponent("Laboratoire virtuel")+"&retour="+encodeURIComponent("laboratoires.html");
+      return '<article class="laboratory-card"><span class="lab-icon">'+icon(x.kind)+'</span><span class="lab-status">'+esc(x.subject)+'</span><h2>'+esc(x.part)+'</h2><p><strong>Leçon :</strong> '+esc(x.lesson)+'</p><p><strong>Niveau :</strong> '+esc(x.level||"Non précisé")+'</p><a class="btn btn-primary" href="'+url+'" style="display:inline-flex;text-decoration:none;margin-top:8px">Ouvrir le laboratoire ↗</a></article>';
+    }).join(""):'<div class="empty-state"><h3>Aucun laboratoire trouvé</h3><p>Les animations disponibles dans les leçons apparaîtront ici automatiquement.</p></div>';
+  }
+  if(filter)filter.addEventListener("change",render);
+  fetch("data/lessons.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("Données indisponibles");return r.json();}).then(lessons=>{
+    const seen=new Set();
+    (Array.isArray(lessons)?lessons:[]).filter(x=>x&&x.published!==false).forEach(lesson=>{
+      const kind=subjectKind(lesson.subject||lesson.sujet);
+      if(!kind)return;
+      (lesson.parts||lesson.parties||[]).forEach(part=>{
+        const url=String(part.animation||"").trim();
+        if(!url)return;
+        const key=url;
+        if(seen.has(key))return;
+        seen.add(key);
+        items.push({kind,subject:lesson.subject||lesson.sujet||kind.toUpperCase(),level:lesson.level||lesson.niveau||"",lesson:lesson.title||lesson.titre||"Leçon",part:part.title||part.titre||"Laboratoire virtuel",url});
+      });
+    });
+    render();
+  }).catch(()=>{grid.innerHTML='<div class="empty-state"><h3>Bibliothèque momentanément indisponible</h3><p>Réessaie dans quelques instants.</p></div>';});
+})();
