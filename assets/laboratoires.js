@@ -4,10 +4,11 @@
   const count=document.getElementById("laboratory-count");
   if(!grid)return;
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const subjectKind=s=>{
+  const subjectKind=(s,lessonTitle,partTitle)=>{
     const v=String(s||"").toLowerCase();
+    const topic=(String(lessonTitle||"")+" "+String(partTitle||"")).toLowerCase();
     if(v.includes("svt")||v.includes("vie et de la terre"))return "svt";
-    if(v.includes("chimie"))return "chimie";
+    if(v.includes("chimie")||/acido|basique|colorim|réaction chimique|reaction chimique|solution|ph|neutralisation/.test(topic))return "chimie";
     if(v.includes("physique"))return "physique";
     return "";
   };
@@ -26,15 +27,16 @@
   fetch("data/lessons.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("Données indisponibles");return r.json();}).then(lessons=>{
     const seen=new Set();
     (Array.isArray(lessons)?lessons:[]).filter(x=>x&&x.published!==false).forEach(lesson=>{
-      const kind=subjectKind(lesson.subject||lesson.sujet);
-      if(!kind)return;
+      const kind=subjectKind(lesson.subject||lesson.sujet,lesson.title||lesson.titre,"");
       (lesson.parts||lesson.parties||[]).forEach(part=>{
+        const detectedKind=subjectKind(lesson.subject||lesson.sujet,lesson.title||lesson.titre,part.title||part.titre||"");
+        if(!detectedKind)return;
         const url=String(part.animation||"").trim();
         if(!url)return;
         const key=url;
         if(seen.has(key))return;
         seen.add(key);
-        items.push({kind,subject:lesson.subject||lesson.sujet||kind.toUpperCase(),level:lesson.level||lesson.niveau||"",lesson:lesson.title||lesson.titre||"Leçon",part:part.title||part.titre||"Laboratoire virtuel",url});
+        items.push({kind:detectedKind,subject:detectedKind==="chimie"?"Chimie":(lesson.subject||lesson.sujet||detectedKind.toUpperCase()),level:lesson.level||lesson.niveau||"",lesson:lesson.title||lesson.titre||"Leçon",part:part.title||part.titre||"Laboratoire virtuel",url});
       });
     });
     render();
