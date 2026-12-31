@@ -6,6 +6,7 @@
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const subjectKind=(s,lessonTitle,partTitle)=>{
     const v=String(s||"").toLowerCase();
+    if(v.includes("svt")||v.includes("vie et de la terre"))return "svt";
     const topic=(String(lessonTitle||"")+" "+String(partTitle||"")).toLowerCase();
     if(v.includes("svt")||v.includes("vie et de la terre"))return "svt";
     if(v.includes("chimie")||/acido|basique|colorim|réaction chimique|reaction chimique|solution|ph|neutralisation/.test(topic))return "chimie";
@@ -29,14 +30,15 @@
     (Array.isArray(lessons)?lessons:[]).filter(x=>x&&x.published!==false).forEach(lesson=>{
       const kind=subjectKind(lesson.subject||lesson.sujet,lesson.title||lesson.titre,"");
       (lesson.parts||lesson.parties||[]).forEach(part=>{
-        const detectedKind=subjectKind(lesson.subject||lesson.sujet,lesson.title||lesson.titre,part.title||part.titre||"");
+        const explicitKind=String(part.lab_subject||"").toLowerCase();
+        const detectedKind=["svt","chimie","physique","technologie","efs"].includes(explicitKind)?explicitKind:subjectKind(lesson.subject||lesson.sujet,lesson.title||lesson.titre,part.title||part.titre||"");
         if(!detectedKind)return;
         const url=String(part.animation||"").trim();
         if(!url)return;
         const key=url;
         if(seen.has(key))return;
         seen.add(key);
-        items.push({kind:detectedKind,subject:detectedKind==="chimie"?"Chimie":(lesson.subject||lesson.sujet||detectedKind.toUpperCase()),level:lesson.level||lesson.niveau||"",lesson:lesson.title||lesson.titre||"Leçon",part:part.title||part.titre||"Laboratoire virtuel",url});
+        items.push({kind:detectedKind,subject:({svt:"SVT",chimie:"Chimie",physique:"Physique",technologie:"Technologie",efs:"Économie familiale et sociale"})[detectedKind],level:lesson.level||lesson.niveau||"",lesson:lesson.title||lesson.titre||"Leçon",part:part.title||part.titre||"Laboratoire virtuel",url});
       });
     });
     render();
