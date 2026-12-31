@@ -49,8 +49,26 @@ function renderHomePublications(){
   .sort((a,b)=>b.score-a.score||a.i-b.i)
   .slice(0,count).map(item=>item.x);
  if(!rows.length){grid.innerHTML='<p class="publication-empty">Les prochains cours seront bientôt présentés ici.</p>';return;}
- const icons=["🧠","🌍","🩸","🔬"];
- grid.innerHTML=rows.map((x,i)=>'<a class="publication-card" href="lecons/'+encodeURIComponent(x.slug)+'.html"><div class="publication-art" aria-hidden="true">'+icons[i%icons.length]+'</div><div class="publication-body"><span class="publication-meta">'+String(x.subject||"Cours").replace(/</g,"&lt;").replace(/>/g,"&gt;")+' · '+String(x.level||"").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</span><h3>'+String(x.title).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</h3></div></a>').join("");
+ const iconForLesson=x=>{
+  const text=String([x.title,x.intro,x.summary].filter(Boolean).join(" ")).normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
+  const rules=[
+   [/rein|excretion urinaire|urinaire|appareil urinaire|nephron/,"🫘"],
+   [/tectonique|plaque lithospherique|derive des continents|seisme|volcan/,"🌋"],
+   [/digestion|buccal|bouche|salive|aliment/,"👄"],
+   [/muscle|musculaire|squelette|contraction/,"💪"],
+   [/cardiaque|coeur|cardio|pression arterielle|circulation sanguine/,"❤️"],
+   [/sang|sanguin|hematie|globule rouge|artere|veine/,"🩸"],
+   [/respiration|pulmonaire|poumon|ventilation/,"🫁"],
+   [/cerveau|encephale|nerveux|neurone|reflexe/,"🧠"],
+   [/cellule|cellulaire|bacterie|virus|microscope/,"🔬"],
+   [/reproduction|fecondation|embryon/,"🧬"],
+   [/plante|vegetal|photosynthese|fleur/,"🌱"],
+   [/terre|roche|geologie|sol|paysage/,"🌍"]
+  ];
+  const match=rules.find(([pattern])=>pattern.test(text));
+  return match?match[1]:"📘";
+ };
+ grid.innerHTML=rows.map(x=>'<a class="publication-card" href="lecons/'+encodeURIComponent(x.slug)+'.html"><div class="publication-art" aria-hidden="true">'+iconForLesson(x)+'</div><div class="publication-body"><span class="publication-meta">'+String(x.subject||"Cours").replace(/</g,"&lt;").replace(/>/g,"&gt;")+' · '+String(x.level||"").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</span><h3>'+String(x.title).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</h3></div></a>').join("");
 }
 
 async function start(){initMenu();home();try{const r=await fetch("data/lessons.json",{cache:"no-store"});if(r.ok)lessons=await r.json();}catch(e){console.error(e);}renderHomePublications();level();subject();lesson();initLessonAnimationFullscreen();resource();}
