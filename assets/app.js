@@ -24,11 +24,41 @@ function formatArticle(text){
   }).join("");
 }
 function lesson(){if(!$("#lesson-title"))return;const x=lessons.find(a=>a.slug===q("slug"));if(!x){$("#lesson-title").textContent="Leçon introuvable";return;}document.title=x.title+" | Fleuve de Savoirs";$("#lesson-title").textContent=x.title;$("#lesson-intro").textContent=x.intro||"";$("#lesson-summary").textContent=x.summary||"";const back="matiere.html?niveau="+E(x.level)+"&matiere="+E(x.subject);$("#lesson-level-link").href="niveau.html?niveau="+E(x.level);$("#lesson-level-link").textContent=x.level;$("#lesson-subject-link").href=back;$("#lesson-subject-link").textContent=x.subject;$("#lesson-back").href=back;
-$("#lesson-parts").innerHTML=(x.parts||[]).map((p,i)=>`<section class="course-part"><div class="part-heading"><span class="part-number">${String(i+1).padStart(2,"0")}</span><h2>${p.title||"Partie du cours"}</h2></div><div class="part-body">${formatArticle(p.body)}</div>${p.animation?`<div class="lesson-animation"><div class="lesson-animation-toolbar"><strong>Animation interactive</strong><button class="btn btn-primary lesson-animation-fullscreen" type="button">⛶ Plein écran</button></div><iframe class="lesson-animation-frame" src="${p.animation}" title="Animation : ${p.title||x.title}" loading="lazy" allow="fullscreen; autoplay" allowfullscreen></iframe></div>`:""}<div class="button-row">${p.pdf?button("▤ Consulter le PDF",p.pdf):""}</div></section>`).join("");
+$("#lesson-parts").innerHTML=(x.parts||[]).map((p,i)=>`<section class="course-part"><div class="part-heading"><span class="part-number">${String(i+1).padStart(2,"0")}</span><h2>${p.title||"Partie du cours"}</h2></div><div class="part-body">${formatArticle(p.body)}</div>${p.animation?`<div class="lesson-animation"><div class="lesson-animation-toolbar"><strong>Animation interactive</strong><button class="btn btn-primary lesson-animation-fullscreen" type="button" aria-label="Ouvrir en plein écran" title="Ouvrir en plein écran">⛶ Plein écran</button></div><iframe class="lesson-animation-frame" src="${p.animation}" title="Animation : ${p.title||x.title}" loading="lazy" allow="fullscreen; autoplay" allowfullscreen></iframe></div>`:""}<div class="button-row">${p.pdf?button("▤ Consulter le PDF",p.pdf):""}</div></section>`).join("");
 let out="";if((x.exercises||[]).length)out+=`<section class="resource-section"><span class="eyebrow green">S’ENTRAÎNER</span><h2>Exercices interactifs</h2><div class="resource-grid">${x.exercises.map(e=>`<a class="resource-tile" href="${resourceURL(e.file,e.title||"Exercice","Exercice",back)}"><b>✓ ${e.title||"Exercice interactif"}</b><small>Ouvrir l’activité →</small></a>`).join("")}</div></section>`;
 if((x.documents||[]).length)out+=`<section class="resource-section"><span class="eyebrow green">DOCUMENTATION</span><h2>Documents PDF</h2><div class="button-row">${x.documents.map(d=>button("▤ Consulter le PDF",d)).join("")}</div></section>`;
 if((x.videos||[]).length||(x.video_urls||[]).length)out+=`<section class="resource-section"><span class="eyebrow green">APPRENDRE EN VIDÉO</span><h2>Vidéos pédagogiques</h2><div class="video-grid">${(x.videos||[]).map(v=>`<video controls preload="metadata" playsinline src="${v}"></video>`).join("")}${(x.video_urls||[]).map(u=>`<a class="resource-tile" href="${u}" target="_blank" rel="noopener">▶ Regarder la vidéo</a>`).join("")}</div></section>`;$("#lesson-resources").innerHTML=out;}
-function initLessonAnimationFullscreen(){document.querySelectorAll(".lesson-animation-fullscreen").forEach(btn=>{if(btn.dataset.fullscreenReady)return;btn.dataset.fullscreenReady="1";btn.addEventListener("click",async()=>{const box=btn.closest(".lesson-animation");const frame=box&&box.querySelector("iframe");try{if(box&&box.requestFullscreen)await box.requestFullscreen();else if(frame&&frame.requestFullscreen)await frame.requestFullscreen();else if(frame&&frame.webkitRequestFullscreen)frame.webkitRequestFullscreen();else alert("Le plein écran n’est pas disponible dans ce navigateur.");}catch(e){alert("Impossible d’ouvrir le plein écran dans ce navigateur.");}});});}
+function initLessonAnimationFullscreen(){
+ const update=()=>{
+  document.querySelectorAll(".lesson-animation").forEach(box=>{
+   const active=document.fullscreenElement===box||document.webkitFullscreenElement===box||box.classList.contains("is-fullscreen");
+   const btn=box.querySelector(".lesson-animation-fullscreen");if(!btn)return;
+   btn.textContent=active?"×":"⛶ Plein écran";
+   btn.setAttribute("aria-label",active?"Quitter le plein écran":"Ouvrir en plein écran");
+   btn.setAttribute("title",active?"Quitter le plein écran":"Ouvrir en plein écran");
+   btn.classList.toggle("is-close",active);
+  });
+ };
+ document.querySelectorAll(".lesson-animation-fullscreen").forEach(btn=>{
+  if(btn.dataset.fullscreenReady)return;btn.dataset.fullscreenReady="1";
+  btn.addEventListener("click",async()=>{
+   const box=btn.closest(".lesson-animation");if(!box)return;
+   const active=document.fullscreenElement===box||document.webkitFullscreenElement===box||box.classList.contains("is-fullscreen");
+   try{
+    if(active){
+     if(document.exitFullscreen)await document.exitFullscreen();
+     else if(document.webkitExitFullscreen)document.webkitExitFullscreen();
+     box.classList.remove("is-fullscreen");
+    }else if(box.requestFullscreen)await box.requestFullscreen();
+    else if(box.webkitRequestFullscreen)box.webkitRequestFullscreen();
+    else {box.classList.toggle("is-fullscreen");}
+   }catch(e){alert("Impossible de modifier le mode plein écran dans ce navigateur.");}
+   update();
+  });
+ });
+ ["fullscreenchange","webkitfullscreenchange"].forEach(name=>document.addEventListener(name,update));
+ update();
+}
 function resource(){const f=$("#resource-frame");if(!f)return;const url=q("url"),wrap=document.querySelector(".viewer-wrap"),btn=$("#fullscreen-button");$("#resource-title").textContent=q("titre")||"Ressource pédagogique";$("#viewer-type").textContent=q("type")||"Activité interactive";f.src=url;$("#resource-back").href=q("retour")||"index.html";if(btn){btn.textContent="⛶ Plein écran";btn.addEventListener("click",async()=>{try{const target=wrap||f;if(target.requestFullscreen)await target.requestFullscreen();else if(f.requestFullscreen)await f.requestFullscreen();else throw new Error("unsupported");}catch(e){alert("Le plein écran n’est pas disponible dans ce navigateur. Utilise la croix du navigateur pour quitter le plein écran.");}});}}
 
 function renderHomePublications(){
