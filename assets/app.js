@@ -50,20 +50,26 @@ function renderHomePublications(){
   .slice(0,count).map(item=>item.x);
  if(!rows.length){grid.innerHTML='<p class="publication-empty">Les prochains cours seront bientôt présentés ici.</p>';return;}
  const iconForLesson=x=>{
-  const text=String([x.title,x.intro,x.summary].filter(Boolean).join(" ")).normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
+  const text=String([x.title,x.intro,x.summary].filter(Boolean).join(" "))
+   .normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
+  // Les règles les plus précises passent avant les thèmes plus généraux.
   const rules=[
-   [/rein|excretion urinaire|urinaire|appareil urinaire|nephron/,"🫘"],
-   [/tectonique|plaque lithospherique|derive des continents|seisme|volcan/,"🌋"],
-   [/digestion|buccal|bouche|salive|aliment/,"👄"],
-   [/muscle|musculaire|squelette|contraction/,"💪"],
-   [/cardiaque|coeur|cardio|pression arterielle|circulation sanguine/,"❤️"],
-   [/sang|sanguin|hematie|globule rouge|artere|veine/,"🩸"],
-   [/respiration|pulmonaire|poumon|ventilation/,"🫁"],
-   [/cerveau|encephale|nerveux|neurone|reflexe/,"🧠"],
-   [/cellule|cellulaire|bacterie|virus|microscope/,"🔬"],
-   [/reproduction|fecondation|embryon/,"🧬"],
-   [/plante|vegetal|photosynthese|fleur/,"🌱"],
-   [/terre|roche|geologie|sol|paysage/,"🌍"]
+   [/rein|excretion urinaire|urinaire|appareil urinaire|nephron|filtration renale/,"🫘"],
+   [/tectonique|plaque lithospherique|derive des continents|seisme|volcan|faille|collision des plaques/,"🌋"],
+   [/etape buccale|buccal|digestion|bouche|salive|aliment|tube digestif/,"👄"],
+   [/activite cardiaque|pression arterielle|cardiaque|coeur|cardio|circulation sanguine|rythme cardiaque/,"❤️"],
+   [/muscle|musculaire|squelette|contraction|locomotion|mouvement/,"💪"],
+   [/sang|sanguin|hematie|globule rouge|artere|veine|circulation|transfusion|groupe sanguin/,"🩸"],
+   [/respiration|pulmonaire|poumon|ventilation|echange gazeux/,"🫁"],
+   [/cerveau|encephale|nerveux|neurone|reflexe|synapse|moelle epiniere|stimulation/,"🧠"],
+   [/cellule|cellulaire|bacterie|virus|microscope|mitose|chromosome/,"🔬"],
+   [/reproduction|fecondation|embryon|appareil reproducteur|puberte/,"🧬"],
+   [/plante|vegetal|photosynthese|fleur|germination|racine|feuille/,"🌱"],
+   [/terre|roche|geologie|sol|paysage|erosion|metamorphisme/,"🌍"],
+   [/ecosysteme|environnement|biodiversite|chaine alimentaire/,"🌿"],
+   [/nutrition|alimentation|besoin de l'organisme|carence/,"🍎"],
+   [/energie|electricite|circuit|mecanique|force|mouvement/,"⚡"],
+   [/chimie|reaction chimique|atome|molecule|solution/,"⚗️"]
   ];
   const match=rules.find(([pattern])=>pattern.test(text));
   return match?match[1]:"📘";
