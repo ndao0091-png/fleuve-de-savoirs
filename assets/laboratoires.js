@@ -25,6 +25,14 @@
     }).join(""):'<div class="empty-state"><h3>Aucun laboratoire publié dans cette discipline</h3><p>Cet espace est en développement. Les contenus seront ajoutés progressivement. Les animations déjà intégrées aux leçons restent accessibles depuis leurs leçons d’origine.</p></div>';
   }
   if(filter)filter.addEventListener("change",render);
+  document.querySelectorAll("[data-lab-filter]").forEach(card=>{
+    card.addEventListener("click",()=>{
+      filter.value=card.dataset.labFilter;
+      render();
+      const target=document.getElementById("laboratory-grid");
+      if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
+    });
+  });
   fetch("data/lessons.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("Données indisponibles");return r.json();}).then(lessons=>{
     const seen=new Set();
     (Array.isArray(lessons)?lessons:[]).filter(x=>x&&x.published!==false).forEach(lesson=>{
