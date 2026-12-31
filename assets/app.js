@@ -33,7 +33,21 @@ function resource(){const f=$("#resource-frame");if(!f)return;const url=q("url")
 
 function renderHomePublications(){
  const grid=$("#home-publications");if(!grid)return;
- const rows=lessons.filter(x=>x&&x.published!==false&&x.title&&x.slug).slice(0,4);
+ const available=lessons.filter(x=>x&&x.published!==false&&x.title&&x.slug);
+ const score=x=>{
+  const parts=Array.isArray(x.parts)?x.parts:[];
+  return parts.filter(p=>p&&p.animation).length*5
+   +(Array.isArray(x.exercises)?x.exercises.length:0)*4
+   +(Array.isArray(x.videos)?x.videos.length:0)*3
+   +(Array.isArray(x.video_urls)?x.video_urls.length:0)*3
+   +(Array.isArray(x.documents)?x.documents.length:0)*2
+   +parts.filter(p=>p&&String(p.body||"").trim()).length;
+ };
+ // Mettre en avant le quart des leçons les plus riches en ressources pédagogiques.
+ const count=Math.ceil(available.length/4);
+ const rows=available.map((x,i)=>({x,i,score:score(x)}))
+  .sort((a,b)=>b.score-a.score||a.i-b.i)
+  .slice(0,count).map(item=>item.x);
  if(!rows.length){grid.innerHTML='<p class="publication-empty">Les prochains cours seront bientôt présentés ici.</p>';return;}
  const icons=["🧠","🌍","🩸","🔬"];
  grid.innerHTML=rows.map((x,i)=>'<a class="publication-card" href="lecons/'+encodeURIComponent(x.slug)+'.html"><div class="publication-art" aria-hidden="true">'+icons[i%icons.length]+'</div><div class="publication-body"><span class="publication-meta">'+String(x.subject||"Cours").replace(/</g,"&lt;").replace(/>/g,"&gt;")+' · '+String(x.level||"").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</span><h3>'+String(x.title).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</h3></div></a>').join("");
